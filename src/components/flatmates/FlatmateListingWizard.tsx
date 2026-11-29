@@ -1,4 +1,6 @@
 "use client";
+import { stageUpload } from "@/lib/deferredUpload";
+import { requestListingSignup } from "@/lib/quickSignup";
 import { flatmatePath } from "@/features/flatmates/paths";
 
 import { getAuthToken } from "@/lib/auth/assistedSession";
@@ -271,12 +273,16 @@ export function FlatmateListingWizard({
     !onSaved, // staff-assisted mode: no browser draft
   );
 
-  /** Not logged in: keep the draft and send the visitor to login, coming back to this step. */
-  const redirectToLoginIfNeeded = (why: string) => {
+  /**
+   * Not logged in: keep the draft and open the signup popup here; `onSignedIn` carries on afterwards
+   * (login page, coming back to this step, only if the popup can't open).
+   */
+  const redirectToLoginIfNeeded = (_why: string, onSignedIn?: () => void) => {
     if (getAuthToken()) return false;
     saveDraft();
-    toast.info(`Log in or sign up to ${why}. Your details are saved.`);
-    router.push(`/login?redirect=${encodeURIComponent("/flatmates/post")}`);
+    void requestListingSignup("your listing", `/login?redirect=${encodeURIComponent("/flatmates/post")}`).then((ok) => {
+      if (ok) onSignedIn?.();
+    });
     return true;
   };
 
@@ -309,7 +315,6 @@ export function FlatmateListingWizard({
   };
 
   const uploadPhotos = async (files: FileList | null) => {
-    if (files?.length && redirectToLoginIfNeeded("upload photos")) return;
     if (!files?.length) return;
     const maxAllowed = mode === "HAVE_ROOM" ? 8 : 1;
     const remainingSlots = Math.max(0, maxAllowed - photos.length);
@@ -324,17 +329,21 @@ export function FlatmateListingWizard({
     }
     setIsUploadingPhotos(true);
     try {
-      const uploaded = await Promise.all(selected.map(async (file) => {
-        const presigned = await getPresignedUploadUrl({ fileName: file.name, contentType: file.type, category: "flatmates", subFolder: mode === "HAVE_ROOM" ? "photos" : "profiles" }).unwrap();
-        const response = await fetch(presigned.uploadUrl, { method: "PUT", headers: { "Content-Type": file.type }, body: file });
-        if (!response.ok) throw new Error(`Could not upload ${file.name}`);
-        return presigned.publicUrl;
-      }));
+      // Kept in the browser and uploaded when the listing is posted (lib/deferredUpload).
+      const subFolder = mode === "HAVE_ROOM" ? "photos" : "profiles";
+      const uploaded = selected.map((file) =>
+        stageUpload(file, async () => {
+          const presigned = await getPresignedUploadUrl({ fileName: file.name, contentType: file.type, category: "flatmates", subFolder }).unwrap();
+          const response = await fetch(presigned.uploadUrl, { method: "PUT", headers: { "Content-Type": file.type }, body: file });
+          if (!response.ok) throw new Error(`Could not upload ${file.name}`);
+          return presigned.publicUrl;
+        }),
+      );
       setPhotos((current) => [...current, ...uploaded].slice(0, maxAllowed));
       toast.success(
         mode === "HAVE_ROOM"
-          ? `${uploaded.length} photo${uploaded.length === 1 ? "" : "s"} uploaded`
-          : "Profile photo uploaded"
+          ? `${uploaded.length} photo${uploaded.length === 1 ? "" : "s"} added`
+          : "Profile photo added"
       );
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Photo upload failed");
@@ -379,7 +388,7 @@ export function FlatmateListingWizard({
   };
 
   const handleSubmit = async () => {
-    if (redirectToLoginIfNeeded("post your listing")) return;
+    if (redirectToLoginIfNeeded("post your listing", () => void handleSubmit())) return;
     try {
       const cleanPhone = phone.replace(/\D/g, "").slice(-10);
       if (phone && cleanPhone.length !== 10) {

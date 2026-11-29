@@ -1,4 +1,7 @@
-import { handleVerifyRequired } from "@/lib/quickSignup";
+import { handleVerifyRequired, requestListingSignup } from "@/lib/quickSignup";
+import { hasStagedUploads, uploadStagedInBody } from "@/lib/deferredUpload";
+import { loginUrlForCurrentPage } from "@/lib/auth/loginRedirect";
+import { isListingFormPath } from "@/lib/listingFormPath";
 import { getAuthToken } from "@/lib/auth/assistedSession";
 import { APP_CONFIG } from "@/constants/app-config";
 import { notifyCreditsChanged } from "@/lib/creditsEvents";
@@ -46,6 +49,23 @@ export async function apiFetch<T = any>({ url, params, init }: FetchParams): Pro
       }, new URLSearchParams())
     : null;
 
+  // A save from a public posting form while logged out: sign up in the popup first.
+  const method = (init?.method ?? "GET").toUpperCase();
+  if (method !== "GET" && typeof window !== "undefined" && !getAuthToken() && isListingFormPath(window.location.pathname)) {
+    if (!(await requestListingSignup("your listing", loginUrlForCurrentPage()))) {
+      throw new Error(JSON.stringify({ message: "Sign up to save your listing." }));
+    }
+  }
+  // Photos picked in a form upload only when it's saved (lib/deferredUpload).
+  if (init?.body && typeof init.body === "string" && init.body.includes('"blob:')) {
+    const parsed = JSON.parse(init.body) as unknown;
+    if (hasStagedUploads(parsed)) {
+      if (!getAuthToken() && !(await requestListingSignup("your listing", loginUrlForCurrentPage()))) {
+        throw new Error(JSON.stringify({ message: "Sign up to publish your listing." }));
+      }
+      init = { ...init, body: JSON.stringify(await uploadStagedInBody(parsed)) };
+    }
+  }
   const targetUrl = resolveClientUrl(url);
   const token = getAuthToken();
   const res = await fetch(search ? `${targetUrl}?${search.toString()}` : targetUrl, {

@@ -13,6 +13,8 @@ const OPTIMIZER_WIDTHS = [32, 48, 64, 96, 128, 256, 384, 640, 750, 828, 1080, 12
 export function sizedImageUrl(url: string | null | undefined, width: number, quality = 70): string {
   if (!url) return "";
   if (url.startsWith("/_next/image")) return url;
+  // Local preview of a photo picked but not uploaded yet (lib/deferredUpload).
+  if (url.startsWith("blob:") || url.startsWith("data:")) return url;
 
   // R2 photos are fetched by the optimizer from the CDN (cached at Cloudflare), not from r2.dev.
   const cdnUrl = cdnImageUrl(url);

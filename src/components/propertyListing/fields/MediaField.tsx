@@ -1,5 +1,6 @@
 "use client";
 
+import { hasStagedUploads, isStagedUrl, stageUpload } from "@/lib/deferredUpload";
 import React, { useCallback, useEffect, useState } from "react";
 import {
   UploadCloud,
@@ -38,7 +39,8 @@ export function MediaField({ field }: { field: FieldConfig }) {
   // Start from photos already on the form (edit / duplicate), so nothing is overwritten on mount.
   const [items, setItems] = useState<PendingMedia[]>(() => {
     const stored = (form.getValues("meta.draftState") as { mediaUploads?: PendingMedia[] } | null)?.mediaUploads;
-    return Array.isArray(stored) ? stored : [];
+    // A restored draft after a reload: photos that were never uploaded are gone, drop them.
+    return Array.isArray(stored) ? stored.filter((m) => !isStagedUrl(m.uploadedUrl) || hasStagedUploads(m.uploadedUrl)) : [];
   });
   const [isCompressing, setIsCompressing] = useState(false);
   const [compressProgress, setCompressProgress] = useState<{ current: number; total: number } | null>(null);
@@ -53,67 +55,22 @@ export function MediaField({ field }: { field: FieldConfig }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [items]);
 
+  // Upload at publish (lib/deferredUpload): the photo is kept in the browser with a preview URL and
+  // uploaded when the listing is saved, so a visitor who leaves leaves nothing in storage.
   const uploadFileToR2 = useCallback(
     async (file: File | Blob, localId: string, fileName: string, contentType: string) => {
-      try {
-        const presigned = await getPresignedUploadUrl({
-          fileName,
-          contentType: contentType || "image/webp",
-          category: "properties",
-          subFolder: "photos",
-        }).unwrap();
-
-        const uploadRes = await fetch(presigned.uploadUrl, {
-          method: "PUT",
-          headers: {
-            "Content-Type": contentType || "image/webp",
-          },
-          body: file,
-        });
-
-        if (uploadRes.ok) {
-          setItems((prev) =>
-            prev.map((i) =>
-              i.localId === localId
-                ? {
-                    ...i,
-                    uploading: false,
-                    uploaded: true,
-                    uploadedUrl: presigned.publicUrl,
-                    error: undefined,
-                  }
-                : i
-            )
-          );
-        } else {
-          setItems((prev) =>
-            prev.map((i) =>
-              i.localId === localId
-                ? {
-                    ...i,
-                    uploading: false,
-                    error: "Upload failed",
-                  }
-                : i
-            )
-          );
-        }
-      } catch (err: any) {
-        console.error("R2 Upload error:", err);
-        setItems((prev) =>
-          prev.map((i) =>
-            i.localId === localId
-              ? {
-                  ...i,
-                  uploading: false,
-                  error: err?.message || "Upload error",
-                }
-              : i
-          )
-        );
-      }
+      const type = contentType || "image/webp";
+      const previewUrl = stageUpload(file, async () => {
+        const presigned = await getPresignedUploadUrl({ fileName, contentType: type, category: "properties", subFolder: "photos" }).unwrap();
+        const res = await fetch(presigned.uploadUrl, { method: "PUT", headers: { "Content-Type": type }, body: file });
+        if (!res.ok) throw new Error("Upload failed");
+        return presigned.publicUrl;
+      });
+      setItems((prev) =>
+        prev.map((i) => (i.localId === localId ? { ...i, uploading: false, uploaded: true, uploadedUrl: previewUrl, error: undefined } : i)),
+      );
     },
-    [getPresignedUploadUrl]
+    [getPresignedUploadUrl],
   );
 
   const handleFiles = useCallback(

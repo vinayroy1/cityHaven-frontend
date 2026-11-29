@@ -1,5 +1,6 @@
 "use client";
 
+import { requestListingSignup } from "@/lib/quickSignup";
 import type { ListingPreset } from "@/constants/listingSeo";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -486,18 +487,23 @@ export function PropertyListingFlow({
     }
   };
 
-  /** Photos upload and publishing need an account: save the draft, then send the user to log in. */
-  const redirectToLoginIfNeeded = (resumeStep: number) => {
+  /**
+   * Photos upload and publishing need an account. Logged out: save the draft and open the signup popup
+   * here; once signed in, `onSignedIn` carries on. Returns true when the caller should stop for now.
+   */
+  const redirectToLoginIfNeeded = (resumeStep: number, onSignedIn?: () => void) => {
     if (adminMode || typeof window === "undefined" || localStorage.getItem(APP_CONFIG.AUTH.TOKEN_KEY)) return false;
     persistDraft({ form: form.getValues(), step: resumeStep }, storageKey);
-    toast.info("Log in or sign up to add photos and publish. Your details are saved.");
-    // Back to the same page (hub or category page); the saved draft restores there.
-    router.push(`/login?redirect=${encodeURIComponent(window.location.pathname || "/post-property-free")}`);
+    // Login page (back to this page, where the saved draft restores) only if the popup can't open.
+    const fallback = `/login?redirect=${encodeURIComponent(window.location.pathname || "/post-property-free")}`;
+    void requestListingSignup("your property", fallback).then((ok) => {
+      if (ok) onSignedIn?.();
+    });
     return true;
   };
 
   const goToStep = (i: number) => {
-    if (i === listingSteps.length - 1 && redirectToLoginIfNeeded(i)) return;
+    // Photos are kept in the browser until publish (lib/deferredUpload), so no account is needed to reach them.
     dispatch(saveDraft(form.getValues()));
     setStepIndex(i);
     setMaxVisited((m) => Math.max(m, i));
@@ -554,7 +560,7 @@ export function PropertyListingFlow({
   };
 
   const handlePublish = async () => {
-    if (redirectToLoginIfNeeded(stepIndex)) return;
+    if (redirectToLoginIfNeeded(stepIndex, () => void handlePublish())) return;
     if (isViewerInSelectedOrg) {
       toast.error("Viewer role cannot publish listings under this organization. Please switch to My Account or update your role.");
       return;

@@ -1,5 +1,6 @@
 "use client";
 
+import { getAuthToken } from "@/lib/auth/assistedSession";
 import { SearchableSelect } from "@/components/propertyListing/SearchableSelect";
 import { useRef, useState } from "react";
 import { Crop, ImagePlus, Images, Loader2, Pencil, Plus, Star, Trash2 } from "lucide-react";
@@ -94,7 +95,7 @@ export default function PortfolioManager({ values, form, props }: CustomStepProp
   const specsPath = propPath(props, "materialSpecsField", "materials.materialSpecs");
   const minImages = typeof props?.minImages === "number" ? props.minImages : 3;
   const projects = getAt<InteriorProjectDraft[]>(values, path) ?? [];
-  const { data: profile } = useGetMyInteriorProfileQuery();
+  const { data: profile } = useGetMyInteriorProfileQuery(undefined, { skip: !getAuthToken() });
   const [saveProject, { isLoading: saving }] = useSavePortfolioProjectMutation();
   const [deleteProject] = useDeletePortfolioProjectMutation();
   const [editing, setEditing] = useState<InteriorProjectDraft | null>(null);

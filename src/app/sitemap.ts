@@ -187,7 +187,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "weekly",
       priority: 0.85,
     },
-    // Public landing pages for the listing flows behind /dashboard (interiors, stays, construction, pandit, agents).
+    // Listing landing pages and their public posting forms (interiors, stays, construction, architect, pandit, agents).
     ...(["/list-interior-business", "/list-your-hotel", "/list-construction-company", "/list-architect-naksha-business", "/list-pandit-services", "/become-property-advisor"] as const).map(
       (path) => ({ url: `${SITE_URL}${path}`, lastModified: now, changeFrequency: "weekly" as const, priority: 0.85 }),
     ),

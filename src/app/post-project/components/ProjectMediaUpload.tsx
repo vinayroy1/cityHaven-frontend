@@ -1,5 +1,6 @@
 "use client";
 
+import { isStagedUrl, stageUpload } from "@/lib/deferredUpload";
 import React, { useCallback, useRef, useState } from "react";
 import {
   AlertCircle,
@@ -79,7 +80,7 @@ export function ProjectMediaUpload({
       url,
       name: `Project Image ${idx + 1}`,
       size: 350000,
-      uploadedToR2: url.startsWith("http") && !url.startsWith("data:"),
+      uploadedToR2: (url.startsWith("http") || isStagedUrl(url)) && !url.startsWith("data:"),
     }));
   });
 
@@ -90,7 +91,7 @@ export function ProjectMediaUpload({
           size: 2400000,
           url: brochureUrl,
           type: "application/pdf",
-          uploadedToR2: brochureUrl.startsWith("http") && !brochureUrl.startsWith("data:"),
+          uploadedToR2: (brochureUrl.startsWith("http") || isStagedUrl(brochureUrl)) && !brochureUrl.startsWith("data:"),
         }
       : null
   );
@@ -103,59 +104,22 @@ export function ProjectMediaUpload({
 
   // Cloudflare R2 Upload helper for image blobs
   const uploadImageToR2 = useCallback(
+    // Kept in the browser and uploaded when the project is published (lib/deferredUpload).
     async (fileBlob: Blob, localId: string, fileName: string) => {
-      try {
-        const presigned = await getPresignedUploadUrl({
-          fileName,
-          contentType: "image/webp",
-          subFolder: "photos",
-        }).unwrap();
-
-        const uploadRes = await fetch(presigned.uploadUrl, {
-          method: "PUT",
-          headers: {
-            "Content-Type": "image/webp",
-          },
-          body: fileBlob,
-        });
-
-        if (uploadRes.ok && presigned.publicUrl) {
-          pendingBlobsRef.current.delete(localId);
-          setImageItems((prev) => {
-            const next = prev.map((item) =>
-              item.id === localId
-                ? {
-                    ...item,
-                    url: presigned.publicUrl,
-                    uploading: false,
-                    uploadedToR2: true,
-                    uploadError: false,
-                  }
-                : item
-            );
-            // Only sync durable Cloudflare CDN URLs to parent form
-            const validUrls = next
-              .filter((item) => item.uploadedToR2 && item.url.startsWith("http") && !item.url.startsWith("data:"))
-              .map((item) => item.url);
-            onImagesChange(validUrls);
-            return next;
-          });
-        } else {
-          setImageItems((prev) =>
-            prev.map((item) =>
-              item.id === localId ? { ...item, uploading: false, uploadedToR2: false, uploadError: true } : item
-            )
-          );
-          toast.error(`Upload failed for ${fileName}. Click retry to try again.`);
-        }
-      } catch (err) {
-        setImageItems((prev) =>
-          prev.map((item) =>
-            item.id === localId ? { ...item, uploading: false, uploadedToR2: false, uploadError: true } : item
-          )
+      const url = stageUpload(fileBlob, async () => {
+        const presigned = await getPresignedUploadUrl({ fileName, contentType: "image/webp", subFolder: "photos" }).unwrap();
+        const res = await fetch(presigned.uploadUrl, { method: "PUT", headers: { "Content-Type": "image/webp" }, body: fileBlob });
+        if (!res.ok || !presigned.publicUrl) throw new Error(`Upload failed for ${fileName}`);
+        return presigned.publicUrl;
+      });
+      pendingBlobsRef.current.delete(localId);
+      setImageItems((prev) => {
+        const next = prev.map((item) =>
+          item.id === localId ? { ...item, url, uploading: false, uploadedToR2: true, uploadError: false } : item,
         );
-        toast.error(`Upload error for ${fileName}. Click retry to try again.`);
-      }
+        onImagesChange(next.filter((item) => item.uploadedToR2 && (item.url.startsWith("http") || isStagedUrl(item.url))).map((item) => item.url));
+        return next;
+      });
     },
     [getPresignedUploadUrl, onImagesChange]
   );
@@ -178,64 +142,21 @@ export function ProjectMediaUpload({
   // Cloudflare R2 Upload helper for PDF brochure
   const uploadBrochureToR2 = useCallback(
     async (file: File, localDataUrl: string) => {
+      // Kept in the browser and uploaded when the project is published (lib/deferredUpload).
+      void localDataUrl;
       setIsUploadingBrochure(true);
-      pendingBrochureRef.current = file;
       try {
-        const presigned = await getPresignedUploadUrl({
-          fileName: file.name,
-          contentType: file.type || "application/pdf",
-          subFolder: "brochures",
-        }).unwrap();
-
-        const uploadRes = await fetch(presigned.uploadUrl, {
-          method: "PUT",
-          headers: {
-            "Content-Type": file.type || "application/pdf",
-          },
-          body: file,
+        const type = file.type || "application/pdf";
+        const url = stageUpload(file, async () => {
+          const presigned = await getPresignedUploadUrl({ fileName: file.name, contentType: type, subFolder: "brochures" }).unwrap();
+          const res = await fetch(presigned.uploadUrl, { method: "PUT", headers: { "Content-Type": type }, body: file });
+          if (!res.ok || !presigned.publicUrl) throw new Error("Brochure upload failed");
+          return presigned.publicUrl;
         });
-
-        if (uploadRes.ok && presigned.publicUrl) {
-          pendingBrochureRef.current = null;
-          const uploaded: UploadedBrochure = {
-            name: file.name,
-            size: file.size,
-            url: presigned.publicUrl,
-            type: file.type || "application/pdf",
-            uploading: false,
-            uploadedToR2: true,
-            uploadError: false,
-          };
-          setBrochureFile(uploaded);
-          onBrochureChange(uploaded);
-          toast.success("Brochure successfully uploaded to Cloudflare R2 CDN!");
-        } else {
-          const failed: UploadedBrochure = {
-            name: file.name,
-            size: file.size,
-            url: localDataUrl,
-            type: file.type || "application/pdf",
-            uploading: false,
-            uploadedToR2: false,
-            uploadError: true,
-          };
-          setBrochureFile(failed);
-          onBrochureChange(null);
-          toast.error("Failed to upload brochure to CDN. Click retry to try again.");
-        }
-      } catch (err) {
-        const failed: UploadedBrochure = {
-          name: file.name,
-          size: file.size,
-          url: localDataUrl,
-          type: file.type || "application/pdf",
-          uploading: false,
-          uploadedToR2: false,
-          uploadError: true,
-        };
-        setBrochureFile(failed);
-        onBrochureChange(null);
-        toast.error("Failed to upload brochure to CDN. Click retry to try again.");
+        pendingBrochureRef.current = null;
+        const staged: UploadedBrochure = { name: file.name, size: file.size, url, type, uploading: false, uploadedToR2: true, uploadError: false };
+        setBrochureFile(staged);
+        onBrochureChange(staged);
       } finally {
         setIsUploadingBrochure(false);
       }

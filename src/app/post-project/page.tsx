@@ -1,4 +1,6 @@
 "use client";
+import { requestListingSignup } from "@/lib/quickSignup";
+import { isStagedUrl } from "@/lib/deferredUpload";
 import { projectDetailPath } from "@/app/new-projects/lib/projectUrls";
 
 import React, { useEffect, useMemo, useState } from "react";
@@ -452,7 +454,7 @@ export default function PostProjectPage() {
       window.scrollTo({ top: 0, behavior: "smooth" });
     } else if (currentStep === 3) {
       if (images.length === 0) return toast.error("Please upload at least one project photo or render");
-      if (images.some((url) => !url.startsWith("http"))) return toast.error("Please wait for all project photos to finish uploading");
+      if (images.some((url) => !url.startsWith("http") && !isStagedUrl(url))) return toast.error("Please wait for all project photos to finish uploading");
       if (brochureFile && !brochureFile.uploadedToR2) return toast.error("Please retry the brochure upload before continuing");
       setCurrentStep(4);
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -466,8 +468,8 @@ export default function PostProjectPage() {
     }
     if (!getAuthToken()) {
       saveDraft();
-      toast.info("Log in or sign up to publish your project. Your details are saved.");
-      router.push(`/login?redirect=${encodeURIComponent("/post-project")}`);
+      // Sign up in the popup here, then publish (login page only if the popup can't open).
+      if (await requestListingSignup("your project", `/login?redirect=${encodeURIComponent("/post-project")}`)) void handleSubmit();
       return;
     }
 

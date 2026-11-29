@@ -12,7 +12,14 @@ export type QuickSignupRequest = {
   what?: string;
   /** Full-page fallback if the popup isn't mounted (e.g. /login?mode=signup&redirect=...). */
   fallbackHref?: string;
+  /** "listing": posting flows (email required, "continue" wording; verify can wait until publish). */
+  purpose?: "contact" | "listing";
 };
+
+/** Signed out: open the signup popup for a posting flow. Resolves true once signed in. */
+export function requestListingSignup(what: string, fallbackHref: string): Promise<boolean> {
+  return requestQuickSignup({ what, fallbackHref, purpose: "listing" });
+}
 export type VerifyRequest = { reason?: "DAILY_LIMIT" | "CREDITS" | "ACTION" | "PROMPT"; message?: string };
 
 type Pending = { resolve: (ok: boolean) => void };

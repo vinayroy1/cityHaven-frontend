@@ -1,5 +1,6 @@
 "use client";
 
+import { getAuthToken } from "@/lib/auth/assistedSession";
 import { SearchableSelect } from "@/components/propertyListing/SearchableSelect";
 import { useState } from "react";
 import { Copy, Crown, Gem, Loader2, Lock, Pencil, Plus, Sparkles, Trash2, Wand2 } from "lucide-react";
@@ -61,7 +62,7 @@ export default function PackageManager({ values, form, props, mode }: CustomStep
   const specsPath = propPath(props, "materialSpecsField", "materials.materialSpecs");
   const packages = getAt<InteriorPackageDraft[]>(values, path) ?? [];
   const quoteOnly = values.pricing?.priceMode === "QUOTE_ONLY";
-  const { data: profile } = useGetMyInteriorProfileQuery();
+  const { data: profile } = useGetMyInteriorProfileQuery(undefined, { skip: !getAuthToken() });
   const [savePkg, { isLoading: saving }] = useSaveInteriorPackageMutation();
   const [deletePkg] = useDeleteInteriorPackageMutation();
   const [editing, setEditing] = useState<InteriorPackageDraft | null>(null);

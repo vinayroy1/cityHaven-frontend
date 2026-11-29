@@ -1,3 +1,4 @@
+import { dropDeadStagedUrls } from "@/lib/deferredUpload";
 import type { PropertyListingFormValues } from "@/types/propertyListing.types";
 
 const STORAGE_KEY = "propertyListingLocalDraft";
@@ -12,7 +13,8 @@ export const loadPersistedDraft = (key: string = STORAGE_KEY): PersistedListingD
   try {
     const raw = window.localStorage.getItem(key);
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as PersistedListingDraft;
+    // Photos picked before a reload were never uploaded: drop their dead preview URLs.
+    const parsed = dropDeadStagedUrls(JSON.parse(raw)) as PersistedListingDraft;
     if (parsed?.form) {
       // Ensure resCom and subtype consistency: if subtype doesn't belong to the saved resCom, clear subtype
       const subType = parsed.form.context?.propertySubTypeSlug;

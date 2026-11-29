@@ -16,13 +16,14 @@ import { BackButton } from "@/components/common/BackButton";
 const UNDER_REVIEW = new Set<InteriorListingStatus | undefined>([InteriorListingStatus.SUBMITTED, InteriorListingStatus.IN_REVIEW]);
 
 /** Interior designer onboarding: 3 phases / 9 steps on the shared listing engine. */
-export function InteriorWizard() {
+export function InteriorWizard({ startNew = false }: { startNew?: boolean } = {}) {
   const searchParams = useSearchParams();
   const profileIdParam = searchParams.get("profileId");
   const profileId = profileIdParam ? Number(profileIdParam) : undefined;
 
   const { vertical, profile, isLoading, isError, refetch } = useInteriorWizard({
     profileId,
+    startNew: startNew && !profileId,
     customComponents: interiorCustomComponents,
   });
   const [done, setDone] = useState<"submitted" | "published" | null>(null);

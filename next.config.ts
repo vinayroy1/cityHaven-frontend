@@ -42,6 +42,12 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      // Listing forms live on their landing pages (form on top, search copy below): one URL per type.
+      { source: "/stays/post", destination: "/list-your-hotel", permanent: true },
+      { source: "/construction-companies/post", destination: "/list-construction-company", permanent: true },
+      { source: "/architects/post", destination: "/list-architect-naksha-business", permanent: true },
+      { source: "/pandit-vastu/post", destination: "/list-pandit-services", permanent: true },
+      { source: "/interior-designers/post", destination: "/list-interior-business", permanent: true },
       {
         // Locality guide city pages moved from /nearby/city/{city} to /nearby/{city}.
         source: "/nearby/city/:city",

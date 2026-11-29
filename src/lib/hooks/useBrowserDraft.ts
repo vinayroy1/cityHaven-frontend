@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { dropDeadStagedUrls } from "@/lib/deferredUpload";
 
 type Setters<T> = { [K in keyof T]: (value: T[K]) => void };
 
@@ -23,7 +24,8 @@ export function useBrowserDraft<T extends Record<string, unknown>>(
     try {
       const raw = window.localStorage.getItem(key);
       if (!raw) return;
-      const saved = JSON.parse(raw) as Partial<T>;
+      // Photos picked before a reload were never uploaded: their preview URLs are dead, drop them.
+      const saved = dropDeadStagedUrls(JSON.parse(raw)) as Partial<T>;
       for (const k of Object.keys(saved) as (keyof T)[]) {
         const v = saved[k];
         // eslint-disable-next-line react-hooks/set-state-in-effect -- browser-only draft, restored after hydration

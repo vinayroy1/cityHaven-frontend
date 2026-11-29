@@ -3,7 +3,7 @@
 // Wires RTK Query (server truth) into the generic VerticalConfig the
 // ListingWizardShell / ManageSectionPage consume. RHF lives in the shell.
 
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, useState } from "react";
 import type { ComponentType } from "react";
 import { computeReadiness } from "@/lib/listingEngine/readiness";
 import type { CustomStepProps, ReadinessReport, VerticalConfig } from "@/lib/listingEngine/types";
@@ -11,6 +11,7 @@ import type { InteriorProfile, InteriorWizardSection, InteriorWizardValues } fro
 import {
   parseInteriorApiError,
   useGetMyInteriorProfileQuery,
+  useCreateInteriorListingMutation,
   useGetMyInteriorReadinessQuery,
   usePatchMyInteriorSectionMutation,
   setActiveInteriorProfileId,
@@ -42,6 +43,8 @@ const toSaveError = (err: unknown) => {
 
 export type UseInteriorWizardOptions = {
   profileId?: number;
+  /** Public posting page: start a brand-new listing, created at the first section save. */
+  startNew?: boolean;
   /** Chunk C's `interiorCustomComponents` (passed in to keep features/ free of component imports). */
   customComponents?: Record<string, ComponentType<CustomStepProps<InteriorWizardValues>>>;
 };
@@ -63,11 +66,18 @@ export type UseInteriorWizardResult = {
 };
 
 export function useInteriorWizard(opts: UseInteriorWizardOptions = {}): UseInteriorWizardResult {
-  const profileId = opts.profileId;
+  // startNew (public posting page): no listing exists yet. It's created at the first section save,
+  // so opening the form and leaving creates nothing (and needs no account until that save).
+  const [createdId, setCreatedId] = useState<number | undefined>(undefined);
+  const profileId = opts.profileId ?? createdId;
   // Scope every /interiors/me call (saves, publish, status, billing) to this listing.
   // Set during render so it is in place before any query or mutation fires.
   setActiveInteriorProfileId(profileId);
-  const { data: profile, isLoading, isError, refetch } = useGetMyInteriorProfileQuery(profileId);
+  const notCreatedYet = !!opts.startNew && !profileId;
+  const profileQuery = useGetMyInteriorProfileQuery(profileId, { skip: notCreatedYet });
+  const { data: profile, isError, refetch } = profileQuery;
+  const isLoading = notCreatedYet ? false : profileQuery.isLoading;
+  const [createListing] = useCreateInteriorListingMutation();
   const { data: serverReadiness } = useGetMyInteriorReadinessQuery(undefined, { skip: !profile });
   const [patchSection, { isLoading: isSaving }] = usePatchMyInteriorSectionMutation();
   const [submitProfile, { isLoading: isSubmitting }] = useSubmitMyInteriorProfileMutation();
@@ -82,12 +92,18 @@ export function useInteriorWizard(opts: UseInteriorWizardOptions = {}): UseInter
       const stepNo = sectionToWizardStep(section);
       const wizardStep = Math.max(v.wizardStep || 1, stepNo, serverStep);
       try {
+        if (notCreatedYet) {
+          // Logged out: this request opens the signup popup and goes through once signed in.
+          const created = await createListing({}).unwrap();
+          setActiveInteriorProfileId(created.id);
+          setCreatedId(created.id);
+        }
         await patchSection({ section, data: formToProfilePayload(section, v), wizardStep }).unwrap();
       } catch (err) {
         throw toSaveError(err);
       }
     },
-    [patchSection, serverStep],
+    [patchSection, serverStep, notCreatedYet, createListing],
   );
 
   const submit = useCallback(
@@ -134,10 +150,11 @@ export function useInteriorWizard(opts: UseInteriorWizardOptions = {}): UseInter
         publish,
         customComponents,
         readinessRules: interiorReadinessRules,
-        storageKey: interiorStorageKey(profileId),
+        // Keyed on the listing the page opened with, so creating it mid-way keeps the form's local state.
+        storageKey: interiorStorageKey(opts.profileId),
         stepSchemas: interiorStepSchemas,
       }),
-    [profile, values, isLoading, saveSection, submit, publish, customComponents, profileId],
+    [profile, values, isLoading, saveSection, submit, publish, customComponents, opts.profileId],
   );
 
   const getReadiness = useCallback((v: InteriorWizardValues) => computeReadiness(interiorReadinessRules, v), []);

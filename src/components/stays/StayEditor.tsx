@@ -1,5 +1,6 @@
 "use client";
 
+import { stageUpload } from "@/lib/deferredUpload";
 import React, { useMemo, useRef, useState } from "react";
 import { TimePicker } from "@/components/common/TimePicker";
 import Link from "next/link";
@@ -137,9 +138,15 @@ function usePhotoUpload() {
     try {
       for (const file of Array.from(files).slice(0, 8)) {
         if (!file.type.startsWith("image/")) continue;
-        const p = await getUrl({ fileName: file.name, contentType: file.type, category: "stays", subFolder: sub }).unwrap();
-        const r = await fetch(p.uploadUrl, { method: "PUT", headers: { "Content-Type": file.type }, body: file });
-        if (r.ok) out.push(p.publicUrl);
+        // Kept in the browser and uploaded when the stay is saved (lib/deferredUpload).
+        out.push(
+          stageUpload(file, async () => {
+            const p = await getUrl({ fileName: file.name, contentType: file.type, category: "stays", subFolder: sub }).unwrap();
+            const r = await fetch(p.uploadUrl, { method: "PUT", headers: { "Content-Type": file.type }, body: file });
+            if (!r.ok) throw new Error("Upload failed");
+            return p.publicUrl;
+          }),
+        );
       }
       if (!out.length) toast.error("Couldn't upload photos. Try JPG or PNG.");
     } catch {

@@ -88,6 +88,9 @@ export function QuickSignupModal() {
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<Mode>("signup");
   const [what, setWhat] = useState("the contact");
+  // "listing": opened from a posting flow (email required, "continue" wording).
+  const [purpose, setPurpose] = useState<"contact" | "listing">("contact");
+  const forListing = purpose === "listing";
   const [verifyReason, setVerifyReason] = useState<VerifyRequest["reason"]>("PROMPT");
   const resolverRef = useRef<((ok: boolean) => void) | null>(null);
 
@@ -110,6 +113,8 @@ export function QuickSignupModal() {
   const [justSignedUp, setJustSignedUp] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Account made by OTP / Google: no password yet, so offer to set one by email.
+  const [noPassword, setNoPassword] = useState(false);
 
   const finish = useCallback((ok: boolean) => {
     resolverRef.current?.(ok);
@@ -132,10 +137,12 @@ export function QuickSignupModal() {
       setPassword("");
       setLoginPassword("");
       setJustSignedUp(false);
+      setNoPassword(false);
       if (e.kind === "signup") {
         const r = e.request as QuickSignupRequest;
         if (!mobileRef.current) setCountry(siteCountryRef.current); // default to the site's country
         setWhat(r.what || "the contact");
+        setPurpose(r.purpose || "contact");
         setMode("signup");
       } else {
         const r = e.request as VerifyRequest;
@@ -161,7 +168,9 @@ export function QuickSignupModal() {
     if (name.trim().length < 2) return setError("Enter your full name.");
     if (!m) return setError(`Enter a valid ${getCountry(country).name} WhatsApp number (e.g. ${getCountry(country).phoneExample}).`);
     if (password.length < 6) return setError("Choose a password of at least 6 characters.");
-    if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return setError("Enter a valid email, or leave it empty.");
+    if (forListing && !email.trim()) return setError("Enter your email. You'll verify it before your listing goes live.");
+    if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))
+      return setError(forListing ? "Enter a valid email." : "Enter a valid email, or leave it empty.");
     setBusy(true);
     const r = await post<Session & { isNewUser: boolean; verifyCodeSentTo?: string | null }>(API_ENDPOINTS.auth.quickSignup, {
       name: name.trim(),
@@ -213,6 +222,7 @@ export function QuickSignupModal() {
       saveSession(r.data);
       return finish(true);
     }
+    setNoPassword(r.code === "PASSWORD_NOT_SET");
     setError(r.message || "Wrong password. Try again or reset it.");
   };
 
@@ -268,11 +278,17 @@ export function QuickSignupModal() {
   const returnTo = encodeURIComponent(pathname || "/");
   const submitLabel =
     mode === "signup"
-      ? "Show contact"
+      ? forListing
+        ? "Create account & continue"
+        : "Show contact"
       : mode === "login"
-        ? "Log in & show contact"
+        ? forListing
+          ? "Log in & continue"
+          : "Log in & show contact"
         : codeSentTo
-          ? "Verify & get 1,000 credits"
+          ? forListing || verifyReason === "ACTION"
+            ? "Verify & continue"
+            : "Verify & get 1,000 credits"
           : "Send code";
 
   return (
@@ -285,16 +301,18 @@ export function QuickSignupModal() {
           </div>
           <div className="min-w-0">
             <h2 className="text-base font-bold text-slate-900 dark:text-white">
-              {mode === "signup" && `View ${what}, free`}
+              {mode === "signup" && (forListing ? `Sign up free to post ${what}` : `View ${what}, free`)}
               {mode === "login" && "Welcome back"}
               {mode === "verify" && (justSignedUp ? "Account created" : "Verify your account")}
             </h2>
             <p className={cn(helpText, "mt-0.5")}>
-              {mode === "signup" && "Free account, takes 10 seconds."}
+              {mode === "signup" && (forListing ? "Free account. Your details stay saved." : "Free account, takes 10 seconds.")}
               {mode === "login" && "This number already has an Awasio account. Enter your password to continue."}
               {mode === "verify" &&
                 (justSignedUp
-                  ? `We sent a 6-digit code to ${codeSentTo}. Verify now to get 1,000 free credits.`
+                  ? forListing
+                    ? `We sent a 6-digit code to ${codeSentTo}. Verify now, or later: it's needed before your listing goes live.`
+                    : `We sent a 6-digit code to ${codeSentTo}. Verify now to get 1,000 free credits.`
                   : VERIFY_COPY[verifyReason || "PROMPT"])}
             </p>
           </div>
@@ -339,7 +357,9 @@ export function QuickSignupModal() {
               <span className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300">
                 <MessageCircle className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden />
                 <span>
-                  Use your own WhatsApp number. The owner or builder can send you photos, the brochure and price details there.
+                  {forListing
+                    ? "Use your own WhatsApp number. People interested in your listing will reach you there."
+                    : "Use your own WhatsApp number. The owner or builder can send you photos, the brochure and price details there."}
                 </span>
               </span>
             </label>
@@ -357,10 +377,11 @@ export function QuickSignupModal() {
             </label>
             <label className="block space-y-1.5">
               <span className={fieldLabel}>
-                Email <span className="font-normal text-slate-400">(optional)</span>
+                Email {!forListing && <span className="font-normal text-slate-400">(optional)</span>}
               </span>
               <input className={input} value={email} onChange={(e) => setEmail(e.target.value)} inputMode="email" autoComplete="email" enterKeyHint="done" placeholder="you@example.com" />
             </label>
+            {!forListing && (
             <div className="rounded-2xl border border-amber-300 bg-gradient-to-r from-amber-50 to-rose-50 px-3 py-2.5 dark:border-amber-800/70 dark:from-amber-950/40 dark:to-rose-950/30">
               <p className="flex items-center gap-1.5 text-sm font-bold text-amber-900 dark:text-amber-200">
                 <Gift className="h-4 w-4 shrink-0" /> Verify your email, get 1,000 free credits
@@ -369,6 +390,7 @@ export function QuickSignupModal() {
                 Without verifying: 25 credits, enough for 5 contacts. Limited-time signup offer.
               </p>
             </div>
+            )}
           </>
         )}
 
@@ -386,7 +408,7 @@ export function QuickSignupModal() {
               <Link href={`/login?mode=forgot&redirect=${returnTo}`} className="font-semibold text-rose-600 hover:underline dark:text-rose-400" onClick={() => finish(false)}>
                 Forgot password?
               </Link>
-              <button type="button" className="font-semibold text-slate-500 hover:underline" onClick={() => { setMode("signup"); setError(null); if (mobile.includes("@")) setMobile(""); }}>
+              <button type="button" className="font-semibold text-slate-500 hover:underline" onClick={() => { setMode("signup"); setError(null); setNoPassword(false); if (mobile.includes("@")) setMobile(""); }}>
                 Use a different number
               </button>
             </div>
@@ -437,6 +459,15 @@ export function QuickSignupModal() {
         )}
 
         {error && <p className={errorText} role="alert">{error}</p>}
+        {mode === "login" && noPassword && (
+          <Link
+            href={`/login?mode=forgot&redirect=${returnTo}`}
+            onClick={() => finish(false)}
+            className="flex h-11 w-full items-center justify-center rounded-xl border border-rose-200 bg-rose-50 text-sm font-bold text-rose-700 hover:bg-rose-100 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300"
+          >
+            Set a password with your email
+          </Link>
+        )}
 
         <Button type="submit" disabled={busy} className="h-12 w-full rounded-xl bg-rose-600 text-base font-bold text-white hover:bg-rose-700 dark:bg-rose-600 dark:hover:bg-rose-700">
           {busy && <Loader2 className="h-4 w-4 animate-spin" />}
@@ -451,7 +482,8 @@ export function QuickSignupModal() {
             </button>
             <br />
             By continuing you agree to the{" "}
-            <Link href="/terms" className="underline" onClick={() => finish(false)}>Terms</Link> and to be contacted about listings you view.
+            <Link href="/terms" className="underline" onClick={() => finish(false)}>Terms</Link>
+            {forListing ? "." : " and to be contacted about listings you view."}
           </p>
         )}
         {mode === "verify" &&
@@ -462,11 +494,15 @@ export function QuickSignupModal() {
               disabled={busy}
               className="h-11 w-full rounded-xl text-sm font-semibold"
               onClick={() => {
-                toast.success("25 free credits added. Verify any time from the reminder to get the rest.");
+                toast.success(
+                  forListing
+                    ? "Account created. Verify your email before publishing; the code is in your inbox."
+                    : "25 free credits added. Verify any time from the reminder to get the rest.",
+                );
                 finish(true);
               }}
             >
-              Skip, continue with 25 credits
+              {forListing ? "Skip for now, verify before publishing" : "Skip, continue with 25 credits"}
             </Button>
           ) : (
             <button type="button" className="block w-full text-center text-xs font-semibold text-slate-500 hover:underline" onClick={() => finish(false)}>

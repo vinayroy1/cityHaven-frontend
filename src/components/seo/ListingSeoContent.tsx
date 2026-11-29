@@ -31,6 +31,20 @@ export function listingMetadata(key: ListingSeoKey): Metadata {
   };
 }
 
+/** Below a listing form: H2 + intro, then the full SEO copy (steps, FAQs, guides, cities). */
+export function ListingPostSeo({ seoKey }: { seoKey: ListingSeoKey }) {
+  const s = LISTING_SEO[seoKey];
+  return (
+    <div className="border-t border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950">
+      <div className="mx-auto w-full max-w-6xl px-4 pt-10 sm:px-6 lg:px-8">
+        <h2 className="text-2xl font-black tracking-tight text-slate-950 sm:text-3xl dark:text-white">{s.h1}</h2>
+        <p className="mt-3 max-w-3xl text-sm leading-relaxed text-slate-600 dark:text-slate-300">{s.intro}</p>
+      </div>
+      <ListingSeoDetails seoKey={seoKey} showCta={false} />
+    </div>
+  );
+}
+
 /** H1 + intro. `cta` adds the button (landing pages whose flow is elsewhere). */
 export function ListingSeoHero({ seoKey, cta = false, compact = false }: { seoKey: ListingSeoKey; cta?: boolean; compact?: boolean }) {
   const s = LISTING_SEO[seoKey];

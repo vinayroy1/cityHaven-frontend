@@ -23,8 +23,9 @@ export function QuickActions() {
 
   const handleListClick = () => {
     const token = typeof window !== "undefined" ? localStorage.getItem(APP_CONFIG.AUTH.TOKEN_KEY) : null;
+    // The listing form works logged out (draft saved here); it asks for an account at the photos step.
     if (!token) {
-      router.push("/login?redirect=/post-property-free");
+      router.push("/post-property-free");
       return;
     }
     const persisted = loadPersistedDraft();

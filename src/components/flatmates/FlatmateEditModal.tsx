@@ -1,5 +1,6 @@
 "use client";
 
+import { stageUpload } from "@/lib/deferredUpload";
 import { SearchableSelect } from "@/components/propertyListing/SearchableSelect";
 import React, { useState, useEffect } from "react";
 import {
@@ -114,21 +115,17 @@ export function FlatmateEditModal({ listing, isOpen, onClose, onSuccess }: Flatm
     }
     setIsUploadingPhoto(true);
     try {
-      const presigned = await getPresignedUploadUrl({
-        fileName: file.name,
-        contentType: file.type,
-        category: "flatmates",
-        subFolder: isPlaceListing ? "photos" : "profiles",
-      }).unwrap();
-      const res = await fetch(presigned.uploadUrl, {
-        method: "PUT",
-        headers: { "Content-Type": file.type },
-        body: file,
+      // Kept in the browser and uploaded when the edit is saved (lib/deferredUpload).
+      const subFolder = isPlaceListing ? "photos" : "profiles";
+      const url = stageUpload(file, async () => {
+        const presigned = await getPresignedUploadUrl({ fileName: file.name, contentType: file.type, category: "flatmates", subFolder }).unwrap();
+        const res = await fetch(presigned.uploadUrl, { method: "PUT", headers: { "Content-Type": file.type }, body: file });
+        if (!res.ok) throw new Error("Upload failed");
+        return presigned.publicUrl;
       });
-      if (!res.ok) throw new Error("Upload failed");
-      setPhotos([presigned.publicUrl]);
+      setPhotos([url]);
       setHideProfilePhoto(false);
-      toast.success("Photo uploaded successfully");
+      toast.success("Photo added");
     } catch (err: any) {
       toast.error(err?.message || "Failed to upload photo");
     } finally {

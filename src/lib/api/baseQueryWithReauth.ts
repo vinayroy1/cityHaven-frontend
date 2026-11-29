@@ -1,4 +1,6 @@
-import { handleVerifyRequired, requestQuickSignup } from "@/lib/quickSignup";
+import { handleVerifyRequired, parseVerifyRequired, requestListingSignup, requestQuickSignup, requestVerifyAccount } from "@/lib/quickSignup";
+import { hasStagedUploads, uploadStagedInBody } from "@/lib/deferredUpload";
+import { isListingFormPath } from "@/lib/listingFormPath";
 import { fetchBaseQuery, type BaseQueryFn, type FetchArgs, type FetchBaseQueryError } from "@reduxjs/toolkit/query/react";
 import { toast } from "sonner";
 import { loginUrlForCurrentPage } from "@/lib/auth/loginRedirect";
@@ -71,6 +73,19 @@ export const baseQueryWithReauth: BaseQueryFn<string | FetchArgs, unknown, Fetch
   api,
   extraOptions,
 ) => {
+  // Photos picked in a form upload only when it's saved (lib/deferredUpload): sign up first if
+  // needed, then upload them and send the save with their public URLs.
+  if (typeof args !== "string" && args.body && hasStagedUploads(args.body)) {
+    if (!getAccessToken() && !(await requestListingSignup("your listing", loginUrlForCurrentPage()))) {
+      return { error: { status: "CUSTOM_ERROR", error: "Sign up to publish your listing." } };
+    }
+    try {
+      args = { ...args, body: await uploadStagedInBody(args.body) };
+    } catch {
+      return { error: { status: "CUSTOM_ERROR", error: "Some photos couldn't upload. Please try again." } };
+    }
+  }
+
   let result = await rawBaseQuery(args, api, extraOptions);
   if (result?.error && result?.error?.status === 401) {
     const url = typeof args === "string" ? args : args.url;
@@ -129,9 +144,24 @@ export const baseQueryWithReauth: BaseQueryFn<string | FetchArgs, unknown, Fetch
         const method = (typeof args === "string" ? "GET" : args.method || "GET").toUpperCase();
         // A tap (view contact, enquiry...) with an expired session: sign in again in the popup, on this
         // page. Page loads still go to the login page.
-        if (method !== "GET") void requestQuickSignup({ fallbackHref: loginUrlForCurrentPage() });
-        else window.location.href = loginUrlForCurrentPage();
+        if (method !== "GET") {
+          // Signed in in the popup: send the same request again, so the save / tap goes through.
+          const onListingForm = isListingFormPath(window.location.pathname);
+          const ok = await requestQuickSignup({ fallbackHref: loginUrlForCurrentPage(), ...(onListingForm ? { what: "your listing", purpose: "listing" as const } : {}) });
+          if (ok) return baseQueryWithReauth(args, api, extraOptions);
+        } else window.location.href = loginUrlForCurrentPage();
       }
+    }
+  }
+
+  // Posting / paying from an unverified account (reason ACTION): verify in the popup, then send the
+  // same request again, so "Publish" completes without a second tap.
+  if (result?.error && result.error.status === 403 && typeof window !== "undefined") {
+    const req = parseVerifyRequired(result.error.data);
+    const method = (typeof args === "string" ? "GET" : args.method || "GET").toUpperCase();
+    if (req?.reason === "ACTION" && method !== "GET") {
+      if (await requestVerifyAccount(req)) return rawBaseQuery(args, api, extraOptions);
+      return result;
     }
   }
 

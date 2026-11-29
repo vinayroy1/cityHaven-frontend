@@ -308,7 +308,7 @@ export const LISTING_SEO: Record<ListingSeoKey, ListingSeo> = {
   interior: {
     key: "interior",
     path: "/list-interior-business",
-    ctaHref: "/dashboard/interior-profile",
+    ctaHref: "/list-interior-business",
     ctaLabel: "List your interior business free",
     navLabel: "List your interior business",
     title: "Free Interior Listing: List Your Interior Design Business Free",
@@ -374,7 +374,7 @@ export const LISTING_SEO: Record<ListingSeoKey, ListingSeo> = {
   stay: {
     key: "stay",
     path: "/list-your-hotel",
-    ctaHref: "/dashboard/stays/new",
+    ctaHref: "/list-your-hotel",
     ctaLabel: "List your property free",
     navLabel: "List your hotel or homestay",
     title: "List Your Hotel, Homestay or Guest House Free: Direct Bookings",
@@ -451,7 +451,7 @@ export const LISTING_SEO: Record<ListingSeoKey, ListingSeo> = {
   construction: {
     key: "construction",
     path: "/list-construction-company",
-    ctaHref: "/dashboard/construction-profile",
+    ctaHref: "/list-construction-company",
     ctaLabel: "List your company free",
     navLabel: "List your construction company",
     title: "List Your Construction Company Free: Get House Construction Leads",
@@ -528,7 +528,7 @@ export const LISTING_SEO: Record<ListingSeoKey, ListingSeo> = {
   architect: {
     key: "architect",
     path: "/list-architect-naksha-business",
-    ctaHref: "/dashboard/architect-profile",
+    ctaHref: "/list-architect-naksha-business",
     ctaLabel: "List your practice free",
     navLabel: "List as architect / naksha designer",
     title: "Architect & Naksha Listing Free: Get House Plan Leads",
@@ -623,7 +623,7 @@ export const LISTING_SEO: Record<ListingSeoKey, ListingSeo> = {
   pandit: {
     key: "pandit",
     path: "/list-pandit-services",
-    ctaHref: "/dashboard/pandit-profile",
+    ctaHref: "/list-pandit-services",
     ctaLabel: "List your services free",
     navLabel: "List pandit or vastu services",
     title: "List Your Pandit or Vastu Services Free: Get Puja Bookings",
