@@ -68,7 +68,7 @@ export function TimePicker({
 
   const cell = (active: boolean) =>
     cn(
-      "flex h-9 items-center justify-center rounded-lg text-sm font-semibold transition",
+      "flex h-11 items-center justify-center rounded-xl text-base sm:h-9 sm:rounded-lg sm:text-sm font-semibold transition",
       active
         ? "bg-rose-600 text-white shadow-sm"
         : "text-slate-700 hover:bg-rose-50 hover:text-rose-700 dark:text-slate-200 dark:hover:bg-slate-800",
@@ -94,7 +94,7 @@ export function TimePicker({
         <span className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition", value ? "bg-rose-50 text-rose-600 dark:bg-rose-950/60" : "bg-slate-100 text-slate-400 dark:bg-slate-800")}>
           <Clock className="h-4 w-4" />
         </span>
-        <span className={cn("flex-1 font-semibold", value ? "text-slate-900 dark:text-white" : "font-normal text-slate-400")}>
+        <span className={cn("min-w-0 flex-1 truncate whitespace-nowrap font-semibold", value ? "text-slate-900 dark:text-white" : "font-normal text-slate-400")}>
           {value ? formatTime12(value) : placeholder}
         </span>
         {value && !disabled && (
@@ -114,11 +114,30 @@ export function TimePicker({
       </button>
 
       {open && (
+        <>
+        {/* Mobile: dimmed backdrop behind a bottom sheet. Desktop: plain popover. */}
+        <div
+          aria-hidden
+          className="fixed inset-0 z-[70] bg-slate-900/40 backdrop-blur-[2px] animate-[tp-fade_.2s_ease-out] sm:hidden"
+          onClick={() => {
+            setOpen(false);
+            onBlur?.();
+          }}
+        />
         <div
           role="dialog"
           aria-label="Choose a time"
-          className="absolute left-0 z-50 mt-2 w-[300px] max-w-[calc(100vw-2rem)] rounded-2xl border border-slate-200 bg-white p-3 shadow-2xl shadow-slate-900/10 dark:border-slate-700 dark:bg-slate-900"
+          className={cn(
+            "fixed inset-x-0 bottom-0 z-[71] rounded-t-3xl border-t border-slate-200 bg-white px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl animate-[tp-sheet_.25s_cubic-bezier(.2,.8,.2,1)] sm:animate-none",
+            "sm:absolute sm:inset-x-auto sm:bottom-auto sm:left-0 sm:z-50 sm:mt-2 sm:w-[300px] sm:rounded-2xl sm:border sm:p-3 sm:shadow-slate-900/10",
+            "dark:border-slate-700 dark:bg-slate-900",
+          )}
         >
+          <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-slate-200 sm:hidden dark:bg-slate-700" />
+          <div className="mb-3 flex items-center justify-between sm:hidden">
+            <p className="text-base font-bold text-slate-900 dark:text-white">Choose a time</p>
+            <p className="text-base font-black text-rose-600">{cur ? formatTime12(value) : ""}</p>
+          </div>
           <p className="px-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">Quick pick</p>
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             {presets.map((p) => (
@@ -131,7 +150,7 @@ export function TimePicker({
                   onBlur?.();
                 }}
                 className={cn(
-                  "rounded-full border px-2.5 py-1 text-xs font-semibold transition",
+                  "rounded-full border px-3 py-1.5 text-sm font-semibold transition sm:px-2.5 sm:py-1 sm:text-xs",
                   value === p
                     ? "border-rose-600 bg-rose-600 text-white"
                     : "border-slate-200 text-slate-600 hover:border-rose-300 hover:text-rose-700 dark:border-slate-700 dark:text-slate-300",
@@ -170,7 +189,7 @@ export function TimePicker({
                     type="button"
                     onClick={() => onChange(to24(h12, min, isPm))}
                     className={cn(
-                      "h-9 w-12 rounded-lg text-xs font-bold transition",
+                      "h-11 w-14 rounded-lg text-sm font-bold transition sm:h-9 sm:w-12 sm:text-xs",
                       cur && pm === isPm ? "bg-white text-rose-600 shadow-sm dark:bg-slate-900" : "text-slate-500 hover:text-slate-800 dark:text-slate-400",
                     )}
                   >
@@ -185,13 +204,14 @@ export function TimePicker({
                   setOpen(false);
                   onBlur?.();
                 }}
-                className="mt-auto h-9 rounded-lg bg-slate-900 text-xs font-bold text-white transition hover:bg-slate-700 dark:bg-white dark:text-slate-900"
+                className="mt-auto h-11 rounded-xl bg-slate-900 text-sm sm:h-9 sm:rounded-lg sm:text-xs font-bold text-white transition hover:bg-slate-700 dark:bg-white dark:text-slate-900"
               >
                 Done
               </button>
             </div>
           </div>
         </div>
+        </>
       )}
     </div>
   );

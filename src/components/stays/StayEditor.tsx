@@ -101,7 +101,7 @@ const label = "text-xs font-bold text-slate-700 dark:text-slate-300";
 
 function Card({ n, title, hint, children }: { n: number; title: string; hint?: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+    <section className="rounded-3xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5 dark:border-slate-800 dark:bg-slate-900">
       <div className="mb-4 flex items-start gap-3">
         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-900 text-sm font-black text-white dark:bg-white dark:text-slate-900">{n}</span>
         <div>
@@ -206,7 +206,7 @@ function RoomEditor({ room, index, cc, onChange, onRemove, onDuplicate }: { room
   const num = (v: string) => (v === "" ? null : Math.max(0, Number(v)));
   const urlErr = room.bookUrl ? bookingUrlError("WEBSITE", room.bookUrl) : null;
   return (
-    <div className="rounded-2xl border border-slate-200 bg-slate-50/60 p-4 dark:border-slate-700 dark:bg-slate-800/40">
+    <div className="-mx-1 rounded-2xl border border-slate-200 bg-slate-50/60 p-3 sm:mx-0 sm:p-4 dark:border-slate-700 dark:bg-slate-800/40">
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs font-black uppercase tracking-wider text-slate-500">Room type {index + 1}</p>
         <div className="flex gap-1">
@@ -272,12 +272,12 @@ function RoomEditor({ room, index, cc, onChange, onRemove, onDuplicate }: { room
             <p className="text-[11px] text-slate-500">Choose how guests pay for this room type</p>
           </div>
 
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
             {/* Option 1: Standard Nightly Tariff */}
             <button
               type="button"
               onClick={() => onChange({ ...room, isFree: false, donationBased: false, priceOnRequest: false })}
-              className={`flex flex-col items-start rounded-xl border p-2.5 text-left transition ${
+              className={`flex min-w-0 flex-col items-start rounded-xl border p-2.5 text-left transition ${
                 !room.isFree && !room.donationBased && !room.priceOnRequest
                   ? "border-rose-500 bg-rose-50/60 ring-2 ring-rose-500/20 dark:border-rose-500 dark:bg-rose-950/30"
                   : "border-slate-200 bg-white hover:border-slate-300 dark:border-slate-800 dark:bg-slate-950"
@@ -286,14 +286,14 @@ function RoomEditor({ room, index, cc, onChange, onRemove, onDuplicate }: { room
               <div className="flex items-center gap-1.5">
                 <span className="text-xs font-bold text-slate-900 dark:text-white">Fixed Nightly Rate</span>
               </div>
-              <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">Regular hotel / room tariff (e.g. ₹1,200/night)</p>
+              <p className="mt-0.5 text-[11px] leading-snug text-slate-500 dark:text-slate-400">Regular hotel / room tariff (e.g. ₹1,200/night)</p>
             </button>
 
             {/* Option: Price on request (rate varies by season / guests / booking) */}
             <button
               type="button"
               onClick={() => onChange({ ...room, isFree: false, donationBased: false, priceOnRequest: true })}
-              className={`flex flex-col items-start rounded-xl border p-2.5 text-left transition ${
+              className={`flex min-w-0 flex-col items-start rounded-xl border p-2.5 text-left transition ${
                 room.priceOnRequest && !room.isFree && !room.donationBased
                   ? "border-sky-500 bg-sky-50/60 ring-2 ring-sky-500/20 dark:border-sky-500 dark:bg-sky-950/30"
                   : "border-slate-200 bg-white hover:border-slate-300 dark:border-slate-800 dark:bg-slate-950"
@@ -303,14 +303,14 @@ function RoomEditor({ room, index, cc, onChange, onRemove, onDuplicate }: { room
                 <PhoneCall className="h-3.5 w-3.5 text-sky-600" />
                 <span className="text-xs font-bold text-slate-900 dark:text-white">Price on Request</span>
               </div>
-              <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">Rate varies by season, guests or booking; guests call for today&apos;s rate</p>
+              <p className="mt-0.5 text-[11px] leading-snug text-slate-500 dark:text-slate-400">Rate varies by season, guests or booking; guests call for today&apos;s rate</p>
             </button>
 
             {/* Option 2: Donation Based */}
             <button
               type="button"
               onClick={() => onChange({ ...room, isFree: false, donationBased: true, priceOnRequest: false })}
-              className={`flex flex-col items-start rounded-xl border p-2.5 text-left transition ${
+              className={`flex min-w-0 flex-col items-start rounded-xl border p-2.5 text-left transition ${
                 room.donationBased && !room.isFree
                   ? "border-rose-500 bg-rose-50/60 ring-2 ring-rose-500/20 dark:border-rose-500 dark:bg-rose-950/30"
                   : "border-slate-200 bg-white hover:border-slate-300 dark:border-slate-800 dark:bg-slate-950"
@@ -320,14 +320,14 @@ function RoomEditor({ room, index, cc, onChange, onRemove, onDuplicate }: { room
                 <HeartHandshake className="h-3.5 w-3.5 text-amber-600" />
                 <span className="text-xs font-bold text-slate-900 dark:text-white">Donation Based</span>
               </div>
-              <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">No fixed fee; voluntary contribution / dakshina</p>
+              <p className="mt-0.5 text-[11px] leading-snug text-slate-500 dark:text-slate-400">No fixed fee; voluntary contribution / dakshina</p>
             </button>
 
             {/* Option 3: Completely Free Stay */}
             <button
               type="button"
               onClick={() => onChange({ ...room, isFree: true, donationBased: false, priceOnRequest: false, pricePerNight: null })}
-              className={`flex flex-col items-start rounded-xl border p-2.5 text-left transition ${
+              className={`flex min-w-0 flex-col items-start rounded-xl border p-2.5 text-left transition ${
                 room.isFree
                   ? "border-emerald-500 bg-emerald-50/60 ring-2 ring-emerald-500/20 dark:border-emerald-500 dark:bg-emerald-950/30"
                   : "border-slate-200 bg-white hover:border-slate-300 dark:border-slate-800 dark:bg-slate-950"
@@ -337,14 +337,14 @@ function RoomEditor({ room, index, cc, onChange, onRemove, onDuplicate }: { room
                 <Sparkles className="h-3.5 w-3.5 text-emerald-600" />
                 <span className="text-xs font-bold text-slate-900 dark:text-white">100% Free Stay</span>
               </div>
-              <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">Charitable / pilgrim rest house (₹0/night)</p>
+              <p className="mt-0.5 text-[11px] leading-snug text-slate-500 dark:text-slate-400">Charitable / pilgrim rest house (₹0/night)</p>
             </button>
           </div>
 
           {/* Pricing input fields if not 100% free */}
           {!room.isFree && (
-            <div className="mt-2 grid grid-cols-1 gap-2 pt-1 min-[400px]:grid-cols-3">
-              <label className={label}>
+            <div className="mt-2 grid grid-cols-2 gap-2 pt-1 sm:grid-cols-3">
+              <label className={`${label} col-span-2 sm:col-span-1`}>
                 {room.donationBased ? `Suggested donation (${sym})` : room.priceOnRequest ? `Starting from (${sym})` : `Per night rate (${sym}) *`}
                 <input
                   type="number"
@@ -467,7 +467,7 @@ export function StayEditor({
   const typeInfo = STAY_TYPES.find((t) => t.value === v.type)!;
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4 px-4 pb-40 pt-4">
+    <div className="mx-auto max-w-3xl space-y-4 overflow-x-clip px-3 pb-40 pt-4 sm:px-4">
       <Link href="/dashboard/stays" className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-rose-600 dark:text-slate-300">
         <ArrowLeft className="h-4 w-4" /> My stays
       </Link>
@@ -598,7 +598,7 @@ export function StayEditor({
             </Toggle>
           ))}
         </div>
-        <div className="mt-4 grid grid-cols-3 gap-2">
+        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
           <label className={label}>
             Check-in
             <TimePicker className="mt-1" value={v.checkInTime ?? ""} onChange={(t) => set("checkInTime", t)} />
@@ -607,7 +607,7 @@ export function StayEditor({
             Check-out
             <TimePicker className="mt-1" value={v.checkOutTime ?? ""} onChange={(t) => set("checkOutTime", t)} />
           </label>
-          <label className={label}>
+          <label className={`${label} col-span-2 sm:col-span-1`}>
             Gate closes
             <TimePicker className="mt-1" value={v.curfewTime ?? ""} onChange={(t) => set("curfewTime", t)} />
           </label>

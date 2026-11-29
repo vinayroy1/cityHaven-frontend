@@ -238,3 +238,8 @@ h1, h2, h3 { font-weight: 600; }
   from { background-position: 200% 0; }
   to { background-position: -200% 0; }
 }
+
+
+/* TimePicker mobile bottom sheet */
+@keyframes tp-sheet { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@keyframes tp-fade { from { opacity: 0; } to { opacity: 1; } }
