@@ -2,7 +2,7 @@ import React from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { buildCanonical, SOCIAL_LINKS, OG_IMAGE_URL } from "@/constants/seo";
-import { Mail, MapPin, Clock, ShieldCheck, ArrowLeft, Linkedin, Youtube } from "lucide-react";
+import { Mail, ShieldCheck, ArrowLeft, Linkedin, Youtube } from "lucide-react";
 import { HeaderNav } from "@/app/homePage/components/HeaderNav";
 import { FooterLinks } from "@/app/homePage/components/FooterLinks";
 import { ContactForm } from "./ContactForm";
@@ -10,11 +10,11 @@ import { PageBreadcrumbs } from "@/components/common/PageBreadcrumbs";
 
 export const metadata: Metadata = {
   title: "Contact Awasio Support",
-  description: "Call, email, or chat with Awasio support for bookings, listings, safety, or account queries.",
+  description: "Email Awasio for listings, payments, account help or to report a listing.",
   alternates: { canonical: buildCanonical("/contact") },
   openGraph: {
     title: "Contact Awasio Support",
-    description: "Reach Awasio for property bookings, listings, safety, or account help.",
+    description: "Email Awasio for listings, payments, account help or to report a listing.",
     url: buildCanonical("/contact"),
     type: "website",
     images: [{ url: OG_IMAGE_URL, width: 1200, height: 630, alt: "Awasio" }],
@@ -26,7 +26,7 @@ const contacts = [
     title: "Email us",
     value: "contact@awasio.com",
     href: "mailto:contact@awasio.com",
-    description: "We respond within 1 business day",
+    description: "For listings, payments, account help or to report a listing",
     icon: Mail,
     accent: "text-rose-600 bg-rose-50 border-rose-100 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-300",
   },
@@ -57,7 +57,7 @@ export default function ContactPage() {
             </div>
             <h1 className="mt-2 text-3xl font-semibold leading-tight sm:text-4xl text-slate-950 dark:text-white">Contact Awasio Support</h1>
             <p className="mt-2 max-w-3xl text-sm text-slate-700 dark:text-slate-300">
-              Reach us for bookings, listings, safety, or account queries. We keep responses fast and transparent.
+              Write to us about listings, payments, your account, or to report a listing.
             </p>
             <div className="mt-3 flex flex-wrap gap-2 text-xs text-slate-700 dark:text-slate-300">
               {["7-day support", "Local experts", "Secure communication"].map((chip) => (
@@ -97,19 +97,6 @@ export default function ContactPage() {
                     </div>
                   </div>
                 ))}
-              </div>
-
-              <div className="rounded-2xl border border-slate-100 bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 p-5 text-white shadow-lg">
-                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-white/70">
-                  <MapPin className="h-4 w-4" />
-                  Visit us (by appointment)
-                </div>
-                <p className="mt-2 text-sm text-white/85">Awasio HQ, Gurgaon</p>
-                <p className="text-xs text-white/70">Mon - Fri, 10AM to 6PM</p>
-                <div className="mt-3 inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-2 text-xs font-semibold text-white ring-1 ring-white/20">
-                  <Clock className="h-4 w-4" />
-                  Scheduled tours available
-                </div>
               </div>
 
               {/* Official Social Media Channels */}

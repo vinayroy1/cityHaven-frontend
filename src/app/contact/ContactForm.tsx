@@ -101,7 +101,7 @@ export const ContactForm: React.FC = () => {
           <textarea
             className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold outline-none transition focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20"
             rows={4}
-            placeholder="Share booking id, property link, or your question."
+            placeholder="Share the listing link or your question."
             minLength={5}
             value={message}
             onChange={(e) => setMessage(e.target.value)}

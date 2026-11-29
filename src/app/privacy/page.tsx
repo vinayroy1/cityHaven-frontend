@@ -1,280 +1,91 @@
 import React from "react";
 import type { Metadata } from "next";
-import Link from "next/link";
-import {
-  Shield,
-  EyeOff,
-  Lock,
-  Smartphone,
-  Database,
-  Bell,
-  ArrowLeft,
-  Building2,
-  Mail,
-  MapPin,
-  FileCheck,
-  CheckCircle2,
-} from "lucide-react";
-import { HeaderNav } from "@/app/homePage/components/HeaderNav";
-import { FooterLinks } from "@/app/homePage/components/FooterLinks";
 import { buildCanonical, OG_IMAGE_URL } from "@/constants/seo";
-import { PageBreadcrumbs } from "@/components/common/PageBreadcrumbs";
+import { InfoPage, type InfoSection } from "@/components/common/InfoPage";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy & Data Protection",
-  description:
-    "Learn how Awasio collects, stores, protects, and manages your personal data in full compliance with the Digital Personal Data Protection Act (DPDPA 2023) and Indian IT Rules.",
+  title: "Privacy Policy",
+  description: "What personal data Awasio collects, why, and how you can control it.",
   alternates: { canonical: buildCanonical("/privacy") },
   openGraph: {
-    title: "Privacy Policy & Data Protection | Awasio",
-    description:
-      "Learn how Awasio collects, stores, protects, and manages your personal data in full compliance with the Digital Personal Data Protection Act (DPDPA 2023) and Indian IT Rules.",
+    title: "Privacy Policy | Awasio",
+    description: "What personal data Awasio collects, why, and how you can control it.",
     url: buildCanonical("/privacy"),
     type: "website",
     images: [{ url: OG_IMAGE_URL, width: 1200, height: 630, alt: "Awasio" }],
   },
 };
 
-const principles = [
+const sections: InfoSection[] = [
   {
-    title: "Data Minimization",
-    body: "We only collect data strictly necessary to authenticate your account, facilitate verified property discovery, and connect you with authorized owners.",
-    icon: EyeOff,
+    id: "collect",
+    title: "1. What we collect",
+    content: (
+      <ul className="list-disc space-y-1.5 pl-5">
+        <li>
+          <strong>Account details:</strong> your name, mobile number and email.
+        </li>
+        <li>
+          <strong>Listings you post:</strong> the details, photos and contact numbers you add.
+        </li>
+        <li>
+          <strong>How you use the site:</strong> searches, saved listings, enquiries, and basic device and IP information used to keep the site
+          working and stop abuse.
+        </li>
+        <li>
+          <strong>Payments:</strong> the payment reference and what you bought. Card and bank details are handled by the payment provider, not
+          stored by us.
+        </li>
+      </ul>
+    ),
   },
   {
-    title: "End-to-End Encryption",
-    body: "All communications, authentication OTPs, and sessions travel over HTTPS/TLS 1.3 encryption, with sensitive tokens and passwords hashed with bcrypt.",
-    icon: Lock,
+    id: "use",
+    title: "2. How we use it",
+    content: (
+      <ul className="list-disc space-y-1.5 pl-5">
+        <li>To run your account and show your listings.</li>
+        <li>When you view a contact, the advertiser may be told who enquired so they can get back to you.</li>
+        <li>To send you messages about your account, enquiries and listings.</li>
+        <li>To stop spam, fraud and scraping.</li>
+      </ul>
+    ),
   },
   {
-    title: "Zero Data Sale",
-    body: "We never sell, rent, monetize, or trade your personal telephone number or email address to unauthorized marketing agencies or unsolicited telemarketers.",
-    icon: Shield,
-  },
-];
-
-const dataTypes = [
-  {
-    category: "Identity & Account Data",
-    items: [
-      "Full Name, Email Address, and Mobile Number collected during account registration.",
-      "Encrypted password hashes and single-session refresh tokens.",
-      "Optional Government ID details submitted voluntarily by property listers for KYC owner-verification.",
-    ],
+    id: "share",
+    title: "3. Sharing",
+    content: (
+      <p>
+        We do not sell your personal data. We share it only as needed to run the service (for example with hosting and payment providers), with the
+        advertiser you contact, or when the law requires it.
+      </p>
+    ),
   },
   {
-    category: "Usage & Discovery Data",
-    items: [
-      "Property search parameters (desired city, locality, budget range, BHK configuration).",
-      "Shortlisted favorites, inquiry timestamps, and visit booking requests.",
-      "IP address, device metadata, and browser user-agent collected to detect fraud, bots, and unauthorized scraping.",
-    ],
+    id: "choices",
+    title: "4. Your choices",
+    content: (
+      <p>
+        You can update your details from your profile. To get a copy of your data or delete your account, email us from your registered email
+        address.
+      </p>
+    ),
   },
   {
-    category: "Financial Transaction Metadata",
-    items: [
-      "Payment gateway transaction identifiers, plan tier, and credit allocation logs.",
-      "Note: Awasio does not store full credit/debit card numbers, CVVs, or net banking passwords. All payments are processed directly by RBI-licensed payment aggregators (e.g., Razorpay) in PCI-DSS Level 1 compliant environments.",
-    ],
+    id: "changes",
+    title: "5. Changes",
+    content: <p>We may update this policy from time to time. The date at the top shows the latest version.</p>,
   },
 ];
 
 export default function PrivacyPage() {
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 flex flex-col transition-colors duration-150">
-      <HeaderNav />
-
-      <main className="flex-1 bg-gradient-to-b from-rose-50/60 via-white to-amber-50/40 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950">
-        <div className="mx-auto flex max-w-5xl flex-col gap-8 px-4 py-8 sm:px-6 lg:px-8">
-          {/* Back button & Breadcrumb */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <Link
-              href="/"
-              className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 shadow-sm transition hover:bg-slate-100 hover:text-slate-900 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              <span>Back to Home</span>
-            </Link>
-            <PageBreadcrumbs items={[{ label: "Privacy Policy" }]} renderJsonLd={true} />
-          </div>
-
-          {/* Hero Header */}
-          <header className="overflow-hidden rounded-3xl border border-white/70 bg-white/90 p-6 sm:p-8 shadow-[0_30px_80px_-40px_rgba(15,23,42,0.5)] backdrop-blur dark:border-slate-800 dark:bg-slate-900/90">
-            <div className="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-rose-600 dark:text-rose-400">
-              <Shield className="h-4 w-4" /> Privacy &amp; Data Protection
-            </div>
-            <h1 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl text-slate-950 dark:text-white">
-              Privacy Policy &amp; Data Governance
-            </h1>
-            <p className="mt-3 max-w-3xl text-sm leading-relaxed text-slate-700 dark:text-slate-300">
-              This Privacy Policy explains how <strong>Awasio</strong> collects, utilizes, stores, and protects your personal information when you access our platform, in full accordance with the Information Technology Act, 2000, the SPDI Rules 2011, and the Digital Personal Data Protection Act, 2023 (DPDPA).
-            </p>
-            <div className="mt-5 flex flex-wrap gap-2 text-xs font-medium text-slate-700 dark:text-slate-300">
-              <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 shadow-inner dark:border-slate-800 dark:bg-slate-800">
-                Data Fiduciary: Awasio
-              </span>
-              <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 shadow-inner dark:border-slate-800 dark:bg-slate-800">
-                DPDPA 2023 Compliant
-              </span>
-              <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 shadow-inner dark:border-slate-800 dark:bg-slate-800">
-                Updated: October 2026
-              </span>
-            </div>
-          </header>
-
-          {/* Corporate Entity Summary */}
-          <section className="grid gap-4 rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:grid-cols-3">
-            <div className="flex items-start gap-3">
-              <div className="rounded-xl bg-rose-50 p-2.5 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400 shrink-0">
-                <Building2 className="h-5 w-5" />
-              </div>
-              <div>
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Data Fiduciary</h3>
-                <p className="mt-1 text-sm font-semibold text-slate-900 dark:text-white">Awasio</p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-3">
-              <div className="rounded-xl bg-emerald-50 p-2.5 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400 shrink-0">
-                <MapPin className="h-5 w-5" />
-              </div>
-              <div>
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Registered Office</h3>
-                <p className="mt-1 text-xs leading-relaxed text-slate-800 dark:text-slate-300 font-medium">
-                  B-90/2, Block A1, Chhatarpur Extension, Chhatarpur, New Delhi - 110074, India
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-3">
-              <div className="rounded-xl bg-sky-50 p-2.5 text-sky-600 dark:bg-sky-950/60 dark:text-sky-400 shrink-0">
-                <Mail className="h-5 w-5" />
-              </div>
-              <div>
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Privacy Queries</h3>
-                <p className="mt-1 text-xs text-slate-800 dark:text-slate-300">
-                  <a href="mailto:privacy@awasio.com" className="font-semibold text-rose-600 hover:underline dark:text-rose-400">
-                    privacy@awasio.com
-                  </a>
-                </p>
-                <p className="text-xs text-slate-600 dark:text-slate-400">Grievance: grievance@awasio.com</p>
-              </div>
-            </div>
-          </section>
-
-          {/* Privacy Principles */}
-          <section className="grid gap-4 sm:grid-cols-3">
-            {principles.map(({ title, body, icon: Icon }) => (
-              <div
-                key={title}
-                className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 dark:border-slate-800 dark:bg-slate-900"
-              >
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
-                  <Icon className="h-5 w-5" />
-                </div>
-                <h3 className="mt-3 text-base font-bold text-slate-950 dark:text-white">{title}</h3>
-                <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400">{body}</p>
-              </div>
-            ))}
-          </section>
-
-          {/* Data Collection Categories */}
-          <section className="rounded-3xl border border-slate-200/80 bg-white p-6 sm:p-8 shadow-sm dark:border-slate-800 dark:bg-slate-900 space-y-6">
-            <h2 className="text-xl font-bold text-slate-950 dark:text-white">
-              Information We Collect &amp; How It Is Used
-            </h2>
-            <div className="grid gap-6 md:grid-cols-3">
-              {dataTypes.map((group) => (
-                <div key={group.category} className="space-y-3">
-                  <h3 className="text-sm font-bold text-slate-900 dark:text-white border-b border-slate-100 pb-2 dark:border-slate-800">
-                    {group.category}
-                  </h3>
-                  <ul className="space-y-2 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
-                    {group.items.map((item, idx) => (
-                      <li key={idx} className="flex items-start gap-2">
-                        <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-rose-500" />
-                        <span>{item}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          {/* User Rights under DPDPA 2023 */}
-          <section className="rounded-3xl border border-slate-200/80 bg-white p-6 sm:p-8 shadow-sm dark:border-slate-800 dark:bg-slate-900 space-y-4">
-            <h2 className="text-xl font-bold text-slate-950 dark:text-white">
-              Your Legal Rights (DPDPA 2023)
-            </h2>
-            <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
-              As a Data Principal under the Digital Personal Data Protection Act, 2023, you are entitled to:
-            </p>
-            <div className="grid gap-3 sm:grid-cols-2 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
-              <div className="rounded-xl border border-slate-100 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950">
-                <strong className="text-slate-900 dark:text-white block mb-1">Right to Access &amp; Summary:</strong>
-                Request a complete summary of your personal data processed by Awasio and details of any third parties with whom it was shared.
-              </div>
-              <div className="rounded-xl border border-slate-100 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950">
-                <strong className="text-slate-900 dark:text-white block mb-1">Right to Correction &amp; Erasure:</strong>
-                Update inaccurate information or request permanent erasure of your account data (subject to statutory audit retention mandates).
-              </div>
-              <div className="rounded-xl border border-slate-100 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950">
-                <strong className="text-slate-900 dark:text-white block mb-1">Right to Withdraw Consent:</strong>
-                Withdraw your consent for marketing alerts, notifications, or contact disclosures at any time via your Profile Settings.
-              </div>
-              <div className="rounded-xl border border-slate-100 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950">
-                <strong className="text-slate-900 dark:text-white block mb-1">Right of Grievance Redressal:</strong>
-                Seek immediate time-bound redressal of any privacy concerns through our designated Grievance Officer.
-              </div>
-            </div>
-          </section>
-
-          {/* Grievance Officer & Statutory Details */}
-          <section className="rounded-3xl border border-rose-200 bg-gradient-to-br from-white via-rose-50/40 to-white p-6 sm:p-8 shadow-sm dark:border-rose-900/50 dark:bg-slate-900">
-            <h2 className="text-2xl font-bold text-slate-950 dark:text-white">
-              Data Protection &amp; Grievance Officer
-            </h2>
-            <p className="mt-2 text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
-              If you have any questions, concerns, or grievances regarding the processing of your personal data, please contact our designated Grievance Officer:
-            </p>
-
-            <div className="mt-6 grid gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-950/80 sm:grid-cols-2">
-              <div className="space-y-2">
-                <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Designated Officer</p>
-                <p className="text-base font-bold text-slate-900 dark:text-white">Vinay Kumar</p>
-                <p className="text-xs text-slate-600 dark:text-slate-400">Designation: Nodal &amp; Grievance Officer</p>
-                <p className="text-xs text-slate-600 dark:text-slate-400">Entity: Awasio</p>
-              </div>
-
-              <div className="space-y-2">
-                <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Communication Channels</p>
-                <p className="text-sm text-slate-900 dark:text-white">
-                  <strong>Email:</strong>{" "}
-                  <a href="mailto:grievance@awasio.com" className="font-semibold text-rose-600 hover:underline dark:text-rose-400">
-                    grievance@awasio.com
-                  </a>{" "}
-                  (cc: <code>privacy@awasio.com</code>)
-                </p>
-                <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                  <strong>Postal Address:</strong> Grievance Redressal Cell, Awasio, B-90/2, Block A1, Chhatarpur Extension, Chhatarpur, New Delhi - 110074, India.
-                </p>
-              </div>
-            </div>
-
-            <div className="mt-4 flex flex-wrap items-center gap-4 text-xs text-slate-600 dark:text-slate-400">
-              <div className="flex items-center gap-1.5 font-semibold text-emerald-700 dark:text-emerald-400">
-                <CheckCircle2 className="h-4 w-4" /> Acknowledgement: Within 24-48 Hours
-              </div>
-              <div className="flex items-center gap-1.5 font-semibold text-emerald-700 dark:text-emerald-400">
-                <FileCheck className="h-4 w-4" /> Grievance Resolution: Within 15 Calendar Days
-              </div>
-            </div>
-          </section>
-        </div>
-      </main>
-
-      <FooterLinks />
-    </div>
+    <InfoPage
+      title="Privacy Policy"
+      crumb="Privacy Policy"
+      intro="How Awasio handles your personal data. Last updated: November 2026."
+      sections={sections}
+      contactLine="Privacy questions or data requests:"
+    />
   );
 }

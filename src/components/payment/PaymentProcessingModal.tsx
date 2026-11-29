@@ -484,10 +484,10 @@ export function PaymentProcessingModal({
             <p className="mt-4 text-[11px] text-slate-400 dark:text-slate-500">
               Need assistance? Reach out at{" "}
               <a
-                href="mailto:support@awasio.com"
+                href="mailto:contact@awasio.com"
                 className="font-semibold underline hover:text-slate-700 dark:hover:text-slate-300"
               >
-                support@awasio.com
+                contact@awasio.com
               </a>
             </p>
           </div>
