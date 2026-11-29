@@ -1,7 +1,8 @@
 "use client";
 
 import React from "react";
-import { Bath, BedDouble, Calendar, Heart, Loader2, MapPin, PhoneCall, Ruler } from "lucide-react";
+import { Bath, BedDouble, Calendar, Heart, Loader2, MapPin, Phone, PhoneCall, Ruler } from "lucide-react";
+import { CARD_CONTACT_BUTTON, CARD_CONTACT_LABEL } from "@/components/common/cardContactStyle";
 
 type ResultCardSummaryProps = {
   title?: string;
@@ -24,6 +25,8 @@ type ResultCardSummaryProps = {
   onScheduleClick?: (event: React.MouseEvent<HTMLButtonElement>) => void;
   compact?: boolean;
   isContactChecking?: boolean;
+  /** The site-wide card "View Contact" button (CARD_CONTACT_BUTTON), e.g. on homepage rails. */
+  uniformContact?: boolean;
 };
 
 import { useRouter } from "next/navigation";
@@ -109,6 +112,7 @@ export function ResultCardSummary({
   onScheduleClick,
   compact = false,
   isContactChecking = false,
+  uniformContact = false,
 }: ResultCardSummaryProps) {
   const isPg = listingType?.toUpperCase() === "PG";
   const saleLabel =
@@ -174,6 +178,14 @@ export function ResultCardSummary({
         </div>
 
         {/* Action Buttons: Visit & Contact (Anchored to bottom across all cards) */}
+        {uniformContact ? (
+          <div className="mt-auto pt-2.5 border-t border-slate-100 dark:border-slate-800/80">
+            <button type="button" disabled={isContactChecking} className={CARD_CONTACT_BUTTON.full} onClick={onContactClick}>
+              {isContactChecking ? <Loader2 className="h-4 w-4 animate-spin" /> : <Phone className="h-4 w-4" />}
+              <span>{CARD_CONTACT_LABEL}</span>
+            </button>
+          </div>
+        ) : (
         <div className="mt-auto pt-2.5 flex items-center gap-1.5 border-t border-slate-100 dark:border-slate-800/80">
           {onScheduleClick && (
             <button
@@ -200,6 +212,7 @@ export function ResultCardSummary({
             <span>{isContactChecking ? "Checking..." : "Contact"}</span>
           </button>
         </div>
+        )}
       </div>
     );
   }
@@ -252,7 +265,7 @@ export function ResultCardSummary({
       </div>
 
       <div className="mt-auto flex items-center justify-end gap-2 border-t border-zinc-100 pt-2.5 dark:border-slate-800 sm:gap-2.5 sm:pt-3">
-        <div className="grid w-full grid-cols-2 gap-1.5 sm:flex sm:w-auto sm:items-center">
+        <div className={`grid w-full ${onScheduleClick ? "grid-cols-2" : "grid-cols-1"} gap-1.5 sm:flex sm:w-auto sm:items-center`}>
           {onScheduleClick && (
             <button
               type="button"
@@ -267,13 +280,13 @@ export function ResultCardSummary({
           <button
             type="button"
             disabled={isContactChecking}
-            className="relative z-20 inline-flex shrink-0 items-center justify-center gap-1.5 min-h-9 py-1.5 rounded-md bg-rose-600 px-3 text-xs font-semibold text-white shadow-sm shadow-rose-200 transition hover:bg-rose-700 disabled:opacity-75 dark:shadow-none"
+            className={`${CARD_CONTACT_BUTTON.compact} h-9`}
             onClick={onContactClick}
           >
             {isContactChecking ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
             ) : (
-              <PhoneCall className="h-3.5 w-3.5" />
+              <Phone className="h-3.5 w-3.5" />
             )}
             <span>{isContactChecking ? "Checking..." : "Contact"}</span>
           </button>

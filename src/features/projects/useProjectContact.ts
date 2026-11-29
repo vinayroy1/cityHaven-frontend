@@ -2,8 +2,9 @@
 
 import { useCallback } from "react";
 import { signupRedirectPath } from "@/lib/signupRedirect";
+import { isCreditGateError, requestQuickSignup } from "@/lib/quickSignup";
 import { projectDetailPath } from "@/app/new-projects/lib/projectUrls";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { toast } from "sonner";
 import { APP_CONFIG } from "@/constants/app-config";
 import type { ProjectListing } from "@/types/project.types";
@@ -28,21 +29,22 @@ export function projectHasContact(p: Pick<ProjectListing, "salesPhone" | "salesE
  * signup (signupRedirectPath, which links to login); logged-in ones get the number from POST /projects/:id/contact.
  */
 export function useProjectContact() {
-  const router = useRouter();
   const pathname = usePathname();
   const [trigger, { isLoading }] = useRevealProjectContactMutation();
 
   const reveal = useCallback(
     async (project: Pick<ProjectListing, "id" | "slug" | "countryCode">): Promise<ProjectContact | null> => {
       const token = typeof window !== "undefined" ? window.localStorage.getItem(APP_CONFIG.AUTH.TOKEN_KEY) : null;
-      if (!token) {
-        toast.info("Sign up free to view the builder's contact number");
-        // Back to this project, not the list it was opened from.
-        router.push(
-          project.slug
+      // Signed-out: sign up in a popup here, then carry on (full signup page only as a fallback).
+      if (
+        !token &&
+        !(await requestQuickSignup({
+          what: "the builder's contact",
+          fallbackHref: project.slug
             ? signupRedirectPath(projectDetailPath(project), { autoReveal: true })
             : signupRedirectPath(pathname || "/new-projects"),
-        );
+        }))
+      ) {
         return null;
       }
       try {
@@ -50,13 +52,14 @@ export function useProjectContact() {
         return { salesPhone: data.salesPhone || "", salesPhones: data.salesPhones || [], salesEmail: data.salesEmail || "" };
       } catch (err) {
         const status = (err as { status?: number })?.status;
-        if (status !== 401) {
+        // 403 VERIFY_REQUIRED opens the verify popup (baseQueryWithReauth), no toast needed.
+        if (status !== 401 && !isCreditGateError((err as { data?: unknown })?.data)) {
           toast.error((err as { data?: { message?: string } })?.data?.message || "Couldn't load the contact. Please try again.");
         }
         return null;
       }
     },
-    [router, pathname, trigger],
+    [pathname, trigger],
   );
 
   return { reveal, loading: isLoading };

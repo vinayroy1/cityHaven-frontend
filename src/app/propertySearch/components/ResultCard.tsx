@@ -1,5 +1,7 @@
+import { useEnquiryActionsEnabled } from "@/lib/featureFlags";
 import { useRouter } from "next/navigation";
 import { signupRedirectPath } from "@/lib/signupRedirect";
+import { parseVerifyRequired, requestQuickSignup } from "@/lib/quickSignup";
 import React from "react";
 import { toast } from "sonner";
 import { APP_CONFIG } from "@/constants/app-config";
@@ -68,6 +70,7 @@ export function ResultCard({
   posterBadge,
   images = [],
   compact = false,
+  contactOnly = false,
   priority = false,
   deferImage = false,
 }: ResultCardProps) {
@@ -101,6 +104,7 @@ export function ResultCard({
   const [selectedPlan, setSelectedPlan] = React.useState("credit_pack_300");
   const [walletOpen, setWalletOpen] = React.useState(false);
   const [scheduleOpen, setScheduleOpen] = React.useState(false);
+  const showVisit = useEnquiryActionsEnabled(); // Visit button off until owners are active on the portal
 
   // Attractive Payment Modal States
   const [paymentModalOpen, setPaymentModalOpen] = React.useState(false);
@@ -322,10 +326,14 @@ export function ResultCard({
       setContactStep("contact");
       return true;
     } catch (err: any) {
-      if (err?.status === 401 || err?.originalStatus === 401) {
+      if (parseVerifyRequired(err?.data)) {
+        // Unverified quick-signup account over its limit: the verify popup is open (baseQueryWithReauth).
         setContactOpen(false);
-        const targetUrl = `/properties/${slug || id}`;
-        router.push(signupRedirectPath(`${targetUrl}?autoUnlock=true`));
+        return false;
+      } else if (err?.status === 401 || err?.originalStatus === 401) {
+        setContactOpen(false);
+        localStorage.removeItem(APP_CONFIG.AUTH.TOKEN_KEY);
+        void signUpHere();
         return false;
       } else if (err?.status === 402 || err?.data?.message?.includes("credits") || err?.data?.message?.includes("allowance")) {
         setContactStep("plans");
@@ -343,6 +351,13 @@ export function ResultCard({
     }
   };
 
+  /** Quick signup popup (lib/quickSignup); the signup page, coming back to unlock, only as a fallback. */
+  const signUpHere = () =>
+    requestQuickSignup({
+      what: "the owner's number",
+      fallbackHref: signupRedirectPath(`/properties/${slug || id}?autoUnlock=true`),
+    });
+
   const openContactFlow = async (event: React.MouseEvent<HTMLButtonElement>) => {
     event.preventDefault();
     event.stopPropagation();
@@ -351,10 +366,8 @@ export function ResultCard({
     setContactError(null);
     setOwnerContact(null);
 
-    const activeToken = getToken();
-    if (!activeToken) {
-      // Signed out: straight to signup (most are new visitors), then back here to unlock.
-      router.push(signupRedirectPath(`/properties/${slug || id}?autoUnlock=true`));
+    // Signed out: sign up in a popup on this page, then carry on unlocking.
+    if (!getToken() && !(await signUpHere())) {
       contactCheckInFlight.current = false;
       return;
     }
@@ -602,7 +615,8 @@ export function ResultCard({
             : posterBadge
         }
         onContactClick={openContactFlow}
-        onScheduleClick={openScheduleFlow}
+        onScheduleClick={contactOnly || !showVisit ? undefined : openScheduleFlow}
+        uniformContact={contactOnly}
         compact={compact}
         isContactChecking={checkingContact}
       />

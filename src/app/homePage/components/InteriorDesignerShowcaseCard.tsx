@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { CARD_CONTACT_BUTTON } from "@/components/common/cardContactStyle";
 import { ViewContactButton } from "@/app/interior-designers/components/profile/ContactReveal";
 import { sizedImageUrl } from "../lib/homeImage";
 import { BadgeCheck, MapPin, Palette } from "lucide-react";
@@ -107,11 +108,11 @@ export function InteriorDesignerShowcaseCard({ profile }: { profile: InteriorPro
         </p>
 
         {styles.length > 0 && (
-          <div className="mt-2.5 flex flex-wrap gap-1">
+          <div className="no-scrollbar mt-2.5 flex gap-1 overflow-x-auto whitespace-nowrap">
             {styles.map((s) => (
               <span
                 key={s}
-                className="inline-flex items-center gap-1 rounded-full border border-rose-100 bg-rose-50/70 px-2 py-0.5 text-[10px] font-semibold text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-300"
+                className="inline-flex shrink-0 items-center gap-1 rounded-full border border-rose-100 bg-rose-50/70 px-2 py-0.5 text-[10px] font-semibold text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-300"
               >
                 <Palette className="h-2.5 w-2.5" aria-hidden />
                 {s}
@@ -141,7 +142,7 @@ export function InteriorDesignerShowcaseCard({ profile }: { profile: InteriorPro
       <div className="px-4 pb-4">
         <ViewContactButton
           profile={profile}
-          className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-800 transition hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+          className={CARD_CONTACT_BUTTON.full}
         />
       </div>
     </div>

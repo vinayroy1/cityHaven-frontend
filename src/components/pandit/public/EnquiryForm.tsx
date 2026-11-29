@@ -1,9 +1,11 @@
 "use client";
+import { CARD_CONTACT_BUTTON, CARD_CONTACT_LABEL } from "@/components/common/cardContactStyle";
 
 import React from "react";
 import { CalendarDays, CheckCircle2, Loader2, MessageCircle, Phone, Send } from "lucide-react";
 import { getStoredUserContact } from "@/lib/auth/storedUser";
 import { loginUrlForCurrentPage } from "@/lib/auth/loginRedirect";
+import { isCreditGateError, requestQuickSignup } from "@/lib/quickSignup";
 import { cn } from "@/components/ui/utils";
 import { useRevealPanditContactMutation, useSendPanditInquiryMutation } from "@/features/pandit/api";
 import { LANGUAGE_OPTIONS, label, serviceLabel } from "@/features/pandit/options";
@@ -178,15 +180,20 @@ export function ContactButton({ profileId }: { profileId: number }) {
   const [error, setError] = React.useState<string | null>(null);
 
   const onClick = async () => {
-    if (typeof window !== "undefined" && !getStoredUserContact()) {
-      window.location.href = loginUrlForCurrentPage();
+    // Signed out: sign up in a popup here, then reveal (login page only as a fallback).
+    if (
+      typeof window !== "undefined" &&
+      !getStoredUserContact() &&
+      !(await requestQuickSignup({ what: "the pandit's contact", fallbackHref: loginUrlForCurrentPage() }))
+    ) {
       return;
     }
     setError(null);
     try {
       setContact(await reveal(profileId).unwrap());
     } catch (e) {
-      setError((e as { data?: { message?: string } })?.data?.message || "Couldn't load the number. Send an enquiry instead.");
+      if (isCreditGateError((e as { data?: unknown })?.data)) return; // verify popup / buy-credits toast already shown
+      setError((e as { data?: { message?: string } })?.data?.message || "Couldn't load the number. Please try again.");
     }
   };
 
@@ -205,8 +212,8 @@ export function ContactButton({ profileId }: { profileId: number }) {
   }
   return (
     <div>
-      <button type="button" onClick={() => void onClick()} disabled={isLoading} className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white text-sm font-bold text-slate-800 hover:border-emerald-300 hover:text-emerald-700 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
-        {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Phone className="h-4 w-4" />} Show phone number
+      <button type="button" onClick={() => void onClick()} disabled={isLoading} className={`${CARD_CONTACT_BUTTON.full} h-11`}>
+        {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Phone className="h-4 w-4" />} {CARD_CONTACT_LABEL}
       </button>
       {error && <p className="mt-1.5 text-xs text-rose-600">{error}</p>}
     </div>

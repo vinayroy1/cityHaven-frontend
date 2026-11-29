@@ -254,7 +254,7 @@ export function DirectoryClient({ initialCity, initialState, initialData, initia
                 Interior designers in <span className="text-rose-600 dark:text-rose-400">{where}</span>
               </h1>
               <p className="mt-1 hidden text-sm text-slate-600 sm:block dark:text-slate-300">
-                Compare portfolios, starting prices and reviews. Call, WhatsApp or get free quotes.
+                Compare portfolios, starting prices and reviews, then call or WhatsApp directly.
               </p>
             </div>
             <Link

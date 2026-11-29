@@ -1,4 +1,5 @@
 "use client";
+import { useEnquiryActionsEnabled } from "@/lib/featureFlags";
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
@@ -51,11 +52,14 @@ interface ProfilePageClientProps {
 
 export function ProfilePageClient({ slug, citySlug, initialProfile }: ProfilePageClientProps) {
   const [isInquiryOpen, setIsInquiryOpen] = useState(false);
+  // Quote / enquiry buttons are off until businesses are active on the portal (feature flag).
+  const enquiriesOn = useEnquiryActionsEnabled();
   const [modalMounted, setModalMounted] = useState(false);
   const openQuote = () => {
     setModalMounted(true);
     setIsInquiryOpen(true);
   };
+  const quote = enquiriesOn ? openQuote : undefined;
 
   const query = useGetInteriorProfileDetailQuery(slug, { skip: !slug || !!initialProfile });
   const profile = initialProfile ?? query.data;
@@ -142,7 +146,7 @@ export function ProfilePageClient({ slug, citySlug, initialProfile }: ProfilePag
         name={name}
         className="mx-auto max-w-6xl px-4 pt-3 sm:px-6"
       />
-      <ProfileHero profile={profile} onQuote={openQuote} />
+      <ProfileHero profile={profile} onQuote={quote} />
       <SectionNav items={sections} />
 
       <div className="mx-auto grid max-w-6xl grid-cols-1 gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8 lg:py-10">
@@ -150,7 +154,7 @@ export function ProfilePageClient({ slug, citySlug, initialProfile }: ProfilePag
           <AboutSection profile={profile} />
           {show("services") && <ServicesSection profile={profile} />}
           {show("areas") && <AreasSection profile={profile} />}
-          {show("pricing") && <PricingSection profile={profile} onQuote={openQuote} />}
+          {show("pricing") && <PricingSection profile={profile} onQuote={quote} />}
           {show("materials") && <MaterialsSection groups={materials} />}
 
           <Section
@@ -184,18 +188,18 @@ export function ProfilePageClient({ slug, citySlug, initialProfile }: ProfilePag
           {show("team") && <TeamSection profile={profile} />}
           {show("credentials") && <CredentialsSection profile={profile} />}
           {show("warranty") && <WarrantySection profile={profile} />}
-          <ReviewsSection profile={profile} onQuote={openQuote} />
-          <ContactSection profile={profile} onQuote={openQuote} />
+          <ReviewsSection profile={profile} onQuote={quote} />
+          <ContactSection profile={profile} onQuote={quote} />
         </main>
 
         <aside className="hidden lg:block" aria-label="Enquiry">
           <div className="sticky top-20">
-            <EnquiryCard profile={profile} onQuote={openQuote} />
+            <EnquiryCard profile={profile} onQuote={quote} />
           </div>
         </aside>
       </div>
 
-      <MobileCtaBar profile={profile} onQuote={openQuote} />
+      <MobileCtaBar profile={profile} onQuote={quote} />
 
       {modalMounted && (
         <InteriorInquiryModal profile={profile} isOpen={isInquiryOpen} onClose={() => setIsInquiryOpen(false)} />

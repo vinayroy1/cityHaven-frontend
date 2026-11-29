@@ -43,6 +43,7 @@ import { APP_CONFIG } from "@/constants/app-config";
 import { BrandLogo } from "@/components/common/BrandLogo";
 import { ThemeToggle } from "@/components/common/ThemeToggle";
 import { useModalBackHandler } from "@/lib/navigation/useModalBackHandler";
+import { useCreditsRefetchOnEvents } from "@/lib/creditsEvents";
 import { useGetMyCreditsQuery, useGetCreditPlatformConfigQuery } from "@/features/contactVerify/api";
 import dynamic from "next/dynamic";
 import { CountrySwitcher } from "@/components/country/CountrySwitcher";
@@ -152,7 +153,8 @@ export function HeaderNav({ isMobileHidden = false, hideOnPhone = false }: Heade
     setAvatarFailed(false);
   }, [activeProfileImage]);
 
-  const { data: creditsData } = useGetMyCreditsQuery(undefined, { skip: !isAuthed });
+  const { data: creditsData, refetch: refetchCredits } = useGetMyCreditsQuery(undefined, { skip: !isAuthed, refetchOnMountOrArgChange: true });
+  useCreditsRefetchOnEvents(refetchCredits, isAuthed);
   const { data: leadSummary } = useGetLeadInboxSummaryQuery(undefined, { skip: !isAuthed });
   const newLeads = leadSummary?.total ?? 0;
   const { data: platformData } = useGetCreditPlatformConfigQuery();
@@ -244,6 +246,7 @@ export function HeaderNav({ isMobileHidden = false, hideOnPhone = false }: Heade
     localStorage.removeItem(APP_CONFIG.AUTH.REFRESH_TOKEN_KEY);
     localStorage.removeItem(APP_CONFIG.AUTH.USER_KEY);
     clearListingDrafts();
+    window.dispatchEvent(new Event("auth-change"));
     setIsAuthed(false);
     setUserProfile(null);
     setAccountOpen(false);

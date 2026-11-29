@@ -1,10 +1,12 @@
 "use client";
+import { CARD_CONTACT_BUTTON, CARD_CONTACT_LABEL } from "@/components/common/cardContactStyle";
 
 import React from "react";
 import { signupRedirectPath } from "@/lib/signupRedirect";
-import { LockKeyhole, Loader2, Building2, User, AlertCircle, ShieldCheck } from "lucide-react";
+import { parseVerifyRequired, requestQuickSignup } from "@/lib/quickSignup";
+import { Loader2, Building2, User, AlertCircle, ShieldCheck, Phone } from "lucide-react";
 import { APP_CONFIG } from "@/constants/app-config";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { PlanSelectionStep } from "@/app/propertySearch/components/ContactUnlockDialog";
@@ -45,7 +47,7 @@ export function ContactAccessFlow({
   propertyId,
   onContact,
   triggerClassName,
-  triggerLabel = "View owner contact",
+  triggerLabel = CARD_CONTACT_LABEL,
 }: ContactAccessFlowProps) {
   const [open, setOpen] = React.useState(false);
   const [step, setStep] = React.useState<Step>("plans");
@@ -120,7 +122,6 @@ export function ContactAccessFlow({
   const personalCredits = personalSummary?.credits ?? meData?.credits ?? 0;
   const currentCredits = isOrgScope ? (orgSummary?.credits ?? 0) : personalCredits;
 
-  const router = useRouter();
   const searchParams = useSearchParams();
 
   // Background check on load if already unlocked or returning from login with autoUnlock
@@ -243,10 +244,13 @@ export function ContactAccessFlow({
       setStep("plans");
       setOpen(true);
     } catch (err: any) {
-      if (err?.status === 401 || err?.originalStatus === 401) {
+      if (parseVerifyRequired(err?.data)) {
+        // Unverified quick-signup account over its limit: the verify popup is open (baseQueryWithReauth).
+        setOpen(false);
+      } else if (err?.status === 401 || err?.originalStatus === 401) {
         localStorage.removeItem(APP_CONFIG.AUTH.TOKEN_KEY);
         setOpen(false);
-        router.push(signupRedirectPath(`${window.location.pathname}?autoUnlock=true`));
+        if (await signUpHere()) void run(checkAndUnlock);
       } else if (err?.status === 402 || err?.data?.message?.includes("credits") || err?.data?.message?.includes("allowance")) {
         setStep("plans");
         setOpen(true);
@@ -277,11 +281,21 @@ export function ContactAccessFlow({
     setError(null);
     const token = typeof window !== "undefined" ? localStorage.getItem(APP_CONFIG.AUTH.TOKEN_KEY) : null;
     if (!token) {
-      // Signed out: straight to signup (most are new visitors), then back here to unlock.
-      router.push(signupRedirectPath(`${window.location.pathname}?autoUnlock=true`));
+      // Signed out: sign up in a popup on this page, then unlock straight away.
+      void signUpHere().then((ok) => {
+        if (ok) void run(checkAndUnlock);
+      });
       return;
     }
     void run(checkAndUnlock);
+  }
+
+  /** Quick signup popup (lib/quickSignup); the signup page, coming back to unlock, only as a fallback. */
+  function signUpHere() {
+    return requestQuickSignup({
+      what: "the owner's number",
+      fallbackHref: signupRedirectPath(`${window.location.pathname}?autoUnlock=true`),
+    });
   }
 
   return (
@@ -292,13 +306,13 @@ export function ContactAccessFlow({
         disabled={busy}
         className={
           triggerClassName ??
-          "mt-5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md bg-emerald-700 px-3 py-3 text-sm font-semibold text-white hover:bg-emerald-800 shadow-sm disabled:opacity-75"
+          `${CARD_CONTACT_BUTTON.full} mt-5 h-11`
         }
       >
         {busy ? (
           <Loader2 className="h-4 w-4 animate-spin shrink-0" />
         ) : (
-          <LockKeyhole className="h-4 w-4 shrink-0" />
+          <Phone className="h-4 w-4 shrink-0" />
         )}
         <span>{busy ? "Checking access..." : triggerLabel}</span>
       </button>

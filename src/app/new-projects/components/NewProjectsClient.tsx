@@ -1,10 +1,11 @@
 "use client";
+import { CARD_CONTACT_BUTTON, CARD_CONTACT_LABEL } from "@/components/common/cardContactStyle";
 import { PagingLimitNote, pagingLimitOf } from "@/components/common/PagingLimitNote";
 import { formatMoneyShort } from "@/lib/money";
 import { ProjectImagePlaceholder } from "@/components/projects/ProjectImagePlaceholder";
 
 import { CardTitleLink } from "@/components/common/CardTitleLink";
-import { X as XIcon } from "lucide-react";
+import { X as XIcon, Phone } from "lucide-react";
 import { allSalesPhones, projectHasContact, useProjectContact } from "@/features/projects/useProjectContact";
 import { SalesPhoneList } from "./SalesPhoneList";
 import React, { useCallback, useMemo, useRef, useState, useEffect } from "react";
@@ -267,10 +268,10 @@ function ProjectGridCard({
                   e.stopPropagation();
                   onContactClick(project);
                 }}
-                className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-bold text-rose-700 transition hover:bg-rose-100 hover:border-rose-300 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300"
+                className={CARD_CONTACT_BUTTON.compact}
               >
-                <PhoneCall className="h-3 w-3 text-rose-600" />
-                <span>View Contact</span>
+                <Phone className="h-3.5 w-3.5" />
+                <span>{CARD_CONTACT_LABEL}</span>
               </button>
             )}
             <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-rose-50 text-rose-600 transition group-hover:bg-rose-600 group-hover:text-white dark:bg-rose-950/40 dark:text-rose-400">

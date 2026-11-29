@@ -47,6 +47,7 @@ import { SOCIAL_LINKS } from "@/constants/seo";
 import { APP_CONFIG } from "@/constants/app-config";
 import { ThemeToggle } from "./ThemeToggle";
 import { useModalBackHandler } from "@/lib/navigation/useModalBackHandler";
+import { useCreditsRefetchOnEvents } from "@/lib/creditsEvents";
 import { useGetMyCreditsQuery, useGetCreditPlatformConfigQuery } from "@/features/contactVerify/api";
 import { useMeQuery } from "@/features/auth/api";
 import { formatCredits, useSignupBonus } from "@/features/contactVerify/useSignupBonus";
@@ -132,7 +133,8 @@ export function MobileBottomNav() {
     setAvatarFailed(false);
   }, [activeProfileImage]);
 
-  const { data: creditsData, refetch: refetchCredits } = useGetMyCreditsQuery(undefined, { skip: !isAuthed });
+  const { data: creditsData, refetch: refetchCredits } = useGetMyCreditsQuery(undefined, { skip: !isAuthed, refetchOnMountOrArgChange: true });
+  useCreditsRefetchOnEvents(refetchCredits, isAuthed);
   const { data: leadSummary } = useGetLeadInboxSummaryQuery(undefined, { skip: !isAuthed });
   const newLeads = leadSummary?.total ?? 0;
   const { data: platformData } = useGetCreditPlatformConfigQuery();

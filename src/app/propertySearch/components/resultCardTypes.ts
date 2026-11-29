@@ -22,6 +22,8 @@ export type ResultCardProps = {
   posterBadge?: string;
   images?: string[];
   compact?: boolean;
+  /** Only the Contact button (no Visit), e.g. homepage rails where space is tight. */
+  contactOnly?: boolean;
   priority?: boolean;
   deferImage?: boolean;
 };

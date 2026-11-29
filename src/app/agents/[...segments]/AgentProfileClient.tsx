@@ -1,4 +1,5 @@
 "use client";
+import { useEnquiryActionsEnabled } from "@/lib/featureFlags";
 import { AgentContactButtons } from "../components/AgentContactButtons";
 import { advisorPhoto } from "@/features/advisors/avatar";
 import { agentPath, agentsListPath } from "@/features/advisors/paths";
@@ -79,6 +80,8 @@ export function AgentProfileClient({ agent: initialAgent, similarAgents }: Agent
   const [notes, setNotes] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [selectedPropertyModal, setSelectedPropertyModal] = useState<string | undefined>(undefined);
+  // Site visit / walkthrough requests: off until agents answer them on the portal (feature flag).
+  const enquiriesOn = useEnquiryActionsEnabled();
   const [copiedLink, setCopiedLink] = useState(false);
 
   const [bookingError, setBookingError] = useState<string | null>(null);
@@ -237,6 +240,7 @@ export function AgentProfileClient({ agent: initialAgent, similarAgents }: Agent
 
               {/* Direct Quick Actions: Call, WhatsApp, Schedule Visit right in the top card */}
               <div className="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center gap-2">
+                {enquiriesOn && (
                 <button
                   type="button"
                   onClick={() => setSelectedPropertyModal(agent.focus)}
@@ -245,6 +249,7 @@ export function AgentProfileClient({ agent: initialAgent, similarAgents }: Agent
                   <Calendar className="h-3.5 w-3.5" />
                   <span>Book Site Visit</span>
                 </button>
+                )}
                 <AgentContactButtons agent={agent} variant="hero" />
               </div>
 
@@ -387,6 +392,7 @@ export function AgentProfileClient({ agent: initialAgent, similarAgents }: Agent
                         </p>
                       </div>
                     </div>
+                    {enquiriesOn && (
                     <div className="p-3 pt-0">
                       <button
                         type="button"
@@ -396,6 +402,7 @@ export function AgentProfileClient({ agent: initialAgent, similarAgents }: Agent
                         Request walkthrough
                       </button>
                     </div>
+                    )}
                   </div>
                 ))}
               </div>
@@ -453,6 +460,8 @@ export function AgentProfileClient({ agent: initialAgent, similarAgents }: Agent
           {/* Right Column: 4 Cols Sticky Walkthrough Card & Contact */}
           <aside className="lg:col-span-4">
             <div className="sticky top-20 space-y-4">
+              {enquiriesOn && (
+              <>
               {/* Site Visit Booking Card */}
               <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
                 <div className="inline-flex items-center gap-1 text-xs font-bold text-rose-600 uppercase tracking-wider mb-2">
@@ -595,6 +604,8 @@ export function AgentProfileClient({ agent: initialAgent, similarAgents }: Agent
                   </form>
                 )}
               </div>
+              </>
+              )}
 
               {/* Direct Calling Quick Widget */}
               <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 space-y-2">

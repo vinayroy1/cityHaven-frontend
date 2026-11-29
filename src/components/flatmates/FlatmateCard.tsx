@@ -26,7 +26,12 @@ import {
   Camera,
   ChevronLeft,
   ChevronRight,
+  Phone,
 } from "lucide-react";
+import {
+  CARD_CONTACT_BUTTON,
+  CARD_CONTACT_LABEL,
+} from "@/components/common/cardContactStyle";
 import dynamic from "next/dynamic";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -52,15 +57,20 @@ export const isRealUserPhoto = (url?: string | null): boolean => {
   return true;
 };
 
+import { FlatmateCardContactButton } from "./FlatmateCardContactButton";
+
 const FlatmateContactModal = dynamic(
-  () => import("./FlatmateContactModal").then((mod) => mod.FlatmateContactModal),
-  { ssr: false }
+  () =>
+    import("./FlatmateContactModal").then((mod) => mod.FlatmateContactModal),
+  { ssr: false },
 );
 
 export interface FlatmateCardProps {
   listing: FlatmateListing;
   priority?: boolean;
   layout?: "auto" | "vertical" | "horizontal";
+  /** The site-wide card "View Contact" button (CARD_CONTACT_BUTTON) instead of Connect / Team Up, e.g. on the homepage. */
+  uniformContact?: boolean;
 }
 
 const normalizeR2Url = (url?: string | null): string => {
@@ -72,6 +82,7 @@ export function FlatmateCard({
   listing,
   priority = false,
   layout = "auto",
+  uniformContact = true,
 }: FlatmateCardProps) {
   const router = useRouter();
   const [isContactModalOpen, setIsContactModalOpen] = useState(false);
@@ -86,21 +97,26 @@ export function FlatmateCard({
     switch (listing.mode) {
       case "HAVE_ROOM":
         return {
-          label: listing.bhk ? `${listing.bhk} BHK • Room Available` : "Room Available",
+          label: listing.bhk
+            ? `${listing.bhk} BHK • Room Available`
+            : "Room Available",
           icon: Home,
-          className: "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800",
+          className:
+            "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800",
         };
       case "NEED_ROOM":
         return {
           label: "Looking for Room",
           icon: Search,
-          className: "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800",
+          className:
+            "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800",
         };
       case "BUDDY_UP":
         return {
           label: "Buddy Up • Team to Rent",
           icon: Users,
-          className: "bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800",
+          className:
+            "bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800",
         };
     }
   };
@@ -108,7 +124,9 @@ export function FlatmateCard({
   const badge = modeBadge();
   const ModeIcon = badge.icon;
 
-  const safePhotos = Array.from(new Set((listing.photos || []).map(normalizeR2Url).filter(Boolean)));
+  const safePhotos = Array.from(
+    new Set((listing.photos || []).map(normalizeR2Url).filter(Boolean)),
+  );
   const {
     activeImage,
     nextImage,
@@ -127,19 +145,25 @@ export function FlatmateCard({
     totalImages: safePhotos.length,
   });
 
-  const roomPhoto = safePhotos[activeImage] || safePhotos[0] || normalizeR2Url(listing.photos?.[0]);
+  const roomPhoto =
+    safePhotos[activeImage] ||
+    safePhotos[0] ||
+    normalizeR2Url(listing.photos?.[0]);
   const profile = listing.profile;
   const effectiveGender =
     profile?.gender ||
     (listing.preferredGenders?.some((g) => g.toUpperCase().includes("FEMALE"))
       ? "Female"
       : listing.preferredGenders?.some((g) => g.toUpperCase().includes("MALE"))
-      ? "Male"
-      : undefined);
+        ? "Male"
+        : undefined);
   const hostPhoto = normalizeR2Url(profile?.profilePhoto);
   const avatarPhoto = hostPhoto || (!isPlaceListing ? roomPhoto : undefined);
-  const age = profile?.birthYear ? new Date().getFullYear() - profile.birthYear : undefined;
-  const preferredAreas = listing.preferredLocalities?.filter(Boolean).slice(0, 3) || [];
+  const age = profile?.birthYear
+    ? new Date().getFullYear() - profile.birthYear
+    : undefined;
+  const preferredAreas =
+    listing.preferredLocalities?.filter(Boolean).slice(0, 3) || [];
   // Listing's own currency (₹ for India, unchanged output).
   const formatMoney = (amount: number) => fm(amount, listing.countryCode);
   const csym = getCountry(listing.countryCode).currencySymbol;
@@ -154,12 +178,16 @@ export function FlatmateCard({
 
   const formattedRent = () => {
     if (listing.mode === "HAVE_ROOM") {
-      return listing.rent != null ? `${fm(listing.rent, listing.countryCode)}` : "Rent on Request";
+      return listing.rent != null
+        ? `${fm(listing.rent, listing.countryCode)}`
+        : "Rent on Request";
     }
     if (listing.budgetMin != null && listing.budgetMax != null) {
       return `${compactMoney(listing.budgetMin)} – ${compactMoney(listing.budgetMax)}`;
     }
-    return listing.budgetMax != null ? `Up to ${fm(listing.budgetMax, listing.countryCode)}` : "Flexible";
+    return listing.budgetMax != null
+      ? `Up to ${fm(listing.budgetMax, listing.countryCode)}`
+      : "Flexible";
   };
 
   if (isPlaceListing) {
@@ -270,7 +298,9 @@ export function FlatmateCard({
                 </span>
                 <p className="text-sm sm:text-base font-black text-white leading-tight drop-shadow-md">
                   {formattedRent()}
-                  <span className="text-[10px] font-normal text-slate-300 ml-1">/mo</span>
+                  <span className="text-[10px] font-normal text-slate-300 ml-1">
+                    /mo
+                  </span>
                 </p>
               </div>
 
@@ -290,13 +320,17 @@ export function FlatmateCard({
               <div className="space-y-2">
                 <div className="space-y-1">
                   <h3 className="truncate text-sm sm:text-base font-bold text-slate-900 transition-colors group-hover:text-rose-600 dark:text-white dark:group-hover:text-rose-400">
-                    <CardTitleLink href={detailsHref}>{listing.title}</CardTitleLink>
+                    <CardTitleLink href={detailsHref}>
+                      {listing.title}
+                    </CardTitleLink>
                   </h3>
 
                   <div className="flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400 truncate min-w-0">
                     <MapPin className="h-3.5 w-3.5 shrink-0 text-rose-500" />
                     <span className="truncate font-medium">
-                      {listing.locality ? `${listing.locality}, ${listing.cityName}` : listing.cityName}
+                      {listing.locality
+                        ? `${listing.locality}, ${listing.cityName}`
+                        : listing.cityName}
                     </span>
                   </div>
                 </div>
@@ -318,10 +352,13 @@ export function FlatmateCard({
                     <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-slate-100 px-1.5 py-0.5 font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
                       <Calendar className="h-3 w-3 text-slate-500" />
                       Available{" "}
-                      {new Date(listing.availableFrom).toLocaleDateString("en-IN", {
-                        month: "short",
-                        day: "numeric",
-                      })}
+                      {new Date(listing.availableFrom).toLocaleDateString(
+                        "en-IN",
+                        {
+                          month: "short",
+                          day: "numeric",
+                        },
+                      )}
                     </span>
                   )}
                 </div>
@@ -332,34 +369,48 @@ export function FlatmateCard({
                     {listing.deposit != null ? (
                       <>
                         <span className="shrink-0">
-                          <strong>{formatMoney(listing.deposit)}</strong> deposit
+                          <strong>{formatMoney(listing.deposit)}</strong>{" "}
+                          deposit
                         </span>
                         {listing.maintenance != null && (
-                          <span className="shrink-0 text-slate-300 dark:text-slate-600">·</span>
+                          <span className="shrink-0 text-slate-300 dark:text-slate-600">
+                            ·
+                          </span>
                         )}
                         {listing.maintenance != null && (
                           <span className="shrink-0">
-                            <strong>{formatMoney(listing.maintenance)}</strong> maintenance
+                            <strong>{formatMoney(listing.maintenance)}</strong>{" "}
+                            maintenance
                           </span>
                         )}
-                        {(listing.currentOccupants != null || listing.spotsAvailable > 0) && (
-                          <span className="shrink-0 text-slate-300 dark:text-slate-600">·</span>
+                        {(listing.currentOccupants != null ||
+                          listing.spotsAvailable > 0) && (
+                          <span className="shrink-0 text-slate-300 dark:text-slate-600">
+                            ·
+                          </span>
                         )}
                         {listing.currentOccupants != null && (
                           <span className="shrink-0">
-                            {listing.currentOccupants} current occupant{listing.currentOccupants === 1 ? "" : "s"}
+                            {listing.currentOccupants} current occupant
+                            {listing.currentOccupants === 1 ? "" : "s"}
                           </span>
                         )}
-                        {listing.currentOccupants != null && listing.spotsAvailable > 0 && (
-                          <span className="shrink-0 text-slate-300 dark:text-slate-600">·</span>
-                        )}
+                        {listing.currentOccupants != null &&
+                          listing.spotsAvailable > 0 && (
+                            <span className="shrink-0 text-slate-300 dark:text-slate-600">
+                              ·
+                            </span>
+                          )}
                         {listing.spotsAvailable > 0 && (
                           <span className="shrink-0 font-semibold text-emerald-700 dark:text-emerald-400">
-                            {listing.spotsAvailable} spot{listing.spotsAvailable === 1 ? "" : "s"} open
+                            {listing.spotsAvailable} spot
+                            {listing.spotsAvailable === 1 ? "" : "s"} open
                           </span>
                         )}
                         {listing.minimumStayMonths != null && (
-                          <span className="shrink-0 text-slate-300 dark:text-slate-600">·</span>
+                          <span className="shrink-0 text-slate-300 dark:text-slate-600">
+                            ·
+                          </span>
                         )}
                         {listing.minimumStayMonths != null && (
                           <span className="shrink-0">
@@ -434,7 +485,11 @@ export function FlatmateCard({
           </div>
 
           {/* UNIFIED FOOTER: Always fixed h-11 on mobile, h-12 on desktop */}
-          <div className="flex h-11 sm:h-12 items-center justify-between border-t border-slate-100 px-3 sm:px-3.5 dark:border-slate-800/80">
+          <div
+            className={`flex items-center justify-between gap-2 border-t border-slate-100 px-3 sm:px-3.5 dark:border-slate-800/80 ${
+              uniformContact ? "min-h-14 py-2.5" : "h-11 sm:h-12"
+            }`}
+          >
             <div className="flex items-center gap-2 min-w-0">
               <div className="relative h-7 w-7 shrink-0 overflow-hidden rounded-full bg-gradient-to-tr from-rose-500 to-amber-500 font-bold text-white shadow-inner flex items-center justify-center text-[11px]">
                 {hostPhoto && isRealUserPhoto(hostPhoto) ? (
@@ -462,25 +517,34 @@ export function FlatmateCard({
                   )}
                 </div>
                 <p className="truncate text-[9px] text-slate-500 dark:text-slate-400">
-                  {[profile?.gender, age ? `${age} yrs` : "", profile?.occupation].filter(Boolean).join(" · ") ||
-                    "Flat Host"}
+                  {[
+                    profile?.gender,
+                    age ? `${age} yrs` : "",
+                    profile?.occupation,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ") || "Flat Host"}
                 </p>
               </div>
             </div>
 
             <div className="flex items-center gap-1.5 shrink-0">
-              <Button
-                type="button"
-                size="sm"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  setIsContactModalOpen(true);
-                }}
-                className="h-7 rounded-full text-white font-semibold text-[11px] px-3 shadow-xs bg-rose-600 hover:bg-rose-700 transition-transform active:scale-95"
-              >
-                <HeartHandshake className="w-3 h-3 mr-1" />
-                Connect
-              </Button>
+              {uniformContact ? (
+                <FlatmateCardContactButton listingId={listing.id} className={CARD_CONTACT_BUTTON.compact} />
+              ) : (
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    setIsContactModalOpen(true);
+                  }}
+                  className="h-7 rounded-full text-white font-semibold text-[11px] px-3 shadow-xs bg-rose-600 hover:bg-rose-700 transition-transform active:scale-95"
+                >
+                  <HeartHandshake className="w-3 h-3 mr-1" />
+                  Connect
+                </Button>
+              )}
             </div>
           </div>
         </article>
@@ -523,8 +587,8 @@ export function FlatmateCard({
           isForceVertical
             ? "flex-col h-full"
             : isForceHorizontal
-            ? "flex-row h-[174px]"
-            : "flex-row h-[174px] sm:h-full sm:flex-col"
+              ? "flex-row h-[174px]"
+              : "flex-row h-[174px] sm:h-full sm:flex-col"
         } ${
           listing.isBoosted
             ? "border-amber-400 ring-2 ring-amber-200/60 dark:border-amber-600 dark:ring-amber-900/40"
@@ -539,8 +603,8 @@ export function FlatmateCard({
             isForceVertical
               ? "w-full aspect-[16/10] block border-b border-slate-100 dark:border-slate-800"
               : isForceHorizontal
-              ? "w-[130px] xs:w-[135px] sm:w-[140px] h-full border-r border-slate-100 dark:border-slate-800"
-              : "w-[130px] xs:w-[135px] sm:w-full h-full sm:h-auto sm:aspect-[16/10] border-r sm:border-r-0 sm:border-b border-slate-100 dark:border-slate-800"
+                ? "w-[130px] xs:w-[135px] sm:w-[140px] h-full border-r border-slate-100 dark:border-slate-800"
+                : "w-[130px] xs:w-[135px] sm:w-full h-full sm:h-auto sm:aspect-[16/10] border-r sm:border-r-0 sm:border-b border-slate-100 dark:border-slate-800"
           } bg-slate-100 dark:bg-slate-850`}
         >
           {isRealUserPhoto(avatarPhoto) ? (
@@ -594,16 +658,20 @@ export function FlatmateCard({
         {/* DETAILS SECTION                                                  */}
         {/* ================================================================ */}
         <div
-          className={`flex flex-1 min-w-0 flex-col justify-between h-full ${
+          className={`flex flex-1 min-w-0 min-h-0 flex-col justify-between h-full ${
             isForceVertical ? "p-3 sm:p-3.5 space-y-2" : "p-3 sm:p-3.5"
           }`}
         >
-          <div className="space-y-1 min-w-0">
+          {/* Shrinks (clipped) on the fixed-height horizontal card so the footer keeps its bottom padding. */}
+          <div className="space-y-1 min-w-0 min-h-0 overflow-hidden">
             {/* Row 1: Clean Name & Age */}
             <div className="flex items-center gap-1.5 min-w-0">
               <h3 className="truncate text-xs sm:text-sm font-bold text-slate-900 transition-colors group-hover:text-rose-600 dark:text-white dark:group-hover:text-rose-400">
                 <CardTitleLink href={detailsHref}>
-                  {profile?.displayName || (listing.mode === "BUDDY_UP" ? "Buddy-Up Group" : "Room Seeker")}
+                  {profile?.displayName ||
+                    (listing.mode === "BUDDY_UP"
+                      ? "Buddy-Up Group"
+                      : "Room Seeker")}
                 </CardTitleLink>
               </h3>
               {age && (
@@ -621,13 +689,17 @@ export function FlatmateCard({
               <span className="text-xs sm:text-sm font-black text-rose-600 dark:text-rose-400 shrink-0">
                 {formattedRent()}
               </span>
-              <span className="text-[10px] font-normal text-slate-400 shrink-0">/mo</span>
+              <span className="text-[10px] font-normal text-slate-400 shrink-0">
+                /mo
+              </span>
             </div>
 
             {/* Row 4: Preferred Areas: One-line smooth scroll */}
             <div className="flex items-center gap-1.5 text-[11px] text-slate-600 dark:text-slate-300 overflow-x-auto no-scrollbar whitespace-nowrap min-w-0 py-0.5">
               <MapPin className="h-3.5 w-3.5 shrink-0 text-rose-500" />
-              <span className="font-bold text-rose-600 dark:text-rose-400 shrink-0">Preferred areas: </span>
+              <span className="font-bold text-rose-600 dark:text-rose-400 shrink-0">
+                Preferred areas:{" "}
+              </span>
               <span className="font-semibold text-slate-900 dark:text-white shrink-0">
                 {preferredAreas.length > 0
                   ? preferredAreas.join(" · ")
@@ -701,13 +773,18 @@ export function FlatmateCard({
             {/* Row 6: Move-in Date Row (Moved above footer into available whitespace to eliminate ...) */}
             <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 min-w-0 overflow-x-auto no-scrollbar whitespace-nowrap py-0.5">
               <Calendar className="h-3 w-3 text-slate-400 shrink-0" />
-              <span className="font-semibold text-slate-700 dark:text-slate-300 shrink-0">Move-in:</span>
+              <span className="font-semibold text-slate-700 dark:text-slate-300 shrink-0">
+                Move-in:
+              </span>
               <span className="font-medium text-slate-600 dark:text-slate-300 shrink-0">
                 {listing.availableFrom
-                  ? new Date(listing.availableFrom).toLocaleDateString("en-IN", {
-                      month: "short",
-                      day: "numeric",
-                    })
+                  ? new Date(listing.availableFrom).toLocaleDateString(
+                      "en-IN",
+                      {
+                        month: "short",
+                        day: "numeric",
+                      },
+                    )
                   : "Flexible move-in"}
               </span>
             </div>
@@ -719,22 +796,25 @@ export function FlatmateCard({
                   <p className="truncate italic">
                     {profile?.bio || listing.description
                       ? `“${profile?.bio || listing.description}”`
-                      : [profile?.gender, profile?.occupation].filter(Boolean).join(" · ") || "Ready to move in"}
+                      : [profile?.gender, profile?.occupation]
+                          .filter(Boolean)
+                          .join(" · ") || "Ready to move in"}
                   </p>
                 </div>
-                {listing.compatibilityReasons && listing.compatibilityReasons.length > 0 && (
-                  <div className="flex items-center gap-1 overflow-x-auto no-scrollbar flex-nowrap py-0.5 whitespace-nowrap">
-                    {listing.compatibilityReasons.map((reason) => (
-                      <Badge
-                        key={reason}
-                        variant="outline"
-                        className="shrink-0 border-emerald-200 bg-emerald-50/50 px-1.5 py-0 text-[9px] font-medium text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-300"
-                      >
-                        <Sparkles className="mr-0.5 h-2 w-2" /> {reason}
-                      </Badge>
-                    ))}
-                  </div>
-                )}
+                {listing.compatibilityReasons &&
+                  listing.compatibilityReasons.length > 0 && (
+                    <div className="flex items-center gap-1 overflow-x-auto no-scrollbar flex-nowrap py-0.5 whitespace-nowrap">
+                      {listing.compatibilityReasons.map((reason) => (
+                        <Badge
+                          key={reason}
+                          variant="outline"
+                          className="shrink-0 border-emerald-200 bg-emerald-50/50 px-1.5 py-0 text-[9px] font-medium text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-300"
+                        >
+                          <Sparkles className="mr-0.5 h-2 w-2" /> {reason}
+                        </Badge>
+                      ))}
+                    </div>
+                  )}
               </>
             )}
           </div>
@@ -742,30 +822,38 @@ export function FlatmateCard({
           {/* Unified Compact Footer */}
           <div
             className={`flex ${
-              isVertical ? "h-11 sm:h-12 mt-auto" : "h-7 sm:h-8 mt-auto"
-            } items-center justify-between pt-1 border-t border-slate-100 dark:border-slate-800/80`}
+              isVertical
+                ? "h-11 sm:h-12 mt-auto pt-1"
+                : uniformContact
+                  ? "mt-auto pt-2"
+                  : "h-7 sm:h-8 mt-auto pt-1"
+            } shrink-0 items-center justify-between border-t border-slate-100 dark:border-slate-800/80`}
           >
             <div className="flex items-center gap-1 text-[10px] sm:text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 truncate min-w-0 pr-1">
               <ShieldCheck className="h-3 w-3 shrink-0" />
               <span className="truncate">Verified</span>
             </div>
 
-            <Button
-              type="button"
-              size="sm"
-              onClick={(event) => {
-                event.stopPropagation();
-                setIsContactModalOpen(true);
-              }}
-              className={`h-6.5 sm:h-7 rounded-full text-white font-semibold text-[10px] sm:text-[11px] px-2.5 sm:px-3 shadow-xs shrink-0 transition-transform active:scale-95 ${
-                listing.mode === "BUDDY_UP"
-                  ? "bg-amber-600 hover:bg-amber-700"
-                  : "bg-rose-600 hover:bg-rose-700"
-              }`}
-            >
-              <HeartHandshake className="w-2.5 h-2.5 sm:w-3 sm:h-3 mr-1" />
-              {listing.mode === "BUDDY_UP" ? "Team Up" : "Connect"}
-            </Button>
+            {uniformContact ? (
+              <FlatmateCardContactButton listingId={listing.id} className={CARD_CONTACT_BUTTON.compact} />
+            ) : (
+              <Button
+                type="button"
+                size="sm"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  setIsContactModalOpen(true);
+                }}
+                className={`h-6.5 sm:h-7 rounded-full text-white font-semibold text-[10px] sm:text-[11px] px-2.5 sm:px-3 shadow-xs shrink-0 transition-transform active:scale-95 ${
+                  listing.mode === "BUDDY_UP"
+                    ? "bg-amber-600 hover:bg-amber-700"
+                    : "bg-rose-600 hover:bg-rose-700"
+                }`}
+              >
+                <HeartHandshake className="w-2.5 h-2.5 sm:w-3 sm:h-3 mr-1" />
+                {listing.mode === "BUDDY_UP" ? "Team Up" : "Connect"}
+              </Button>
+            )}
           </div>
         </div>
       </article>

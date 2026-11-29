@@ -1,4 +1,6 @@
 "use client";
+import { CARD_CONTACT_BUTTON, CARD_CONTACT_LABEL } from "@/components/common/cardContactStyle";
+import { useEnquiryActionsEnabled } from "@/lib/featureFlags";
 import { formatMoney, formatMoneyShort } from "@/lib/money";
 import { allSalesPhones, projectHasContact, useProjectContact, type ProjectContact } from "@/features/projects/useProjectContact";
 import { useAutoRevealOnReturn } from "@/lib/signupRedirect";
@@ -7,29 +9,7 @@ import { SalesPhoneList } from "./SalesPhoneList";
 import { sizedImageUrl } from "@/app/homePage/lib/homeImage";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import {
-  Building2,
-  Calendar,
-  Check,
-  CheckCircle2,
-  Copy,
-  Download,
-  Eye,
-  FileCheck2,
-  Heart,
-  HelpCircle,
-  IndianRupee,
-  Layers,
-  Mail,
-  MapPin,
-  MessageSquare,
-  Navigation,
-  PhoneCall,
-  Share2,
-  ShieldCheck,
-  Sparkles,
-  X,
-} from "lucide-react";
+import { Building2, Calendar, Check, CheckCircle2, Copy, Download, Eye, FileCheck2, Heart, HelpCircle, IndianRupee, Layers, Mail, MapPin, MessageSquare, Navigation, PhoneCall, Share2, ShieldCheck, Sparkles, X, Phone } from "lucide-react";
 import { toast } from "sonner";
 import { CDN_ASSETS, cdnImageUrl } from "@/config/cdn";
 import type { ProjectConfiguration, ProjectListing } from "@/types/project.types";
@@ -48,12 +28,10 @@ const normalizeR2Url = (url?: string | null): string => {
 };
 
 
-/**
- * Enquiry form on project pages is switched off for now: most projects have no builder on Awasio to answer,
- * so enquiries went unanswered. Visitors call the sales desk directly instead. Set to true to bring it back.
- */
-const PROJECT_ENQUIRY_ENABLED = false;
 export function ProjectDetailInteractive({ project }: { project: ProjectListing }) {
+  // Enquiry form: most projects have no builder on Awasio to answer yet, so it follows the
+  // ENQUIRY_ACTIONS_ENABLED platform flag (off by default); visitors call the sales desk instead.
+  const PROJECT_ENQUIRY_ENABLED = useEnquiryActionsEnabled();
   const [createInquiry, { isLoading: isSubmittingInquiry }] = useCreateProjectInquiryMutation();
   const [selectedBhkTab, setSelectedBhkTab] = useState<string>("ALL");
   const [inquiryModalOpen, setInquiryModalOpen] = useState(false);
@@ -239,10 +217,10 @@ export function ProjectDetailInteractive({ project }: { project: ProjectListing 
                 type="button"
                 disabled={contactLoading}
                 onClick={showContact}
-                className="inline-flex items-center gap-1.5 rounded-full border border-rose-300 bg-rose-50 px-4 py-2 text-xs font-bold text-rose-800 shadow-sm transition hover:bg-rose-100 dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-300"
+                className={`${CARD_CONTACT_BUTTON.compact} h-9 px-4`}
               >
-                <PhoneCall className="h-3.5 w-3.5 text-rose-600" />
-                <span>View Contact</span>
+                <Phone className="h-3.5 w-3.5" />
+                <span>{CARD_CONTACT_LABEL}</span>
               </button>
             )}
 

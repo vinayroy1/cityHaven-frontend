@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { EnquiryOnly } from "@/components/common/EnquiryOnly";
 import Link from "next/link";
 import { BadgeCheck, Building2, CalendarClock, CheckCircle2, FileBadge2, HardHat, IndianRupee, MapPin, ShieldCheck, Users } from "lucide-react";
 import { buildCanonical, OG_IMAGE_URL } from "@/constants/seo";
@@ -321,6 +322,15 @@ export function ConstructionProfileView({ p }: { p: ConstructionProfile }) {
             {/* Quote panel */}
             <aside id="quote" className="scroll-mt-24 lg:sticky lg:top-24 lg:self-start">
               <div className="space-y-3 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+                {/* Quote / enquiry form only while enquiries are on; otherwise just View Contact. */}
+                <EnquiryOnly
+                  fallback={
+                    <div>
+                      <h2 className="text-lg font-bold text-slate-900 dark:text-white">Contact {p.businessName}</h2>
+                      <p className="text-sm text-slate-500">View the number, then call or WhatsApp directly.</p>
+                    </div>
+                  }
+                >
                 <div>
                   <h2 className="text-lg font-bold text-slate-900 dark:text-white">{infra ? "Send an enquiry" : "Get a free quote"}</h2>
                   <p className="text-sm text-slate-500">{infra ? `Projects, subcontracts, supply or JV: tell ${p.businessName} what you need.` : <>Tell {p.businessName} about your plot. They&apos;ll call you back.</>}</p>
@@ -330,6 +340,7 @@ export function ConstructionProfileView({ p }: { p: ConstructionProfile }) {
                   <span className="relative z-10 bg-white px-2 dark:bg-slate-900">or</span>
                   <span className="absolute inset-x-0 top-1/2 h-px bg-slate-100 dark:bg-slate-800" />
                 </div>
+                </EnquiryOnly>
                 <ContactButton profileId={p.id} />
               </div>
               <Link href={listingPath("/construction-companies", p.city, null, p.countryCode)} className="mt-3 block text-center text-sm font-semibold text-rose-600 hover:underline">
@@ -341,9 +352,11 @@ export function ConstructionProfileView({ p }: { p: ConstructionProfile }) {
 
         {/* Mobile quote bar */}
         <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom)+var(--signup-bar,0px))] z-30 transition-[bottom] duration-300 border-t border-slate-200 bg-white/95 px-4 py-2.5 backdrop-blur sm:hidden dark:border-slate-800 dark:bg-slate-950/95">
-          <a href="#quote" className="flex h-11 w-full items-center justify-center rounded-xl bg-gradient-to-r from-rose-600 to-orange-500 text-sm font-bold text-white">
-            {infra ? "Send enquiry" : "Get free quote"}
-          </a>
+          <EnquiryOnly fallback={<ContactButton profileId={p.id} />}>
+            <a href="#quote" className="flex h-11 w-full items-center justify-center rounded-xl bg-gradient-to-r from-rose-600 to-orange-500 text-sm font-bold text-white">
+              {infra ? "Send enquiry" : "Get free quote"}
+            </a>
+          </EnquiryOnly>
         </div>
         </GalleryProvider>
       </main>

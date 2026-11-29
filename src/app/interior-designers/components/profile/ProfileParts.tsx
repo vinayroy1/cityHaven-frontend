@@ -81,7 +81,7 @@ export function startingPriceLabel(p: InteriorProfile) {
   return `${inr(p.startingRateMin ?? p.startingRateMax, p.countryCode)}${unitLabel(p.pricingUnit)}`;
 }
 
-export function ProfileHero({ profile, onQuote }: { profile: InteriorProfile; onQuote: () => void }) {
+export function ProfileHero({ profile, onQuote }: { profile: InteriorProfile; onQuote?: () => void }) {
   const name = profileName(profile);
   const isCompany = profile.providerType === "COMPANY";
   const price = startingPriceLabel(profile);
@@ -194,6 +194,7 @@ export function ProfileHero({ profile, onQuote }: { profile: InteriorProfile; on
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
+              {onQuote && (
               <button
                 type="button"
                 onClick={onQuote}
@@ -201,6 +202,7 @@ export function ProfileHero({ profile, onQuote }: { profile: InteriorProfile; on
               >
                 Get free quote
               </button>
+              )}
               <ContactButtons variant="hero" />
             </div>
           </div>
@@ -286,7 +288,7 @@ export function consultationSummary(p: InteriorProfile) {
   return p.consultationType ? humanize(p.consultationType) : "";
 }
 
-export function EnquiryCard({ profile, onQuote }: { profile: InteriorProfile; onQuote: () => void }) {
+export function EnquiryCard({ profile, onQuote }: { profile: InteriorProfile; onQuote?: () => void }) {
   const accepting = profile.contact?.acceptingNewProjects ?? profile.isAcceptingProjects;
   const hours = workingSummary(profile);
   const consult = consultationSummary(profile);
@@ -327,6 +329,7 @@ export function EnquiryCard({ profile, onQuote }: { profile: InteriorProfile; on
         )}
       </ul>
 
+      {onQuote && (
       <button
         type="button"
         onClick={onQuote}
@@ -334,17 +337,19 @@ export function EnquiryCard({ profile, onQuote }: { profile: InteriorProfile; on
       >
         Get free quote
       </button>
+      )}
       <ContactButtons variant="card" />
-      <p className="mt-3 text-center text-xs text-slate-500">Free, no-obligation estimate. Usually replies within a day.</p>
+      {onQuote && <p className="mt-3 text-center text-xs text-slate-500">Free, no-obligation estimate. Usually replies within a day.</p>}
     </div>
   );
 }
 
-export function MobileCtaBar({ onQuote }: { profile: InteriorProfile; onQuote: () => void }) {
+export function MobileCtaBar({ onQuote }: { profile: InteriorProfile; onQuote?: () => void }) {
   return (
     <div className="fixed inset-x-0 bottom-0 z-40 border-t border-stone-200 bg-white/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-4px_20px_rgba(0,0,0,0.06)] backdrop-blur lg:hidden dark:border-slate-800 dark:bg-slate-900/95">
       <div className="mx-auto flex max-w-xl gap-2">
         <ContactButtons variant="bar" />
+        {onQuote && (
         <button
           type="button"
           onClick={onQuote}
@@ -352,6 +357,7 @@ export function MobileCtaBar({ onQuote }: { profile: InteriorProfile; onQuote: (
         >
           Get free quote
         </button>
+        )}
       </div>
     </div>
   );

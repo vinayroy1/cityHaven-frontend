@@ -1,4 +1,6 @@
 "use client";
+import { CARD_CONTACT_BUTTON, CARD_CONTACT_LABEL } from "@/components/common/cardContactStyle";
+import { useEnquiryActionsEnabled } from "@/lib/featureFlags";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -261,6 +263,8 @@ export default function StayDetail({ slug }: { slug: string }) {
   const gated = useGatedContact(stay ? `${APP_CONFIG.API.BASE_URL}/v1/stays/${stay.id}/contact` : null, "the stay's contact number");
   const [lightbox, setLightbox] = useState<number | null>(null);
   const [enquire, setEnquire] = useState<{ room?: StayRoom | null } | null>(null);
+  // Enquiry / availability requests: off until stays answer them on the portal (feature flag).
+  const enquiriesOn = useEnquiryActionsEnabled();
 
   const photos = useMemo(
     () => (stay ? [stay.coverImage, ...stay.photos, ...stay.rooms.flatMap((r) => r.photos)].filter((p, i, a): p is string => !!p && a.indexOf(p) === i) : []),
@@ -418,9 +422,11 @@ export default function StayDetail({ slug }: { slug: string }) {
                                   Book room <ExternalLink className="h-3.5 w-3.5" />
                                 </a>
                               ) : (
+                                enquiriesOn && (
                                 <button type="button" onClick={() => setEnquire({ room: r })} className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-rose-600 px-4 text-xs font-bold text-white">
                                   <CalendarCheck className="h-4 w-4" /> Check availability
                                 </button>
+                                )
                               )
                             ) : (
                               <span className="rounded-xl bg-slate-100 px-3 py-2 text-xs font-bold text-slate-500 dark:bg-slate-800">Full right now</span>
@@ -476,13 +482,15 @@ export default function StayDetail({ slug }: { slug: string }) {
               <p className="text-3xl font-black text-slate-900 dark:text-white">
                 {price.main} <span className="text-sm font-medium text-slate-500">{price.sub}</span>
               </p>
+              {enquiriesOn && (
               <button type="button" onClick={() => setEnquire({})} className="h-12 w-full rounded-2xl bg-rose-600 text-sm font-bold text-white transition hover:bg-rose-700">
                 Check availability
               </button>
+              )}
               <div className="grid grid-cols-2 gap-2">
                 {hasCall && (
-                  <button type="button" disabled={gated.loading} onClick={callStay} className="inline-flex h-11 items-center justify-center gap-1.5 rounded-2xl border border-slate-200 text-sm font-bold text-slate-800 disabled:opacity-60 dark:border-slate-700 dark:text-white">
-                    <Phone className="h-4 w-4" /> Call
+                  <button type="button" disabled={gated.loading} onClick={callStay} className={`${CARD_CONTACT_BUTTON.full} h-11`}>
+                    <Phone className="h-4 w-4" /> {CARD_CONTACT_LABEL}
                   </button>
                 )}
                 {hasWa && (
@@ -527,11 +535,11 @@ export default function StayDetail({ slug }: { slug: string }) {
             >
               Book <ExternalLink className="h-4 w-4" />
             </a>
-          ) : (
+          ) : enquiriesOn ? (
             <button type="button" onClick={() => setEnquire({})} className="h-11 rounded-2xl bg-rose-600 px-4 text-sm font-bold text-white">
               Enquire
             </button>
-          )}
+          ) : null}
         </div>
         {(stay.bookingLinks?.length ?? 0) > 1 && (
           <div className="mt-2 flex gap-2 overflow-x-auto no-scrollbar">

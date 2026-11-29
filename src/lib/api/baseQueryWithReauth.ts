@@ -1,3 +1,4 @@
+import { handleVerifyRequired, requestQuickSignup } from "@/lib/quickSignup";
 import { fetchBaseQuery, type BaseQueryFn, type FetchArgs, type FetchBaseQueryError } from "@reduxjs/toolkit/query/react";
 import { toast } from "sonner";
 import { loginUrlForCurrentPage } from "@/lib/auth/loginRedirect";
@@ -124,8 +125,19 @@ export const baseQueryWithReauth: BaseQueryFn<string | FetchArgs, unknown, Fetch
       result = await rawBaseQuery(retryArgs, api, extraOptions);
     } else {
       clearTokens();
-      if (typeof window !== "undefined") window.location.href = loginUrlForCurrentPage();
+      if (typeof window !== "undefined") {
+        const method = (typeof args === "string" ? "GET" : args.method || "GET").toUpperCase();
+        // A tap (view contact, enquiry...) with an expired session: sign in again in the popup, on this
+        // page. Page loads still go to the login page.
+        if (method !== "GET") void requestQuickSignup({ fallbackHref: loginUrlForCurrentPage() });
+        else window.location.href = loginUrlForCurrentPage();
+      }
     }
+  }
+
+  // An unverified quick-signup account hit a limit: open the verify popup instead of an error toast.
+  if (result?.error && (result.error.status === 403 || result.error.status === 402) && typeof window !== "undefined" && handleVerifyRequired(result.error.data)) {
+    return result;
   }
 
   // Display toast popup for API mutation errors or server failures (deduplicated by message id)

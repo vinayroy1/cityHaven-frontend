@@ -1,10 +1,11 @@
 "use client";
 
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import { isCreditGateError, requestQuickSignup } from "@/lib/quickSignup";
 import { signupRedirectPath, useAutoRevealOnReturn } from "@/lib/signupRedirect";
 import { interiorProfilePath } from "@/lib/interiors/profileUrl";
-import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { CARD_CONTACT_BUTTON, CARD_CONTACT_LABEL } from "@/components/common/cardContactStyle";
 import { Loader2, MessageCircle, Phone } from "lucide-react";
 import { useRevealInteriorContactMutation } from "@/features/interiors/api";
 import { APP_CONFIG } from "@/constants/app-config";
@@ -26,7 +27,6 @@ const ContactCtx = createContext<Ctx | null>(null);
 
 /** Shares one "view contact" state across the hero, sidebar, contact section and mobile bar. */
 export function InteriorContactProvider({ profile, children }: { profile: InteriorProfile; children: ReactNode }) {
-  const router = useRouter();
   const [trigger, { isLoading }] = useRevealInteriorContactMutation();
   const [revealed, setRevealed] = useState<Revealed | null>(null);
 
@@ -38,10 +38,14 @@ export function InteriorContactProvider({ profile, children }: { profile: Interi
   const reveal = useCallback(async () => {
     if (revealed) return revealed;
     const token = typeof window !== "undefined" ? window.localStorage.getItem(APP_CONFIG.AUTH.TOKEN_KEY) : null;
-    if (!token) {
-      toast.info("Sign up free to view the contact number");
-      // Back to this designer's profile, not the list it was opened from (e.g. the homepage).
-      router.push(signupRedirectPath(interiorProfilePath(profile), { autoReveal: true }));
+    // Signed out: sign up in a popup here, then carry on (full signup page only as a fallback).
+    if (
+      !token &&
+      !(await requestQuickSignup({
+        what: "the contact",
+        fallbackHref: signupRedirectPath(interiorProfilePath(profile), { autoReveal: true }),
+      }))
+    ) {
       return null;
     }
     try {
@@ -50,10 +54,11 @@ export function InteriorContactProvider({ profile, children }: { profile: Interi
       setRevealed(next);
       return next;
     } catch (err) {
+      if (isCreditGateError((err as { data?: unknown })?.data)) return null; // verify popup / buy-credits toast already shown
       toast.error((err as { data?: { message?: string } })?.data?.message || "Couldn't load the contact. Please send a quote request instead.");
       return null;
     }
-  }, [revealed, router, trigger, profile]);
+  }, [revealed, trigger, profile]);
 
   // Back from signup / login: show the number without another tap (profile page only, not list cards).
   useAutoRevealOnReturn(reveal, { onlyOnPath: interiorProfilePath(profile) });
@@ -82,17 +87,17 @@ type Variant = "hero" | "card" | "bar";
 const STYLES: Record<Variant, { call: string; wa: string; wrap: string }> = {
   hero: {
     wrap: "flex flex-wrap gap-2",
-    call: "inline-flex min-h-11 items-center gap-2 rounded-xl border border-stone-200 bg-white px-4 text-sm font-semibold text-slate-800 hover:bg-stone-50 dark:bg-slate-900 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800",
+    call: `${CARD_CONTACT_BUTTON.full} h-11 w-auto px-4`,
     wa: "inline-flex min-h-11 items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 text-sm font-semibold text-emerald-800 hover:bg-emerald-100 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300",
   },
   card: {
     wrap: "mt-2 grid grid-cols-2 gap-2",
-    call: "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-stone-200 text-sm font-semibold text-slate-800 hover:bg-stone-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800",
+    call: `${CARD_CONTACT_BUTTON.full} h-12`,
     wa: "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-emerald-200 text-sm font-semibold text-emerald-800 hover:bg-emerald-50 dark:border-emerald-900 dark:text-emerald-300 dark:hover:bg-emerald-950/40",
   },
   bar: {
     wrap: "flex shrink-0 gap-2",
-    call: "inline-flex h-12 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-stone-200 px-3 text-sm font-semibold text-slate-800 dark:border-slate-700 dark:text-slate-200",
+    call: `${CARD_CONTACT_BUTTON.full} h-12 w-auto flex-1`,
     wa: "flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300",
   },
 };
@@ -121,7 +126,7 @@ export function ContactButtons({ variant }: { variant: Variant }) {
       ) : (
         <button type="button" onClick={onView} disabled={loading} className={s.call}>
           {loading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Phone className="h-4 w-4" aria-hidden />}
-          {variant === "bar" ? "Contact" : "View contact"}
+          {CARD_CONTACT_LABEL}
         </button>
       )}
       {whatsapp ? (
@@ -154,7 +159,7 @@ function ViewContactInner({ className }: { className?: string }) {
     </a>
   ) : (
     <button type="button" onClick={() => void reveal()} disabled={loading} className={className}>
-      {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> : <Phone className="h-3.5 w-3.5" aria-hidden />} View Contact
+      {loading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Phone className="h-4 w-4" aria-hidden />} {CARD_CONTACT_LABEL}
     </button>
   );
 }

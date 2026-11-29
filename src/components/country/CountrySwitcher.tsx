@@ -52,6 +52,7 @@ export function CountrySwitcher({ className, compact = false }: { className?: st
               try {
                 localStorage.removeItem(APP_CONFIG.AUTH.TOKEN_KEY);
                 localStorage.removeItem(APP_CONFIG.AUTH.REFRESH_TOKEN_KEY);
+                window.dispatchEvent(new Event("auth-change"));
               } catch {}
             }
           })

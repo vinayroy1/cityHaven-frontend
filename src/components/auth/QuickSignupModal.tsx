@@ -1,0 +1,479 @@
+"use client";
+
+// One popup for every "View contact" on the site (see lib/quickSignup.ts), so visitors sign up
+// without leaving the listing:
+//   signup  - full name + mobile + password (+ optional email) -> account created, logged in, caller reveals
+//   login   - the number already has an account -> its password (never a session from the number alone)
+//   verify  - email code -> remaining free credits, limits lifted
+// Built on KeyboardSafeSheet so it stays above the phone keyboard.
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { toast } from "sonner";
+import { BadgeCheck, Gift, Loader2, LockKeyhole, MessageCircle, Phone } from "lucide-react";
+import { KeyboardSafeSheet } from "@/components/ui/keyboard-safe-sheet";
+import { Button } from "@/components/ui/button";
+import { inputBase, fieldLabel, errorText, helpText } from "@/components/propertyListing/theme";
+import { APP_CONFIG } from "@/constants/app-config";
+import { API_ENDPOINTS } from "@/constants/api-endpoints";
+import { cn } from "@/lib/utils";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { COUNTRY_LIST, getCountry, type CountryCode } from "@/config/countries";
+import { forgetVerifyCodeSent, normaliseMobile, rememberVerifyCodeSent, verifyCodeSentTo } from "@/lib/quickSignup";
+import { useCountryCode } from "@/lib/country/useCountry";
+import {
+  markQuickSignupMounted,
+  onQuickSignupOpen,
+  type QuickSignupRequest,
+  type VerifyRequest,
+} from "@/lib/quickSignup";
+
+type Mode = "signup" | "login" | "verify";
+type ApiResult<T> = { ok: boolean; data?: T; code?: string; message?: string };
+type SessionUser = { id: number; name: string; email?: string | null; mobileNumber?: string | null; credits?: number; pendingVerification?: boolean };
+type Session = { accessToken: string; refreshToken: string; user: SessionUser };
+
+// 16px text on phones: smaller inputs make iOS zoom the page when focused.
+const input = cn(inputBase, "text-base sm:text-sm");
+
+async function post<T>(url: string, body: unknown): Promise<ApiResult<T>> {
+  const token = window.localStorage.getItem(APP_CONFIG.AUTH.TOKEN_KEY);
+  try {
+    const res = await fetch(url, {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: JSON.stringify(body),
+    });
+    const json = await res.json().catch(() => ({}));
+    const firstFieldError = Array.isArray(json?.errors) ? json.errors[0]?.message : undefined;
+    return { ok: res.ok, data: json?.data, code: json?.code, message: firstFieldError || json?.message };
+  } catch {
+    return { ok: false, message: "No connection. Please try again." };
+  }
+}
+
+function saveSession(s: Session) {
+  window.localStorage.setItem(APP_CONFIG.AUTH.TOKEN_KEY, s.accessToken);
+  window.localStorage.setItem(APP_CONFIG.AUTH.REFRESH_TOKEN_KEY, s.refreshToken);
+  window.localStorage.setItem(APP_CONFIG.AUTH.USER_KEY, JSON.stringify(s.user));
+  window.dispatchEvent(new Event("auth-change"));
+}
+
+function storedUser(): SessionUser | null {
+  try {
+    return JSON.parse(window.localStorage.getItem(APP_CONFIG.AUTH.USER_KEY) || "null");
+  } catch {
+    return null;
+  }
+}
+
+// India first, then the rest A-Z: the picker's order.
+const PHONE_COUNTRIES = [...COUNTRY_LIST].sort((a, b) => (a.code === "IN" ? -1 : b.code === "IN" ? 1 : a.name.localeCompare(b.name)));
+
+
+const VERIFY_COPY: Record<NonNullable<VerifyRequest["reason"]>, string> = {
+  DAILY_LIMIT: "You've viewed today's free contacts. Verify your account to keep going.",
+  CREDITS: "Your starter credits are used up. Verify to add the rest of your free credits.",
+  ACTION: "Verify your account to continue. It takes a minute.",
+  PROMPT: "Verify your email to unlock your full 1,000 free credits.",
+};
+
+export function QuickSignupModal() {
+  const pathname = usePathname();
+  const siteCountry = useCountryCode();
+  const [country, setCountry] = useState<CountryCode>(siteCountry);
+  const siteCountryRef = useRef(siteCountry);
+  const [open, setOpen] = useState(false);
+  const [mode, setMode] = useState<Mode>("signup");
+  const [what, setWhat] = useState("the contact");
+  const [verifyReason, setVerifyReason] = useState<VerifyRequest["reason"]>("PROMPT");
+  const resolverRef = useRef<((ok: boolean) => void) | null>(null);
+
+  const [name, setName] = useState("");
+  const [mobile, setMobile] = useState("");
+  const mobileRef = useRef("");
+  // The open handler is registered once; these keep its view of the latest values.
+  useEffect(() => {
+    siteCountryRef.current = siteCountry;
+    mobileRef.current = mobile;
+  }, [siteCountry, mobile]);
+  const [email, setEmail] = useState("");
+  // Separate passwords: going back from "Welcome back" to signup keeps the one they chose.
+  const [password, setPassword] = useState("");
+  const [loginPassword, setLoginPassword] = useState("");
+  const [otp, setOtp] = useState("");
+  const [codeSentTo, setCodeSentTo] = useState<string | null>(null);
+  // Step 2 right after signup (email given): enter the code or skip. Already signed in, so the contact
+  // is shown whichever they choose (closing the popup counts as skip).
+  const [justSignedUp, setJustSignedUp] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const finish = useCallback((ok: boolean) => {
+    resolverRef.current?.(ok);
+    resolverRef.current = null;
+    setOpen(false);
+    setBusy(false);
+    setError(null);
+    setPassword("");
+    setLoginPassword("");
+    setOtp("");
+  }, []);
+
+  useEffect(() => {
+    markQuickSignupMounted(true);
+    const off = onQuickSignupOpen((e) => {
+      resolverRef.current?.(false); // a newer request replaces an open one
+      resolverRef.current = e.pending.resolve;
+      setError(null);
+      setOtp("");
+      setPassword("");
+      setLoginPassword("");
+      setJustSignedUp(false);
+      if (e.kind === "signup") {
+        const r = e.request as QuickSignupRequest;
+        if (!mobileRef.current) setCountry(siteCountryRef.current); // default to the site's country
+        setWhat(r.what || "the contact");
+        setMode("signup");
+      } else {
+        const r = e.request as VerifyRequest;
+        setVerifyReason(r.reason || "PROMPT");
+        // A code sent at signup (or a moment ago) still valid: open at the code box.
+        const sent = verifyCodeSentTo();
+        setEmail(sent || storedUser()?.email || "");
+        setCodeSentTo(sent);
+        setMode("verify");
+      }
+      setOpen(true);
+    });
+    return () => {
+      off();
+      markQuickSignupMounted(false);
+    };
+  }, []);
+
+  // ---- signup ----
+  const submitSignup = async () => {
+    setError(null);
+    const m = normaliseMobile(mobile, country);
+    if (name.trim().length < 2) return setError("Enter your full name.");
+    if (!m) return setError(`Enter a valid ${getCountry(country).name} WhatsApp number (e.g. ${getCountry(country).phoneExample}).`);
+    if (password.length < 6) return setError("Choose a password of at least 6 characters.");
+    if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return setError("Enter a valid email, or leave it empty.");
+    setBusy(true);
+    const r = await post<Session & { isNewUser: boolean; verifyCodeSentTo?: string | null }>(API_ENDPOINTS.auth.quickSignup, {
+      name: name.trim(),
+      mobileNumber: m,
+      password,
+      email: email.trim() || undefined,
+    });
+    setBusy(false);
+    if (r.ok && r.data) {
+      saveSession(r.data);
+      const first = r.data.user.name.split(" ")[0];
+      if (r.data.verifyCodeSentTo) {
+        // Code already in their inbox: step 2 here (verify or skip). If they skip, the reminder card
+        // opens straight at the code box later.
+        window.sessionStorage.removeItem("awasio_verify_bar_dismissed");
+        rememberVerifyCodeSent(r.data.verifyCodeSentTo);
+        setEmail(r.data.verifyCodeSentTo);
+        setCodeSentTo(r.data.verifyCodeSentTo);
+        setOtp("");
+        setVerifyReason("PROMPT");
+        setJustSignedUp(true);
+        setMode("verify");
+        return;
+      }
+      if (r.data.isNewUser) {
+        toast.success(`Welcome, ${first}! ${r.data.user.credits ?? 0} free credits added.`);
+      }
+      return finish(true);
+    }
+    if (r.code === "ACCOUNT_EXISTS" || r.code === "EMAIL_EXISTS") {
+      setMode("login");
+      setLoginPassword("");
+      setError(null);
+      if (r.code === "EMAIL_EXISTS") setMobile(email.trim());
+      return;
+    }
+    setError(r.message || "Couldn't create your account. Please try again.");
+  };
+
+  // ---- login (number / email already registered) ----
+  const submitLogin = async () => {
+    setError(null);
+    const loginId = mobile.includes("@") ? mobile.trim() : normaliseMobile(mobile, country) || mobile.trim();
+    if (!loginPassword) return setError("Enter your password.");
+    setBusy(true);
+    const r = await post<Session>(API_ENDPOINTS.auth.login, { loginId, password: loginPassword });
+    setBusy(false);
+    if (r.ok && r.data) {
+      saveSession(r.data);
+      return finish(true);
+    }
+    setError(r.message || "Wrong password. Try again or reset it.");
+  };
+
+  // ---- verify ----
+  const sendCode = async () => {
+    setError(null);
+    const e = email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) return setError("Enter a valid email.");
+    setBusy(true);
+    const r = await post<{ email: string }>(API_ENDPOINTS.auth.verifyAccountSendCode, { email: e });
+    setBusy(false);
+    if (r.ok) {
+      setCodeSentTo(e);
+      rememberVerifyCodeSent(e);
+      setOtp("");
+      return;
+    }
+    if (r.code === "ALREADY_VERIFIED") return finish(true);
+    setError(r.message || "Couldn't send the code. Please try again.");
+  };
+
+  const confirmVerify = async () => {
+    setError(null);
+    if (!/^\d{6}$/.test(otp.trim())) return setError("Enter the 6-digit code from your email.");
+    setBusy(true);
+    const r = await post<{ creditsAdded: number; user: SessionUser }>(API_ENDPOINTS.auth.verifyAccountConfirm, {
+      email: codeSentTo,
+      otp: otp.trim(),
+    });
+    setBusy(false);
+    if (r.ok && r.data) {
+      forgetVerifyCodeSent();
+      window.localStorage.setItem(APP_CONFIG.AUTH.USER_KEY, JSON.stringify({ ...storedUser(), ...r.data.user }));
+      window.dispatchEvent(new Event("auth-change"));
+      toast.success(r.data.creditsAdded ? `Account verified. ${r.data.creditsAdded} free credits added!` : "Account verified.");
+      return finish(true);
+    }
+    if (r.code === "ALREADY_VERIFIED") return finish(true);
+    // A wrong code is cancelled on the server: ask for a new one.
+    if (/new (one|code)/i.test(r.message || "")) setCodeSentTo(null);
+    setError(r.message || "Couldn't verify. Please try again.");
+  };
+
+  const onSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (busy) return;
+    if (mode === "signup") void submitSignup();
+    else if (mode === "login") void submitLogin();
+    else if (codeSentTo) void confirmVerify();
+    else void sendCode();
+  };
+
+  const returnTo = encodeURIComponent(pathname || "/");
+  const submitLabel =
+    mode === "signup"
+      ? "Show contact"
+      : mode === "login"
+        ? "Log in & show contact"
+        : codeSentTo
+          ? "Verify & get 1,000 credits"
+          : "Send code";
+
+  return (
+    <KeyboardSafeSheet open={open} onClose={() => finish(justSignedUp)} label={mode === "verify" ? "Verify your account" : "Sign up to view contact"}>
+      <form onSubmit={onSubmit} noValidate className="space-y-4">
+        {/* Header */}
+        <div className="flex items-start gap-3 pr-8">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-rose-50 text-rose-600 dark:bg-rose-950/50 dark:text-rose-400">
+            {mode === "verify" ? <BadgeCheck className="h-5 w-5" /> : mode === "login" ? <LockKeyhole className="h-5 w-5" /> : <Phone className="h-5 w-5" />}
+          </div>
+          <div className="min-w-0">
+            <h2 className="text-base font-bold text-slate-900 dark:text-white">
+              {mode === "signup" && `View ${what}, free`}
+              {mode === "login" && "Welcome back"}
+              {mode === "verify" && (justSignedUp ? "Account created" : "Verify your account")}
+            </h2>
+            <p className={cn(helpText, "mt-0.5")}>
+              {mode === "signup" && "Free account, takes 10 seconds."}
+              {mode === "login" && "This number already has an Awasio account. Enter your password to continue."}
+              {mode === "verify" &&
+                (justSignedUp
+                  ? `We sent a 6-digit code to ${codeSentTo}. Verify now to get 1,000 free credits.`
+                  : VERIFY_COPY[verifyReason || "PROMPT"])}
+            </p>
+          </div>
+        </div>
+
+        {mode === "signup" && (
+          <>
+            <label className="block space-y-1.5">
+              <span className={fieldLabel}>Full name</span>
+              <input className={input} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" enterKeyHint="next" placeholder="e.g. Rahul Sharma" />
+            </label>
+            <label className="block space-y-1.5">
+              <span className={fieldLabel}>WhatsApp number</span>
+              <div className="flex gap-2">
+                <Select value={country} onValueChange={(v) => setCountry(v as CountryCode)}>
+                  <SelectTrigger aria-label="Country code" className="h-11 w-[6.5rem] shrink-0 rounded-xl text-base sm:text-sm">
+                    <SelectValue>
+                      {getCountry(country).flag} {getCountry(country).phoneCode}
+                    </SelectValue>
+                  </SelectTrigger>
+                  {/* Above KeyboardSafeSheet (z-[130]); the default z-50 opens behind the popup. */}
+                  <SelectContent className="z-[140] max-h-72">
+                    {PHONE_COUNTRIES.map((c) => (
+                      <SelectItem key={c.code} value={c.code}>
+                        {c.flag} {c.name} ({c.phoneCode})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <input
+                  className={input}
+                  value={mobile}
+                  onChange={(e) => setMobile(e.target.value)}
+                  inputMode="tel"
+                  autoComplete="tel-national"
+                  enterKeyHint="next"
+                  placeholder={getCountry(country).phoneExample}
+                  maxLength={16}
+                />
+              </div>
+              {/* Ask for a real, reachable number: it goes to the owner / builder with the enquiry. */}
+              <span className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300">
+                <MessageCircle className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden />
+                <span>
+                  Use your own WhatsApp number. The owner or builder can send you photos, the brochure and price details there.
+                </span>
+              </span>
+            </label>
+            <label className="block space-y-1.5">
+              <span className={fieldLabel}>Create password</span>
+              <input
+                className={input}
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete="new-password"
+                enterKeyHint="next"
+                placeholder="At least 6 characters"
+              />
+            </label>
+            <label className="block space-y-1.5">
+              <span className={fieldLabel}>
+                Email <span className="font-normal text-slate-400">(optional)</span>
+              </span>
+              <input className={input} value={email} onChange={(e) => setEmail(e.target.value)} inputMode="email" autoComplete="email" enterKeyHint="done" placeholder="you@example.com" />
+            </label>
+            <div className="rounded-2xl border border-amber-300 bg-gradient-to-r from-amber-50 to-rose-50 px-3 py-2.5 dark:border-amber-800/70 dark:from-amber-950/40 dark:to-rose-950/30">
+              <p className="flex items-center gap-1.5 text-sm font-bold text-amber-900 dark:text-amber-200">
+                <Gift className="h-4 w-4 shrink-0" /> Verify your email, get 1,000 free credits
+              </p>
+              <p className="mt-0.5 text-xs text-amber-800/90 dark:text-amber-300/90">
+                Without verifying: 25 credits, enough for 5 contacts. Limited-time signup offer.
+              </p>
+            </div>
+          </>
+        )}
+
+        {mode === "login" && (
+          <>
+            <label className="block space-y-1.5">
+              <span className={fieldLabel}>Mobile or email</span>
+              <input className={input} value={mobile} onChange={(e) => setMobile(e.target.value)} autoComplete="username" />
+            </label>
+            <label className="block space-y-1.5">
+              <span className={fieldLabel}>Password</span>
+              <input className={input} type="password" value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)} autoComplete="current-password" enterKeyHint="go" autoFocus />
+            </label>
+            <div className="flex items-center justify-between text-xs">
+              <Link href={`/login?mode=forgot&redirect=${returnTo}`} className="font-semibold text-rose-600 hover:underline dark:text-rose-400" onClick={() => finish(false)}>
+                Forgot password?
+              </Link>
+              <button type="button" className="font-semibold text-slate-500 hover:underline" onClick={() => { setMode("signup"); setError(null); if (mobile.includes("@")) setMobile(""); }}>
+                Use a different number
+              </button>
+            </div>
+          </>
+        )}
+
+        {mode === "verify" && (
+          <>
+{!justSignedUp && (
+            <div className="flex items-center gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">
+              <Gift className="h-4 w-4 shrink-0" /> Get 975 more free credits when you verify
+            </div>
+            )}
+            <label className="block space-y-1.5">
+              <span className={fieldLabel}>Email</span>
+              <input
+                className={input}
+                value={email}
+                onChange={(e) => { setEmail(e.target.value); if (codeSentTo) setCodeSentTo(null); }}
+                inputMode="email"
+                autoComplete="email"
+                placeholder="you@example.com"
+              />
+            </label>
+            {codeSentTo && (
+              <>
+                <label className="block space-y-1.5">
+                  <span className={fieldLabel}>6-digit code</span>
+                  <input
+                    className={cn(input, "tracking-[0.4em]")}
+                    value={otp}
+                    onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    placeholder="••••••"
+                    autoFocus
+                  />
+                  <span className={helpText}>
+                    Sent to {codeSentTo}.{" "}
+                    <button type="button" className="font-semibold text-rose-600 hover:underline dark:text-rose-400" onClick={() => void sendCode()} disabled={busy}>
+                      Resend
+                    </button>
+                  </span>
+                </label>
+              </>
+            )}
+          </>
+        )}
+
+        {error && <p className={errorText} role="alert">{error}</p>}
+
+        <Button type="submit" disabled={busy} className="h-12 w-full rounded-xl bg-rose-600 text-base font-bold text-white hover:bg-rose-700 dark:bg-rose-600 dark:hover:bg-rose-700">
+          {busy && <Loader2 className="h-4 w-4 animate-spin" />}
+          {submitLabel}
+        </Button>
+
+        {mode === "signup" && (
+          <p className="text-center text-xs text-slate-500 dark:text-slate-400">
+            Already have an account?{" "}
+            <button type="button" className="font-semibold text-rose-600 hover:underline dark:text-rose-400" onClick={() => { setMode("login"); setError(null); }}>
+              Log in
+            </button>
+            <br />
+            By continuing you agree to the{" "}
+            <Link href="/terms" className="underline" onClick={() => finish(false)}>Terms</Link> and to be contacted about listings you view.
+          </p>
+        )}
+        {mode === "verify" &&
+          (justSignedUp ? (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={busy}
+              className="h-11 w-full rounded-xl text-sm font-semibold"
+              onClick={() => {
+                toast.success("25 free credits added. Verify any time from the reminder to get the rest.");
+                finish(true);
+              }}
+            >
+              Skip, continue with 25 credits
+            </Button>
+          ) : (
+            <button type="button" className="block w-full text-center text-xs font-semibold text-slate-500 hover:underline" onClick={() => finish(false)}>
+              Later
+            </button>
+          ))}
+      </form>
+    </KeyboardSafeSheet>
+  );
+}

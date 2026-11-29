@@ -1,0 +1,61 @@
+"use client";
+
+// A small, dismissible reminder for quick-signup accounts that haven't verified yet. Hidden on the
+// login and listing-form pages, and for the rest of the session once closed.
+
+import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
+import { Gift, X } from "lucide-react";
+import { isPendingVerification, requestVerifyAccount, verifyCodeSentTo } from "@/lib/quickSignup";
+import { LISTING_FORM_ROUTES } from "@/constants/listingFormRoutes";
+
+const DISMISS_KEY = "awasio_verify_bar_dismissed";
+const HIDDEN_ON = ["/login", "/auth", ...LISTING_FORM_ROUTES];
+
+export function VerifyAccountBar() {
+  const pathname = usePathname();
+  const [pending, setPending] = useState(false);
+  const [dismissed, setDismissed] = useState(true);
+  const [codeTo, setCodeTo] = useState<string | null>(null);
+
+  useEffect(() => {
+    const sync = () => {
+      setPending(isPendingVerification());
+      setCodeTo(verifyCodeSentTo());
+      setDismissed(window.sessionStorage.getItem(DISMISS_KEY) === "1");
+    };
+    sync();
+    window.addEventListener("auth-change", sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener("auth-change", sync);
+      window.removeEventListener("storage", sync);
+    };
+  }, []);
+
+  if (!pending || dismissed || HIDDEN_ON.some((r) => pathname?.startsWith(r))) return null;
+
+  const close = () => {
+    window.sessionStorage.setItem(DISMISS_KEY, "1");
+    setDismissed(true);
+  };
+
+  return (
+    <div className="fixed inset-x-3 bottom-[calc(5rem+env(safe-area-inset-bottom,0px))] z-[45] mx-auto flex max-w-md items-center gap-3 rounded-2xl border border-amber-200 bg-white/95 p-3 shadow-lg backdrop-blur lg:bottom-5 lg:left-5 lg:right-auto lg:mx-0 dark:border-amber-900/60 dark:bg-slate-900/95">
+      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-950/50 dark:text-amber-400">
+        <Gift className="h-4 w-4" />
+      </div>
+      <button type="button" onClick={() => void requestVerifyAccount({ reason: "PROMPT" })} className="min-w-0 flex-1 text-left">
+        <span className="block text-sm font-bold text-slate-900 dark:text-white">
+          {codeTo ? "Enter your verification code" : "Verify your email"}
+        </span>
+        <span className="block truncate text-xs text-slate-600 dark:text-slate-400">
+          {codeTo ? `Sent to ${codeTo}. Get 975 more free credits.` : "Get 975 more free credits. Takes a minute."}
+        </span>
+      </button>
+      <button type="button" onClick={close} aria-label="Dismiss" className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+        <X className="h-4 w-4" />
+      </button>
+    </div>
+  );
+}

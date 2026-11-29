@@ -1,4 +1,6 @@
 "use client";
+import { CARD_CONTACT_BUTTON } from "@/components/common/cardContactStyle";
+import { EnquiryOnly } from "@/components/common/EnquiryOnly";
 
 import Image from "next/image";
 import { isOptimizableImage } from "../lib/image";
@@ -186,15 +188,17 @@ export function InteriorDesignerCard({ profile, onOpenInquiry, priority = false 
         <div className="relative z-10 mt-4 pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center gap-2">
           <ViewContactButton
             profile={profile}
-            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 py-2 text-center text-xs font-bold text-slate-800 transition hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+            className={`${CARD_CONTACT_BUTTON.full} flex-1`}
           />
-          <button
-            type="button"
-            onClick={() => onOpenInquiry?.(profile)}
-            className="flex-1 rounded-xl bg-rose-600 py-2 text-center text-xs font-bold text-white shadow-xs transition hover:bg-rose-700 active:scale-98 dark:bg-rose-600 dark:hover:bg-rose-500"
-          >
-            Get Free Quote
-          </button>
+          <EnquiryOnly>
+            <button
+              type="button"
+              onClick={() => onOpenInquiry?.(profile)}
+              className="flex-1 rounded-xl bg-rose-600 py-2 text-center text-xs font-bold text-white shadow-xs transition hover:bg-rose-700 active:scale-98 dark:bg-rose-600 dark:hover:bg-rose-500"
+            >
+              Get Free Quote
+            </button>
+          </EnquiryOnly>
         </div>
       </div>
     </div>

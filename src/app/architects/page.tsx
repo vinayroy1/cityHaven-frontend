@@ -13,7 +13,7 @@ export const revalidate = 120;
 
 const TITLE = "Architects & House Naksha Designers near you | Awasio";
 const DESCRIPTION =
-  "Find COA-verified architects, civil engineers and house naksha designers. Compare naksha prices, 3D elevations and plans by plot size and facing. Free quotes.";
+  "Find COA-verified architects, civil engineers and house naksha designers. Compare naksha prices, 3D elevations and plans by plot size and facing, then contact them directly.";
 
 export const metadata: Metadata = {
   title: { absolute: TITLE },
@@ -50,7 +50,7 @@ export default async function ArchitectDirectoryPage() {
               Architects <span className="bg-gradient-to-r from-sky-500 to-indigo-600 bg-clip-text text-transparent">& house naksha designers</span>
             </h1>
             <p className="mt-2 hidden max-w-2xl text-slate-600 sm:block sm:text-base dark:text-slate-300">
-              Get a naksha, 3D elevation, structural drawings or map approval. Compare prices and designs by plot size and facing, then get free quotes.
+              Get a naksha, 3D elevation, structural drawings or map approval. Compare prices and designs by plot size and facing, then contact them directly.
             </p>
           </div>
         </section>

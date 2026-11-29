@@ -13,7 +13,7 @@ export const revalidate = 120;
 
 const TITLE = "House Construction Companies & Contractors near you | Awasio";
 const DESCRIPTION =
-  "Compare verified house construction companies and contractors. See rates per sq.ft, completed homes and warranties, and get free quotes for building your house.";
+  "Compare verified house construction companies and contractors. See rates per sq.ft, completed homes and warranties, and contact builders directly for your house.";
 
 export const metadata: Metadata = {
   title: { absolute: TITLE },
@@ -50,7 +50,7 @@ export default async function ConstructionDirectoryPage() {
               House construction companies <span className="bg-gradient-to-r from-amber-500 to-rose-600 bg-clip-text text-transparent">& contractors</span>
             </h1>
             <p className="mt-2 hidden max-w-2xl text-slate-600 sm:block sm:text-base dark:text-slate-300">
-              Compare rates per sq.ft, completed homes and warranties. Get free quotes from builders who construct on your plot.
+              Compare rates per sq.ft, completed homes and warranties. Contact builders who construct on your plot directly.
             </p>
           </div>
         </section>

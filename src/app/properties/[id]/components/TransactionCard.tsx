@@ -70,7 +70,7 @@ export function TransactionCard({ transactionType, ownershipType, listingType, d
             <p className="text-xs text-slate-600 dark:text-slate-400">
               {isPg
                 ? "Connect with the property manager to check bed availability and inspect facilities."
-                : "Send an enquiry to verify availability, exact address, and visit timings."}
+                : "View the contact and call to confirm availability, the exact address and a visit time."}
             </p>
           </div>
         </div>

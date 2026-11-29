@@ -55,6 +55,7 @@ export default function VerifyOtpPage() {
       if (tokens.accessToken) localStorage.setItem(APP_CONFIG.AUTH.TOKEN_KEY, tokens.accessToken);
       if (tokens.refreshToken) localStorage.setItem(APP_CONFIG.AUTH.REFRESH_TOKEN_KEY, tokens.refreshToken);
       if (tokens.user) localStorage.setItem(APP_CONFIG.AUTH.USER_KEY, JSON.stringify(tokens.user));
+      window.dispatchEvent(new Event('auth-change'));
       setMessage('Login successful! Redirecting...');
       router.push('/');
     } catch (err: any) {

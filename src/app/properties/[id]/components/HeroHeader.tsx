@@ -1,4 +1,6 @@
 "use client";
+import { CARD_CONTACT_BUTTON, CARD_CONTACT_LABEL } from "@/components/common/cardContactStyle";
+import { useEnquiryActionsEnabled } from "@/lib/featureFlags";
 import React, { Suspense, useState, useEffect } from "react";
 import dynamic from "next/dynamic";
 import { Calendar as CalendarIcon, MapPin, Phone, Share2, Sparkles } from "lucide-react";
@@ -51,6 +53,7 @@ export function HeroHeader({
   const [shareStatus, setShareStatus] = useState("");
   const [phone, setPhone] = useState<string | null>(null);
   const [scheduleOpen, setScheduleOpen] = useState(false);
+  const showVisit = useEnquiryActionsEnabled(); // off until owners are active on the portal
 
   useEffect(() => {
     const handleUnlocked = (e: any) => {
@@ -158,7 +161,8 @@ export function HeroHeader({
               </div>
             )}
 
-            <div className="grid grid-cols-2 gap-2 w-full sm:flex sm:w-auto sm:items-center sm:gap-2.5">
+            <div className={`grid ${showVisit ? "grid-cols-2" : "grid-cols-1"} gap-2 w-full sm:flex sm:w-auto sm:items-center sm:gap-2.5`}>
+              {showVisit && (
               <button
                 type="button"
                 onClick={() => setScheduleOpen(true)}
@@ -167,6 +171,7 @@ export function HeroHeader({
                 <CalendarIcon className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
                 <span>Schedule Visit</span>
               </button>
+              )}
 
               {phone ? (
                 <a
@@ -182,8 +187,8 @@ export function HeroHeader({
                     <ContactAccessFlow
                       propertyId={propertyId}
                       onContact={setPhone}
-                      triggerLabel="View Owner Contact"
-                      triggerClassName="inline-flex h-10 sm:h-11 w-full sm:w-44 items-center justify-center gap-1.5 sm:gap-2 rounded-xl bg-emerald-700 px-1.5 sm:px-4 text-[11px] sm:text-xs font-bold text-white shadow-sm transition hover:bg-emerald-800 active:scale-[0.98] whitespace-nowrap"
+                      triggerLabel={CARD_CONTACT_LABEL}
+                      triggerClassName={`${CARD_CONTACT_BUTTON.full} sm:h-11 sm:w-44`}
                     />
                   </Suspense>
                 </div>

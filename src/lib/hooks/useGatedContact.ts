@@ -2,7 +2,8 @@
 
 import { useCallback, useState } from "react";
 import { signupRedirectPath } from "@/lib/signupRedirect";
-import { usePathname, useRouter } from "next/navigation";
+import { isCreditGateError, requestQuickSignup } from "@/lib/quickSignup";
+import { usePathname } from "next/navigation";
 import { toast } from "sonner";
 import { APP_CONFIG } from "@/constants/app-config";
 import { apiFetch } from "@/lib/api/query";
@@ -26,25 +27,26 @@ function errorText(e: unknown): { message: string; unauthorized: boolean } {
  */
 /** `returnTo`: where to come back after signup (the listing itself); defaults to the current page. */
 export function useGatedContact(revealUrl: string | null, what = "the contact number", returnTo?: string) {
-  const router = useRouter();
   const pathname = usePathname();
   const [contact, setContact] = useState<GatedContact | null>(null);
   const [loading, setLoading] = useState(false);
 
-  const toLogin = useCallback(() => {
-    toast.info(`Sign up free to view ${what}`);
-    // A given returnTo is the listing's own page: it opens the contact by itself on return.
-    router.push(returnTo ? signupRedirectPath(returnTo, { autoReveal: true }) : signupRedirectPath(pathname || "/"));
-  }, [router, pathname, what, returnTo]);
+  // Signed-out visitors sign up in a popup on this page (lib/quickSignup); resolves true once signed in.
+  // The full signup page is only the fallback, and comes back with the contact shown (autoReveal).
+  const toLogin = useCallback(
+    () =>
+      requestQuickSignup({
+        what,
+        fallbackHref: returnTo ? signupRedirectPath(returnTo, { autoReveal: true }) : signupRedirectPath(pathname || "/"),
+      }),
+    [pathname, what, returnTo],
+  );
 
   const reveal = useCallback(async (): Promise<GatedContact | null> => {
     if (contact) return contact;
     if (!revealUrl) return null;
     const token = typeof window !== "undefined" ? window.localStorage.getItem(APP_CONFIG.AUTH.TOKEN_KEY) : null;
-    if (!token) {
-      toLogin();
-      return null;
-    }
+    if (!token && !(await toLogin())) return null;
     setLoading(true);
     try {
       const d = await apiFetch<Partial<GatedContact>>({ url: revealUrl, init: { method: "POST" } });
@@ -52,9 +54,14 @@ export function useGatedContact(revealUrl: string | null, what = "the contact nu
       setContact(next);
       return next;
     } catch (e) {
+      // Unverified account over its limit: the verify popup is already open (lib/api/query.ts).
+      if (e instanceof Error && isCreditGateError(e.message)) return null;
       const { message, unauthorized } = errorText(e);
-      if (unauthorized) toLogin();
-      else toast.error(message || "Couldn't load the contact. Please send an enquiry instead.");
+      if (unauthorized) {
+        // Expired session: drop it and sign in again here.
+        window.localStorage.removeItem(APP_CONFIG.AUTH.TOKEN_KEY);
+        void toLogin();
+      } else toast.error(message || "Couldn't load the contact. Please send an enquiry instead.");
       return null;
     } finally {
       setLoading(false);

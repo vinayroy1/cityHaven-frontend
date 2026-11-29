@@ -2,6 +2,9 @@
 import { cdnImageUrl } from "@/config/cdn";
 import { ProjectImagePlaceholder } from "@/components/projects/ProjectImagePlaceholder";
 import { projectDetailPath } from "@/app/new-projects/lib/projectUrls";
+import { allSalesPhones, projectHasContact, useProjectContact } from "@/features/projects/useProjectContact";
+import { CARD_CONTACT_BUTTON, CARD_CONTACT_LABEL } from "@/components/common/cardContactStyle";
+import { toast } from "sonner";
 
 import React from "react";
 import Link from "next/link";
@@ -549,6 +552,7 @@ function ListingBlock({
               <ResultCard
                 {...toResultCardProps(item)}
                 compact
+                contactOnly
                 priority={isFirstBlock && idx === 0}
                 deferImage={!isFirstBlock}
               />
@@ -716,8 +720,39 @@ function FeaturedProjectCard({ project, priority = false }: { project: any; prio
             ))}
           </div>
         )}
+
+        {projectHasContact(project) && <ProjectCardContact project={project} />}
       </div>
     </article>
+  );
+}
+
+/** "View Contact" on a homepage project card: same login (quick signup popup) + reveal as the project page, then dials. */
+function ProjectCardContact({ project }: { project: ProjectListing }) {
+  const { reveal, loading: isLoading } = useProjectContact();
+  const [phone, setPhone] = React.useState<string | null>(null);
+
+  const onClick = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation(); // the card itself opens the project
+    const c = await reveal(project);
+    const n = allSalesPhones(c)[0];
+    if (n) setPhone(n);
+    else if (c) toast.error("This project hasn't added a number yet. Open it to send an enquiry.");
+  };
+
+  return (
+    <div className="mt-auto pt-3">
+      {phone ? (
+        <a href={`tel:${phone.replace(/[^\d+]/g, "")}`} onClick={(e) => e.stopPropagation()} className={CARD_CONTACT_BUTTON.full}>
+          <Phone className="h-4 w-4" aria-hidden /> {phone}
+        </a>
+      ) : (
+        <button type="button" onClick={onClick} disabled={isLoading} className={CARD_CONTACT_BUTTON.full}>
+          {isLoading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Phone className="h-4 w-4" aria-hidden />} {CARD_CONTACT_LABEL}
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -1008,7 +1043,7 @@ function FeaturedFlatAvailableSection({ selectedCity }: { selectedCity: string }
               key={item.id}
               className="flex h-full w-[78vw] max-w-[310px] shrink-0 snap-start sm:w-[calc((100%-0.75rem)/2)] sm:max-w-none lg:w-[calc((100%-2.25rem)/4)]"
             >
-              <FlatmateCard listing={item} layout="vertical" />
+              <FlatmateCard listing={item} layout="vertical" uniformContact />
             </div>
           ))}
           <div className="flex w-[78vw] max-w-[310px] shrink-0 snap-start sm:w-[calc((100%-0.75rem)/2)] sm:max-w-none lg:w-[calc((100%-2.25rem)/4)]">
@@ -1097,7 +1132,7 @@ function FeaturedSeekersBuddyUpSection({ selectedCity }: { selectedCity: string 
               key={item.id}
               className="flex h-[174px] w-[88vw] max-w-[370px] shrink-0 snap-start sm:w-[calc((100%-1rem)/2)] sm:max-w-none lg:w-[calc((100%-1.5rem)/3)]"
             >
-              <FlatmateCard listing={item} layout="horizontal" />
+              <FlatmateCard listing={item} layout="horizontal" uniformContact />
             </div>
           ))}
           <div className="flex h-[174px] w-[88vw] max-w-[370px] shrink-0 snap-start sm:w-[calc((100%-1rem)/2)] sm:max-w-none lg:w-[calc((100%-1.5rem)/3)]">

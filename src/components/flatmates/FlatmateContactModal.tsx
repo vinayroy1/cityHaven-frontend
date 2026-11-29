@@ -1,10 +1,10 @@
 "use client";
 import { flatmatePath } from "@/features/flatmates/paths";
+import { requestQuickSignup } from "@/lib/quickSignup";
 import { signupRedirectPath } from "@/lib/signupRedirect";
 
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   Dialog,
   DialogContent,
@@ -63,7 +63,6 @@ function FlatmateContactModalContent({
   onSuccess,
   autoUnlock = false,
 }: FlatmateContactModalProps & { listing: FlatmateListing }) {
-  const router = useRouter();
   const [hasToken, setHasToken] = useState(() => {
     if (typeof window !== "undefined") {
       return Boolean(window.localStorage.getItem(APP_CONFIG.AUTH.TOKEN_KEY));
@@ -130,13 +129,18 @@ function FlatmateContactModalContent({
   const posterName = unlockedContact?.name || profile?.displayName || "Flatmate";
 
   const handleUnlock = async () => {
+    // Signed out: sign up in a popup here, then unlock (the server checks the new account's credits).
+    let justSignedUp = false;
     if (!hasToken) {
-      const returnTo = flatmatePath(listing);
-      router.push(signupRedirectPath(returnTo, { autoReveal: true }));
-      return;
+      const ok = await requestQuickSignup({
+        what: "the contact",
+        fallbackHref: signupRedirectPath(flatmatePath(listing), { autoReveal: true }),
+      });
+      if (!ok) return;
+      justSignedUp = true;
     }
 
-    if (userCredits < CONTACT_UNLOCK_CREDIT_COST) {
+    if (!justSignedUp && userCredits < CONTACT_UNLOCK_CREDIT_COST) {
       toast.error(`Insufficient credits. You need ${CONTACT_UNLOCK_CREDIT_COST} credits to unlock contact details.`);
       return;
     }
@@ -404,13 +408,14 @@ function FlatmateContactModalContent({
                 >
                   Cancel
                 </Button>
-                <Link
-                  href={signupRedirectPath(flatmatePath(listing), { autoReveal: true })}
+                <button
+                  type="button"
+                  onClick={() => void handleUnlock()}
                   className="flex-1 h-11 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-md shadow-rose-200 dark:shadow-none flex items-center justify-center gap-1.5"
                 >
                   <LogIn className="w-4 h-4" />
                   <span>Sign Up Free to View</span>
-                </Link>
+                </button>
               </div>
             </div>
           ) : (

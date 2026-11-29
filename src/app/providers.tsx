@@ -13,6 +13,14 @@ import { Toaster } from "@/components/ui/sonner";
 import { NavigationBridgeProvider } from "@/components/navigation/NavigationBridgeProvider";
 import { CountryBootstrap } from "@/components/country/CountryBootstrap";
 
+const QuickSignupModal = dynamic(() => import("@/components/auth/QuickSignupModal").then((m) => m.QuickSignupModal), {
+  ssr: false,
+});
+
+const VerifyAccountBar = dynamic(() => import("@/components/auth/VerifyAccountBar").then((m) => m.VerifyAccountBar), {
+  ssr: false,
+});
+
 const WelcomeCreditModal = dynamic(
   () => import("@/components/marketing/WelcomeCreditModal").then((m) => m.WelcomeCreditModal),
   { ssr: false }
@@ -35,6 +43,8 @@ export function Providers({ children }: PropsWithChildren) {
             {children}
             <Toaster position="top-center" richColors closeButton duration={4000} />
             <WelcomeCreditModal />
+            <QuickSignupModal />
+            <VerifyAccountBar />
           </NavigationBridgeProvider>
         </StoreProvider>
       </QueryClientProvider>

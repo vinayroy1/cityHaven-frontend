@@ -250,7 +250,7 @@ export function hasPricing(p: InteriorProfile) {
   );
 }
 
-export function PricingSection({ profile, onQuote }: { profile: InteriorProfile; onQuote: () => void }) {
+export function PricingSection({ profile, onQuote }: { profile: InteriorProfile; onQuote?: () => void }) {
   const packages = (profile.packages ?? [])
     .filter((p) => p.isActive !== false)
     .sort((a, b) => (a.orderIndex ?? 0) - (b.orderIndex ?? 0));
@@ -295,6 +295,7 @@ export function PricingSection({ profile, onQuote }: { profile: InteriorProfile;
             </p>
           )}
         </div>
+        {onQuote && (
         <button
           type="button"
           onClick={onQuote}
@@ -302,6 +303,7 @@ export function PricingSection({ profile, onQuote }: { profile: InteriorProfile;
         >
           Get exact estimate
         </button>
+        )}
       </div>
 
       {packages.length > 0 && rows.length > 0 && (
@@ -340,10 +342,12 @@ export function PricingSection({ profile, onQuote }: { profile: InteriorProfile;
                     ))}
                   </tr>
                 ))}
+                {onQuote && (
                 <tr>
                   <td className="sticky left-0 bg-white dark:bg-slate-900" />
                   {packages.map((p) => (
                     <td key={p.id} className="rounded-b-2xl bg-stone-50/60 p-3 dark:bg-slate-800/30">
+                      {onQuote && (
                       <button
                         type="button"
                         onClick={onQuote}
@@ -351,9 +355,11 @@ export function PricingSection({ profile, onQuote }: { profile: InteriorProfile;
                       >
                         Enquire
                       </button>
+                      )}
                     </td>
                   ))}
                 </tr>
+                )}
               </tbody>
             </table>
           </div>
@@ -620,7 +626,7 @@ export function hasWarranty(p: InteriorProfile) {
 
 /* --------------------------------- Reviews -------------------------------- */
 
-export function ReviewsSection({ profile, onQuote }: { profile: InteriorProfile; onQuote: () => void }) {
+export function ReviewsSection({ profile, onQuote }: { profile: InteriorProfile; onQuote?: () => void }) {
   // Imported (Google) ratings aren't shown; Awasio reviews open after a verified project.
   return (
     <Section id="reviews" title="Reviews">
@@ -629,9 +635,11 @@ export function ReviewsSection({ profile, onQuote }: { profile: InteriorProfile;
           <Star className="mx-auto h-8 w-8 text-stone-300" aria-hidden />
           <p className="mt-2 font-semibold text-slate-900 dark:text-white">No reviews yet</p>
           <p className="mt-1 text-sm text-slate-500">Worked with {profileName(profile)}? Reviews open after a verified project.</p>
+          {onQuote && (
           <button type="button" onClick={onQuote} className="mt-4 min-h-11 rounded-xl border border-stone-300 px-5 text-sm font-semibold text-slate-800 hover:bg-stone-50 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800">
             Start a project
           </button>
+          )}
         </div>
       )}
     </Section>
@@ -640,7 +648,7 @@ export function ReviewsSection({ profile, onQuote }: { profile: InteriorProfile;
 
 /* --------------------------------- Contact -------------------------------- */
 
-export function ContactSection({ profile, onQuote }: { profile: InteriorProfile; onQuote: () => void }) {
+export function ContactSection({ profile, onQuote }: { profile: InteriorProfile; onQuote?: () => void }) {
   const email = profile.isEmailPublic ? profile.businessEmail || profile.contact?.email : null;
   const hours = workingSummary(profile);
   const consult = consultationSummary(profile);
@@ -684,6 +692,7 @@ export function ContactSection({ profile, onQuote }: { profile: InteriorProfile;
           )}
         </ul>
         <div className="flex flex-col gap-2">
+          {onQuote && (
           <button
             type="button"
             onClick={onQuote}
@@ -691,6 +700,7 @@ export function ContactSection({ profile, onQuote }: { profile: InteriorProfile;
           >
             Get free quote
           </button>
+          )}
           <div className="[&>div]:mt-0">
             <ContactButtons variant="card" />
           </div>

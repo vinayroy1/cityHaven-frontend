@@ -47,7 +47,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (r.kind === "profile") return profileMetadata(r.profile, r.city);
   const where = [r.locality, r.city].filter(Boolean).join(", ");
   const title = `Best Interior Designers & Studios in ${where}`;
-  const description = `Compare verified interior designers, architects and modular studios in ${where}. See real portfolios, material brands, per sq.ft. pricing and warranties, then get free quotes on Awasio.`;
+  const description = `Compare verified interior designers, architects and modular studios in ${where}. See real portfolios, material brands, per sq.ft. pricing and warranties, then contact them directly on Awasio.`;
   const url = buildCanonical(r.canonical);
   return {
     title,

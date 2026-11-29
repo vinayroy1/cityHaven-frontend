@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
+import { EnquiryOnly } from "@/components/common/EnquiryOnly";
 import Link from "next/link";
+import { CARD_CONTACT_BUTTON, CARD_CONTACT_LABEL } from "@/components/common/cardContactStyle";
 import { CardContactButton } from "@/components/common/CardContactButton";
 import {
   BadgeCheck,
@@ -30,6 +32,7 @@ export function ConstructionCard({
   badge,
   actions,
   completeness,
+  contactOnly = false,
 }: {
   p: ConstructionProfile;
   priority?: boolean;
@@ -37,6 +40,8 @@ export function ConstructionCard({
   actions?: ReactNode;
   /** Owner views: profile completeness 0–100, shown as a progress bar. */
   completeness?: number;
+  /** Only "View contact" (no quote / enquiry button), e.g. homepage rails where space is tight. */
+  contactOnly?: boolean;
 }) {
   const href = constructionProfilePath(p);
   const photos = Array.from(
@@ -171,18 +176,23 @@ export function ConstructionCard({
             </div>
           </div>
         )}
-        <div className="relative z-10 mt-auto grid grid-cols-2 gap-2 pt-4">
-          {actions ?? (
-            <>
-              <CardContactButton kind="construction" profileId={p.id} className="inline-flex h-10 items-center justify-center rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800" />
-              <Link
-                href={`${href}#quote`}
-                className="inline-flex h-10 items-center justify-center rounded-xl bg-rose-600 text-sm font-bold text-white hover:bg-rose-700"
-              >
-                {infra ? "Send enquiry" : "Get free quote"}
-              </Link>
-            </>
-          )}
+        <div className="relative z-10 mt-auto flex gap-2 pt-4 [&>*]:flex-1">
+          {actions ??
+            (contactOnly ? (
+              <CardContactButton kind="construction" profileId={p.id} className={CARD_CONTACT_BUTTON.full} />
+            ) : (
+              <>
+                <CardContactButton kind="construction" profileId={p.id} className={CARD_CONTACT_BUTTON.full} />
+                <EnquiryOnly>
+                  <Link
+                    href={`${href}#quote`}
+                    className="inline-flex h-10 items-center justify-center rounded-xl bg-rose-600 text-sm font-bold text-white hover:bg-rose-700"
+                  >
+                    {infra ? "Send enquiry" : "Get free quote"}
+                  </Link>
+                </EnquiryOnly>
+              </>
+            ))}
         </div>
       </div>
     </article>

@@ -1,4 +1,5 @@
 "use client";
+import { useEnquiryActionsEnabled } from "@/lib/featureFlags";
 
 import { ResponseBadge } from "@/components/leads/ResponseBadge";
 import React, { Suspense } from "react";
@@ -40,6 +41,7 @@ export function OwnerContactCard({
   const [exactAddress, setExactAddress] = React.useState<string | null>(null);
   const [mapsLink, setMapsLink] = React.useState<string | null>(null);
   const [scheduleOpen, setScheduleOpen] = React.useState(false);
+  const showVisit = useEnquiryActionsEnabled(); // off until owners are active on the portal
 
   React.useEffect(() => {
     const handleUnlocked = (e: any) => {
@@ -66,6 +68,7 @@ export function OwnerContactCard({
       >
         <div className="p-5">
           {/* Primary Action 1: Schedule Visit (High Intent) */}
+          {showVisit && (
           <div className="mb-5 rounded-xl bg-gradient-to-tr from-rose-50 to-amber-50/50 p-3.5 border border-rose-100 dark:border-rose-900/40 dark:from-rose-950/40 dark:to-slate-900">
             <div className="flex items-center gap-1.5 text-xs font-bold text-rose-700 dark:text-rose-400">
               <Sparkles className="h-3.5 w-3.5 text-amber-500" />
@@ -83,6 +86,7 @@ export function OwnerContactCard({
               <span>Schedule Visit</span>
             </button>
           </div>
+          )}
 
           <div className="flex items-center justify-between border-t border-zinc-100 dark:border-slate-800 pt-4">
             <h2 className="text-sm font-bold uppercase tracking-wider text-zinc-500 dark:text-slate-400">

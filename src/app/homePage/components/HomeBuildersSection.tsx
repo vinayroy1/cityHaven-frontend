@@ -97,7 +97,7 @@ export default function HomeBuildersSection({ selectedCity }: { selectedCity: st
           <p className="mt-0.5 text-xs text-slate-500 sm:text-sm dark:text-slate-400">
             {isFallback
               ? `No builders listed in ${city} yet. Showing top builders across ${countryName}.`
-              : <span className="hidden sm:inline">Compare rates per sq.ft, completed homes and warranties. Free quotes.</span>}
+              : <span className="hidden sm:inline">Compare rates per sq.ft, completed homes and warranties.</span>}
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
@@ -131,11 +131,11 @@ export default function HomeBuildersSection({ selectedCity }: { selectedCity: st
             <>
               {items.slice(0, 8).map((p) => (
                 <div key={p.id} className={itemClass}>
-                  <ConstructionCard p={p} />
+                  <ConstructionCard p={p} contactOnly />
                 </div>
               ))}
               <div className={itemClass}>
-                <ViewAllCard href={viewAllHref} title="View all builders" subtitle="Rates, completed homes and free quotes" />
+                <ViewAllCard href={viewAllHref} title="View all builders" subtitle="Rates, completed homes and warranties" />
               </div>
             </>
           )}

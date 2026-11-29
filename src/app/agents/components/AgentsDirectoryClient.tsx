@@ -1,4 +1,5 @@
 "use client";
+import { EnquiryOnly } from "@/components/common/EnquiryOnly";
 
 import { FilterSelect } from "@/components/common/FilterSelect";
 import { AgentContactButtons } from "./AgentContactButtons";
@@ -449,14 +450,16 @@ export function AgentsDirectoryClient({ initialCity = "", initialLocality = "", 
                 {/* Actions */}
                 <div className="mt-2.5 sm:mt-4 space-y-1 sm:space-y-1.5 border-t border-slate-100 pt-2 sm:pt-2.5 dark:border-slate-800/80">
                   <div className="flex items-center gap-1.5 sm:gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setBookingAgent(agent)}
-                      className="flex-1 inline-flex items-center justify-center gap-1 sm:gap-1.5 rounded-lg sm:rounded-xl bg-rose-600 px-2.5 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs font-bold text-white shadow-xs transition hover:bg-rose-700 active:scale-95"
-                    >
-                      <Calendar className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
-                      Book Site Visit
-                    </button>
+                    <EnquiryOnly>
+                      <button
+                        type="button"
+                        onClick={() => setBookingAgent(agent)}
+                        className="flex-1 inline-flex items-center justify-center gap-1 sm:gap-1.5 rounded-lg sm:rounded-xl bg-rose-600 px-2.5 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs font-bold text-white shadow-xs transition hover:bg-rose-700 active:scale-95"
+                      >
+                        <Calendar className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+                        Book Site Visit
+                      </button>
+                    </EnquiryOnly>
                     <AgentContactButtons agent={agent} variant="card" />
                   </div>
                   <Link

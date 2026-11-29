@@ -9,7 +9,7 @@ import { interiorProfilePath } from "@/lib/interiors/profileUrl";
 export async function generateMetadata(): Promise<Metadata> {
   const where = "India";
   const title = `Best Interior Designers & Studios in ${where}`;
-  const description = `Compare verified interior designers, architects and modular studios in ${where}. See real portfolios, material brands, per sq.ft. pricing and warranties, then get free quotes on Awasio.`;
+  const description = `Compare verified interior designers, architects and modular studios in ${where}. See real portfolios, material brands, per sq.ft. pricing and warranties, then contact them directly on Awasio.`;
   const url = buildCanonical("/interior-designers");
   return {
     title,

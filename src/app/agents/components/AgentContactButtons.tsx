@@ -1,6 +1,7 @@
 "use client";
+import { CARD_CONTACT_BUTTON, CARD_CONTACT_LABEL } from "@/components/common/cardContactStyle";
 
-import { Mail, MessageSquare, Phone, PhoneCall } from "lucide-react";
+import { Mail, MessageSquare, Phone } from "lucide-react";
 import { agentPath } from "@/features/advisors/paths";
 import { useAutoRevealOnReturn } from "@/lib/signupRedirect";
 import { toast } from "sonner";
@@ -12,19 +13,19 @@ type Variant = "card" | "hero" | "widget";
 
 const CLS: Record<Variant, { call: string; mail: string; wa: string; label: boolean }> = {
   card: {
-    call: "inline-flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-lg sm:rounded-xl border border-slate-200 text-slate-700 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 shrink-0 disabled:opacity-60",
+    call: `${CARD_CONTACT_BUTTON.compact} flex-1`,
     mail: "inline-flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-lg sm:rounded-xl border border-slate-200 text-slate-700 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 shrink-0 disabled:opacity-60",
     wa: "",
     label: false,
   },
   hero: {
-    call: "inline-flex h-8 sm:h-9 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 sm:px-3 text-xs font-bold text-slate-800 hover:bg-rose-50 hover:text-rose-700 dark:border-slate-700 dark:bg-slate-800 dark:text-white transition disabled:opacity-60",
+    call: `${CARD_CONTACT_BUTTON.compact} sm:h-9`,
     mail: "inline-flex h-8 sm:h-9 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 sm:px-3 text-xs font-bold text-slate-800 hover:bg-rose-50 hover:text-rose-700 dark:border-slate-700 dark:bg-slate-800 dark:text-white transition disabled:opacity-60",
     wa: "inline-flex h-8 sm:h-9 items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 sm:px-3 text-xs font-bold text-emerald-800 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300 transition disabled:opacity-60",
     label: true,
   },
   widget: {
-    call: "flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 py-2 text-xs font-bold text-slate-800 hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 dark:border-slate-700 dark:bg-slate-800 dark:text-white transition disabled:opacity-60",
+    call: `${CARD_CONTACT_BUTTON.compact} h-9 flex-1`,
     mail: "flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 py-2 text-xs font-bold text-slate-800 hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 dark:border-slate-700 dark:bg-slate-800 dark:text-white transition disabled:opacity-60",
     wa: "flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 py-2 text-xs font-bold text-emerald-800 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300 transition disabled:opacity-60",
     label: true,
@@ -70,8 +71,8 @@ export function AgentContactButtons({ agent, variant, showWhatsapp = variant !==
     <>
       {hasPhone && (
         <button type="button" onClick={call} disabled={loading} aria-label={`Call ${agent.name}`} title="Call (login required)" className={c.call}>
-          {c.label ? <PhoneCall className="h-3.5 w-3.5 text-rose-500" /> : <Phone className="h-3 w-3 sm:h-3.5 sm:w-3.5" />}
-          {c.label && <span className={variant === "hero" && !contact?.phone ? "hidden xs:inline" : undefined}>{contact?.phone || "Call"}</span>}
+          <Phone className="h-3.5 w-3.5" />
+          <span>{contact?.phone || CARD_CONTACT_LABEL}</span>
         </button>
       )}
       {hasEmail && (

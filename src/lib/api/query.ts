@@ -1,5 +1,7 @@
+import { handleVerifyRequired } from "@/lib/quickSignup";
 import { getAuthToken } from "@/lib/auth/assistedSession";
 import { APP_CONFIG } from "@/constants/app-config";
+import { notifyCreditsChanged } from "@/lib/creditsEvents";
 
 type FetchParams = {
   url: string;
@@ -58,9 +60,13 @@ export async function apiFetch<T = any>({ url, params, init }: FetchParams): Pro
 
   if (!res.ok) {
     const text = await res.text();
+    // An unverified quick-signup account hit a limit: open the verify popup (callers still get the error).
+    if ((res.status === 403 || res.status === 402) && typeof window !== "undefined") handleVerifyRequired(text);
     throw new Error(text || `Request failed with status ${res.status}`);
   }
 
   const json = await res.json();
+  // A successful contact reveal / unlock may have spent credits: refresh the header balance.
+  if ((init?.method ?? "GET").toUpperCase() === "POST" && /\/(contact|reveal|unlock)/i.test(targetUrl)) notifyCreditsChanged();
   return (json?.data as T) ?? (json as T);
 }

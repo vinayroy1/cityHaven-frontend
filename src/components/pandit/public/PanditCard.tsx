@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { CARD_CONTACT_BUTTON, CARD_CONTACT_LABEL } from "@/components/common/cardContactStyle";
+import { EnquiryOnly } from "@/components/common/EnquiryOnly";
 import Link from "next/link";
 import { CardContactButton } from "@/components/common/CardContactButton";
 import { BadgeCheck, Compass, Flame, Languages, MapPin, PackageCheck, Star, Video } from "lucide-react";
@@ -119,13 +121,15 @@ export function PanditCard({
           </div>
           {badge && <RatingPill avg={p.ratingAvg} count={p.ratingCount} />}
         </div>
-        <div className="relative z-10 mt-3 grid grid-cols-2 gap-2">
+        <div className="relative z-10 mt-3 flex gap-2 [&>*]:flex-1">
           {actions ?? (
             <>
-              <CardContactButton kind="pandit" profileId={p.id} className="inline-flex h-10 items-center justify-center rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800" />
-              <Link href={`${href}${service ? `?service=${service}` : ""}#enquire`} className="inline-flex h-10 items-center justify-center rounded-xl bg-gradient-to-r from-orange-500 to-rose-600 text-sm font-bold text-white hover:brightness-110">
-                {vastu ? "Book consult" : "Check dates"}
-              </Link>
+              <CardContactButton kind="pandit" profileId={p.id} className={CARD_CONTACT_BUTTON.full} />
+              <EnquiryOnly>
+                <Link href={`${href}${service ? `?service=${service}` : ""}#enquire`} className="inline-flex h-10 items-center justify-center rounded-xl bg-gradient-to-r from-orange-500 to-rose-600 text-sm font-bold text-white hover:brightness-110">
+                  {vastu ? "Book consult" : "Check dates"}
+                </Link>
+              </EnquiryOnly>
             </>
           )}
         </div>

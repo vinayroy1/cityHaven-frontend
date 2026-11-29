@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { EnquiryOnly } from "@/components/common/EnquiryOnly";
 import Link from "next/link";
 import { BadgeCheck, CalendarClock, CheckCircle2, Compass, Flame, GraduationCap, IndianRupee, Languages, MapPin, PlayCircle, Star, Video } from "lucide-react";
 import { buildCanonical, OG_IMAGE_URL } from "@/constants/seo";
@@ -167,7 +168,9 @@ export function PanditProfileView({ p }: { p: PanditProfile }) {
                             {formatInr(r.priceFrom, p.countryCode)}
                             {r.priceTo && r.priceTo > r.priceFrom ? `–${formatNumber(r.priceTo, p.countryCode)}` : "+"}
                           </span>
-                          <a href={`?service=${r.service}#enquire`} className="text-xs font-bold text-rose-600 hover:underline">Enquire</a>
+                          <EnquiryOnly>
+                            <a href={`?service=${r.service}#enquire`} className="text-xs font-bold text-rose-600 hover:underline">Enquire</a>
+                          </EnquiryOnly>
                         </li>
                       ))}
                     </ul>
@@ -261,6 +264,15 @@ export function PanditProfileView({ p }: { p: PanditProfile }) {
 
               <aside id="enquire" className="scroll-mt-24 lg:sticky lg:top-24 lg:self-start">
                 <div className="space-y-3 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+                  {/* Enquiry form only while enquiries are on; otherwise just View Contact. */}
+                  <EnquiryOnly
+                    fallback={
+                      <div>
+                        <h2 className="text-lg font-bold text-slate-900 dark:text-white">Contact {name}</h2>
+                        <p className="text-sm text-slate-500">View the number, then call or WhatsApp directly.</p>
+                      </div>
+                    }
+                  >
                   <div>
                     <h2 className="text-lg font-bold text-slate-900 dark:text-white">{vastu ? "Book a consultation" : "Check availability"}</h2>
                     <p className="text-sm text-slate-500">Tell {name} what you need and when. They&apos;ll confirm the date and fee.</p>
@@ -270,6 +282,7 @@ export function PanditProfileView({ p }: { p: PanditProfile }) {
                     <span className="relative z-10 bg-white px-2 dark:bg-slate-900">or</span>
                     <span className="absolute inset-x-0 top-1/2 h-px bg-slate-100 dark:bg-slate-800" />
                   </div>
+                  </EnquiryOnly>
                   <ContactButton profileId={p.id} />
                 </div>
                 <Link href={`${listingPath(PANDIT_BASE, p.city, null, p.countryCode)}${vastu ? "?segment=VASTU" : ""}`} className="mt-3 block text-center text-sm font-semibold text-rose-600 hover:underline">
@@ -280,9 +293,11 @@ export function PanditProfileView({ p }: { p: PanditProfile }) {
           </div>
 
           <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom)+var(--signup-bar,0px))] z-30 transition-[bottom] duration-300 border-t border-slate-200 bg-white/95 px-4 py-2.5 backdrop-blur sm:hidden dark:border-slate-800 dark:bg-slate-950/95">
-            <a href="#enquire" className="flex h-11 w-full items-center justify-center rounded-xl bg-gradient-to-r from-amber-500 via-orange-500 to-rose-600 text-sm font-bold text-white">
-              {vastu ? "Book consultation" : "Check availability"}
-            </a>
+            <EnquiryOnly fallback={<ContactButton profileId={p.id} />}>
+              <a href="#enquire" className="flex h-11 w-full items-center justify-center rounded-xl bg-gradient-to-r from-amber-500 via-orange-500 to-rose-600 text-sm font-bold text-white">
+                {vastu ? "Book consultation" : "Check availability"}
+              </a>
+            </EnquiryOnly>
           </div>
         </GalleryProvider>
       </main>
