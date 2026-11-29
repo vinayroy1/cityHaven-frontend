@@ -26,6 +26,7 @@
     "test:load": "k6 run load-tests/load-test.js",
     "test:stress-5000": "k6 run load-tests/stress-5000-rps.js",
     "seo:crawl": "node scripts/force-crawl.mjs",
+    "seo:indexnow": "node scripts/force-crawl.mjs",
     "seo:google": "node scripts/google-indexing.mjs"
   },
   "dependencies": {
