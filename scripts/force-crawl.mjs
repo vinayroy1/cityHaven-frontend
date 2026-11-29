@@ -10,6 +10,7 @@
  *   npm run seo:indexnow -- --dry-run                     # list counts, submit nothing
  *   npm run seo:indexnow -- --only=/nearby/               # only URLs containing this text
  *   npm run seo:indexnow -- --sitemap=https://awasio.com/nearby/sitemaps/uk.xml
+ *   npm run seo:indexnow -- --limit=10000                # only the first N URLs (e.g. to retry batch 1)
  *   npm run seo:indexnow -- https://awasio.com/a https://awasio.com/b   # specific URLs
  */
 
@@ -24,6 +25,7 @@ const flag = (name) => args.find((a) => a.startsWith(`--${name}=`))?.split("=").
 const dryRun = args.includes("--dry-run");
 const only = flag("only");
 const sitemapArg = flag("sitemap");
+const limit = Number(flag("limit")) || 0;
 const explicitUrls = args.filter((a) => /^https?:\/\//.test(a));
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -113,6 +115,7 @@ async function main() {
       return false;
     }
   });
+  if (limit) urls = urls.slice(0, limit);
   console.log(`\n${urls.length} unique URLs to submit${only ? ` (matching "${only}")` : ""}.`);
   if (!urls.length) process.exit(1);
   if (dryRun) return;
