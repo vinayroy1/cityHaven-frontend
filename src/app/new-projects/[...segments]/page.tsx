@@ -89,6 +89,12 @@ function formatPrice(value?: number, countryCode?: string | null) {
   return formatMoneyShort(value, countryCode || "IN");
 }
 
+/**
+ * Project slugs are always "<name>-<city>" (backend generateUniqueSlug), so a segment without a hyphen is a
+ * city like "ranchi", never a project: skip the project lookup that would only 404 and slow the city page.
+ */
+const couldBeProjectSlug = (segment: string) => segment.includes("-");
+
 function parseLocation(segments: string[]) {
   if (segments.length === 0 || segments.length > 3) return null;
   const rawCity = segments[0].toLowerCase();
@@ -164,7 +170,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   // Case 1: Single segment could be a project slug OR a city slug
   if (segments.length === 1) {
-    const project = await getProject(segments[0]);
+    const project = couldBeProjectSlug(segments[0]) ? await getProject(segments[0]) : null;
     if (project) {
       const cityName = typeof project.city === "string" ? project.city : (project.cityName || (project.city as any)?.name || "");
       const locLabel = [project.locality, cityName].filter(Boolean).join(", ") || getCountry(project.countryCode).name;
@@ -241,7 +247,7 @@ export default async function NewProjectsDynamicPage({ params }: Props) {
 
   // If 1 segment: Check if it's an existing project first
   if (segments.length === 1 && !status) {
-    const project = await getProject(segments[0]);
+    const project = couldBeProjectSlug(segments[0]) ? await getProject(segments[0]) : null;
     if (project) {
       // One URL per project: India unprefixed, other countries under their code.
       const canonicalPath = projectDetailPath(project);
