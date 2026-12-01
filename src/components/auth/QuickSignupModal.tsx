@@ -22,6 +22,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { COUNTRY_LIST, getCountry, type CountryCode } from "@/config/countries";
 import { forgetVerifyCodeSent, normaliseMobile, rememberVerifyCodeSent, verifyCodeSentTo } from "@/lib/quickSignup";
 import { useCountryCode } from "@/lib/country/useCountry";
+import { attributionHeader } from "@/lib/attribution";
 import {
   markQuickSignupMounted,
   onQuickSignupOpen,
@@ -39,11 +40,17 @@ const input = cn(inputBase, "text-base sm:text-sm");
 
 async function post<T>(url: string, body: unknown): Promise<ApiResult<T>> {
   const token = window.localStorage.getItem(APP_CONFIG.AUTH.TOKEN_KEY);
+  // Logged out: carry first-touch attribution (UTM, referrer, landing page) so the new account is tagged.
+  const attr = token ? null : attributionHeader();
   try {
     const res = await fetch(url, {
       method: "POST",
       credentials: "include",
-      headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(attr ? { "x-awasio-attr": attr } : {}),
+      },
       body: JSON.stringify(body),
     });
     const json = await res.json().catch(() => ({}));

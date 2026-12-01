@@ -186,13 +186,16 @@ export const mapFormToApiPayload = (form: PropertyListingFormValues) => {
     foodIncluded:
       details.foodOption === "INCLUDED" ? true : details.foodIncluded ?? undefined,
     accommodationType: details.accommodationType || undefined,
-    pricingBasis:
-      (resolvedSubTypeSlug === "pg-private-room" || details.roomType === "PRIVATE_ROOM")
+    // PG-only fields: the form starts with PG defaults (PER_BED, NO_FOOD, NO_RESTRICTION) for every
+    // listing, so they are sent only for PG; otherwise a house for sale would be stored as "per bed".
+    pricingBasis: !isPgListing
+      ? undefined
+      : (resolvedSubTypeSlug === "pg-private-room" || details.roomType === "PRIVATE_ROOM")
         ? "PER_ROOM"
         : (details.pricingBasis || undefined),
     maxPersonsInRoom: details.maxPersonsInRoom ?? undefined,
     totalRoomsAvailable: details.totalRoomsAvailable ?? undefined,
-    foodOption: details.foodOption || undefined,
+    foodOption: isPgListing ? details.foodOption || undefined : undefined,
     messCharges: details.messCharges ?? undefined,
     electricityType: details.electricityType || undefined,
     electricityRatePerUnit: details.electricityRatePerUnit ?? undefined,
@@ -200,7 +203,7 @@ export const mapFormToApiPayload = (form: PropertyListingFormValues) => {
     hasStudyTable: details.hasStudyTable ?? undefined,
     hasRoWater: details.hasRoWater ?? undefined,
     hasPowerBackup: details.hasPowerBackup ?? undefined,
-    gateClosingTime: details.gateClosingTime || undefined,
+    gateClosingTime: isPgListing ? details.gateClosingTime || undefined : undefined,
     acAvailable: details.acAvailable ?? undefined,
     attachedBathroom: details.attachedBathroom ?? undefined,
     attachedBalcony: details.attachedBalcony ?? undefined,
