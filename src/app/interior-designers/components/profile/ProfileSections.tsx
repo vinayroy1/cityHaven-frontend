@@ -1,6 +1,6 @@
 "use client";
 
-import { BranchCallButton, ContactButtons } from "./ContactReveal";
+import { BranchCallButton, ContactButtons, useRevealedInteriorEmail } from "./ContactReveal";
 import Image from "next/image";
 import { isOptimizableImage } from "../../lib/image";
 import React from "react";
@@ -649,7 +649,8 @@ export function ReviewsSection({ profile, onQuote }: { profile: InteriorProfile;
 /* --------------------------------- Contact -------------------------------- */
 
 export function ContactSection({ profile, onQuote }: { profile: InteriorProfile; onQuote?: () => void }) {
-  const email = profile.isEmailPublic ? profile.businessEmail || profile.contact?.email : null;
+  // The API never sends the email publicly; it arrives with View Contact.
+  const email = useRevealedInteriorEmail();
   const hours = workingSummary(profile);
   const consult = consultationSummary(profile);
   const contactName = profile.contact?.contactName || profile.contactPerson;

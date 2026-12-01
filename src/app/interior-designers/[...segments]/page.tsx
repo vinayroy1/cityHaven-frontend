@@ -72,6 +72,12 @@ export default async function InteriorDesignersRoute({ params }: Props) {
     return <InteriorProfileView profile={r.profile} city={r.city} slug={r.slug} />;
   }
 
+  // A shared link without the city (/interior-designers/<slug>) that names no city: send it to the profile.
+  if (!r.items.length && !r.locality && segments.length === 1) {
+    const profile = await fetchInteriorProfile(segments[0].toLowerCase());
+    if (profile) permanentRedirect(interiorProfilePath(profile));
+  }
+
   // An empty city / area still renders (empty state, noindex) so picking it never lands on a 404.
   if (r.canonical !== path) permanentRedirect(r.canonical);
 

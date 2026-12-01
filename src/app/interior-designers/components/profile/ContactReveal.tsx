@@ -15,13 +15,15 @@ import { profileName, telHref, waHref } from "./utils";
 type Ctx = {
   phone: string | null;
   whatsapp: string | null;
+  /** Business email: only after reveal (never in the public payload, so scrapers can't harvest it). */
+  email: string | null;
   loading: boolean;
   /** Fetches the number (login required). Resolves to the contact, or null if it couldn't be shown. */
   reveal: () => Promise<Revealed | null>;
   waText: string;
 };
 
-type Revealed = { phone: string | null; whatsapp: string | null; branches: { id: number; phone: string | null }[] };
+type Revealed = { phone: string | null; whatsapp: string | null; email: string | null; branches: { id: number; phone: string | null }[] };
 
 const ContactCtx = createContext<Ctx | null>(null);
 
@@ -50,7 +52,7 @@ export function InteriorContactProvider({ profile, children }: { profile: Interi
     }
     try {
       const data = await trigger(profile.id).unwrap();
-      const next: Revealed = { phone: data.phone, whatsapp: data.whatsapp || data.phone, branches: data.branches ?? [] };
+      const next: Revealed = { phone: data.phone, whatsapp: data.whatsapp || data.phone, email: data.email ?? null, branches: data.branches ?? [] };
       setRevealed(next);
       return next;
     } catch (err) {
@@ -67,13 +69,19 @@ export function InteriorContactProvider({ profile, children }: { profile: Interi
     () => ({
       phone,
       whatsapp,
+      email: revealed?.email ?? null,
       loading: isLoading,
       reveal,
       waText: `Hi ${profileName(profile)}, I found you on Awasio and would like a quote.`,
     }),
-    [phone, whatsapp, isLoading, reveal, profile],
+    [phone, whatsapp, revealed, isLoading, reveal, profile],
   );
   return <ContactCtx.Provider value={value}>{children}</ContactCtx.Provider>;
+}
+
+/** The revealed business email (null until View Contact). Safe outside the provider. */
+export function useRevealedInteriorEmail() {
+  return useContext(ContactCtx)?.email ?? null;
 }
 
 function useContact() {
