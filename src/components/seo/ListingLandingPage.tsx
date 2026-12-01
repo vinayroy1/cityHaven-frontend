@@ -176,7 +176,7 @@ export function ListingLandingPage({ seoKey }: { seoKey: ListingSeoKey }) {
                 <h1 className="mt-2.5 text-[22px] font-extrabold leading-snug tracking-tight sm:mt-4 sm:leading-tight text-slate-900 sm:text-5xl sm:leading-[1.1] dark:text-white">
                   {s.h1}
                 </h1>
-                <p className="mt-2 line-clamp-3 max-w-xl text-sm leading-relaxed text-slate-600 sm:mt-4 sm:line-clamp-none sm:text-lg dark:text-slate-300">{s.intro}</p>
+                <p className="mt-2 hidden max-w-xl text-sm leading-relaxed text-slate-600 sm:mt-4 sm:block sm:text-lg dark:text-slate-300">{s.intro}</p>
                 <div className="mt-4 flex items-center gap-3 sm:mt-7">
                   <ListingCtaLink
                     href={s.ctaHref}

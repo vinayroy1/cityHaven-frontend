@@ -59,7 +59,8 @@ export function ListingSeoHero({ seoKey, cta = false, compact = false }: { seoKe
       >
         {s.h1}
       </h1>
-      <p className={compact ? "mt-1 max-w-3xl text-xs text-slate-600 sm:text-sm dark:text-slate-400" : "mt-3 max-w-2xl text-base text-slate-600 dark:text-slate-300"}>
+      {/* Intro is for desktop / SEO only: on mobile it pushes the form below the fold. */}
+      <p className={compact ? "mt-1 hidden max-w-3xl text-xs text-slate-600 sm:block sm:text-sm dark:text-slate-400" : "mt-3 hidden max-w-2xl text-base text-slate-600 sm:block dark:text-slate-300"}>
         {s.intro}
       </p>
       {cta && (

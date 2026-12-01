@@ -496,59 +496,72 @@ export function FlatmateListingWizard({
   };
 
   return (
-    <div className="mx-auto max-w-4xl py-6">
-      {/* Step Indicator Bar */}
-      <div className="mb-8">
-        <div className="flex items-center justify-between">
-          {[
-            { num: 1, label: "Intent" },
-            { num: 2, label: "Location & Budget" },
-            { num: 3, label: "Room Details" },
-            { num: 4, label: "Lifestyle" },
-            { num: 5, label: "Preview & Publish" },
-          ].map((item) => {
-            const isActive = step === item.num;
-            const isCompleted = step > item.num;
-            return (
-              <div key={item.num} className="flex flex-1 items-center last:flex-none">
-                <div className="flex flex-col items-center">
-                  <div
-                    className={`flex h-10 w-10 items-center justify-center rounded-2xl text-xs font-bold transition-all ${
-                      isActive
-                        ? "bg-rose-600 text-white shadow-lg shadow-rose-500/30 scale-105"
-                        : isCompleted
-                        ? "bg-emerald-500 text-white"
-                        : "bg-slate-100 dark:bg-slate-800 text-slate-500"
-                    }`}
+    <div className="mx-auto max-w-4xl py-1 sm:py-6">
+      {/* Step Indicator: compact "Step x of 5" + bar on mobile, full stepper from sm */}
+      {(() => {
+        const STEP_LABELS = ["Intent", "Location & Budget", "Room Details", "Lifestyle", "Preview & Publish"];
+        return (
+          <div className="mb-5 rounded-2xl sm:mb-8 border border-slate-200/80 bg-white/80 p-4 shadow-sm backdrop-blur dark:border-slate-800 dark:bg-slate-900/80">
+            <div className="sm:hidden">
+              {/* Mobile back lives here (app-style header), not next to Continue. */}
+              <div className="flex items-center gap-2">
+                {step > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => setStep((s) => s - 1)}
+                    disabled={isSubmitting}
+                    aria-label={`Back to ${STEP_LABELS[step - 2]}`}
+                    className="-ml-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-700 hover:bg-slate-100 active:scale-95 dark:text-slate-200 dark:hover:bg-slate-800"
                   >
-                    {isCompleted ? <Check className="h-4 w-4" /> : item.num}
-                  </div>
-                  <span
-                    className={`mt-1.5 hidden sm:block text-[11px] font-semibold ${
-                      isActive ? "text-rose-600 dark:text-rose-400" : "text-slate-500"
-                    }`}
-                  >
-                    {item.label}
-                  </span>
-                </div>
-                {item.num < 5 && (
-                  <div
-                    className={`mx-2 h-1 flex-1 rounded-full ${
-                      step > item.num ? "bg-emerald-500" : "bg-slate-200 dark:bg-slate-800"
-                    }`}
-                  />
+                    <ArrowLeft className="h-5 w-5" />
+                  </button>
                 )}
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-bold text-slate-900 dark:text-white">{STEP_LABELS[step - 1]}</p>
+                  <p className="text-[11px] font-semibold text-rose-600 dark:text-rose-400">Step {step} of 5</p>
+                </div>
               </div>
-            );
-          })}
-        </div>
-      </div>
+              <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                <div className="h-full rounded-full bg-gradient-to-r from-rose-500 to-orange-400 transition-all duration-500" style={{ width: `${(step / 5) * 100}%` }} />
+              </div>
+            </div>
+            <div className="hidden items-center justify-between sm:flex">
+              {STEP_LABELS.map((label, i) => {
+                const num = i + 1;
+                const isActive = step === num;
+                const isCompleted = step > num;
+                return (
+                  <div key={num} className="flex flex-1 items-center last:flex-none">
+                    <div className="flex flex-col items-center">
+                      <div
+                        className={`flex h-9 w-9 items-center justify-center rounded-full text-xs font-bold transition-all ${
+                          isActive
+                            ? "bg-gradient-to-br from-rose-500 to-orange-400 text-white shadow-lg shadow-rose-500/30 ring-4 ring-rose-100 dark:ring-rose-950"
+                            : isCompleted
+                            ? "bg-emerald-500 text-white"
+                            : "bg-slate-100 text-slate-500 dark:bg-slate-800"
+                        }`}
+                      >
+                        {isCompleted ? <Check className="h-4 w-4" /> : num}
+                      </div>
+                      <span className={`mt-1.5 whitespace-nowrap text-[11px] font-semibold ${isActive ? "text-rose-600 dark:text-rose-400" : "text-slate-500"}`}>
+                        {label}
+                      </span>
+                    </div>
+                    {num < 5 && <div className={`mx-2 mb-5 h-1 flex-1 rounded-full ${step > num ? "bg-emerald-500" : "bg-slate-200 dark:bg-slate-800"}`} />}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })()}
 
       {/* STEP 1: Listing Intent & Mode */}
       {step === 1 && (
         <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
           <div className="text-center space-y-2">
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
+            <h2 className="text-xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
               What are you looking to do?
             </h2>
             <p className="text-sm text-slate-600 dark:text-slate-400 max-w-lg mx-auto">
@@ -556,84 +569,70 @@ export function FlatmateListingWizard({
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4">
-            {/* Mode 1: HAVE_ROOM */}
-            <button
-              type="button"
-              onClick={() => setMode("HAVE_ROOM")}
-              className={`group relative flex flex-col items-start p-6 rounded-3xl border-2 text-left transition-all ${
-                mode === "HAVE_ROOM"
-                  ? "border-emerald-500 bg-emerald-50/40 dark:bg-emerald-950/20 shadow-lg shadow-emerald-500/10 scale-[1.02]"
-                  : "border-slate-200 dark:border-slate-800 hover:border-slate-300 bg-white dark:bg-slate-900"
-              }`}
-            >
-              <div className="w-12 h-12 rounded-2xl bg-emerald-100 dark:bg-emerald-900/60 flex items-center justify-center text-emerald-600 dark:text-emerald-400 mb-4 shadow-sm">
-                <Home className="w-6 h-6" />
-              </div>
-              <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-1">
-                I have a room to share
-              </h3>
-              <p className="text-xs text-slate-600 dark:text-slate-400">
-                You already rent or own a flat and have an unoccupied bedroom for a new flatmate.
-              </p>
-              {mode === "HAVE_ROOM" && (
-                <div className="absolute top-4 right-4 text-emerald-600">
-                  <CheckCircle2 className="w-5 h-5 fill-emerald-600 text-white" />
-                </div>
-              )}
-            </button>
-
-            {/* Mode 2: NEED_ROOM */}
-            <button
-              type="button"
-              onClick={() => setMode("NEED_ROOM")}
-              className={`group relative flex flex-col items-start p-6 rounded-2xl border-2 text-left transition-all ${
-                mode === "NEED_ROOM"
-                  ? "border-rose-500 bg-rose-50/40 dark:bg-rose-950/20 shadow-lg shadow-rose-500/10 scale-[1.02]"
-                  : "border-slate-200 dark:border-slate-800 hover:border-slate-300 bg-white dark:bg-slate-900"
-              }`}
-            >
-              <div className="w-12 h-12 rounded-xl bg-rose-100 dark:bg-rose-900/60 flex items-center justify-center text-rose-600 dark:text-rose-400 mb-4 shadow-sm">
-                <Search className="w-6 h-6" />
-              </div>
-              <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-1">
-                I need a room / flat
-              </h3>
-              <p className="text-xs text-slate-600 dark:text-slate-400">
-                Looking for an available private or shared room to move into with like-minded flatmates.
-              </p>
-              {mode === "NEED_ROOM" && (
-                <div className="absolute top-4 right-4 text-rose-600">
-                  <CheckCircle2 className="w-5 h-5 fill-rose-600 text-white" />
-                </div>
-              )}
-            </button>
-
-            {/* Mode 3: BUDDY_UP */}
-            <button
-              type="button"
-              onClick={() => setMode("BUDDY_UP")}
-              className={`group relative flex flex-col items-start p-6 rounded-3xl border-2 text-left transition-all ${
-                mode === "BUDDY_UP"
-                  ? "border-amber-500 bg-amber-50/40 dark:bg-amber-950/20 shadow-lg shadow-amber-500/10 scale-[1.02]"
-                  : "border-slate-200 dark:border-slate-800 hover:border-slate-300 bg-white dark:bg-slate-900"
-              }`}
-            >
-              <div className="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-900/60 flex items-center justify-center text-amber-600 dark:text-amber-400 mb-4 shadow-sm">
-                <Users className="w-6 h-6" />
-              </div>
-              <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-1">
-                Buddy Up (Team Up)
-              </h3>
-              <p className="text-xs text-slate-600 dark:text-slate-400">
-                Team up with 1 or 2 people to find and lease an entire 2BHK or 3BHK flat together.
-              </p>
-              {mode === "BUDDY_UP" && (
-                <div className="absolute top-4 right-4 text-amber-600">
-                  <CheckCircle2 className="w-5 h-5 fill-amber-600 text-white" />
-                </div>
-              )}
-            </button>
+          <div className="grid grid-cols-1 gap-3 pt-2 md:grid-cols-3 md:gap-4">
+            {([
+              {
+                value: "HAVE_ROOM", icon: Home, title: "I have a room to share", badge: "Most popular",
+                text: "You rent or own a flat and have a spare bedroom for a new flatmate.",
+                points: ["Add room photos & rent", "Pick who fits your home"],
+                on: "border-emerald-500 bg-emerald-50/60 shadow-emerald-500/15 dark:bg-emerald-950/20", ic: "from-emerald-400 to-teal-500", tick: "fill-emerald-600",
+              },
+              {
+                value: "NEED_ROOM", icon: Search, title: "I need a room / flat", badge: null,
+                text: "Looking for a private or shared room with like-minded flatmates.",
+                points: ["Share budget & area", "Owners with rooms reach you"],
+                on: "border-rose-500 bg-rose-50/60 shadow-rose-500/15 dark:bg-rose-950/20", ic: "from-rose-500 to-pink-500", tick: "fill-rose-600",
+              },
+              {
+                value: "BUDDY_UP", icon: Users, title: "Buddy up (team up)", badge: null,
+                text: "Team up with 1–2 people and rent an entire 2BHK or 3BHK together.",
+                points: ["Find co-tenants first", "Split rent & deposit"],
+                on: "border-amber-500 bg-amber-50/60 shadow-amber-500/15 dark:bg-amber-950/20", ic: "from-amber-400 to-orange-500", tick: "fill-amber-600",
+              },
+            ] as const).map((o) => {
+              const selected = mode === o.value;
+              const Icon = o.icon;
+              return (
+                <button
+                  key={o.value}
+                  type="button"
+                  onClick={() => setMode(o.value)}
+                  aria-pressed={selected}
+                  className={`group relative flex items-start gap-4 rounded-3xl border-2 p-4 text-left transition-all sm:p-5 md:flex-col md:gap-0 ${
+                    selected
+                      ? `${o.on} shadow-lg md:-translate-y-1`
+                      : "border-slate-200 bg-white hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md dark:border-slate-800 dark:bg-slate-900"
+                  }`}
+                >
+                  {o.badge && (
+                    <span className="absolute -top-2.5 left-5 rounded-full bg-slate-900 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white dark:bg-white dark:text-slate-900">
+                      {o.badge}
+                    </span>
+                  )}
+                  <div className={`relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${o.ic} text-white shadow-md md:mb-4 md:h-14 md:w-14`}>
+                    <Icon className="h-6 w-6" />
+                  </div>
+                  <div className="min-w-0 flex-1 pr-6 md:pr-0">
+                    <h3 className="text-base font-bold text-slate-900 sm:text-lg dark:text-white">{o.title}</h3>
+                    <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400">{o.text}</p>
+                    <ul className="mt-3 hidden space-y-1.5 sm:block">
+                      {o.points.map((pt) => (
+                        <li key={pt} className="flex items-center gap-1.5 text-xs font-medium text-slate-700 dark:text-slate-300">
+                          <Check className="h-3.5 w-3.5 text-emerald-600" /> {pt}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div className="absolute right-4 top-4">
+                    {selected ? (
+                      <CheckCircle2 className={`h-6 w-6 text-white ${o.tick}`} />
+                    ) : (
+                      <span className="block h-5 w-5 rounded-full border-2 border-slate-300 dark:border-slate-600" />
+                    )}
+                  </div>
+                </button>
+              );
+            })}
           </div>
         </div>
       )}
@@ -1632,50 +1631,52 @@ export function FlatmateListingWizard({
         </div>
       )}
 
-      {/* Navigation Buttons */}
-      <div className="mt-8 flex items-center justify-between border-t border-slate-200/80 dark:border-slate-800 pt-5">
-        {step > 1 ? (
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => setStep((s) => s - 1)}
-            disabled={isSubmitting}
-            className="rounded-full px-5 border-slate-200 dark:border-slate-800"
-          >
-            <ArrowLeft className="w-4 h-4 mr-2" /> Back
-          </Button>
-        ) : (
-          <div />
-        )}
+      {/* Navigation: one clear row. Mobile: sticky above the bottom tab bar, small "Back" + wide primary button. */}
+      <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] z-30 -mx-4 mt-8 border-t border-slate-200/80 bg-white/95 px-4 py-3 backdrop-blur sm:static sm:mx-0 sm:border-t sm:bg-transparent sm:px-0 sm:pt-5 sm:backdrop-blur-none dark:border-slate-800 dark:bg-slate-950/95 sm:dark:bg-transparent">
+        <div className="flex items-center gap-3 sm:justify-between">
+          {step > 1 ? (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setStep((s) => s - 1)}
+              disabled={isSubmitting}
+              className="hidden h-10 shrink-0 rounded-full border-slate-200 px-5 sm:inline-flex dark:border-slate-800"
+            >
+              <ArrowLeft className="mr-2 h-4 w-4" /> Back
+            </Button>
+          ) : (
+            <div className="hidden sm:block" />
+          )}
 
-        {step < 5 ? (
-          <Button
-            type="button"
-            onClick={handleNextStep}
-            className="rounded-full bg-rose-600 hover:bg-rose-700 text-white font-semibold px-8 shadow-md shadow-rose-500/20"
-          >
-            Continue <ArrowRight className="w-4 h-4 ml-2" />
-          </Button>
-        ) : (
-          <Button
-            type="button"
-            onClick={handleSubmit}
-            disabled={isSubmitting}
-            className="rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-10 shadow-lg shadow-emerald-600/30 text-sm"
-          >
-            {isSubmitting ? (
-              <>
-                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                Publishing Listing...
-              </>
-            ) : (
-              <>
-                <Sparkles className="w-4 h-4 mr-2" />
-                Publish Flatmate Listing
-              </>
-            )}
-          </Button>
-        )}
+          {step < 5 ? (
+            <Button
+              type="button"
+              onClick={handleNextStep}
+              className="h-12 flex-1 rounded-full bg-rose-600 px-8 font-semibold text-white shadow-md shadow-rose-500/20 hover:bg-rose-700 sm:h-10 sm:flex-none"
+            >
+              Continue <ArrowRight className="ml-2 h-4 w-4" />
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              onClick={handleSubmit}
+              disabled={isSubmitting}
+              className="h-12 flex-1 rounded-full bg-emerald-600 px-10 text-sm font-extrabold text-white shadow-lg shadow-emerald-600/30 hover:bg-emerald-700 sm:h-10 sm:flex-none"
+            >
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Publishing...
+                </>
+              ) : (
+                <>
+                  <Sparkles className="mr-2 h-4 w-4" />
+                  Publish listing
+                </>
+              )}
+            </Button>
+          )}
+        </div>
       </div>
     </div>
   );
