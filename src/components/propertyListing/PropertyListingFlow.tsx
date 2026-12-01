@@ -943,14 +943,14 @@ export function PropertyListingFlow({
 
       {/* sticky action bar */}
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/90 backdrop-blur dark:border-slate-800 dark:bg-slate-950/90 lg:sticky lg:bottom-4 lg:mt-4 lg:rounded-2xl lg:border">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2.5 sm:gap-3 sm:px-6 sm:py-3">
+        <div className="mx-auto flex max-w-6xl items-center justify-end lg:justify-between gap-2 px-3 py-2.5 sm:gap-3 sm:px-6 sm:py-3">
           <Button
             type="button"
             variant="ghost"
             size="sm"
             disabled={stepIndex === 0}
             onClick={() => goToStep(Math.max(0, stepIndex - 1))}
-            className="px-2.5 sm:px-4"
+            className="hidden px-4 lg:inline-flex"
           >
             Back
           </Button>

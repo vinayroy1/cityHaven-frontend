@@ -31,7 +31,7 @@ export function StickyActionBar({
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl px-3 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+            className="hidden h-11 shrink-0 items-center gap-1.5 rounded-xl px-3 lg:inline-flex text-sm font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
           >
             <ArrowLeft className="h-4 w-4" />
             <span className="max-[359px]:sr-only">{backLabel}</span>

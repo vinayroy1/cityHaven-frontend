@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { AlertTriangle, Eye, History, X } from "lucide-react";
+import { AlertTriangle, Eye, History, X, ArrowLeft } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { FormProvider, useForm, useWatch, type DefaultValues, type Path } from "react-hook-form";
 import { toast } from "sonner";
@@ -523,9 +523,16 @@ function ShellInner<V extends FormValues>({
               <section className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-7 dark:border-slate-800 dark:bg-slate-900">
                 {step && (
                   <header className="mb-6">
+                    <div className="flex items-center gap-2">
+                    {back && (
+                      <button type="button" onClick={back} aria-label="Back to previous step" className="-ml-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-700 hover:bg-slate-100 active:scale-95 lg:hidden dark:text-slate-200 dark:hover:bg-slate-800">
+                        <ArrowLeft className="h-5 w-5" />
+                      </button>
+                    )}
                     <p className="text-xs font-semibold uppercase tracking-wider text-rose-600">
                       Step {idx + 1} of {visibleSteps.length}
                     </p>
+                    </div>
                     <h1 className="mt-1 text-xl font-black tracking-tight text-slate-950 sm:text-2xl dark:text-white">{step.title ?? step.label}</h1>
                     {step.description && <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{step.description}</p>}
                   </header>
@@ -609,7 +616,14 @@ function ShellInner<V extends FormValues>({
                   <header className="mb-4 space-y-1">
                     {step.caption && <p className="hidden text-xs font-semibold uppercase tracking-wide text-rose-500 lg:block">{step.caption}</p>}
                     {subheading && idx === 0 && <p className="text-sm text-slate-500">{subheading}</p>}
+                    <div className="flex items-center gap-2">
+                    {back && (
+                      <button type="button" onClick={back} aria-label="Back to previous step" className="-ml-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-700 hover:bg-slate-100 active:scale-95 lg:hidden dark:text-slate-200 dark:hover:bg-slate-800">
+                        <ArrowLeft className="h-5 w-5" />
+                      </button>
+                    )}
                     <h1 className="text-xl font-semibold tracking-tight text-slate-900 dark:text-white sm:text-2xl">{step.title ?? step.label}</h1>
+                    </div>
                     {step.description && <p className="text-sm text-slate-600 dark:text-slate-400">{step.description}</p>}
                   </header>
                 )}

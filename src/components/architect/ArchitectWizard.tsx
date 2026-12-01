@@ -221,7 +221,14 @@ export function ArchitectWizard({ data, onDone, onCreated, mode = "setup" }: { d
       </ol>
 
       <section className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-7 dark:border-slate-800 dark:bg-slate-900">
-        <p className="text-xs font-semibold uppercase tracking-wider text-rose-600">Step {stepIdx + 1} of {steps.length}</p>
+        <div className="flex items-center gap-2">
+          {stepIdx > 0 && (
+          <button type="button" onClick={() => go(stepIdx - 1)} disabled={busy} aria-label="Back to previous step" className="-ml-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-700 hover:bg-slate-100 active:scale-95 sm:hidden dark:text-slate-200 dark:hover:bg-slate-800">
+            <ArrowLeft className="h-5 w-5" />
+          </button>
+        )}
+          <p className="text-xs font-semibold uppercase tracking-wider text-rose-600">Step {stepIdx + 1} of {steps.length}</p>
+        </div>
         <h2 className="mt-1 text-xl font-black tracking-tight text-slate-950 sm:text-2xl dark:text-white">{step.title}</h2>
         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{step.id === "contact" ? copy.sub : step.sub}</p>
 
@@ -601,7 +608,7 @@ export function ArchitectWizard({ data, onDone, onCreated, mode = "setup" }: { d
 
       {/* Footer actions (sticky on mobile, above the bottom menu) */}
       <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-20 -mx-4 mt-4 flex items-center gap-2 bg-gradient-to-t from-slate-50 via-slate-50/95 to-transparent px-4 pb-2 pt-4 sm:static sm:mx-0 sm:bg-none sm:px-0 sm:pb-0 dark:from-slate-950 dark:via-slate-950/95">
-        <button type="button" className={secondaryBtn} onClick={() => go(Math.max(0, stepIdx - 1))} disabled={stepIdx === 0 || busy}>
+        <button type="button" className={cn(secondaryBtn, "hidden sm:inline-flex")} onClick={() => go(Math.max(0, stepIdx - 1))} disabled={stepIdx === 0 || busy}>
           <ArrowLeft className="h-4 w-4" /> <span className="hidden sm:inline">Back</span>
         </button>
         <span className="ml-auto hidden text-xs text-slate-500 sm:inline">{saving ? "Saving…" : "Saved as you go"}</span>
