@@ -219,6 +219,8 @@ function LoginContent() {
   const [forgotStep, setForgotStep] = useState<"enter_email" | "reset_password">("enter_email");
   const [forgotEmail, setForgotEmail] = useState("");
   const [forgotOtp, setForgotOtp] = useState("");
+  // Set when "forgot password" finds no account for the email: offer to sign up instead.
+  const [forgotNoAccount, setForgotNoAccount] = useState(false);
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [forgotResendCountdown, setForgotResendCountdown] = useState(0);
@@ -356,8 +358,11 @@ function LoginContent() {
       setForgotStep("reset_password");
       setForgotOtp("");
       setForgotResendCountdown(60);
+      setForgotNoAccount(false);
     } catch (err: any) {
       // Toast notification is automatically shown by baseQueryWithReauth
+      const msg = String(err?.data?.message ?? err?.message ?? "");
+      if (/no account found/i.test(msg)) setForgotNoAccount(true);
     }
   }
 
@@ -715,7 +720,10 @@ function LoginContent() {
                             className="h-12 w-full rounded-2xl border border-slate-200 bg-white pl-11 pr-4 text-sm font-medium text-slate-900 dark:border-slate-800 dark:bg-slate-950 dark:text-white outline-none transition focus:border-rose-500 focus:ring-4 focus:ring-rose-500/10"
                             placeholder="you@example.com"
                             value={forgotEmail}
-                            onChange={(e) => setForgotEmail(e.target.value)}
+                            onChange={(e) => {
+                              setForgotEmail(e.target.value);
+                              setForgotNoAccount(false);
+                            }}
                             required
                             autoFocus
                           />
@@ -739,6 +747,39 @@ function LoginContent() {
                           </>
                         )}
                       </button>
+
+                      {forgotNoAccount && (
+                        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-200">
+                          <p className="font-semibold">No Awasio account uses {forgotEmail.trim()}.</p>
+                          <p className="mt-1">New here? Create a free account. If you signed up with your mobile number, log in with that number and your password.</p>
+                          <div className="mt-3 flex flex-wrap gap-2">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEmail(forgotEmail.trim().toLowerCase());
+                                setForgotNoAccount(false);
+                                setIsForgotPassword(false);
+                                setIsSignup(true);
+                                setSignupStep("details");
+                              }}
+                              className="rounded-xl bg-rose-600 px-4 py-2 font-bold text-white hover:bg-rose-700"
+                            >
+                              Create account
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setForgotNoAccount(false);
+                                setIsForgotPassword(false);
+                                setIsSignup(false);
+                              }}
+                              className="rounded-xl border border-amber-300 px-4 py-2 font-bold hover:bg-amber-100 dark:border-amber-800 dark:hover:bg-amber-900/40"
+                            >
+                              Log in with mobile
+                            </button>
+                          </div>
+                        </div>
+                      )}
                     </form>
                   ) : (
                     <form onSubmit={handleResetPasswordSubmit} className="space-y-4">
