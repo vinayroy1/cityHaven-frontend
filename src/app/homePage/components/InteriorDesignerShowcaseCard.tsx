@@ -5,7 +5,7 @@ import { ViewContactButton } from "@/app/interior-designers/components/profile/C
 import { sizedImageUrl } from "../lib/homeImage";
 import { BadgeCheck, MapPin, Palette } from "lucide-react";
 import type { InteriorProfile } from "@/types/interior.types";
-import { InteriorPhotoCarousel, interiorCardPhotos, MAX_CARD_PHOTOS } from "@/components/interiors/InteriorPhotoCarousel";
+import { InteriorPhotoCarousel, interiorCardPhotos } from "@/components/interiors/InteriorPhotoCarousel";
 import { interiorProfilePath } from "@/lib/interiors/profileUrl";
 
 export function interiorProfileHref(profile: InteriorProfile) {
@@ -26,9 +26,6 @@ export function InteriorDesignerShowcaseCard({ profile }: { profile: InteriorPro
   const name = profile.businessName || (profile as { displayName?: string | null }).displayName || "Interior studio";
   const href = interiorProfileHref(profile);
   const photos = interiorCardPhotos(profile);
-  // Thumbnails show what comes after the swipeable photos, so nothing is repeated.
-  const thumbs = photos.slice(MAX_CARD_PHOTOS, MAX_CARD_PHOTOS + 3);
-  const extraCount = Math.max(0, (profile._count?.projects ?? 0) - 1 - thumbs.length);
   const styles = (profile.designStyles?.length ? profile.designStyles : profile.servicesOffered || []).slice(0, 3);
   const price = profile.isCustomQuotationOnly || !profile.startingRateMin
     ? null
@@ -121,22 +118,6 @@ export function InteriorDesignerShowcaseCard({ profile }: { profile: InteriorPro
           </div>
         )}
 
-        <div className="mt-auto pt-3">
-          {thumbs.length > 0 ? (
-            <div className="grid grid-cols-3 gap-1.5">
-              {thumbs.map((src, i) => (
-                <div key={src} className="relative aspect-[4/3] overflow-hidden rounded-lg bg-slate-100 dark:bg-slate-800">
-                  <img src={sizedImageUrl(src, 240)} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
-                  {i === thumbs.length - 1 && extraCount > 0 && (
-                    <span className="absolute inset-0 flex items-center justify-center bg-slate-950/55 text-xs font-bold text-white">
-                      +{extraCount}
-                    </span>
-                  )}
-                </div>
-              ))}
-            </div>
-          ) : null}
-        </div>
       </div>
     </Link>
       <div className="px-4 pb-4">
