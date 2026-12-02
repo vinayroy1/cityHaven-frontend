@@ -291,7 +291,7 @@ export function HeaderNav({ isMobileHidden = false, hideOnPhone = false }: Heade
     { label: "My Flatmates", href: "/dashboard/flatmates", icon: Users, badge: null, onClick: undefined },
     { label: "Organization", href: "/dashboard/organization", icon: ShieldCheck, badge: null, onClick: undefined },
     purchaseEnabled
-      ? { label: "Plans & Credits", href: "/pricing", icon: CreditCard, badge: "PRO", onClick: undefined }
+      ? { label: "Owner Connect Plans", href: "/pricing", icon: CreditCard, badge: "PRO", onClick: undefined }
       : { label: `Credits Wallet (${creditBalance})`, href: "#credits", icon: Zap, badge: "⚡ Free", onClick: () => setCreditModalOpen(true) },
     { label: "Saved Properties", href: "/favorites", icon: Heart, badge: null, onClick: undefined },
     { label: "EMI Calculator", href: "/emi-calculator", icon: Calculator, badge: null, onClick: undefined },

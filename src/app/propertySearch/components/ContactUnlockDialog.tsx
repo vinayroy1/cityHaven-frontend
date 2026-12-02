@@ -114,7 +114,7 @@ export function ContactUnlockDialog({
             <DialogTitle className="text-lg sm:text-xl font-bold leading-tight break-words">
               {contactStep === "contact"
                 ? "Owner contact details"
-                : "Get Credits to Unlock Contact"}
+                : "Connect with the verified owner"}
             </DialogTitle>
             <DialogDescription className="text-rose-100 text-xs sm:text-sm mt-1">
               {contactStep === "contact"
@@ -257,7 +257,7 @@ function StepIndicator({ contactStep }: { contactStep: ContactStep }) {
   return (
     <div className="grid grid-cols-2 gap-2 text-[11px] font-semibold">
       {[
-        ["1", "Recharge Credits", contactStep === "plans"],
+        ["1", "Owner Connect plans", contactStep === "plans"],
         ["2", "Verified Contact", contactStep === "contact"],
       ].map(([num, label, active]) => (
         <div key={label as string} className={`rounded-lg px-2 py-2 text-center transition truncate ${active ? "bg-rose-50 text-rose-700 font-bold border border-rose-200" : "bg-zinc-50 text-zinc-500 border border-transparent"}`}>
@@ -500,7 +500,7 @@ export function PlanSelectionStep(props: {
                 </div>
 
                 <p className="mt-2 text-xs text-zinc-500 line-clamp-2">
-                  {plan.description || "Universal credits for contacts, boosts, and listings."}
+                  {plan.description || "Verified owner connections, site visits and listing services."}
                 </p>
               </div>
 
@@ -527,7 +527,7 @@ export function PlanSelectionStep(props: {
           {loading
             ? "Processing purchase..."
             : purchaseEnabled
-              ? `Recharge ${currentPlan?.price ?? ""} & Unlock Contact`
+              ? `Pay ₹${currentPlan?.price ?? ""} & Connect with Owner`
               : "Credit purchases opening soon"}
         </button>
 

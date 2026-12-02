@@ -306,7 +306,7 @@ export function PricingClient() {
             </h1>
 
             <p className="mt-3 text-base text-slate-600 dark:text-slate-400 max-w-2xl mx-auto">
-              One transparent credit balance powers every paid action. Earn credits now and use them across contacts, posting, renewals, and visibility boosts.
+              Skip the broker. We verify property owners and connect you with them directly, so you can visit, negotiate and rent or buy offline with zero brokerage. Pay once for a pack of owner connects and use it across contacts, site visits and listings.
             </p>
 
             {/* Dynamic Category Selector Tabs */}
@@ -577,8 +577,7 @@ export function PricingClient() {
                       {/* HERO FOCUS: Credit Amount Callout */}
                       <div className="mt-3.5 flex flex-col items-center justify-center rounded-2xl bg-gradient-to-b from-amber-50 via-amber-50/70 to-amber-100/50 p-5 border border-amber-200 text-center dark:from-amber-950/40 dark:via-amber-950/20 dark:to-amber-900/10 dark:border-amber-900/60 shadow-xs">
                         <div className="flex items-center justify-center gap-2">
-                          <span className="text-3xl">🪙</span>
-                          <span className="text-4xl font-black tracking-tight text-slate-950 dark:text-white">
+                                                    <span className="text-4xl font-black tracking-tight text-slate-950 dark:text-white">
                             +{creditsAmount.toLocaleString("en-IN")}
                           </span>
                           <span className="text-lg font-black text-amber-600 dark:text-amber-400">
@@ -588,7 +587,7 @@ export function PricingClient() {
 
                         <div className="mt-2.5 inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-bold text-amber-950 shadow-2xs border border-amber-200 dark:bg-slate-900 dark:text-amber-200 dark:border-amber-800">
                           <Sparkles className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
-                          <span>Unlocks {Math.floor(creditsAmount / 5)} Verified Contacts</span>
+                          <span>Connect with {Math.floor(creditsAmount / 5)} verified owners</span>
                         </div>
 
                         {perCreditRateText && (
@@ -627,23 +626,29 @@ export function PricingClient() {
                       <div className="mt-5 space-y-2.5 border-t border-slate-100 pt-4 text-xs text-slate-700 dark:border-slate-800 dark:text-slate-300">
                         <div className="flex items-start gap-2 font-bold text-slate-950 dark:text-white">
                           <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400 mt-0.5" />
-                          <span>+{creditsAmount.toLocaleString("en-IN")} Universal wallet credits</span>
+                          <span>Direct connection with {Math.floor(creditsAmount / 5)} verified property owners (5 credits each)</span>
                         </div>
                         <div className="flex items-start gap-2">
                           <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400 mt-0.5" />
-                          <span>Unlock up to {Math.floor(creditsAmount / 5)} verified contacts (5 cr each)</span>
+                          <span>Owner and property verified by the Awasio team before you connect</span>
+                        </div>
+                        {!isFree && (
+                          <div className="flex items-start gap-2 font-semibold text-slate-950 dark:text-white">
+                            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400 mt-0.5" />
+                            <span>Dedicated relationship manager: shortlists homes, coordinates site visits and helps you negotiate with owners</span>
+                          </div>
+                        )}
+                        <div className="flex items-start gap-2">
+                          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400 mt-0.5" />
+                          <span>Book site visits with owners and get call / WhatsApp support from our team</span>
                         </div>
                         <div className="flex items-start gap-2">
                           <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400 mt-0.5" />
-                          <span>Or publish {Math.floor(creditsAmount / 10)} listings / flatmates (10 cr each)</span>
+                          <span>Or list {Math.floor(creditsAmount / 10)} properties / flatmate requirements to reach tenants and buyers (10 credits each)</span>
                         </div>
                         <div className="flex items-start gap-2">
                           <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400 mt-0.5" />
-                          <span>Credits never expire (Lifetime validity)</span>
-                        </div>
-                        <div className="flex items-start gap-2">
-                          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400 mt-0.5" />
-                          <span>0% commission &bull; Instant activation</span>
+                          <span>0% brokerage &bull; Credits never expire</span>
                         </div>
                       </div>
                     </div>
