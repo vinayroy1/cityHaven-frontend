@@ -6,6 +6,8 @@
  */
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { interiorProfilePath } from "@/lib/interiors/profileUrl";
+import { cityDetailPath } from "@/lib/seo/countryPath";
 import { ExternalLink, Loader2, Mail, MessageCircle, Monitor, Phone, RefreshCw, Search, Smartphone } from "lucide-react";
 import { adminApi, type AdminSignup, type AdminSignupsResponse, type SignupStage } from "@/features/admin/api";
 import { cn } from "@/lib/utils";
@@ -47,15 +49,15 @@ function progress(u: AdminSignup) {
 
 type ListingItem = NonNullable<AdminSignup["listingItems"]>[number];
 
-/** Where staff open each kind of listing in the admin panel (business profiles have only a review queue). */
-const LISTING_LINK: Record<ListingItem["kind"], { label: string; href: (id: number) => string }> = {
-  PROPERTY: { label: "Property", href: (id) => `/admin/property-listings/${id}` },
-  STAY: { label: "Stay", href: (id) => `/admin/stays/${id}` },
-  PROJECT: { label: "Project", href: (id) => `/admin/projects/${id}` },
-  FLATMATE: { label: "Flatmate", href: (id) => `/admin/flatmates/${id}` },
-  INTERIOR: { label: "Interior studio", href: () => `/admin/interiors` },
-  CONSTRUCTION: { label: "Construction", href: () => `/admin/construction` },
-  PANDIT: { label: "Pandit", href: () => `/admin/pandits` },
+/** Public page of each kind of listing, so staff see it exactly as customers do. */
+const LISTING_LINK: Record<ListingItem["kind"], { label: string; href: (it: ListingItem) => string | null }> = {
+  PROPERTY: { label: "Property", href: (it) => `/properties/${it.id}` },
+  STAY: { label: "Stay", href: (it) => (it.slug ? `/stays/${it.slug}` : null) },
+  PROJECT: { label: "Project", href: (it) => (it.slug ? `/new-projects/${it.slug}` : null) },
+  FLATMATE: { label: "Flatmate", href: (it) => (it.slug ? `/flatmates/${it.slug}` : null) },
+  INTERIOR: { label: "Interior studio", href: (it) => (it.slug ? interiorProfilePath({ slug: it.slug, primaryCity: it.city, countryCode: it.countryCode }) : null) },
+  CONSTRUCTION: { label: "Construction", href: (it) => (it.slug ? cityDetailPath("/construction-companies", it.city, it.slug, it.countryCode) : null) },
+  PANDIT: { label: "Pandit", href: (it) => (it.slug ? cityDetailPath("/pandit-vastu", it.city, it.slug, it.countryCode) : null) },
 };
 
 export default function AdminSignupsPage() {
@@ -224,10 +226,12 @@ export default function AdminSignupsPage() {
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     {u.listingItems.map((it) => {
                       const link = LISTING_LINK[it.kind];
+                      const href = link.href(it);
+                      if (!href) return null;
                       return (
                         <Link
                           key={`${it.kind}-${it.id}`}
-                          href={link.href(it.id)}
+                          href={href}
                           target="_blank"
                           className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2 py-1 text-xs font-medium text-slate-700 hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-indigo-950/40"
                         >

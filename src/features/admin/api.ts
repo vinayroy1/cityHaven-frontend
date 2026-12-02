@@ -463,7 +463,7 @@ export type AdminSignup = {
   intent: string | null;
   device: string | null;
   listings: { properties: number; propertiesLive: number; business: number; businessLive: number; projects: number; flatmate: number };
-  listingItems?: { kind: "PROPERTY" | "INTERIOR" | "CONSTRUCTION" | "PANDIT" | "STAY" | "PROJECT" | "FLATMATE"; id: number; status: string | null }[];
+  listingItems?: { kind: "PROPERTY" | "INTERIOR" | "CONSTRUCTION" | "PANDIT" | "STAY" | "PROJECT" | "FLATMATE"; id: number; status: string | null; slug?: string | null; city?: string | null; countryCode?: string | null }[];
   activity: { unlocks: number; visits: number };
   stage: SignupStage;
 };
