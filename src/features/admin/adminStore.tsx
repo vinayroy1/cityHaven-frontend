@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { serverLogout } from "@/lib/auth/serverLogout";
 import { APP_CONFIG } from "@/constants/app-config";
 import { adminApi } from "./api";
@@ -21,12 +21,34 @@ import type {
   AdminDocumentQcItem,
   DisputeStatus,
   AdminGovernanceSettings,
+  AdminBadgeCounts,
 } from "./types";
 import { DEFAULT_GOVERNANCE_SETTINGS } from "./defaults";
 import { clearAssistedSession } from "@/lib/auth/assistedSession";
 
+/** The datasets admin pages read. Each loads only when a page asks for it (useAdminData). */
+export type AdminDataKey =
+  | "staff"
+  | "properties"
+  | "documents"
+  | "organizations"
+  | "users"
+  | "billing"
+  | "refunds"
+  | "disputes"
+  | "fraud"
+  | "unlocks"
+  | "audit"
+  | "governance";
+
+export type { AdminBadgeCounts };
+
 interface AdminContextType {
   isHydrated: boolean;
+  /** Load these datasets if they are not loaded yet (pages call useAdminData instead). */
+  ensureAdminData: (keys: AdminDataKey[]) => void;
+  badgeCounts: AdminBadgeCounts | null;
+  refreshBadgeCounts: () => void;
   currentStaff: StaffUser | null;
   setCurrentStaff: (staff: StaffUser | null) => void;
   staffList: StaffUser[];
@@ -104,7 +126,13 @@ type AdminPermission =
   | "DISPUTE_MANAGE"
   | "FRAUD_RESOLVE"
   | "GOVERNANCE_UPDATE"
-  | "WORKLOAD_ASSIGN";
+  | "WORKLOAD_ASSIGN"
+  | "LISTING_REASSIGN"
+  | "USER_EDIT"
+  | "CREDITS_ADJUST"
+  | "CATALOG_EDIT"
+  | "NOTIFY_SEND"
+  | "DATA_EXPORT";
 
 const PERMISSION_ROLES: Record<AdminPermission, StaffRole[]> = {
   STAFF_MANAGE: ["SUPER_ADMIN"],
@@ -118,6 +146,12 @@ const PERMISSION_ROLES: Record<AdminPermission, StaffRole[]> = {
   DISPUTE_MANAGE: ["SUPER_ADMIN", "OPERATIONS_MANAGER", "SUPPORT_EXECUTIVE", "LEGAL_COMPLIANCE_OFFICER", "FINANCE_EXECUTIVE"],
   FRAUD_RESOLVE: ["SUPER_ADMIN", "OPERATIONS_MANAGER", "FRAUD_INVESTIGATOR"],
   GOVERNANCE_UPDATE: ["SUPER_ADMIN"],
+  LISTING_REASSIGN: ["SUPER_ADMIN", "OPERATIONS_MANAGER"],
+  USER_EDIT: ["SUPER_ADMIN", "OPERATIONS_MANAGER", "SUPPORT_EXECUTIVE"],
+  CREDITS_ADJUST: ["SUPER_ADMIN", "OPERATIONS_MANAGER", "FINANCE_EXECUTIVE"],
+  CATALOG_EDIT: ["SUPER_ADMIN", "OPERATIONS_MANAGER", "CATALOG_SPECIALIST", "VERIFICATION_SPECIALIST"],
+  NOTIFY_SEND: ["SUPER_ADMIN", "OPERATIONS_MANAGER"],
+  DATA_EXPORT: ["SUPER_ADMIN", "OPERATIONS_MANAGER", "FINANCE_APPROVER", "ANALYST_AUDITOR"],
   WORKLOAD_ASSIGN: ["SUPER_ADMIN", "OPERATIONS_MANAGER", "SENIOR_QC_LEAD"],
 };
 
@@ -159,41 +193,58 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
   const [auditLogs, setAuditLogs] = useState<AdminAuditLog[]>([]);
   const [governanceSettings, setGovernanceSettings] = useState<AdminGovernanceSettings>(DEFAULT_GOVERNANCE_SETTINGS);
 
-  /** Loads every admin collection from the API. A failed call leaves that list empty (never mock data). */
-  const loadAdminData = async () => {
-    const [staffRoster, properties, documents, organizations, users, billing, refunds, disputes, fraud, unlocks, audit, governance] =
-      await Promise.allSettled([
-        adminApi.listStaff(),
-        adminApi.listPropertyQueue(),
-        adminApi.listDocumentQueue(),
-        adminApi.listOrganizations(),
-        adminApi.listUsers(),
-        adminApi.listBillingOrders(),
-        adminApi.listRefunds(),
-        adminApi.listDisputes(),
-        adminApi.listFraudAlerts(),
-        adminApi.listContactUnlocks(),
-        adminApi.listAuditLogs(),
-        adminApi.getGovernance(),
-      ]);
-    const list = <T,>(r: PromiseSettledResult<T[] | undefined>): T[] => (r.status === "fulfilled" && Array.isArray(r.value) ? r.value : []);
-    setStaffList(list(staffRoster));
-    setPropertyQcList(list(properties));
-    if (documents.status === "fulfilled" && documents.value) {
-      const docs = documents.value as unknown;
-      setDocumentQcList(Array.isArray(docs) ? docs : ((docs as { data?: AdminDocumentQcItem[] }).data ?? []));
-    } else {
-      setDocumentQcList([]);
+  const [badgeCounts, setBadgeCounts] = useState<AdminBadgeCounts | null>(null);
+
+  const list = <T,>(value: T[] | undefined | null): T[] => (Array.isArray(value) ? value : []);
+
+  /** One loader per dataset. A failed call leaves that list empty (never mock data). */
+  // Built once: the loaders only call state setters, which never change.
+  const [loaders] = useState<Record<AdminDataKey, () => Promise<void>>>(() => ({
+    staff: async () => setStaffList(list(await adminApi.listStaff())),
+    properties: async () => setPropertyQcList(list(await adminApi.listPropertyQueue())),
+    documents: async () => {
+      const docs = (await adminApi.listDocumentQueue()) as unknown;
+      setDocumentQcList(Array.isArray(docs) ? docs : ((docs as { data?: AdminDocumentQcItem[] } | null)?.data ?? []));
+    },
+    organizations: async () => setOrgVerificationList(list(await adminApi.listOrganizations())),
+    users: async () => setUserList(list((await adminApi.listUsers({ pageSize: 100 }))?.items)),
+    billing: async () => setBillingOrders(list(await adminApi.listBillingOrders())),
+    refunds: async () => setRefundCases(list(await adminApi.listRefunds())),
+    disputes: async () => setDisputeCases(list(await adminApi.listDisputes())),
+    fraud: async () => setFraudAlerts(list(await adminApi.listFraudAlerts())),
+    unlocks: async () => setContactUnlocks(list(await adminApi.listContactUnlocks())),
+    audit: async () => setAuditLogs(list(await adminApi.listAuditLogs())),
+    governance: async () => {
+      const settings = await adminApi.getGovernance();
+      if (settings) setGovernanceSettings(settings);
+    },
+  }));
+
+  /** Datasets loaded (or loading) in this session; cleared on login and logout. */
+  const requestedRef = useRef(new Set<AdminDataKey>());
+
+  const ensureAdminData = useCallback((keys: AdminDataKey[]) => {
+    for (const key of keys) {
+      if (requestedRef.current.has(key)) continue;
+      requestedRef.current.add(key);
+      loaders[key]().catch((err) => {
+        console.warn(`Admin data "${key}" failed to load:`, err);
+        requestedRef.current.delete(key); // next page visit retries
+      });
     }
-    setOrgVerificationList(list(organizations));
-    setUserList(list(users));
-    setBillingOrders(list(billing));
-    setRefundCases(list(refunds));
-    setDisputeCases(list(disputes));
-    setFraudAlerts(list(fraud));
-    setContactUnlocks(list(unlocks));
-    setAuditLogs(list(audit));
-    if (governance.status === "fulfilled" && governance.value) setGovernanceSettings(governance.value);
+  }, [loaders]);
+
+  const refreshBadgeCounts = useCallback(() => {
+    adminApi
+      .badgeCounts()
+      .then((counts) => setBadgeCounts(counts ?? null))
+      .catch((err) => console.warn("Admin badge counts failed to load:", err));
+  }, []);
+
+  /** A new session starts empty: pages load what they need, the shell loads only the badge counts. */
+  const startAdminSession = () => {
+    requestedRef.current.clear();
+    refreshBadgeCounts();
   };
 
   /** Removes the admin session and any data older builds cached in the browser. */
@@ -227,7 +278,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         if (!alive) return;
         setCurrentStaffState(staff);
         localStorage.setItem(STORAGE_KEYS.CURRENT_STAFF, JSON.stringify(staff));
-        await loadAdminData();
+        startAdminSession();
       } catch (err) {
         console.warn("Admin session is no longer valid:", err);
         clearAdminStorage();
@@ -296,7 +347,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         setCurrentStaff((loginRes as any).staff);
       }
 
-      await loadAdminData();
+      startAdminSession();
 
       return { success: true };
     } catch (err: any) {
@@ -310,6 +361,8 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
     clearAdminStorage();
     clearAssistedSession();
     setCurrentStaff(null);
+    requestedRef.current.clear();
+    setBadgeCounts(null);
     setStaffList([]);
     setPropertyQcList([]);
     setDocumentQcList([]);
@@ -724,6 +777,9 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
     <AdminContext.Provider
       value={{
         isHydrated,
+        ensureAdminData,
+        badgeCounts,
+        refreshBadgeCounts,
         currentStaff,
         setCurrentStaff,
         staffList,
@@ -768,6 +824,17 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
       {children}
     </AdminContext.Provider>
   );
+}
+
+/** Load the datasets this page reads (once per session) and return the admin store. */
+export function useAdminData(keys: AdminDataKey[]) {
+  const admin = useAdmin();
+  const { ensureAdminData, currentStaff } = admin;
+  const signature = keys.join(",");
+  useEffect(() => {
+    if (currentStaff) ensureAdminData(signature.split(",") as AdminDataKey[]);
+  }, [ensureAdminData, currentStaff, signature]);
+  return admin;
 }
 
 export function useAdmin() {

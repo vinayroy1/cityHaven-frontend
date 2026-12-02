@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { useAdmin } from "@/features/admin/adminStore";
+import { useAdminData } from "@/features/admin/adminStore";
 import { AdminDisputeCase, DisputeStatus } from "@/features/admin/types";
 import { useIsMounted, formatDateSafe } from "@/features/admin/dateUtils";
 import {
@@ -33,7 +33,7 @@ export default function AdminDisputesPage() {
     assignDispute,
     requestRefund,
     currentStaff,
-  } = useAdmin();
+  } = useAdminData(["disputes", "unlocks"]);
 
   const [activeTab, setActiveTab] = useState<"DISPUTES" | "CONTACT_TRACES">("DISPUTES");
   const [statusFilter, setStatusFilter] = useState<DisputeStatus | "ALL">("ALL");

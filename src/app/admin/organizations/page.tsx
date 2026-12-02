@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { useAdmin } from "@/features/admin/adminStore";
+import { useAdminData } from "@/features/admin/adminStore";
 import { OrgVerificationItem, OrgVerificationStatus } from "@/features/admin/types";
 import { useIsMounted, formatDateSafe } from "@/features/admin/dateUtils";
 import {
@@ -23,7 +23,7 @@ import {
 
 export default function AdminOrgVerificationPage() {
   const mounted = useIsMounted();
-  const { orgVerificationList, reviewOrgVerification, updateOrgAllowance, currentStaff } = useAdmin();
+  const { orgVerificationList, reviewOrgVerification, updateOrgAllowance, currentStaff } = useAdminData(["organizations"]);
 
   const [activeFilter, setActiveFilter] = useState<OrgVerificationStatus | "ALL">("ALL");
   const [searchQuery, setSearchQuery] = useState("");

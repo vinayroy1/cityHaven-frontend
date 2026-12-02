@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { useAdmin } from "@/features/admin/adminStore";
+import { useAdminData } from "@/features/admin/adminStore";
 import { PropertyQcItem, PropertyQcStatus, AdminDocumentQcItem, DocumentQcStatus } from "@/features/admin/types";
 import { useIsMounted, formatDateSafe } from "@/features/admin/dateUtils";
 import { preloadAdjacentCardImages } from "@/components/common/useCardImageSwipe";
@@ -69,7 +69,7 @@ export default function AdminPropertyQcPage() {
     staffList,
     autoDistributeWorkload,
     assignTicketToStaff,
-  } = useAdmin();
+  } = useAdminData(["staff", "properties", "documents"]);
 
   // Active top-level sub-view tab: "LISTINGS" or "DOCUMENTS"
   const [activeTab, setActiveTab] = useState<"LISTINGS" | "DOCUMENTS">("LISTINGS");

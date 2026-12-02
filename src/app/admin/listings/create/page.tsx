@@ -141,10 +141,18 @@ function CreateListingHub() {
   const [finishing, setFinishing] = useState(false);
 
   // Restore an unexpired session after a refresh (sessionStorage only exists in the browser).
+  // "Full edit" from the listings admin names the owner: a session for anyone else is dropped, so the
+  // listing is never saved into the wrong account.
+  const wantedOwnerId = Number(params.get("ownerId")) || null;
   useEffect(() => {
+    let restored = getAssistedSession();
+    if (restored && wantedOwnerId && restored.owner.id !== wantedOwnerId) {
+      clearAssistedSession();
+      restored = null;
+    }
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setSession(getAssistedSession());
-  }, []);
+    setSession(restored);
+  }, [wantedOwnerId]);
 
   // Came from a lead: load the details sales collected on the call, shown beside the form.
   const [lead, setLead] = useState<SourcingLead | null>(null);

@@ -167,6 +167,8 @@ export const API_ENDPOINTS = {
       acceptInvite: (token: string) => `${BASE}/admin/auth/invitations/${token}/accept`,
     },
     overview: `${BASE}/admin/overview`,
+    badgeCounts: `${BASE}/admin/badge-counts`,
+    dashboard: `${BASE}/admin/dashboard`,
     projectContacts: {
       list: (qs: string) => `${BASE}/admin/project-contacts?${qs}`,
       save: (id: number) => `${BASE}/admin/project-contacts/${id}`,

@@ -16,7 +16,10 @@ import type {
   PropertyQcStatus,
   StaffRole,
   StaffUser,
-  UserAccountItem,
+  UserListPage,
+  AdminBadgeCounts,
+  AdminDashboard,
+  UserListParams,
 } from "./types";
 
 /** Interior profile as returned by GET /admin/interiors (full profile + owner + readiness). */
@@ -158,6 +161,12 @@ export const adminApi = {
   async me() {
     return unwrap(await apiClient.get<StaffUser>(API_ENDPOINTS.admin.auth.me));
   },
+  async dashboard() {
+    return unwrap(await apiClient.get<AdminDashboard>(API_ENDPOINTS.admin.dashboard));
+  },
+  async badgeCounts() {
+    return unwrap(await apiClient.get<AdminBadgeCounts>(API_ENDPOINTS.admin.badgeCounts));
+  },
   async overview() {
     return unwrap(await apiClient.get(API_ENDPOINTS.admin.overview));
   },
@@ -260,8 +269,15 @@ export const adminApi = {
   async updateOrganizationAllowance(orgId: number, updates: { seatsLimit?: number; contactCredits?: number }) {
     return unwrap(await apiClient.patch(API_ENDPOINTS.admin.organizations.updateAllowance(orgId), updates));
   },
-  async listUsers() {
-    return unwrap(await apiClient.get<UserAccountItem[]>(API_ENDPOINTS.admin.users.list));
+  /** Server-side search (id, mobile, email or name), newest first. */
+  async listUsers(params: UserListParams = {}) {
+    const qs = new URLSearchParams();
+    if (params.q?.trim()) qs.set("q", params.q.trim());
+    if (params.status) qs.set("status", params.status);
+    if (params.page) qs.set("page", String(params.page));
+    if (params.pageSize) qs.set("pageSize", String(params.pageSize));
+    const url = `${API_ENDPOINTS.admin.users.list}${qs.size ? `?${qs}` : ""}`;
+    return unwrap(await apiClient.get<UserListPage>(url));
   },
   async updateUserStatus(userId: number, status: "ACTIVE" | "SUSPENDED" | "BLOCKED", reason?: string) {
     return unwrap(await apiClient.patch(API_ENDPOINTS.admin.users.status(userId), { status, reason }));
@@ -447,6 +463,7 @@ export type AdminSignup = {
   intent: string | null;
   device: string | null;
   listings: { properties: number; propertiesLive: number; business: number; businessLive: number; projects: number; flatmate: number };
+  listingItems?: { kind: "PROPERTY" | "INTERIOR" | "CONSTRUCTION" | "PANDIT" | "STAY" | "PROJECT" | "FLATMATE"; id: number; status: string | null }[];
   activity: { unlocks: number; visits: number };
   stage: SignupStage;
 };
@@ -459,6 +476,9 @@ export type AdminPendingSignup = {
   otpRequestCount: number;
   lastUniqueId: string | null;
   lastSendError: string | null;
+  contactedAt?: string | null;
+  contactedBy?: string | null;
+  followUpNote?: string | null;
   lastRequestedAt: string;
   completedAt: string | null;
   userId: number | null;

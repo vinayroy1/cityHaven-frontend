@@ -5,7 +5,10 @@
  * The same person may retry with another email, so rows sharing a mobile are flagged.
  */
 import React, { useCallback, useEffect, useState } from "react";
-import { AlertTriangle, Loader2, Mail, MessageCircle, Phone } from "lucide-react";
+import Link from "next/link";
+import { AlertTriangle, CheckCheck, Loader2, Mail, MessageCircle, Phone, PlusCircle } from "lucide-react";
+import { signupFollowUpApi } from "@/features/admin/manageApi";
+import { ReasonDialog } from "@/features/admin/ui";
 import { adminApi, type AdminPendingSignupsResponse } from "@/features/admin/api";
 import { cn } from "@/lib/utils";
 
@@ -17,6 +20,7 @@ export function PendingSignups({ days, query }: { days: number; query: string })
   const [data, setData] = useState<AdminPendingSignupsResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [contacting, setContacting] = useState<{ id: number; name: string } | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -82,6 +86,11 @@ export function PendingSignups({ days, query }: { days: number; query: string })
                     Last code requested {fmt(p.lastRequestedAt)} · {p.otpRequestCount} request{p.otpRequestCount > 1 ? "s" : ""}
                     {p.lastUniqueId ? <> · MSG91 id <span className="font-mono">{p.lastUniqueId}</span></> : null}
                   </p>
+                  {p.contactedAt && (
+                    <p className="mt-1 inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400">
+                      <CheckCheck className="h-3.5 w-3.5" /> Contacted by {p.contactedBy} {fmt(p.contactedAt)}: {p.followUpNote}
+                    </p>
+                  )}
                   {p.lastSendError && (
                     <p className="mt-1 inline-flex items-center gap-1 text-rose-700"><AlertTriangle className="h-3.5 w-3.5" /> Email failed: {p.lastSendError}</p>
                   )}
@@ -90,6 +99,19 @@ export function PendingSignups({ days, query }: { days: number; query: string })
                   <a href={`tel:+${intl}`} className="inline-flex h-8 items-center gap-1 rounded-lg bg-emerald-600 px-2.5 text-xs font-bold text-white hover:bg-emerald-700"><Phone className="h-3.5 w-3.5" /> {p.mobileNumber}</a>
                   <a href={`https://wa.me/${intl}`} target="_blank" rel="noopener noreferrer" className="inline-flex h-8 items-center gap-1 rounded-lg border border-emerald-300 px-2.5 text-xs font-bold text-emerald-700 hover:bg-emerald-50 dark:border-emerald-800"><MessageCircle className="h-3.5 w-3.5" /> WhatsApp</a>
                   <a href={`mailto:${p.email}`} className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"><Mail className="h-3.5 w-3.5" /> {p.email}</a>
+                  {!p.completedAt && (
+                    <>
+                      <button type="button" onClick={() => setContacting({ id: p.id, name: p.name })} className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
+                        <CheckCheck className="h-3.5 w-3.5" /> {p.contactedAt ? "Update note" : "Mark contacted"}
+                      </button>
+                      <Link
+                        href={`/admin/listings/create?ownerName=${encodeURIComponent(p.name)}&ownerMobile=${encodeURIComponent(p.mobileNumber)}&ownerEmail=${encodeURIComponent(p.email)}`}
+                        className="inline-flex h-8 items-center gap-1 rounded-lg border border-rose-200 bg-white px-2.5 text-xs font-semibold text-rose-700 hover:bg-rose-50 dark:border-rose-800 dark:bg-slate-900"
+                      >
+                        <PlusCircle className="h-3.5 w-3.5" /> Create listing for them
+                      </Link>
+                    </>
+                  )}
                 </div>
               </li>
             );
@@ -98,6 +120,18 @@ export function PendingSignups({ days, query }: { days: number; query: string })
       )}
       {data && data.matched > data.items.length && (
         <p className="text-xs text-slate-500">Showing latest {data.items.length} of {data.matched}. Narrow the period or search to see others.</p>
+      )}
+      {contacting && (
+        <ReasonDialog
+          title={`Follow-up with ${contacting.name}`}
+          description="What happened on the call or message? The team sees this note so nobody calls twice."
+          confirmLabel="Save note"
+          onConfirm={async (note) => {
+            await signupFollowUpApi.markContacted(contacting.id, note);
+            await load();
+          }}
+          onClose={() => setContacting(null)}
+        />
       )}
     </section>
   );

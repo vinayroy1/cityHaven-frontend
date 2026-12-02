@@ -39,9 +39,55 @@ import {
   Search,
   Users,
   Phone,
+  Building,
+  UserRoundSearch,
+  BedDouble,
+  Hotel,
+  MapPinned,
+  MapPin,
+  IdCard,
+  Wallet,
+  BellRing,
+  Flag,
+  MessageSquareQuote,
+  Activity,
 } from "lucide-react";
 
+/** Every staff role: pages any staff member may open (actions are still role-checked). */
+const STAFF_ALL: StaffRole[] = [
+  "SUPER_ADMIN",
+  "OPERATIONS_MANAGER",
+  "SENIOR_QC_LEAD",
+  "QC_REVIEWER",
+  "CATALOG_SPECIALIST",
+  "VERIFICATION_SPECIALIST",
+  "LEGAL_COMPLIANCE_OFFICER",
+  "FRAUD_INVESTIGATOR",
+  "SUPPORT_EXECUTIVE",
+  "FINANCE_EXECUTIVE",
+  "FINANCE_APPROVER",
+  "ANALYST_AUDITOR",
+];
+
 const NAV_ITEMS = [
+  { label: "System & Jobs", href: "/admin/system", icon: Activity, allowedRoles: ["SUPER_ADMIN", "OPERATIONS_MANAGER", "ANALYST_AUDITOR"] as StaffRole[] },
+  { label: "Reports", href: "/admin/reports", icon: Flag, allowedRoles: STAFF_ALL },
+  { label: "Reviews", href: "/admin/reviews", icon: MessageSquareQuote, allowedRoles: STAFF_ALL },
+  { label: "Notifications", href: "/admin/notifications", icon: BellRing, allowedRoles: STAFF_ALL },
+  { label: "Payments & Credits", href: "/admin/payments", icon: Wallet, allowedRoles: ["SUPER_ADMIN", "OPERATIONS_MANAGER", "FINANCE_EXECUTIVE", "FINANCE_APPROVER", "ANALYST_AUDITOR", "SUPPORT_EXECUTIVE"] as StaffRole[] },
+  { label: "KYC Documents", href: "/admin/kyc", icon: IdCard, allowedRoles: ["SUPER_ADMIN", "OPERATIONS_MANAGER", "VERIFICATION_SPECIALIST", "LEGAL_COMPLIANCE_OFFICER"] as StaffRole[] },
+  { label: "Flatmates", href: "/admin/flatmates", icon: BedDouble, allowedRoles: STAFF_ALL },
+  { label: "Stays", href: "/admin/stays", icon: Hotel, allowedRoles: STAFF_ALL },
+  { label: "New Projects", href: "/admin/projects", icon: Building2, allowedRoles: STAFF_ALL },
+  { label: "Cities", href: "/admin/cities", icon: MapPinned, allowedRoles: STAFF_ALL },
+  { label: "Localities", href: "/admin/localities", icon: MapPin, allowedRoles: STAFF_ALL },
+  { label: "Advisors", href: "/admin/advisors", icon: UserRoundSearch, allowedRoles: STAFF_ALL },
+  {
+    label: "Property Listings",
+    href: "/admin/property-listings",
+    icon: Building,
+    allowedRoles: STAFF_ALL,
+  },
   {
     label: "Overview",
     href: "/admin",
@@ -201,6 +247,21 @@ const NAV_ITEMS = [
   },
 ];
 
+/** Sidebar sections, in display order; each item is placed by its href. */
+const NAV_GROUPS: { title: string; hrefs: string[] }[] = [
+  { title: "Overview", hrefs: ["/admin", "/admin/analytics"] },
+  { title: "Moderation", hrefs: ["/admin/properties", "/admin/organizations", "/admin/kyc", "/admin/project-claims"] },
+  { title: "Customers", hrefs: ["/admin/users", "/admin/signups", "/admin/notifications", "/admin/leads", "/admin/disputes"] },
+  { title: "Listings & catalogue", hrefs: ["/admin/property-listings", "/admin/flatmates", "/admin/stays", "/admin/projects", "/admin/listings/create", "/admin/project-contacts", "/admin/lead-finder"] },
+  { title: "Businesses", hrefs: ["/admin/advisors", "/admin/interiors", "/admin/construction", "/admin/architects", "/admin/pandits"] },
+  { title: "Locations", hrefs: ["/admin/cities", "/admin/localities"] },
+  { title: "Finance", hrefs: ["/admin/payments", "/admin/billing"] },
+  { title: "Trust & safety", hrefs: ["/admin/reports", "/admin/reviews", "/admin/fraud", "/admin/audit"] },
+  { title: "Content", hrefs: ["/admin/blog"] },
+  { title: "Settings", hrefs: ["/admin/staff", "/admin/settings", "/admin/system"] },
+];
+const COLLAPSED_GROUPS_KEY = "awasio_admin_collapsed_nav_groups";
+
 const ALL_ROLES: { role: StaffRole; label: string; desc: string }[] = [
   { role: "SUPER_ADMIN", label: "Super Admin", desc: "Staff access, settings, exceptional actions" },
   { role: "OPERATIONS_MANAGER", label: "Operations Manager", desc: "Work assignment, capacity balancing, escalations" },
@@ -226,14 +287,33 @@ function AdminLayoutInner({ children }: { children: React.ReactNode }) {
     currentStaff,
     logoutStaff,
     switchStaffRole,
-    propertyQcList,
-    orgVerificationList,
-    refundCases,
-    disputeCases,
-    fraudAlerts,
+    badgeCounts,
+    refreshBadgeCounts,
   } = useAdmin();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [roleDropdownOpen, setRoleDropdownOpen] = useState(false);
+  // Collapsed sidebar sections, remembered in this browser.
+  const [collapsedGroups, setCollapsedGroups] = useState<string[]>(() => {
+    if (typeof window === "undefined") return [];
+    try {
+      const saved = JSON.parse(localStorage.getItem(COLLAPSED_GROUPS_KEY) || "[]");
+      return Array.isArray(saved) ? saved : [];
+    } catch {
+      return [];
+    }
+  });
+  const toggleGroup = (title: string) =>
+    setCollapsedGroups((prev) => {
+      const next = prev.includes(title) ? prev.filter((t) => t !== title) : [...prev, title];
+      localStorage.setItem(COLLAPSED_GROUPS_KEY, JSON.stringify(next));
+      return next;
+    });
+  const isNavActive = (href: string) => pathname === href || (href !== "/admin" && pathname.startsWith(href));
+
+  // Badge counts come from the server (exact, no lists downloaded); refreshed on every navigation.
+  useEffect(() => {
+    if (currentStaff) refreshBadgeCounts();
+  }, [currentStaff, pathname, refreshBadgeCounts]);
 
   useEffect(() => {
     if (isHydrated && !currentStaff && !PUBLIC_ADMIN_PATHS.includes(pathname)) {
@@ -284,12 +364,12 @@ function AdminLayoutInner({ children }: { children: React.ReactNode }) {
     );
   }
 
-  // Count pending items for badge indicators
-  const pendingQcCount = propertyQcList.filter((p) => p.qcStatus === "SUBMITTED" || p.qcStatus === "UNDER_REVIEW").length;
-  const pendingOrgCount = orgVerificationList.filter((o) => o.verificationStatus === "PENDING_REVIEW").length;
-  const pendingRefundsCount = refundCases.filter((r) => r.status === "PENDING_APPROVAL").length;
-  const activeDisputesCount = disputeCases.filter((d) => d.status !== "RESOLVED" && d.status !== "CLOSED").length;
-  const activeFraudCount = fraudAlerts.filter((f) => f.status === "INVESTIGATING" || f.status === "OPEN").length;
+  // Pending-work badges (server counts; 0 until they arrive)
+  const pendingQcCount = badgeCounts?.pendingQc ?? 0;
+  const pendingOrgCount = badgeCounts?.pendingOrgs ?? 0;
+  const pendingRefundsCount = badgeCounts?.pendingRefunds ?? 0;
+  const activeDisputesCount = badgeCounts?.activeDisputes ?? 0;
+  const activeFraudCount = badgeCounts?.activeFraud ?? 0;
 
   const getBadgeCount = (badgeKey?: string) => {
     if (badgeKey === "properties") return pendingQcCount;
@@ -414,40 +494,71 @@ function AdminLayoutInner({ children }: { children: React.ReactNode }) {
           </div>
 
           {/* Navigation Links */}
-          <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
-            <div className="text-[10px] uppercase font-mono text-slate-400 dark:text-slate-500 font-bold px-3 py-1">Operational Modules</div>
-            {NAV_ITEMS.map((item) => {
-              const Icon = item.icon;
-              const isActive = pathname === item.href || (item.href !== "/admin" && pathname.startsWith(item.href));
-              const isAllowed = item.allowedRoles.includes(activeRole);
-              const badgeCount = getBadgeCount(item.badgeKey);
+          <nav className="flex-1 p-3 overflow-y-auto">
+            {NAV_GROUPS.map((group) => {
+              const items = group.hrefs
+                .map((href) => NAV_ITEMS.find((item) => item.href === href))
+                .filter((item): item is (typeof NAV_ITEMS)[number] => !!item && item.allowedRoles.includes(activeRole));
+              if (items.length === 0) return null;
+              const hasActive = items.some((item) => isNavActive(item.href));
+              const collapsed = collapsedGroups.includes(group.title) && !hasActive;
+              const groupBadge = items.reduce((sum, item) => sum + getBadgeCount(item.badgeKey), 0);
 
               return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className={`flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-medium transition ${
-                    isActive
-                      ? "bg-gradient-to-r from-rose-600 to-rose-600 text-white shadow-md shadow-rose-900/20"
-                      : isAllowed
-                      ? "text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-white"
-                      : "text-slate-400 dark:text-slate-600 hover:bg-slate-50 dark:hover:bg-slate-900/50 cursor-not-allowed opacity-60"
-                  }`}
-                >
-                  <div className="flex items-center gap-3">
-                    <Icon className={`w-4 h-4 ${isActive ? "text-white" : isAllowed ? "text-slate-500 dark:text-slate-400" : "text-slate-400 dark:text-slate-600"}`} />
-                    <span>{item.label}</span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    {!isAllowed && <Lock className="w-3 h-3 text-slate-400 dark:text-slate-600" />}
-                    {badgeCount > 0 && isAllowed && (
-                      <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/10 dark:bg-amber-500/20 text-amber-600 dark:text-amber-300 border border-amber-500/20 dark:border-amber-500/30">
-                        {badgeCount}
-                      </span>
-                    )}
-                  </div>
-                </Link>
+                <div key={group.title} className="pt-2 first:pt-0">
+                  <button
+                    type="button"
+                    onClick={() => toggleGroup(group.title)}
+                    aria-expanded={!collapsed}
+                    className="w-full flex items-center justify-between px-3 py-1 text-[10px] uppercase tracking-wide font-bold text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300 transition cursor-pointer"
+                  >
+                    <span>{group.title}</span>
+                    <span className="flex items-center gap-1.5">
+                      {collapsed && groupBadge > 0 && (
+                        <span className="px-1.5 rounded-full text-[10px] bg-amber-500/15 text-amber-600 dark:text-amber-300 normal-case">{groupBadge}</span>
+                      )}
+                      <ChevronDown className={`w-3 h-3 transition-transform ${collapsed ? "-rotate-90" : ""}`} />
+                    </span>
+                  </button>
+
+                  {!collapsed && (
+                    <div className="mt-0.5 space-y-0.5">
+                      {items.map((item) => {
+                        const Icon = item.icon;
+                        const isActive = isNavActive(item.href);
+                        const badgeCount = getBadgeCount(item.badgeKey);
+                        return (
+                          <Link
+                            key={item.href}
+                            href={item.href}
+                            onClick={() => setMobileMenuOpen(false)}
+                            className={`flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium transition ${
+                              isActive
+                                ? "bg-rose-600 text-white shadow-md shadow-rose-900/20"
+                                : "text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-white"
+                            }`}
+                          >
+                            <div className="flex items-center gap-3">
+                              <Icon className={`w-4 h-4 ${isActive ? "text-white" : "text-slate-500 dark:text-slate-400"}`} />
+                              <span>{item.label}</span>
+                            </div>
+                            {badgeCount > 0 && (
+                              <span
+                                className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
+                                  isActive
+                                    ? "bg-white/20 text-white"
+                                    : "bg-amber-500/10 dark:bg-amber-500/20 text-amber-600 dark:text-amber-300 border border-amber-500/20 dark:border-amber-500/30"
+                                }`}
+                              >
+                                {badgeCount}
+                              </span>
+                            )}
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
               );
             })}
           </nav>

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { useAdmin } from "@/features/admin/adminStore";
+import { useAdminData } from "@/features/admin/adminStore";
 import { StaffRole, StaffUser } from "@/features/admin/types";
 import { useIsMounted, formatDateSafe } from "@/features/admin/dateUtils";
 import {
@@ -29,7 +29,7 @@ const ALL_ROLES: { role: StaffRole; label: string; desc: string }[] = [
 
 export default function AdminStaffPage() {
   const mounted = useIsMounted();
-  const { staffList, inviteStaff, toggleStaffStatus, updateStaffRoles, currentStaff } = useAdmin();
+  const { staffList, inviteStaff, toggleStaffStatus, updateStaffRoles, currentStaff } = useAdminData(["staff"]);
 
   const [inviteModalOpen, setInviteModalOpen] = useState(false);
   const [inviteEmail, setInviteEmail] = useState("");

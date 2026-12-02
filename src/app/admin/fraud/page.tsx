@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { useAdmin } from "@/features/admin/adminStore";
+import { useAdminData } from "@/features/admin/adminStore";
 import { useIsMounted, formatDateSafe } from "@/features/admin/dateUtils";
 import {
   ShieldAlert,
@@ -11,7 +11,7 @@ import {
 
 export default function AdminFraudCenterPage() {
   const mounted = useIsMounted();
-  const { fraudAlerts, resolveFraudAlert, currentStaff } = useAdmin();
+  const { fraudAlerts, resolveFraudAlert, currentStaff } = useAdminData(["fraud"]);
 
   const [filterSeverity, setFilterSeverity] = useState<string>("ALL");
   const [successMsg, setSuccessMsg] = useState<string | null>(null);

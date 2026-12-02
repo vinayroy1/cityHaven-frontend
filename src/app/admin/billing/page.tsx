@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { useAdmin } from "@/features/admin/adminStore";
+import { useAdminData } from "@/features/admin/adminStore";
 import { AdminBillingOrder, AdminRefundCase } from "@/features/admin/types";
 import { useIsMounted, formatDateSafe } from "@/features/admin/dateUtils";
 import {
@@ -25,7 +25,7 @@ export default function AdminBillingPage() {
     decideRefund,
     currentStaff,
     canApproveRefund,
-  } = useAdmin();
+  } = useAdminData(["billing", "refunds"]);
 
   const [activeTab, setActiveTab] = useState<"ORDERS" | "REFUND_QUEUE">("ORDERS");
   const [searchQuery, setSearchQuery] = useState("");

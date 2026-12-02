@@ -5,7 +5,7 @@
  * admin store; the range switcher filters records by their created/unlocked date.
  */
 import React, { useMemo, useState } from "react";
-import { useAdmin } from "@/features/admin/adminStore";
+import { useAdminData } from "@/features/admin/adminStore";
 import { BarChart3, Building2, CheckCircle2, Clock, CreditCard, IndianRupee, KeyRound, MapPin, ShieldCheck, TrendingUp, Users } from "lucide-react";
 
 type Range = "7D" | "30D" | "90D" | "ALL";
@@ -39,7 +39,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 
 export default function AdminAnalyticsPage() {
-  const { propertyQcList, orgVerificationList, billingOrders, refundCases, contactUnlocks, userList } = useAdmin();
+  const { propertyQcList, orgVerificationList, billingOrders, refundCases, contactUnlocks, userList } = useAdminData(["properties", "organizations", "users", "billing", "refunds", "unlocks"]);
   const [range, setRange] = useState<Range>("30D");
   const [now] = useState(() => Date.now());
 

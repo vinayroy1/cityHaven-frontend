@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { useAdmin } from "@/features/admin/adminStore";
+import { useAdminData } from "@/features/admin/adminStore";
 import { useIsMounted } from "@/features/admin/dateUtils";
 import type { PropertyReviewPolicy, OrgReviewPolicy, WorkloadRoutingStrategy } from "@/features/admin/types";
 import {
@@ -29,7 +29,7 @@ export default function AdminSettingsPage() {
     propertyQcList,
     orgVerificationList,
     disputeCases,
-  } = useAdmin();
+  } = useAdminData(["staff", "properties", "organizations", "disputes", "governance"]);
 
   const isSuperAdmin = currentStaff?.roles.includes("SUPER_ADMIN");
   const [successToast, setSuccessToast] = useState<string | null>(null);

@@ -3,6 +3,8 @@
 import React, { useMemo } from "react";
 import { useFormContext } from "react-hook-form";
 import { useAdmin } from "@/features/admin/adminStore";
+import { adminApi } from "@/features/admin/api";
+import type { UserAccountItem } from "@/features/admin/types";
 import type { PropertyListingFormValues } from "@/types/propertyListing.types";
 import { getCountry } from "@/config/countries";
 import { isValidPhone } from "@/lib/money";
@@ -36,7 +38,7 @@ const SOURCING_CHANNELS = [
 
 export function AdminOwnerSourcingCard() {
   const { register, watch, setValue } = useFormContext<PropertyListingFormValues>();
-  const { userList, currentStaff } = useAdmin();
+  const { currentStaff } = useAdmin();
   const [showPassword, setShowPassword] = React.useState(false);
   const [copiedPassword, setCopiedPassword] = React.useState(false);
 
@@ -54,13 +56,29 @@ export function AdminOwnerSourcingCard() {
     return ownerContact.replace(/\D/g, "").slice(-country.phoneDigits);
   }, [ownerContact, country.phoneDigits]);
 
-  const matchedUser = useMemo(() => {
-    if (cleanPhone.length !== country.phoneDigits) return null;
-    return userList.find((u) => {
-      const uPhone = (u.mobileNumber || "").replace(/\D/g, "").slice(-country.phoneDigits);
-      return uPhone === cleanPhone;
-    }) || null;
-  }, [cleanPhone, userList, country.phoneDigits]);
+  // Look the number up on the server: any existing account, not just the newest ones loaded in the admin.
+  const [lookup, setLookup] = React.useState<{ phone: string; user: UserAccountItem | null } | null>(null);
+  React.useEffect(() => {
+    if (cleanPhone.length !== country.phoneDigits) return;
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      adminApi
+        .listUsers({ q: cleanPhone, pageSize: 5 })
+        .then((page) => {
+          const user = page?.items.find(
+            (u) => (u.mobileNumber || "").replace(/\D/g, "").slice(-country.phoneDigits) === cleanPhone,
+          );
+          if (!cancelled) setLookup({ phone: cleanPhone, user: user ?? null });
+        })
+        // No match shown; the listing still saves and the backend links or creates the owner.
+        .catch(() => undefined);
+    }, 300);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [cleanPhone, country.phoneDigits]);
+  const matchedUser = lookup?.phone === cleanPhone ? lookup.user : null;
 
   // When a matched user is found, auto-fill or offer their details
   const handleUseMatchedUser = () => {

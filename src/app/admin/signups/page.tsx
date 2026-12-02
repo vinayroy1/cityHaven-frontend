@@ -5,7 +5,8 @@
  * what they were trying to do, and how far they got, so the team can call people who dropped off.
  */
 import React, { useCallback, useEffect, useState } from "react";
-import { Loader2, Mail, MessageCircle, Monitor, Phone, RefreshCw, Search, Smartphone } from "lucide-react";
+import Link from "next/link";
+import { ExternalLink, Loader2, Mail, MessageCircle, Monitor, Phone, RefreshCw, Search, Smartphone } from "lucide-react";
 import { adminApi, type AdminSignup, type AdminSignupsResponse, type SignupStage } from "@/features/admin/api";
 import { cn } from "@/lib/utils";
 import { PendingSignups } from "./PendingSignups";
@@ -43,6 +44,19 @@ function progress(u: AdminSignup) {
   if (u.activity.visits) parts.push(`${u.activity.visits} visit${u.activity.visits > 1 ? "s" : ""} booked`);
   return parts.length ? parts.join(" · ") : "No activity yet";
 }
+
+type ListingItem = NonNullable<AdminSignup["listingItems"]>[number];
+
+/** Where staff open each kind of listing in the admin panel (business profiles have only a review queue). */
+const LISTING_LINK: Record<ListingItem["kind"], { label: string; href: (id: number) => string }> = {
+  PROPERTY: { label: "Property", href: (id) => `/admin/property-listings/${id}` },
+  STAY: { label: "Stay", href: (id) => `/admin/stays/${id}` },
+  PROJECT: { label: "Project", href: (id) => `/admin/projects/${id}` },
+  FLATMATE: { label: "Flatmate", href: (id) => `/admin/flatmates/${id}` },
+  INTERIOR: { label: "Interior studio", href: () => `/admin/interiors` },
+  CONSTRUCTION: { label: "Construction", href: () => `/admin/construction` },
+  PANDIT: { label: "Pandit", href: () => `/admin/pandits` },
+};
 
 export default function AdminSignupsPage() {
   const [days, setDays] = useState(7);
@@ -206,6 +220,25 @@ export default function AdminSignupsPage() {
                   <div><dt className="text-slate-400">Device</dt><dd className="inline-flex items-center gap-1 text-slate-700 dark:text-slate-300">{u.device === "Mobile" ? <Smartphone className="h-3.5 w-3.5" /> : u.device ? <Monitor className="h-3.5 w-3.5" /> : null}{u.device ?? "—"}</dd></div>
                 </dl>
                 <p className="mt-2 text-xs text-slate-600 dark:text-slate-400"><span className="text-slate-400">Progress: </span>{progress(u)} · {u.credits} credits</p>
+                {!!u.listingItems?.length && (
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {u.listingItems.map((it) => {
+                      const link = LISTING_LINK[it.kind];
+                      return (
+                        <Link
+                          key={`${it.kind}-${it.id}`}
+                          href={link.href(it.id)}
+                          target="_blank"
+                          className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2 py-1 text-xs font-medium text-slate-700 hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-indigo-950/40"
+                        >
+                          {link.label} #{it.id}
+                          {it.status && <span className="text-slate-400">· {it.status.replace(/_/g, " ").toLowerCase()}</span>}
+                          <ExternalLink className="h-3 w-3" />
+                        </Link>
+                      );
+                    })}
+                  </div>
+                )}
               </li>
             );
           })}

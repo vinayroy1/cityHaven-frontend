@@ -26,7 +26,7 @@ import {
   Star,
   X,
 } from "lucide-react";
-import { useAdmin } from "@/features/admin/adminStore";
+import { useAdminData } from "@/features/admin/adminStore";
 import { LeadIntakeForm } from "@/features/admin/leadIntake";
 import { PropertyListingCitySelector } from "@/components/propertyListing/PropertyListingCitySelector";
 import { PropertyListingLocalitySelector } from "@/components/propertyListing/PropertyListingLocalitySelector";
@@ -79,7 +79,7 @@ function Badge({ status }: { status: LeadStatus }) {
 }
 
 function LeadDrawer({ id, onClose, onChanged }: { id: number; onClose: () => void; onChanged: () => void }) {
-  const { staffList } = useAdmin();
+  const { staffList } = useAdminData(["staff"]);
   const [lead, setLead] = useState<SourcingLead | null>(null);
   const [place, setPlace] = useState<LeadPlaceDetails | null>(null);
   const [placeError, setPlaceError] = useState<string>();

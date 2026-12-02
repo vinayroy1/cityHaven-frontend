@@ -144,6 +144,27 @@ export interface UserAccountItem {
   createdAt: string;
   lastLoginAt?: string;
   suspensionReason?: string;
+  statusChangedAt?: string;
+  isStaff?: boolean;
+  emailVerified?: boolean;
+  pendingVerification?: boolean;
+  signupSource?: string | null;
+}
+
+export type UserAccountStatus = UserAccountItem["status"];
+
+export interface UserListParams {
+  q?: string;
+  status?: UserAccountStatus;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface UserListPage {
+  items: UserAccountItem[];
+  total: number;
+  page: number;
+  pageSize: number;
 }
 
 export interface AdminBillingOrder {
@@ -295,4 +316,32 @@ export interface AdminDocumentQcItem {
   reviewedAt?: string | null;
   reviewerName?: string | null;
   createdAt: string;
+}
+
+/** Sidebar badge counts (GET /admin/badge-counts). */
+export interface AdminBadgeCounts {
+  pendingQc: number;
+  pendingOrgs: number;
+  pendingRefunds: number;
+  activeDisputes: number;
+  activeFraud: number;
+}
+
+/** Admin dashboard (GET /admin/dashboard): server-side totals plus short previews. */
+export interface AdminDashboard {
+  pendingQc: number;
+  approvedLive: number;
+  pendingOrgs: number;
+  verifiedOrgs: number;
+  activeDisputes: number;
+  totalDisputes: number;
+  pendingRefunds: number;
+  revenue: number;
+  ordersCount: number;
+  activeFraud: number;
+  activeAskingValue: number;
+  avgQcHours: number | null;
+  pendingQcPreview: { id: number; title: string; price: number; cityName: string; locality: string; ownerType: string }[];
+  pendingOrgPreview: { id: number; name: string; ownerName: string; activePlan: string | null }[];
+  recentAudit: { id: string; actorName: string; action: string; targetType: string; targetId: string; reason?: string | null; createdAt: string }[];
 }

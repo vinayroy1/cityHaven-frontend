@@ -1,8 +1,10 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useAdmin } from "@/features/admin/adminStore";
+import { adminApi } from "@/features/admin/api";
+import type { AdminDashboard } from "@/features/admin/types";
 import { useIsMounted, formatTimeSafe } from "@/features/admin/dateUtils";
 import {
   Building2,
@@ -19,38 +21,25 @@ import {
 
 export default function AdminOverviewPage() {
   const mounted = useIsMounted();
-  const {
-    currentStaff,
-    propertyQcList,
-    orgVerificationList,
-    userList,
-    staffList,
-    billingOrders,
-    refundCases,
-    disputeCases,
-    fraudAlerts,
-    auditLogs,
-  } = useAdmin();
+  const { currentStaff } = useAdmin();
+  const [dashboard, setDashboard] = useState<AdminDashboard | null>(null);
 
-  // Calculated metrics
-  const pendingQcItems = propertyQcList.filter((p) => p.qcStatus === "SUBMITTED" || p.qcStatus === "UNDER_REVIEW");
-  const approvedQcCount = propertyQcList.filter((p) => p.qcStatus === "APPROVED").length;
-  const pendingOrgVerifs = orgVerificationList.filter((o) => o.verificationStatus === "PENDING_REVIEW");
-  const verifiedOrgCount = orgVerificationList.filter((o) => o.verificationStatus === "VERIFIED").length;
-  const pendingRefunds = refundCases.filter((r) => r.status === "PENDING_APPROVAL");
-  const activeDisputes = disputeCases.filter((d) => d.status !== "RESOLVED" && d.status !== "CLOSED");
-  const activeFraud = fraudAlerts.filter((f) => f.status === "INVESTIGATING" || f.status === "OPEN");
+  useEffect(() => {
+    let cancelled = false;
+    adminApi
+      .dashboard()
+      .then((d) => !cancelled && setDashboard(d ?? null))
+      .catch((err) => console.warn("Admin dashboard failed to load:", err));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
-  const totalRevenue = billingOrders
-    .filter((b) => b.status === "SUCCESS")
-    .reduce((acc, curr) => acc + curr.amount, 0);
-
-  const totalListingInventoryValue = propertyQcList.reduce((acc, curr) => acc + curr.price, 0);
-  const qcDurations = propertyQcList
-    .filter((p) => p.reviewedAt)
-    .map((p) => new Date(p.reviewedAt as string).getTime() - new Date(p.createdAt).getTime())
-    .filter((ms) => ms > 0);
-  const avgQcHours = qcDurations.length ? `${(qcDurations.reduce((a, b) => a + b, 0) / qcDurations.length / 3.6e6).toFixed(1)} hrs` : "—";
+  const d = dashboard;
+  const pendingQcItems = d?.pendingQcPreview ?? [];
+  const pendingOrgVerifs = d?.pendingOrgPreview ?? [];
+  const auditLogs = d?.recentAudit ?? [];
+  const avgQcHours = d?.avgQcHours != null ? `${d.avgQcHours.toFixed(1)} hrs` : "—";
 
   return (
     <div className="space-y-6 animate-in fade-in duration-200">
@@ -84,7 +73,7 @@ export default function AdminOverviewPage() {
             >
               <span>Quality Control</span>
               <span className="w-4 h-4 rounded-full bg-white/20 flex items-center justify-center text-[10px]">
-                {pendingQcItems.length}
+                {d?.pendingQc ?? 0}
               </span>
             </Link>
           </div>
@@ -107,14 +96,14 @@ export default function AdminOverviewPage() {
             </span>
           </div>
           <div className="text-2xl font-bold text-slate-900 dark:text-white group-hover:text-amber-600 dark:group-hover:text-amber-300 transition">
-            {pendingQcItems.length}
+            {d?.pendingQc ?? 0}
           </div>
           <div className="text-xs font-medium text-slate-600 dark:text-slate-400 mt-1 flex items-center justify-between">
             <span>Pending Quality Control</span>
             <ArrowUpRight className="w-4 h-4 text-slate-400 group-hover:text-amber-500 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
           </div>
           <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-2 font-mono">
-            {approvedQcCount} approved & live
+            {d?.approvedLive ?? 0} approved & live
           </div>
         </Link>
 
@@ -132,14 +121,14 @@ export default function AdminOverviewPage() {
             </span>
           </div>
           <div className="text-2xl font-bold text-slate-900 dark:text-white group-hover:text-sky-600 dark:group-hover:text-sky-300 transition">
-            {pendingOrgVerifs.length}
+            {d?.pendingOrgs ?? 0}
           </div>
           <div className="text-xs font-medium text-slate-600 dark:text-slate-400 mt-1 flex items-center justify-between">
             <span>Pending Org Verifications</span>
             <ArrowUpRight className="w-4 h-4 text-slate-400 group-hover:text-sky-500 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
           </div>
           <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-2 font-mono">
-            {verifiedOrgCount} verified businesses
+            {d?.verifiedOrgs ?? 0} verified businesses
           </div>
         </Link>
 
@@ -152,9 +141,9 @@ export default function AdminOverviewPage() {
             <div className="w-10 h-10 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-400 flex items-center justify-center">
               <ShieldAlert className="w-5 h-5" />
             </div>
-            {activeDisputes.length > 0 ? (
+            {(d?.activeDisputes ?? 0) > 0 ? (
               <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-rose-500/10 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300 border border-rose-500/20 dark:border-rose-500/30 font-semibold">
-                {activeDisputes.length} OPEN
+                {d?.activeDisputes} OPEN
               </span>
             ) : (
               <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
@@ -163,14 +152,14 @@ export default function AdminOverviewPage() {
             )}
           </div>
           <div className="text-2xl font-bold text-slate-900 dark:text-white group-hover:text-rose-600 dark:group-hover:text-rose-300 transition">
-            {activeDisputes.length}
+            {d?.activeDisputes ?? 0}
           </div>
           <div className="text-xs font-medium text-slate-600 dark:text-slate-400 mt-1 flex items-center justify-between">
             <span>Customer Disputes & Leads</span>
             <ArrowUpRight className="w-4 h-4 text-slate-400 group-hover:text-rose-500 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
           </div>
           <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-2 font-mono">
-            {disputeCases.length} total lifetime cases
+            {d?.totalDisputes ?? 0} total lifetime cases
           </div>
         </Link>
 
@@ -183,9 +172,9 @@ export default function AdminOverviewPage() {
             <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
               <CreditCard className="w-5 h-5" />
             </div>
-            {pendingRefunds.length > 0 ? (
+            {(d?.pendingRefunds ?? 0) > 0 ? (
               <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-rose-500/10 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300 border border-rose-500/20 dark:border-rose-500/30 font-semibold">
-                {pendingRefunds.length} REFUND REQ
+                {d?.pendingRefunds} REFUND REQ
               </span>
             ) : (
               <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 dark:border-emerald-500/30 font-semibold">
@@ -194,14 +183,14 @@ export default function AdminOverviewPage() {
             )}
           </div>
           <div className="text-2xl font-bold text-slate-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-300 transition">
-            ₹{totalRevenue.toLocaleString("en-IN")}
+            ₹{(d?.revenue ?? 0).toLocaleString("en-IN")}
           </div>
           <div className="text-xs font-medium text-slate-600 dark:text-slate-400 mt-1 flex items-center justify-between">
             <span>Verified Revenue</span>
             <ArrowUpRight className="w-4 h-4 text-slate-400 group-hover:text-emerald-500 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
           </div>
           <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-2 font-mono">
-            {billingOrders.length} processed orders
+            {d?.ordersCount ?? 0} processed orders
           </div>
         </Link>
       </div>
@@ -210,8 +199,8 @@ export default function AdminOverviewPage() {
       <div className="p-4 rounded-2xl bg-slate-900 text-white border border-slate-800 flex flex-wrap items-center justify-between gap-4 shadow-sm">
         <div className="flex flex-wrap items-center gap-6 text-xs">
           <div>
-            <div className="text-slate-400 text-[10px]">Total asking value:</div>
-            <div className="font-bold text-white text-sm">₹{(totalListingInventoryValue / 10000000).toFixed(2)} Cr</div>
+            <div className="text-slate-400 text-[10px]">Live asking value:</div>
+            <div className="font-bold text-white text-sm">₹{((d?.activeAskingValue ?? 0) / 10000000).toFixed(2)} Cr</div>
           </div>
           <div className="hidden sm:block border-l border-slate-800 pl-6">
             <div className="text-slate-400 text-[10px]">Avg QC turnaround:</div>
@@ -219,7 +208,7 @@ export default function AdminOverviewPage() {
           </div>
           <div className="hidden md:block border-l border-slate-800 pl-6">
             <div className="text-slate-400 text-[10px]">Security Threats:</div>
-            <div className="font-bold text-rose-400 text-sm">{activeFraud.length} Signals Monitored</div>
+            <div className="font-bold text-rose-400 text-sm">{d?.activeFraud ?? 0} Signals Monitored</div>
           </div>
         </div>
 
@@ -263,11 +252,6 @@ export default function AdminOverviewPage() {
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
                         <span className="text-xs font-semibold text-slate-900 dark:text-white truncate">{item.title}</span>
-                        {item.duplicateSuspected && (
-                          <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-rose-500/10 dark:bg-rose-500/20 text-rose-600 dark:text-rose-300 border border-rose-500/20 dark:border-rose-500/30">
-                            DUPLICATE ALERT
-                          </span>
-                        )}
                       </div>
                       <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 flex items-center gap-2">
                         <span>{item.locality}, {item.cityName}</span>
@@ -317,8 +301,6 @@ export default function AdminOverviewPage() {
                       <div className="text-xs font-semibold text-slate-900 dark:text-white truncate">{org.name}</div>
                       <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 flex items-center gap-2">
                         <span>Owner: {org.ownerName}</span>
-                        <span>•</span>
-                        <span>{org.documents.length} KYC Docs</span>
                         <span>•</span>
                         <span className="font-mono text-emerald-600 dark:text-emerald-400">{org.activePlan || "Free"}</span>
                       </div>
