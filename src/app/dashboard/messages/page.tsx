@@ -29,6 +29,7 @@ import {
   type ApiMessage,
 } from "@/features/messaging/api";
 import { toast } from "sonner";
+import { SafetyActions } from "@/features/messaging/SafetyActions";
 
 function formatMessageTime(dateString: string): string {
   try {
@@ -123,6 +124,10 @@ export default function MessagesPage() {
       activeConversation.participants[0]?.user
     );
   }, [activeConversation, currentUserId]);
+  const otherUserId = useMemo(
+    () => activeConversation?.participants?.find((p) => p.userId !== currentUserId)?.userId ?? null,
+    [activeConversation, currentUserId]
+  );
 
   return (
     <main className="min-h-screen bg-gradient-to-b from-rose-50 via-white to-amber-50 text-slate-900 transition-colors duration-150 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 dark:text-slate-100">
@@ -270,6 +275,10 @@ export default function MessagesPage() {
                   </div>
                 </div>
 
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                {otherUserId && (
+                  <SafetyActions otherUserId={otherUserId} otherName={otherParticipant?.name || "this user"} />
+                )}
                 {activeConversation.property && (
                   <Link
                     href={`/properties/${activeConversation.property.id}`}
@@ -279,6 +288,7 @@ export default function MessagesPage() {
                     <ExternalLink className="h-3 w-3" />
                   </Link>
                 )}
+                </div>
               </div>
             ) : (
               <div className="border-b border-slate-100 p-4 text-center text-xs font-semibold text-slate-500 dark:border-slate-800">

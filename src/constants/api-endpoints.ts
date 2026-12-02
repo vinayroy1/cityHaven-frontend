@@ -133,6 +133,9 @@ export const API_ENDPOINTS = {
     conversations: `${BASE}/conversations`,
     conversation: (id: number | string) => `${BASE}/conversations/${id}`,
     messages: (id: number | string) => `${BASE}/conversations/${id}/messages`,
+    blocks: `${BASE}/me/blocks`,
+    unblock: (userId: number | string) => `${BASE}/me/blocks/${userId}`,
+    reports: `${BASE}/reports`,
   },
   leads: {
     my: `${BASE}/my`,
