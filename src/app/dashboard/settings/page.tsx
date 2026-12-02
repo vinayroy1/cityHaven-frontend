@@ -15,10 +15,11 @@ import {
   LogOut,
   Save,
   Loader2,
+  Trash2,
 } from "lucide-react";
 import { HeaderNav } from "@/app/homePage/components/HeaderNav";
 import { PageHeader } from "../components/PageHeader";
-import { useMeQuery, useChangePasswordMutation, useLogoutMutation } from "@/features/auth/api";
+import { useMeQuery, useChangePasswordMutation, useLogoutMutation, useDeleteAccountMutation } from "@/features/auth/api";
 import { toast } from "sonner";
 import { BackButton } from "@/components/common/BackButton";
 
@@ -36,6 +37,8 @@ export default function DashboardSettingsPage() {
   const { data: me, isLoading: isLoadingMe } = useMeQuery();
   const [changePassword, { isLoading: isChangingPassword }] = useChangePasswordMutation();
   const [logout, { isLoading: isLoggingOut }] = useLogoutMutation();
+  const [deleteAccount, { isLoading: isDeleting }] = useDeleteAccountMutation();
+  const [deleteConfirm, setDeleteConfirm] = useState("");
 
   // Notification Preferences State
   const [prefs, setPrefs] = useState<NotificationPreferences>({
@@ -116,6 +119,18 @@ export default function DashboardSettingsPage() {
     } catch {
       localStorage.clear();
       router.push("/login");
+    }
+  };
+
+  const handleDeleteAccount = async () => {
+    if (deleteConfirm !== "DELETE") return;
+    try {
+      await deleteAccount({ confirm: "DELETE" }).unwrap();
+      localStorage.clear();
+      toast.success("Your account has been deleted");
+      router.push("/");
+    } catch (err: any) {
+      toast.error(err?.data?.message || "Could not delete your account. Please try again.");
     }
   };
 
@@ -358,6 +373,33 @@ export default function DashboardSettingsPage() {
             <LogOut className="h-3.5 w-3.5" />
             <span>Sign out</span>
           </button>
+        </div>
+
+        {/* Delete account */}
+        <div className="rounded-3xl border border-rose-200 bg-white/90 p-6 shadow-sm dark:border-rose-900/60 dark:bg-slate-900/90">
+          <h3 className="text-sm font-bold text-rose-700 dark:text-rose-300">Delete account</h3>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            Permanently deletes your account. Your name, email, phone and photo are removed, your listings are taken off Awasio, and
+            remaining credits are lost. This cannot be undone.
+          </p>
+          <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center">
+            <input
+              value={deleteConfirm}
+              onChange={(e) => setDeleteConfirm(e.target.value)}
+              placeholder="Type DELETE to confirm"
+              aria-label="Type DELETE to confirm"
+              className="w-full rounded-full border border-slate-200 bg-white px-4 py-2 text-xs outline-none focus:border-rose-300 dark:border-slate-700 dark:bg-slate-950 sm:max-w-xs"
+            />
+            <button
+              type="button"
+              onClick={handleDeleteAccount}
+              disabled={deleteConfirm !== "DELETE" || isDeleting}
+              className="inline-flex items-center justify-center gap-1.5 rounded-full bg-rose-600 px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-rose-700 disabled:opacity-50"
+            >
+              {isDeleting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
+              <span>Delete my account</span>
+            </button>
+          </div>
         </div>
       </div>
     </main>

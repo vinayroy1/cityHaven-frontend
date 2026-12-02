@@ -162,6 +162,9 @@ export const authApi = createApi({
         body,
       }),
     }),
+    deleteAccount: builder.mutation<{ success: boolean; message?: string }, { confirm: "DELETE" }>({
+      query: (body) => ({ url: API_ENDPOINTS.auth.deleteAccount, method: "POST", body }),
+    }),
   }),
 });
 
@@ -177,6 +180,7 @@ export const {
   useUpdateProfileMutation,
   useLogoutMutation,
   useChangePasswordMutation,
+  useDeleteAccountMutation,
   useMeQuery,
   useLazyMeQuery,
 } = authApi;

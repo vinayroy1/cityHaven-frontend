@@ -15,6 +15,7 @@ export const API_ENDPOINTS = {
     verifyAccountConfirm: `${BASE}/auth/verify-account/confirm`,
     logout: `${BASE}/auth/logout`,
     changePassword: `${BASE}/auth/change-password`,
+    deleteAccount: `${BASE}/auth/delete-account`,
     forgotPassword: `${BASE}/auth/forgot-password`,
     resetPassword: `${BASE}/auth/reset-password`,
     me: `${BASE}/users/me`,
