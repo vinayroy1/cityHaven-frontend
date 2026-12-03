@@ -138,6 +138,7 @@ export function HeaderNav({ isMobileHidden = false, hideOnPhone = false }: Heade
   const [userProfile, setUserProfile] = React.useState<UserProfile | null>(null);
   const [accountOpen, setAccountOpen] = React.useState(false);
   const [moreNavOpen, setMoreNavOpen] = React.useState(false);
+  const [businessOpen, setBusinessOpen] = React.useState(false);
   const [isScrolled, setIsScrolled] = React.useState(false);
   const [mounted, setMounted] = React.useState(false);
   const [currentSearch, setCurrentSearch] = React.useState("");
@@ -278,25 +279,45 @@ export function HeaderNav({ isMobileHidden = false, hideOnPhone = false }: Heade
     return pathname === href || (href !== "/" && pathname.startsWith(href));
   };
 
-  const accountMenuItems = [
-    { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard, badge: null, onClick: undefined },
-    { label: "Leads", href: "/dashboard/leads", icon: Inbox, badge: newLeads > 0 ? `${newLeads} new` : null, onClick: undefined },
-    { label: "My Profile", href: "/dashboard/profile", icon: User, badge: null, onClick: undefined },
-    { label: "Interior Designer Profile", href: "/dashboard/interior-profile", icon: Paintbrush, badge: null, onClick: undefined },
-    { label: "Construction Business", href: "/dashboard/construction-profile", icon: HardHat, badge: null, onClick: undefined },
-    { label: "Architect & Naksha Listing", href: "/dashboard/architect-profile", icon: PencilRuler, badge: null, onClick: undefined },
-    { label: "Pandit & Vastu Listing", href: "/dashboard/pandit-profile", icon: Flame, badge: null, onClick: undefined },
-    { label: "My Hotels & Stays", href: "/dashboard/stays", icon: Hotel, badge: null, onClick: undefined },
-    { label: "My Properties", href: "/dashboard/properties", icon: Building2, badge: null, onClick: undefined },
-    { label: "My Flatmates", href: "/dashboard/flatmates", icon: Users, badge: null, onClick: undefined },
-    { label: "Organization", href: "/dashboard/organization", icon: ShieldCheck, badge: null, onClick: undefined },
-    purchaseEnabled
-      ? { label: "Owner Connect Plans", href: "/pricing", icon: CreditCard, badge: "PRO", onClick: undefined }
-      : { label: `Credits Wallet (${creditBalance})`, href: "#credits", icon: Zap, badge: "⚡ Free", onClick: () => setCreditModalOpen(true) },
-    { label: "Saved Properties", href: "/favorites", icon: Heart, badge: null, onClick: undefined },
-    { label: "EMI Calculator", href: "/emi-calculator", icon: Calculator, badge: null, onClick: undefined },
-    { label: "Help & Support", href: "/contact", icon: CircleHelp, badge: null, onClick: undefined },
-    { label: "Account Settings", href: "/dashboard/settings", icon: Settings, badge: null, onClick: undefined },
+  type AccountItem = { label: string; href: string; icon: React.ComponentType<{ className?: string }>; badge: string | null; onClick?: () => void };
+  /** Shown as three tiles at the top of the account menu. */
+  const accountQuickItems: AccountItem[] = [
+    { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard, badge: null },
+    { label: "Leads", href: "/dashboard/leads", icon: Inbox, badge: newLeads > 0 ? (newLeads > 99 ? "99+" : String(newLeads)) : null },
+    { label: "Saved", href: "/favorites", icon: Heart, badge: null },
+  ];
+  const accountMenuGroups: { title: string; collapsible?: boolean; items: AccountItem[] }[] = [
+    {
+      title: "My listings",
+      items: [
+        { label: "Properties", href: "/dashboard/properties", icon: Building2, badge: null },
+        { label: "Flatmates", href: "/dashboard/flatmates", icon: Users, badge: null },
+        { label: "Hotels & Stays", href: "/dashboard/stays", icon: Hotel, badge: null },
+      ],
+    },
+    {
+      title: "Business profiles",
+      collapsible: true,
+      items: [
+        { label: "Interior Designer", href: "/dashboard/interior-profile", icon: Paintbrush, badge: null },
+        { label: "Construction Business", href: "/dashboard/construction-profile", icon: HardHat, badge: null },
+        { label: "Architect & Naksha", href: "/dashboard/architect-profile", icon: PencilRuler, badge: null },
+        { label: "Pandit & Vastu", href: "/dashboard/pandit-profile", icon: Flame, badge: null },
+        { label: "Organization", href: "/dashboard/organization", icon: ShieldCheck, badge: null },
+      ],
+    },
+    {
+      title: "Account",
+      items: [
+        purchaseEnabled
+          ? { label: "Owner Connect Plans", href: "/pricing", icon: CreditCard, badge: "PRO" }
+          : { label: `Credits Wallet (${creditBalance})`, href: "#credits", icon: Zap, badge: "⚡ Free", onClick: () => setCreditModalOpen(true) },
+        { label: "My Profile", href: "/dashboard/profile", icon: User, badge: null },
+        { label: "Settings", href: "/dashboard/settings", icon: Settings, badge: null },
+        { label: "EMI Calculator", href: "/emi-calculator", icon: Calculator, badge: null },
+        { label: "Help & Support", href: "/contact", icon: CircleHelp, badge: null },
+      ],
+    },
   ];
 
   const userDisplayName =
@@ -715,33 +736,10 @@ export function HeaderNav({ isMobileHidden = false, hideOnPhone = false }: Heade
                     </div>
                   </div>
 
-                  {/* Menu Items */}
-                  <div className="mt-1.5 space-y-0.5">
-                    {accountMenuItems.map((item) => {
+                  {/* Quick tiles */}
+                  <div className="mt-1.5 grid grid-cols-3 gap-1.5">
+                    {accountQuickItems.map((item) => {
                       const Icon = item.icon;
-                      if (item.onClick) {
-                        return (
-                          <button
-                            key={item.label}
-                            type="button"
-                            onClick={() => {
-                              setAccountOpen(false);
-                              item.onClick!();
-                            }}
-                            className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-100 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-850 dark:hover:text-white"
-                          >
-                            <div className="flex items-center gap-2.5">
-                              <Icon className="h-4 w-4 text-amber-500 fill-amber-500/20" />
-                              <span>{item.label}</span>
-                            </div>
-                            {item.badge && (
-                              <span className="rounded-md bg-amber-100 px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-amber-700 dark:bg-amber-950 dark:text-amber-300">
-                                {item.badge}
-                              </span>
-                            )}
-                          </button>
-                        );
-                      }
                       return (
                         <Link
                           key={item.href}
@@ -749,21 +747,85 @@ export function HeaderNav({ isMobileHidden = false, hideOnPhone = false }: Heade
                           prefetch={false}
                           rel={item.href.startsWith("/dashboard") ? "nofollow" : undefined}
                           onNavigate={closeMenusAfterNavigation}
-                          className="flex items-center justify-between rounded-xl px-3 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-100 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-850 dark:hover:text-white"
+                          className={`relative flex flex-col items-center gap-1 rounded-xl border px-1 py-2 text-[11px] font-semibold transition ${
+                            isLinkActive(item.href) && (item.href !== "/dashboard" || pathname === "/dashboard")
+                              ? "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300"
+                              : "border-slate-100 text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:text-slate-300 dark:hover:bg-slate-900"
+                          }`}
                         >
-                          <div className="flex items-center gap-2.5">
-                            <Icon className="h-4 w-4 text-slate-500 dark:text-slate-400" />
-                            <span>{item.label}</span>
-                          </div>
+                          <Icon className="h-4 w-4 text-rose-500" />
+                          {item.label}
                           {item.badge && (
-                            <span className="rounded-md bg-amber-100 px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-amber-700 dark:bg-amber-950 dark:text-amber-300">
-                              {item.badge}
-                            </span>
+                            <span className="absolute right-1 top-1 min-w-4 rounded-full bg-rose-600 px-1 text-center text-[9px] font-bold leading-4 text-white">{item.badge}</span>
                           )}
                         </Link>
                       );
                     })}
                   </div>
+
+                  {/* Grouped links */}
+                  {accountMenuGroups.map((group) => {
+                    const hasActive = group.items.some((item) => isLinkActive(item.href));
+                    const collapsed = group.collapsible && !hasActive && !businessOpen;
+                    return (
+                      <div key={group.title} className="mt-1.5 border-t border-slate-100 pt-1.5 dark:border-slate-800">
+                        {group.collapsible ? (
+                          <button
+                            type="button"
+                            onClick={() => setBusinessOpen((v) => !v)}
+                            aria-expanded={!collapsed}
+                            className="flex w-full items-center justify-between px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300"
+                          >
+                            {group.title}
+                            <ChevronDown className={`h-3 w-3 transition-transform ${collapsed ? "" : "rotate-180"}`} />
+                          </button>
+                        ) : (
+                          <p className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">{group.title}</p>
+                        )}
+                        {!collapsed && (
+                          <div className="space-y-0.5">
+                            {group.items.map((item) => {
+                              const Icon = item.icon;
+                              const cls = `flex w-full items-center justify-between rounded-xl px-3 py-1.5 text-xs font-medium transition ${
+                                isLinkActive(item.href)
+                                  ? "bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300"
+                                  : "text-slate-700 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-850 dark:hover:text-white"
+                              }`;
+                              const inner = (
+                                <>
+                                  <span className="flex min-w-0 items-center gap-2.5">
+                                    <Icon className={`h-4 w-4 shrink-0 ${item.onClick ? "text-amber-500 fill-amber-500/20" : "text-slate-500 dark:text-slate-400"}`} />
+                                    <span className="truncate">{item.label}</span>
+                                  </span>
+                                  {item.badge && (
+                                    <span className="shrink-0 rounded-md bg-amber-100 px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-amber-700 dark:bg-amber-950 dark:text-amber-300">
+                                      {item.badge}
+                                    </span>
+                                  )}
+                                </>
+                              );
+                              return item.onClick ? (
+                                <button key={item.label} type="button" onClick={() => { setAccountOpen(false); item.onClick!(); }} className={cls}>
+                                  {inner}
+                                </button>
+                              ) : (
+                                <Link
+                                  key={item.href}
+                                  href={item.href}
+                                  prefetch={false}
+                                  rel={item.href.startsWith("/dashboard") ? "nofollow" : undefined}
+                                  onNavigate={closeMenusAfterNavigation}
+                                  className={cls}
+                                >
+                                  {inner}
+                                </Link>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
 
                   {/* Divider & Logout */}
                   <div className="my-1.5 border-t border-slate-100 dark:border-slate-800" />
