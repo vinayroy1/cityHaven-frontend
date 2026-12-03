@@ -12,6 +12,7 @@ import { adminApi, type AdminPanditItem } from "@/features/admin/api";
 import { cn } from "@/lib/utils";
 import { CONSULT_MODE_OPTIONS, LANGUAGE_OPTIONS, SEGMENT_LABEL, TRADITION_OPTIONS, formatInr, label, panditName, panditProfilePath, serviceLabel } from "@/features/pandit/options";
 import type { PanditReview } from "@/features/pandit/types";
+import { PhotosLink } from "@/features/admin/PhotoManager";
 
 const QUEUES: [string, string][] = [
   ["pending", "Pending review"],
@@ -186,6 +187,7 @@ function Detail({ item: p, onDone }: { item: AdminPanditItem; onDone: () => void
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-lg font-bold">{panditName(p)}</h2>
+          <div className="my-1"><PhotosLink kind="pandit" id={p.id} label="Edit photos" /></div>
           <p className="text-sm text-slate-500">{[p.locality, p.city, p.state].filter(Boolean).join(", ")} · {p.status}</p>
         </div>
         <Link href={panditProfilePath(p)} target="_blank" className="inline-flex items-center gap-1 text-sm font-semibold text-rose-600">

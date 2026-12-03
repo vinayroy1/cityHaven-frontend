@@ -11,6 +11,7 @@ import { CheckCircle2, Circle, ExternalLink, FileText, Loader2, Mail, Phone, Ref
 import { adminApi, type AdminInteriorItem } from "@/features/admin/api";
 import { cn } from "@/lib/utils";
 import { interiorProfilePath } from "@/lib/interiors/profileUrl";
+import { PhotosLink } from "@/features/admin/PhotoManager";
 
 const QUEUES = [
   { id: "pending", label: "Waiting for review" },
@@ -184,6 +185,7 @@ function InteriorDetail({ p, onDone }: { p: AdminInteriorItem; onDone: () => voi
           <img src={p.logo} alt="" className="h-16 w-16 rounded-xl border border-slate-200 object-cover dark:border-slate-700" />
         )}
         <div className="min-w-0 flex-1">
+          <div className="my-1"><PhotosLink kind="interior" id={p.id} label="Edit photos" /></div>
           <h2 className="text-lg font-bold text-slate-900 dark:text-white">{nameOf(p)}</h2>
           <p className="text-sm text-slate-500">
             {p.providerType === "COMPANY" ? "Company" : "Individual designer"} · {[p.primaryLocality, p.primaryCity].filter(Boolean).join(", ")} · status {p.status}

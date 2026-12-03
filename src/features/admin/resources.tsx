@@ -11,6 +11,7 @@ const userOf = (v: unknown) => (v as { id: number; name: string | null; mobileNu
 
 export const flatmatesConfig: ResourceConfig = {
   path: "flatmates",
+  photoKind: "flatmate",
   title: "Flatmate listings",
   singular: "Listing",
   icon: BedDouble,
@@ -50,6 +51,7 @@ export const flatmatesConfig: ResourceConfig = {
 
 export const staysConfig: ResourceConfig = {
   path: "stays",
+  photoKind: "stay",
   title: "Stays",
   singular: "Stay",
   icon: Hotel,
@@ -92,6 +94,7 @@ export const staysConfig: ResourceConfig = {
 
 export const projectsConfig: ResourceConfig = {
   path: "projects",
+  photoKind: "project",
   title: "New projects",
   singular: "Project",
   icon: Building2,

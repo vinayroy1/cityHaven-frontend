@@ -12,6 +12,7 @@ import { CheckCircle2, Circle, ExternalLink, Loader2, Mail, Phone, RefreshCw, Sh
 import { adminApi, type AdminArchitectItem } from "@/features/admin/api";
 import { cn } from "@/lib/utils";
 import { SERVICE_OPTIONS, architectProfilePath, formatPrice, label, providerBadge } from "@/features/architect/options";
+import { PhotosLink } from "@/features/admin/PhotoManager";
 
 const QUEUES: [string, string][] = [
   ["pending", "Pending review"],
@@ -144,6 +145,7 @@ function Detail({ item: p, onDone }: { item: AdminArchitectItem; onDone: () => v
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-lg font-bold">{p.businessName}</h2>
+          <div className="my-1"><PhotosLink kind="architect" id={p.id} label="Edit photos" /></div>
           <p className="text-sm text-slate-500">{[p.locality, p.city, p.state].filter(Boolean).join(", ")} · {providerBadge(p.providerType)}{p.isFirm ? " (firm)" : ""} · {p.status}</p>
         </div>
         <Link href={architectProfilePath(p)} target="_blank" className="inline-flex items-center gap-1 text-sm font-semibold text-rose-600">

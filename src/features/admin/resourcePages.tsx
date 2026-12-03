@@ -30,12 +30,15 @@ import {
   type FieldDef,
 } from "./ui";
 import { formatDateSafe, useIsMounted } from "./dateUtils";
+import { PhotosLink, type PhotoKind } from "@/features/admin/PhotoManager";
 
 type Row = Record<string, unknown> & { id: number };
 type Owner = { id: number; name: string | null; mobileNumber: string | null; email: string | null; accountStatus?: string } | null | undefined;
 
 export type ResourceConfig = {
   path: string;
+  /** Admin photo editor kind, when the record has photos. */
+  photoKind?: PhotoKind;
   title: string;
   singular: string;
   icon: React.ComponentType<{ className?: string }>;
@@ -163,6 +166,7 @@ export function ResourceDetailPage({ config }: { config: ResourceConfig }) {
         right={
           <>
             {status && <StatusPill status={status} />}
+            {config.photoKind && <PhotosLink kind={config.photoKind} id={Number(record.id)} label="Edit photos" />}
             {publicUrl && status !== "ARCHIVED" && (
               <a href={publicUrl} target="_blank" rel="noreferrer" className={buttonClass()}>
                 <ExternalLink className="w-3.5 h-3.5" /> View live

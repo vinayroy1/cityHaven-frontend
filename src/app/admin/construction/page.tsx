@@ -11,6 +11,7 @@ import { CheckCircle2, Circle, ExternalLink, Loader2, Mail, Phone, RefreshCw, Us
 import { adminApi, type AdminConstructionItem } from "@/features/admin/api";
 import { cn } from "@/lib/utils";
 import { SECTOR_OPTIONS, SERVICE_OPTIONS, TURNOVER_OPTIONS, constructionProfilePath, formatCr, formatRate, isInfra, label } from "@/features/construction/options";
+import { PhotosLink } from "@/features/admin/PhotoManager";
 
 const QUEUES: [string, string][] = [
   ["pending", "Pending review"],
@@ -137,6 +138,7 @@ function Detail({ item: p, onDone }: { item: AdminConstructionItem; onDone: () =
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-lg font-bold">{p.businessName}</h2>
+          <div className="my-1"><PhotosLink kind="construction" id={p.id} label="Edit photos" /></div>
           <p className="text-sm text-slate-500">{[p.locality, p.city, p.state].filter(Boolean).join(", ")} · {p.providerType === "COMPANY" ? "Company" : "Contractor"} · {p.status}</p>
         </div>
         <Link href={constructionProfilePath(p)} target="_blank" className="inline-flex items-center gap-1 text-sm font-semibold text-rose-600">

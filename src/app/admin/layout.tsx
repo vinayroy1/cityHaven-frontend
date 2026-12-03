@@ -50,8 +50,7 @@ import {
   BellRing,
   Flag,
   MessageSquareQuote,
-  Activity,
-} from "lucide-react";
+  Activity, Images } from "lucide-react";
 
 /** Every staff role: pages any staff member may open (actions are still role-checked). */
 const STAFF_ALL: StaffRole[] = [
@@ -78,6 +77,7 @@ const NAV_ITEMS = [
   { label: "KYC Documents", href: "/admin/kyc", icon: IdCard, allowedRoles: ["SUPER_ADMIN", "OPERATIONS_MANAGER", "VERIFICATION_SPECIALIST", "LEGAL_COMPLIANCE_OFFICER"] as StaffRole[] },
   { label: "Flatmates", href: "/admin/flatmates", icon: BedDouble, allowedRoles: STAFF_ALL },
   { label: "Stays", href: "/admin/stays", icon: Hotel, allowedRoles: STAFF_ALL },
+  { label: "Listing Photos", href: "/admin/photos", icon: Images, allowedRoles: STAFF_ALL },
   { label: "New Projects", href: "/admin/projects", icon: Building2, allowedRoles: STAFF_ALL },
   { label: "Cities", href: "/admin/cities", icon: MapPinned, allowedRoles: STAFF_ALL },
   { label: "Localities", href: "/admin/localities", icon: MapPin, allowedRoles: STAFF_ALL },

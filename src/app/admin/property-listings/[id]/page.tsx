@@ -10,6 +10,7 @@ import type { UserAccountItem } from "@/features/admin/types";
 import { listingsApi, type AdminListingDetail, type ListingEdit, type ListingStatus } from "@/features/admin/manageApi";
 import { AdminPageHeader, buttonClass, Card, ErrorBanner, inputClass, ReasonDialog, StatusPill, errorMessage, AuditHistory } from "@/features/admin/ui";
 import { formatDateSafe, useIsMounted } from "@/features/admin/dateUtils";
+import { PhotosLink } from "@/features/admin/PhotoManager";
 
 const STATUS_ACTIONS: { status: ListingStatus; label: string; tone: "ok" | "warn" | "plain" }[] = [
   { status: "ACTIVE", label: "Make live", tone: "ok" },
@@ -142,6 +143,7 @@ export default function AdminListingDetailPage() {
                 <ExternalLink className="w-3.5 h-3.5" /> View live
               </a>
             )}
+            <PhotosLink kind="property" id={listing.id} label="Edit photos" />
             {canEdit && fullEditUrl && !listing.deleted && (
               <Link href={fullEditUrl} className={buttonClass("primary")}>
                 <PencilLine className="w-3.5 h-3.5" /> Full edit (photos, amenities…)
