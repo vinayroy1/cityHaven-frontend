@@ -6,12 +6,12 @@ import { PricingClient } from "./PricingClient";
 export const metadata: Metadata = {
   title: "Pricing & Contact Packs",
   description:
-    "Transparent pricing for verified owner contact unlocks, property listing plans, and enterprise team workspaces on Awasio.",
+    "Plans for verified owner connect, a dedicated relationship manager, site visit help and property listing on Awasio, with zero brokerage.",
   alternates: { canonical: buildCanonical("/pricing") },
   openGraph: {
     title: "Pricing & Contact Packs | Awasio",
     description:
-      "Unlock verified owner and broker phone numbers on demand with zero lock-in, or get all-in-one listing memberships.",
+      "Connect with verified owners directly, get a relationship manager and site visit help, or list your property. Zero brokerage.",
     url: buildCanonical("/pricing"),
     type: "website",
     images: [{ url: OG_IMAGE_URL, width: 1200, height: 630, alt: "Awasio" }],
@@ -19,14 +19,14 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "Pricing & Contact Packs | Awasio",
-    description: "Transparent pricing for verified owner contacts and listing packages on Awasio.",
+    description: "Verified owner connect, relationship manager and listing plans on Awasio.",
   },
 };
 
 const PRICING_FAQS = [
   {
-    q: "How do contact unlocks work?",
-    a: "Each contact pack gives you credits to view verified owner phone numbers. Unlocking a contact charges 5 credits once per property. Once unlocked, you (or your organization members) can view that contact repeatedly without paying again.",
+    q: "How does owner connect work?",
+    a: "Each pack gives you credits to connect with owners our team has verified, so you can visit and deal with them directly. Unlocking a contact charges 5 credits once per property. Once unlocked, you (or your organization members) can view that contact repeatedly without paying again.",
   },
   {
     q: "Who pays for organization listings & unlocks?",
@@ -60,7 +60,7 @@ export default function PricingPage() {
     "@context": "https://schema.org",
     "@type": "Product",
     name: "Awasio Verified Contact Packs & Memberships",
-    description: "Owner and broker phone number unlocks and verified property listing plans on Awasio.",
+    description: "Verified owner connect, relationship manager, site visit help and property listing plans on Awasio.",
     brand: {
       "@type": "Brand",
       name: "Awasio",

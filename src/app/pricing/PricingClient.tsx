@@ -642,6 +642,12 @@ export function PricingClient() {
                           <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400 mt-0.5" />
                           <span>Book site visits with owners and get call / WhatsApp support from our team</span>
                         </div>
+                        {!isFree && (
+                          <div className="flex items-start gap-2">
+                            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400 mt-0.5" />
+                            <span>Initial property document check, and property photoshoot on request for owners</span>
+                          </div>
+                        )}
                         <div className="flex items-start gap-2">
                           <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400 mt-0.5" />
                           <span>Or list {Math.floor(creditsAmount / 10)} properties / flatmate requirements to reach tenants and buyers (10 credits each)</span>

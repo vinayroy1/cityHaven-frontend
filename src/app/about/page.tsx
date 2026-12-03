@@ -6,11 +6,11 @@ import { InfoPage, type InfoSection } from "@/components/common/InfoPage";
 
 export const metadata: Metadata = {
   title: "About Awasio",
-  description: "Awasio is an online platform where owners, builders, agents and service providers advertise, and people contact them directly.",
+  description: "Awasio helps you buy, rent and find homes in India without a broker: owner verification, a relationship manager on paid plans, site visit help and home services.",
   alternates: { canonical: buildCanonical("/about") },
   openGraph: {
     title: "About Awasio",
-    description: "Awasio is an online platform where owners, builders, agents and service providers advertise, and people contact them directly.",
+    description: "Awasio helps you buy, rent and find homes in India without a broker: owner verification, a relationship manager on paid plans, site visit help and home services.",
     url: buildCanonical("/about"),
     type: "website",
     images: [{ url: OG_IMAGE_URL, width: 1200, height: 630, alt: "Awasio" }],
@@ -24,11 +24,26 @@ const sections: InfoSection[] = [
     content: (
       <>
         <p>
-          Awasio is an online advertising platform for property and home services. Owners, builders, agents, hotels and stays, flatmates,
-          interior designers, architects and construction companies post listings, and you contact them directly.
+          Awasio helps you buy, rent and find homes across India without a broker. Owners, builders, agents, hotels and stays, flatmates,
+          interior designers, architects and construction companies post listings, and our team helps you connect with them directly.
         </p>
-        <p>We are not a real estate agent or broker, and we do not take part in any deal between you and an advertiser.</p>
+        <p>We do not charge brokerage, and the final deal is made between you and the owner.</p>
       </>
+    ),
+  },
+  {
+    id: "services",
+    title: "Our services",
+    content: (
+      <ul className="list-disc space-y-1.5 pl-5">
+        <li>Owner and property verification by the Awasio team.</li>
+        <li>Direct connection with owners, with no broker in between.</li>
+        <li>A dedicated relationship manager on paid plans, who shortlists homes, coordinates site visits and helps you negotiate.</li>
+        <li>Help booking site visits.</li>
+        <li>Property photoshoot on request, for owners.</li>
+        <li>An initial check of basic property documents.</li>
+        <li>Enquiries for interior designers, builders, agents and other home-service businesses.</li>
+      </ul>
     ),
   },
   {
@@ -48,8 +63,8 @@ const sections: InfoSection[] = [
     title: "Stay safe",
     content: (
       <p>
-        Listings are posted by advertisers. Visit the property, check the documents and verify the person you are dealing with before paying any
-        money. See our{" "}
+        Listings are posted by advertisers. Our verification and document check reduce risk but are not legal advice. Visit the property, get
+        the documents checked by a lawyer where needed and confirm the details yourself before paying any money. See our{" "}
         <Link href="/terms" className="font-semibold text-rose-600 hover:underline">
           Terms of Use
         </Link>
@@ -64,7 +79,7 @@ export default function AboutPage() {
     <InfoPage
       title="About Awasio"
       crumb="About Us"
-      intro="An online place to advertise and find property and home services across India."
+      intro="Find homes across India without a broker, with verified owners and a team that helps you close the deal."
       sections={sections}
       contactLine="Questions, feedback or partnerships:"
     >
