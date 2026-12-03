@@ -14,6 +14,9 @@ export type Organization = {
   address?: string | null;
   countryCode?: string | null;
   timezone?: string | null;
+  verificationStatus?: "PENDING_REVIEW" | "VERIFIED" | "CHANGES_REQUESTED" | "REJECTED" | "SUSPENDED" | null;
+  verificationNotes?: string | null;
+  verifiedAt?: string | null;
   createdAt?: string;
   updatedAt?: string;
   role?: { id?: number; name?: OrganizationRole } | null;
@@ -124,10 +127,20 @@ const unwrap = <T>(response: { data?: T } | T): T => {
   return response as T;
 };
 
+export type OrgRegistrationType = "GSTIN" | "RERA" | "PAN" | "INCORPORATION" | "TRADE_LICENSE" | "OTHER";
+export type OrgRegistration = {
+  id: number;
+  registrationType: OrgRegistrationType | string;
+  number: string;
+  status: "PENDING" | "UNDER_REVIEW" | "APPROVED" | "REJECTED";
+  hasDocument: boolean;
+  createdAt: string;
+};
+
 export const organizationsApi = createApi({
   reducerPath: "organizationsApi",
   baseQuery: baseQueryWithReauth,
-  tagTypes: ["Organization", "OrganizationMember", "OrganizationProperty", "OrganizationInvitation", "OrganizationActivity"],
+  tagTypes: ["OrganizationRegistration", "Organization", "OrganizationMember", "OrganizationProperty", "OrganizationInvitation", "OrganizationActivity"],
   endpoints: (builder) => ({
     myOrganizations: builder.query<Organization[], void>({
       query: () => ({ url: API_ENDPOINTS.organizations.my, method: "GET" }),
@@ -137,6 +150,32 @@ export const organizationsApi = createApi({
     createOrganization: builder.mutation<Organization, CreateOrganizationPayload>({
       query: (body) => ({ url: API_ENDPOINTS.organizations.create, method: "POST", body }),
       transformResponse: (response: { data?: Organization } | Organization) => unwrap<Organization>(response),
+      invalidatesTags: ["Organization"],
+    }),
+    updateOrganization: builder.mutation<Organization, { orgId: number | string } & Partial<Pick<Organization, "name" | "type" | "logo" | "address" | "countryCode">>>({
+      query: ({ orgId, ...body }) => ({ url: API_ENDPOINTS.organizations.detail(orgId), method: "PATCH", body }),
+      transformResponse: (response: { data?: Organization } | Organization) => unwrap<Organization>(response),
+      invalidatesTags: ["Organization"],
+    }),
+    organizationRegistrations: builder.query<OrgRegistration[], number | string>({
+      query: (orgId) => ({ url: API_ENDPOINTS.organizations.registration(orgId), method: "GET" }),
+      transformResponse: (response: { data?: OrgRegistration[] } | OrgRegistration[]) => unwrap<OrgRegistration[]>(response) ?? [],
+      providesTags: (_r, _e, orgId) => [{ type: "OrganizationRegistration", id: orgId }],
+    }),
+    presignOrganizationRegistration: builder.mutation<{ uploadUrl: string; key: string }, { orgId: number | string; fileName: string; contentType: string }>({
+      query: ({ orgId, ...body }) => ({ url: API_ENDPOINTS.organizations.registrationPresign(orgId), method: "POST", body }),
+      transformResponse: (response: { data?: { uploadUrl: string; key: string } }) => response.data as { uploadUrl: string; key: string },
+    }),
+    submitOrganizationRegistration: builder.mutation<OrgRegistration, { orgId: number | string; registrationType: OrgRegistrationType; number: string; documentKey?: string | null }>({
+      query: ({ orgId, ...body }) => ({ url: API_ENDPOINTS.organizations.registration(orgId), method: "POST", body }),
+      invalidatesTags: (_r, _e, a) => [{ type: "OrganizationRegistration", id: a.orgId }, "Organization"],
+    }),
+    removeOrganizationRegistration: builder.mutation<{ success: boolean }, { orgId: number | string; registrationId: number }>({
+      query: ({ orgId, registrationId }) => ({ url: API_ENDPOINTS.organizations.registrationItem(orgId, registrationId), method: "DELETE" }),
+      invalidatesTags: (_r, _e, a) => [{ type: "OrganizationRegistration", id: a.orgId }],
+    }),
+    archiveOrganization: builder.mutation<{ success?: boolean }, number | string>({
+      query: (orgId) => ({ url: API_ENDPOINTS.organizations.detail(orgId), method: "DELETE" }),
       invalidatesTags: ["Organization"],
     }),
     organizationMembers: builder.query<OrganizationMember[], number | string>({
@@ -255,6 +294,12 @@ export const organizationsApi = createApi({
 export const {
   useMyOrganizationsQuery,
   useCreateOrganizationMutation,
+  useUpdateOrganizationMutation,
+  useArchiveOrganizationMutation,
+  useOrganizationRegistrationsQuery,
+  usePresignOrganizationRegistrationMutation,
+  useSubmitOrganizationRegistrationMutation,
+  useRemoveOrganizationRegistrationMutation,
   useOrganizationMembersQuery,
   useAddOrganizationMemberMutation,
   useUpdateOrganizationMemberMutation,

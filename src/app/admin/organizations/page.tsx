@@ -30,7 +30,6 @@ export default function AdminOrgVerificationPage() {
   const [selectedOrg, setSelectedOrg] = useState<OrgVerificationItem | null>(null);
   const [reviewNotes, setReviewNotes] = useState("");
   const [editingAllowance, setEditingAllowance] = useState(false);
-  const [newSeats, setNewSeats] = useState(5);
   const [newCredits, setNewCredits] = useState(100);
   const [actionSuccessMessage, setActionSuccessMessage] = useState<string | null>(null);
   const [actionErrorMessage, setActionErrorMessage] = useState<string | null>(null);
@@ -75,10 +74,10 @@ export default function AdminOrgVerificationPage() {
 
   const handleSaveAllowance = () => {
     if (!selectedOrg) return;
-    updateOrgAllowance(selectedOrg.id, { seatsLimit: newSeats, contactCredits: newCredits });
-    setSelectedOrg({ ...selectedOrg, seatsLimit: newSeats, contactCredits: newCredits });
+    updateOrgAllowance(selectedOrg.id, { contactCredits: newCredits });
+    setSelectedOrg({ ...selectedOrg, contactCredits: newCredits, seatsLimit: Math.max(selectedOrg.seatsUsed, 2 + Math.floor(newCredits / 10)) });
     setEditingAllowance(false);
-    setActionSuccessMessage(`Allowances updated for ${selectedOrg.name}: ${newSeats} Seats, ${newCredits} Credits`);
+    setActionSuccessMessage(`Credit balance for ${selectedOrg.name} set to ${newCredits}`);
     setTimeout(() => setActionSuccessMessage(null), 4000);
   };
 
@@ -250,7 +249,7 @@ export default function AdminOrgVerificationPage() {
                     <td className="py-3.5 px-4">
                       <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] font-mono text-slate-700 dark:text-slate-300">
                         <FileText className="w-3.5 h-3.5 text-sky-500" />
-                        {org.documents.length} Docs Attached
+                        {org.documents.length ? `${org.documents.length} submitted` : "None submitted"}
                       </div>
                     </td>
 
@@ -261,7 +260,6 @@ export default function AdminOrgVerificationPage() {
                         onClick={() => {
                           setSelectedOrg(org);
                           setReviewNotes(org.verificationNotes || "");
-                          setNewSeats(org.seatsLimit);
                           setNewCredits(org.contactCredits);
                           setEditingAllowance(false);
                         }}
@@ -374,24 +372,16 @@ export default function AdminOrgVerificationPage() {
                 </div>
 
                 {editingAllowance ? (
-                  <div className="grid grid-cols-2 gap-4 pt-2">
+                  <div className="pt-2">
                     <div>
-                      <label className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">Max Team Seats</label>
-                      <input
-                        type="number"
-                        value={newSeats}
-                        onChange={(e) => setNewSeats(Number(e.target.value))}
-                        className="w-full p-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-xs text-slate-900 dark:text-white"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">Contact Unlock Credits</label>
+                      <label className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">Set org credit balance (owner&apos;s wallet)</label>
                       <input
                         type="number"
                         value={newCredits}
                         onChange={(e) => setNewCredits(Number(e.target.value))}
                         className="w-full p-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-xs text-slate-900 dark:text-white"
                       />
+                      <p className="mt-1 text-[10px] text-slate-500">Seats follow credits: 2 free, then one more per 10 credits.</p>
                     </div>
                   </div>
                 ) : (
@@ -426,21 +416,24 @@ export default function AdminOrgVerificationPage() {
                         <div>
                           <div className="font-semibold text-slate-900 dark:text-white">{doc.type.replace(/_/g, " ")}</div>
                           <div className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
-                            Doc Number: {doc.documentNumber || "N/A"} • Expires: {doc.expiresAt || "Perpetual"}
+                            No. {doc.documentNumber || "N/A"} • {doc.status ? doc.status.replace(/_/g, " ").toLowerCase() : doc.verified ? "approved" : "pending"}
                           </div>
                         </div>
                       </div>
 
                       <div className="flex items-center gap-2">
-                        <button
+                        {doc.fileUrl ? <button
                           onClick={() => window.open(doc.fileUrl, "_blank")}
                           className="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs flex items-center gap-1 border border-slate-200 dark:border-slate-700 transition cursor-pointer shadow-sm"
                         >
-                          <ExternalLink className="w-3.5 h-3.5" /> View PDF / Doc
-                        </button>
+                          <ExternalLink className="w-3.5 h-3.5" /> View document
+                        </button> : <span className="text-[11px] text-slate-400">No file</span>}
                       </div>
                     </div>
                   ))}
+                  {selectedOrg.documents.length === 0 && (
+                    <p className="rounded-xl border border-dashed border-slate-300 p-3 text-xs text-slate-500 dark:border-slate-700">The organization hasn&apos;t submitted any registration details yet.</p>
+                  )}
                 </div>
               </div>
 

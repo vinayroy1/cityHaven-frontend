@@ -6,8 +6,6 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import {
   AlertCircle,
-  ArrowLeft,
-  BriefcaseBusiness,
   Building2,
   CheckCircle2,
   ChevronRight,
@@ -22,6 +20,7 @@ import {
   MailPlus,
   Plus,
   RefreshCw,
+  Settings2,
   Send,
   ShieldCheck,
   Sparkles,
@@ -32,6 +31,9 @@ import {
 import { APP_CONFIG } from "@/constants/app-config";
 import { HeaderNav } from "@/app/homePage/components/HeaderNav";
 import { BackButton } from "@/components/common/BackButton";
+import { OrgSettingsPanel } from "./OrgSettingsPanel";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { OrgVerificationPanel } from "./OrgVerificationPanel";
 import {
   Organization,
   OrganizationMember,
@@ -101,6 +103,16 @@ function roleLabel(role?: string | null) {
   return role[0] + role.slice(1).toLowerCase();
 }
 
+type OrgTab = "team" | "listings" | "credits" | "verification" | "settings";
+const TABS: { id: OrgTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+  { id: "team", label: "Team", icon: Users },
+  { id: "listings", label: "Listings", icon: Building2 },
+  { id: "credits", label: "Credits", icon: CreditCard },
+  { id: "verification", label: "Verification", icon: ShieldCheck },
+  { id: "settings", label: "Settings", icon: Settings2 },
+];
+const ORG_TYPE_LABEL: Record<string, string> = { AGENCY: "Agency", BUILDER: "Builder", COMPANY: "Company", OWNER_COMPANY: "Owner company" };
+
 function OrganizationDashboardContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -119,6 +131,8 @@ function OrganizationDashboardContent() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [memberToDelete, setMemberToDelete] = useState<OrganizationMember | null>(null);
   const [showCreateForm, setShowCreateForm] = useState(false);
+  const initialTab = searchParams.get("tab");
+  const [tab, setTab] = useState<OrgTab>(TABS.some((t) => t.id === initialTab) ? (initialTab as OrgTab) : "team");
 
   useEffect(() => {
     const token = localStorage.getItem(APP_CONFIG.AUTH.TOKEN_KEY);
@@ -203,13 +217,17 @@ function OrganizationDashboardContent() {
 
   const pendingInvitesCount = canManageTeam ? invitations.filter((invite) => invite.status === "PENDING").length : 0;
   const seatsUsed = members.length + pendingInvitesCount;
+  const setupSteps = [
+    { label: "Verify your organization", hint: "Add GSTIN or RERA", done: selectedOrg?.verificationStatus === "VERIFIED", action: () => setTab("verification") },
+    { label: "Invite your team", hint: "Agents, managers or admins", done: seatsUsed > 1, action: () => setTab("team") },
+    { label: "Post your first listing", hint: "Under your company name", done: orgProperties.length > 0, action: () => setTab("listings") },
+  ];
   const orgCredits = billingSummary?.credits ?? 0;
   const freeSeats = billingSummary?.allowances?.seats?.freeLimit ?? 2;
   const costPerExtraMember = billingSummary?.allowances?.seats?.costPerAdditionalMember ?? 10;
   const isBeyondFree = seatsUsed >= freeSeats;
   const canInviteMore = !isBeyondFree || orgCredits >= costPerExtraMember;
   const billableMembersCount = Math.max(0, seatsUsed - freeSeats);
-  const monthlyCreditBurn = billableMembersCount * costPerExtraMember;
 
   const createOrg = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -367,38 +385,24 @@ function OrganizationDashboardContent() {
           <BackButton fallbackHref="/dashboard" label="Back to Dashboard" variant="ghost" size="sm" />
         </div>
 
-        <div className="flex flex-col gap-2.5 sm:gap-4 border-b border-slate-200/80 pb-3 sm:pb-5 dark:border-slate-800 lg:flex-row lg:items-center lg:justify-between">
-          <div>
-            <div className="flex items-center gap-1.5 text-[10px] sm:text-xs font-bold uppercase tracking-[0.14em] text-rose-600 dark:text-rose-400">
-              <Building2 className="h-3.5 w-3.5" />
-              <span>Organization workspace</span>
-            </div>
-            <h1 className="mt-0.5 sm:mt-2 text-xl font-black tracking-tight text-slate-950 sm:text-3xl dark:text-white">
-              {selectedOrg?.name || "Company & Team Workspace"}
-            </h1>
-            <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400 hidden sm:block max-w-2xl">
-              Manage agency or builder teams, member permissions, contact unlocking, and property listings.
-            </p>
-          </div>
-
-          <div className="flex items-center justify-between sm:justify-end gap-2">
-            <button
-              type="button"
-              onClick={refreshAll}
-              className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 sm:px-4 py-1.5 sm:py-2 text-xs font-bold text-slate-700 shadow-2xs transition hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${isOrgFetching || isMembersFetching || isPropertiesFetching ? "animate-spin text-rose-600 dark:text-rose-400" : ""}`} />
-              <span>Refresh</span>
-            </button>
-            <Link
-              href="/dashboard/properties?scope=org"
-              className="inline-flex items-center gap-1.5 rounded-full bg-slate-950 px-3.5 sm:px-4 py-1.5 sm:py-2 text-xs font-bold text-white shadow-2xs transition hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-950 dark:hover:bg-white shrink-0"
-            >
-              <span>Org listings</span>
-              <ChevronRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
+        <div className="flex items-center justify-between gap-2">
+          <BackButton fallbackHref="/dashboard" label="Dashboard" variant="ghost" size="sm" />
+          <button
+            type="button"
+            onClick={refreshAll}
+            aria-label="Refresh"
+            className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 shadow-2xs transition hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${isOrgFetching || isMembersFetching || isPropertiesFetching ? "animate-spin text-rose-600 dark:text-rose-400" : ""}`} />
+            <span className="hidden sm:inline">Refresh</span>
+          </button>
         </div>
+        {organizations.length === 0 && !isOrgLoading && (
+          <div>
+            <h1 className="text-xl font-black tracking-tight text-slate-950 sm:text-3xl dark:text-white">Organization workspace</h1>
+            <p className="mt-1 text-xs text-slate-600 sm:text-sm dark:text-slate-400">Bring your team together: shared credits, team listings and roles.</p>
+          </div>
+        )}
 
         {(actionError || orgError || membersError) && (
           <div className="flex items-start gap-3 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
@@ -448,16 +452,15 @@ function OrganizationDashboardContent() {
                     <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
                       Workspace Type
                     </label>
-                    <select
-                      value={orgType}
-                      onChange={(event) => setOrgType(event.target.value)}
-                      className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs sm:text-sm text-slate-900 outline-none transition focus:border-rose-400 focus:bg-white focus:ring-2 focus:ring-rose-100 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                    >
-                      <option value="AGENCY">Agency</option>
-                      <option value="BUILDER">Builder</option>
-                      <option value="OWNER_COMPANY">Owner Company</option>
-                      <option value="COMPANY">Company</option>
-                    </select>
+                    <Select value={orgType} onValueChange={(v) => setOrgType(v)}>
+                      <SelectTrigger className="mt-1.5 w-full text-xs sm:text-sm"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="AGENCY">Agency</SelectItem>
+                        <SelectItem value="BUILDER">Builder</SelectItem>
+                        <SelectItem value="OWNER_COMPANY">Owner Company</SelectItem>
+                        <SelectItem value="COMPANY">Company</SelectItem>
+                      </SelectContent>
+                    </Select>
                   </div>
 
                   <div>
@@ -508,47 +511,54 @@ function OrganizationDashboardContent() {
             </div>
           </div>
         ) : (
-          <div className="grid gap-3 sm:gap-5 lg:grid-cols-[320px_minmax(0,1fr)]">
-            <aside className="order-2 lg:order-1 flex flex-col gap-3 sm:gap-4">
-              <section className="rounded-xl sm:rounded-lg border border-slate-200 bg-white p-3.5 sm:p-4 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
-                <div className="mb-3 flex items-center justify-between">
-                  <h2 className="text-xs sm:text-sm font-black text-slate-950 dark:text-white">Workspaces</h2>
+          <div className="flex flex-col gap-3 sm:gap-4">
+            {/* Org header: identity, role, verification, switcher */}
+            {selectedOrg && (
+              <section className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs sm:p-5 dark:border-slate-800 dark:bg-slate-900">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-rose-50 text-lg font-black text-rose-600 sm:h-14 sm:w-14 dark:border-slate-700 dark:bg-rose-950/40 dark:text-rose-300">
+                      {selectedOrg.logo ? (
+                        // eslint-disable-next-line @next/next/no-img-element -- user-uploaded logo
+                        <img src={selectedOrg.logo} alt="" className="h-full w-full object-cover" />
+                      ) : (
+                        selectedOrg.name.charAt(0).toUpperCase()
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <h1 className="truncate text-lg font-black tracking-tight text-slate-950 sm:text-2xl dark:text-white">{selectedOrg.name}</h1>
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px]">
+                        <span className="rounded-full bg-slate-100 px-2 py-0.5 font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">{ORG_TYPE_LABEL[selectedOrg.type || ""] || "Organization"}</span>
+                        <span className={`rounded-full border px-2 py-0.5 font-bold ${roleTone[myRole || "VIEWER"] || roleTone.VIEWER}`}>You: {roleLabel(myRole)}</span>
+                        <button type="button" onClick={() => setTab("verification")} className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-bold ${selectedOrg.verificationStatus === "VERIFIED" ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300" : "bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300"}`}>
+                          {selectedOrg.verificationStatus === "VERIFIED" ? <ShieldCheck className="h-3 w-3" /> : <AlertCircle className="h-3 w-3" />}
+                          {selectedOrg.verificationStatus === "VERIFIED" ? "Verified" : selectedOrg.verificationStatus === "CHANGES_REQUESTED" ? "Action needed" : "Not verified yet"}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
                   <div className="flex items-center gap-2">
-                    {isOrgLoading && <Loader2 className="h-3.5 w-3.5 animate-spin text-slate-400" />}
+                    {organizations.length > 1 && (
+                      <Select value={String(selectedOrg.id)} onValueChange={(v) => { setSelectedOrgId(Number(v)); setShowCreateForm(false); }}>
+                        <SelectTrigger aria-label="Switch workspace" className="min-w-0 flex-1 sm:w-56 sm:flex-none"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          {organizations.map((org: Organization) => (
+                            <SelectItem key={org.id} value={String(org.id)}>{org.name} · {roleLabel(org.role?.name)}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
                     <button
                       type="button"
-                      onClick={() => setShowCreateForm((prev) => !prev)}
-                      className="text-xs font-bold text-rose-600 hover:text-rose-700 dark:text-rose-400"
+                      onClick={() => setShowCreateForm((v) => !v)}
+                      className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
                     >
-                      {showCreateForm ? "Hide" : "+ New"}
+                      <Plus className="h-3.5 w-3.5" /> {showCreateForm ? "Close" : "New workspace"}
                     </button>
                   </div>
                 </div>
-
-                <div className="space-y-2">
-                  {organizations.map((org: Organization) => (
-                    <button
-                      key={org.id}
-                      type="button"
-                      onClick={() => setSelectedOrgId(org.id)}
-                      className={`w-full rounded-lg border p-2.5 sm:p-3 text-left transition ${
-                        selectedOrg?.id === org.id
-                          ? "border-slate-950 bg-slate-950 text-white dark:border-rose-600 dark:bg-rose-950/40 dark:text-rose-100"
-                          : "border-slate-200 bg-white text-slate-800 hover:border-slate-300 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-200 dark:hover:bg-slate-800"
-                      }`}
-                    >
-                      <div className="flex items-center gap-2">
-                        <BriefcaseBusiness className="h-3.5 w-3.5 shrink-0" />
-                        <span className="truncate text-xs sm:text-sm font-bold">{org.name}</span>
-                      </div>
-                      <p className={`mt-0.5 text-[11px] ${selectedOrg?.id === org.id ? "text-slate-300 dark:text-rose-300/80" : "text-slate-500 dark:text-slate-400"}`}>
-                        {org.type || "Organization"} · {roleLabel(org.role?.name)}
-                      </p>
-                    </button>
-                  ))}
-                </div>
-
                 {showCreateForm && (
+                  <div className="mt-3 max-w-md">
                   <form onSubmit={createOrg} className="mt-3.5 border-t border-slate-100 pt-3 dark:border-slate-800 space-y-2.5">
                     <p className="text-[11px] font-bold text-slate-800 dark:text-slate-200">New workspace</p>
                     <label className="block">
@@ -563,16 +573,15 @@ function OrganizationDashboardContent() {
                     </label>
                     <label className="block">
                       <span className="text-[10px] font-bold text-slate-600 dark:text-slate-400">Type</span>
-                      <select
-                        value={orgType}
-                        onChange={(event) => setOrgType(event.target.value)}
-                        className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none transition focus:border-rose-400 focus:ring-2 focus:ring-rose-100 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                      >
-                        <option value="AGENCY">Agency</option>
-                        <option value="BUILDER">Builder</option>
-                        <option value="OWNER_COMPANY">Owner company</option>
-                        <option value="COMPANY">Company</option>
-                      </select>
+                      <Select value={orgType} onValueChange={(v) => setOrgType(v)}>
+                        <SelectTrigger size="sm" className="mt-1 w-full text-xs"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="AGENCY">Agency</SelectItem>
+                          <SelectItem value="BUILDER">Builder</SelectItem>
+                          <SelectItem value="OWNER_COMPANY">Owner company</SelectItem>
+                          <SelectItem value="COMPANY">Company</SelectItem>
+                        </SelectContent>
+                      </Select>
                     </label>
                     <label className="block">
                       <span className="text-[10px] font-bold text-slate-600 dark:text-slate-400">Office address</span>
@@ -592,96 +601,12 @@ function OrganizationDashboardContent() {
                       Create workspace
                     </button>
                   </form>
+                  </div>
                 )}
               </section>
+            )}
 
-              {/* Capacity & Quotas Card */}
-              {selectedOrg && (
-                <section className="rounded-xl sm:rounded-lg border border-slate-200 bg-white p-3.5 sm:p-4 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
-                  <div className="flex items-center justify-between border-b border-slate-100 pb-2.5 dark:border-slate-800">
-                    <div className="flex items-center gap-2">
-                      <CreditCard className="h-4 w-4 text-rose-600 dark:text-rose-400" />
-                      <h2 className="text-xs sm:text-sm font-black text-slate-950 dark:text-white">Plan & Allowances</h2>
-                    </div>
-                    <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">
-                      {billingSummary?.activeSubscription?.plan?.name || "Free Organization"}
-                    </span>
-                  </div>
-
-                  <div className="mt-3 space-y-2.5 text-xs">
-                    <div>
-                      <div className="flex justify-between items-center font-semibold text-slate-700 dark:text-slate-300">
-                        <span>Team Members</span>
-                        <span className="text-[11px] font-bold text-slate-900 dark:text-white">
-                          {seatsUsed} in use {billableMembersCount > 0 ? `(${billableMembersCount} billed)` : "(Free)"}
-                        </span>
-                      </div>
-                      <div className="mt-1 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
-                        <span>{freeSeats} base members free</span>
-                        <span className="font-semibold text-emerald-600 dark:text-emerald-400">+{costPerExtraMember} cr/mo per extra</span>
-                      </div>
-                      {monthlyCreditBurn > 0 && (
-                        <div className="mt-1.5 rounded-md bg-amber-50 px-2 py-1 text-[10px] font-semibold text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
-                          Active team burn: {monthlyCreditBurn} credits/month
-                        </div>
-                      )}
-                      <p className="mt-1 text-[10px] text-slate-500 dark:text-slate-400">
-                        {members.length} active + {pendingInvitesCount} pending invite{pendingInvitesCount === 1 ? "" : "s"}
-                      </p>
-                    </div>
-
-                    <div className="border-t border-slate-100 pt-2 dark:border-slate-800">
-                      <div className="flex justify-between font-semibold text-slate-700 dark:text-slate-300">
-                        <span>Contact Unlocks</span>
-                        <span className="font-bold text-emerald-700 dark:text-emerald-400">{billingSummary?.credits ?? 0} available</span>
-                      </div>
-                      <p className="mt-0.5 text-[10px] text-slate-500 dark:text-slate-400">Shared common pool with Owner wallet</p>
-                    </div>
-
-                    <div className="border-t border-slate-100 pt-2 dark:border-slate-800">
-                      <div className="flex justify-between font-semibold text-slate-700 dark:text-slate-300">
-                        <span>Active Listings</span>
-                        <span>{billingSummary?.allowances?.listings?.current ?? orgProperties.length} / {billingSummary?.allowances?.listings?.limit ?? 5}</span>
-                      </div>
-                    </div>
-
-                    <div className="pt-1.5">
-                      <Link
-                        href={`/pricing?tab=organization&orgId=${selectedOrg.id}`}
-                        className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-rose-600 px-3 py-2 text-xs font-bold text-white shadow-2xs transition hover:bg-rose-700 dark:bg-rose-600 dark:hover:bg-rose-700"
-                      >
-                        <Sparkles className="h-3.5 w-3.5" />
-                        Upgrade Plan / Buy Packs
-                      </Link>
-                    </div>
-                  </div>
-                </section>
-              )}
-            </aside>
-
-            <section className="order-1 lg:order-2 flex min-w-0 flex-col gap-3 sm:gap-4">
-              {/* Mobile Workspace Switcher Bar (when multiple orgs exist) */}
-              {organizations.length > 1 && (
-                <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar lg:hidden">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 shrink-0">Org:</span>
-                  {organizations.map((org: Organization) => (
-                    <button
-                      key={org.id}
-                      type="button"
-                      onClick={() => setSelectedOrgId(org.id)}
-                      className={`rounded-full px-2.5 py-1 text-xs font-bold transition whitespace-nowrap shrink-0 ${
-                        selectedOrg?.id === org.id
-                          ? "bg-slate-900 text-white shadow-2xs dark:bg-slate-100 dark:text-slate-950"
-                          : "bg-white text-slate-700 border border-slate-200/90 dark:bg-slate-900 dark:text-slate-300 dark:border-slate-800"
-                      }`}
-                    >
-                      {org.name}
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              {/* Quick Metrics Bar - Horizontal swipeable on mobile, Grid on desktop */}
+            {/* Key numbers */}
               <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar sm:grid sm:grid-cols-2 xl:grid-cols-4 sm:gap-3">
                 <div className="rounded-xl sm:rounded-lg border border-slate-200 bg-white p-2.5 sm:p-4 shadow-2xs min-w-[95px] sm:min-w-0 shrink-0 sm:shrink dark:border-slate-800 dark:bg-slate-900">
                   <div className="flex items-center gap-1.5 text-[10px] sm:text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
@@ -692,7 +617,7 @@ function OrganizationDashboardContent() {
                     {seatsUsed} <span className="text-xs sm:text-sm font-semibold text-slate-400">active</span>
                   </p>
                   <p className="mt-0.5 text-[10px] sm:text-xs text-slate-500 dark:text-slate-400 truncate">
-                    {seatsUsed <= freeSeats ? `${freeSeats} Free seats` : `${billableMembersCount} extra · ${monthlyCreditBurn} cr/mo`}
+                    {seatsUsed <= freeSeats ? `${freeSeats} Free seats` : `${billableMembersCount} extra seat${billableMembersCount === 1 ? "" : "s"}`}
                   </p>
                 </div>
 
@@ -730,297 +655,67 @@ function OrganizationDashboardContent() {
                 </div>
               </div>
 
-              <div className="grid gap-3 sm:gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
-                <div className="flex min-w-0 flex-col gap-3 sm:gap-4">
-                  <section className="rounded-xl sm:rounded-lg border border-slate-200 bg-white shadow-2xs dark:border-slate-800 dark:bg-slate-900">
-                    <div className="flex flex-col gap-2 border-b border-slate-200 p-3.5 sm:p-4 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between">
-                      <div>
-                        <h2 className="text-sm sm:text-base font-black text-slate-950 dark:text-white">{selectedOrg?.name || "Organization team"} ({members.length})</h2>
-                        <p className="text-xs text-slate-500 dark:text-slate-400">
-                          Team members and permissions inside this workspace.
-                        </p>
-                      </div>
-                      <Link
-                        href={selectedOrg?.id ? `/post-property-free?orgId=${selectedOrg.id}` : "/post-property-free"}
-                        className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 self-start sm:self-auto"
-                      >
-                        Post under org
-                        <ChevronRight className="h-3.5 w-3.5" />
-                      </Link>
-                    </div>
-
-                    {/* Mobile Card View for Team Members */}
-                    <div className="sm:hidden divide-y divide-slate-100 dark:divide-slate-800">
-                      {members.map((member) => {
-                        const role = member.role?.name || "MEMBER";
-                        const isOwner = role === "OWNER";
-                        return (
-                          <div key={member.id} className="p-3 space-y-2">
-                            <div className="flex items-center justify-between">
-                              <div className="flex items-center gap-2.5 min-w-0">
-                                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-black text-slate-700 dark:bg-slate-800 dark:text-slate-300">
-                                  {memberName(member).slice(0, 2).toUpperCase()}
-                                </div>
-                                <div className="min-w-0">
-                                  <p className="truncate text-xs font-bold text-slate-950 dark:text-white max-w-[170px]">{memberName(member)}</p>
-                                  <p className="text-[10px] text-slate-400">ID #{member.id}</p>
-                                </div>
-                              </div>
-                              {isOwner ? (
-                                <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/60 dark:text-amber-300">
-                                  <Crown className="h-3 w-3" />
-                                  Owner
-                                </span>
-                              ) : (
-                                <span className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-bold ${roleTone[role] || roleTone.VIEWER}`}>
-                                  {roleLabel(role)}
-                                </span>
-                              )}
-                            </div>
-
-                            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-500 dark:text-slate-400 bg-slate-50/80 dark:bg-slate-800/50 p-2 rounded-lg">
-                              {member.user?.mobileNumber && <span>📞 {member.user.mobileNumber}</span>}
-                              {member.user?.email && <span className="truncate max-w-[190px]">✉️ {member.user.email}</span>}
-                              {!member.user?.mobileNumber && !member.user?.email && <span>No contact added</span>}
-                            </div>
-
-                            {!isOwner && canManageTeam && (
-                              <div className="flex items-center justify-between gap-2 pt-0.5">
-                                <select
-                                  value={role}
-                                  onChange={(event) => changeRole(member, event.target.value as OrganizationRole)}
-                                  disabled={isUpdatingMember}
-                                  className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-bold text-slate-800 outline-none transition dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-                                >
-                                  {assignableRoleOptions.map((option) => (
-                                    <option key={option.value} value={option.value}>
-                                      {option.label}
-                                    </option>
-                                  ))}
-                                </select>
-
-                                <div className="flex items-center gap-1.5">
-                                  {canTransferOwner && (
-                                    <button
-                                      type="button"
-                                      onClick={() => transferOwnership(member)}
-                                      disabled={isTransferringOwner}
-                                      className="rounded-lg border border-amber-200 bg-amber-50 px-2 py-1 text-[11px] font-bold text-amber-700 transition hover:bg-amber-100 disabled:opacity-50 dark:border-amber-900/60 dark:bg-amber-950/50 dark:text-amber-300"
-                                    >
-                                      Make Owner
-                                    </button>
-                                  )}
-                                  <button
-                                    type="button"
-                                    onClick={() => setMemberToDelete(member)}
-                                    disabled={isRemovingMember}
-                                    className="rounded-lg border border-rose-200 bg-rose-50 px-2 py-1 text-[11px] font-bold text-rose-700 transition hover:bg-rose-100 disabled:opacity-50 dark:border-rose-900/80 dark:bg-rose-950/60 dark:text-rose-300"
-                                  >
-                                    Remove
-                                  </button>
-                                </div>
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })}
-
-                      {!isMembersLoading && members.length === 0 && (
-                        <div className="p-6 text-center text-xs text-slate-500 dark:text-slate-400">
-                          No team members returned for this organization.
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Desktop Table for Team Members */}
-                    <div className="hidden sm:block overflow-x-auto">
-                      <table className="w-full text-left text-sm">
-                        <thead className="bg-slate-50 text-xs uppercase tracking-[0.1em] text-slate-500 dark:bg-slate-800/50 dark:text-slate-400">
-                          <tr>
-                            <th className="px-4 py-3 font-bold">Employee</th>
-                            <th className="px-4 py-3 font-bold">Contact</th>
-                            <th className="px-4 py-3 font-bold">Role & Permissions</th>
-                            <th className="px-4 py-3 text-right font-bold">Actions</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                          {members.map((member) => {
-                            const role = member.role?.name || "MEMBER";
-                            const isOwner = role === "OWNER";
-                            return (
-                              <tr key={member.id} className="align-middle hover:bg-slate-50/50 dark:hover:bg-slate-800/40 transition">
-                                <td className="px-4 py-3.5">
-                                  <div className="flex items-center gap-3">
-                                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-black text-slate-700 dark:bg-slate-800 dark:text-slate-300">
-                                      {memberName(member).slice(0, 2).toUpperCase()}
-                                    </div>
-                                    <div className="min-w-0">
-                                      <p className="truncate font-bold text-slate-950 dark:text-white max-w-[160px]">{memberName(member)}</p>
-                                      <p className="text-xs text-slate-500 dark:text-slate-400">Member ID #{member.id}</p>
-                                    </div>
-                                  </div>
-                                </td>
-                                <td className="px-4 py-3.5 text-slate-600 dark:text-slate-300 text-xs">
-                                  <p className="font-semibold text-slate-900 dark:text-slate-200">{member.user?.mobileNumber || "Mobile not added"}</p>
-                                  <p className="text-slate-400 dark:text-slate-500 truncate max-w-[150px]">{member.user?.email || "Email not added"}</p>
-                                </td>
-                                <td className="px-4 py-3.5">
-                                  {isOwner ? (
-                                    <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/60 dark:text-amber-300">
-                                      <Crown className="h-3 w-3" />
-                                      Owner
-                                    </span>
-                                  ) : canManageTeam ? (
-                                    <div className="flex items-center gap-2">
-                                      <select
-                                        value={role}
-                                        onChange={(event) => changeRole(member, event.target.value as OrganizationRole)}
-                                        disabled={isUpdatingMember}
-                                        className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold text-slate-800 outline-none transition focus:border-rose-400 focus:ring-2 focus:ring-rose-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-                                      >
-                                        {assignableRoleOptions.map((option) => (
-                                          <option key={option.value} value={option.value}>
-                                            {option.label}
-                                          </option>
-                                        ))}
-                                      </select>
-                                      <span className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-bold ${roleTone[role] || roleTone.VIEWER}`}>
-                                        {roleLabel(role)}
-                                      </span>
-                                    </div>
-                                  ) : (
-                                    <span className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-bold ${roleTone[role] || roleTone.VIEWER}`}>
-                                      {roleLabel(role)}
-                                    </span>
-                                  )}
-                                </td>
-                                <td className="px-4 py-3.5 text-right">
-                                  <div className="flex justify-end items-center gap-2">
-                                    {canTransferOwner && !isOwner && (
-                                      <button
-                                        type="button"
-                                        onClick={() => transferOwnership(member)}
-                                        disabled={isTransferringOwner}
-                                        className="inline-flex items-center gap-1 rounded-lg border border-amber-200 bg-amber-50/70 px-2.5 py-1 text-xs font-bold text-amber-700 transition hover:border-amber-300 hover:bg-amber-100 disabled:opacity-50 dark:border-amber-900/60 dark:bg-amber-950/50 dark:text-amber-300"
-                                        aria-label={`Transfer ownership to ${memberName(member)}`}
-                                        title="Transfer organization ownership"
-                                      >
-                                        <Crown className="h-3.5 w-3.5" />
-                                        <span className="hidden sm:inline">Make Owner</span>
-                                      </button>
-                                    )}
-                                    {!isOwner && canManageTeam ? (
-                                      <button
-                                        type="button"
-                                        onClick={() => setMemberToDelete(member)}
-                                        disabled={isRemovingMember}
-                                        className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-bold text-rose-700 transition hover:border-rose-300 hover:bg-rose-100 disabled:opacity-50 dark:border-rose-900/80 dark:bg-rose-950/60 dark:text-rose-300 dark:hover:bg-rose-900/60"
-                                        aria-label={`Remove ${memberName(member)}`}
-                                        title="Remove from organization"
-                                      >
-                                        <Trash2 className="h-3.5 w-3.5" />
-                                        <span>Remove</span>
-                                      </button>
-                                    ) : isOwner ? (
-                                      <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500">
-                                        Owner
-                                      </span>
-                                    ) : (
-                                      <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500">
-                                        —
-                                      </span>
-                                    )}
-                                  </div>
-                                </td>
-                              </tr>
-                            );
-                          })}
-
-                          {!isMembersLoading && members.length === 0 && (
-                            <tr>
-                              <td colSpan={4} className="px-4 py-10 text-center text-sm text-slate-500 dark:text-slate-400">
-                                No team members returned for this organization.
-                              </td>
-                            </tr>
-                          )}
-                        </tbody>
-                      </table>
-                    </div>
-                  </section>
-
-                  {/* Organization Properties Section */}
-                  <section className="rounded-xl sm:rounded-lg border border-slate-200 bg-white shadow-2xs dark:border-slate-800 dark:bg-slate-900">
-                    <div className="flex flex-col gap-2 border-b border-slate-200 p-3.5 sm:p-4 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between">
-                      <div className="flex items-center gap-2">
-                        <Building2 className="h-4 w-4 text-rose-600 dark:text-rose-400" />
-                        <div>
-                          <h2 className="text-sm sm:text-base font-black text-slate-950 dark:text-white">Organization Properties ({orgProperties.length})</h2>
-                          <p className="text-xs text-slate-500 dark:text-slate-400">
-                            Listings published and managed under this organization workspace.
-                          </p>
-                        </div>
-                      </div>
-                      <Link
-                        href={selectedOrg?.id ? `/dashboard/properties?scope=org&orgId=${selectedOrg.id}` : "/dashboard/properties?scope=org"}
-                        className="inline-flex items-center gap-1.5 text-xs font-bold text-rose-600 hover:text-rose-700 dark:text-rose-400"
-                      >
-                        View all in properties manager →
-                      </Link>
-                    </div>
-
-                    <div className="divide-y divide-slate-100 dark:divide-slate-800">
-                      {orgProperties.map((property: any) => (
-                        <div key={property.id} className="flex flex-col gap-2.5 p-3 sm:p-4 sm:flex-row sm:items-center sm:justify-between hover:bg-slate-50/50 dark:hover:bg-slate-800/50 transition">
-                          <div className="flex items-center gap-3 min-w-0">
-                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-rose-50 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400">
-                              <Building2 className="h-4 w-4" />
-                            </div>
-                            <div className="min-w-0">
-                              <p className="font-bold text-xs sm:text-sm text-slate-950 dark:text-white truncate max-w-sm sm:max-w-md">
-                                {property.title || `Property #${property.id}`}
-                              </p>
-                              <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-1.5 mt-0.5">
-                                <span>{property.locality ? `${property.locality}, ` : ""}{property.cityName || "India"}</span>
-                                <span>·</span>
-                                <span className="font-semibold text-slate-700 dark:text-slate-300">{property.listingType || "SELL"}</span>
-                                {property.price && (
-                                  <>
-                                    <span>·</span>
-                                    <span className="font-bold text-rose-600 dark:text-rose-400">
-                                      ₹{Number(property.price).toLocaleString("en-IN")}
-                                    </span>
-                                  </>
-                                )}
-                              </p>
-                            </div>
-                          </div>
-
-                          <div className="flex shrink-0 items-center gap-2 self-start sm:self-center">
-                            <span className="inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
-                              {property.status || "DRAFT"}
-                            </span>
-                            <Link
-                              href={`/post-property-free?id=${property.id}`}
-                              className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-bold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
-                            >
-                              Edit
-                            </Link>
-                          </div>
-                        </div>
-                      ))}
-
-                      {orgProperties.length === 0 && (
-                        <div className="p-6 text-center text-xs text-slate-500 dark:text-slate-400">
-                          No listings currently attached to this organization. Click &quot;Post under org&quot; to create one.
-                        </div>
-                      )}
-                    </div>
-                  </section>
+            {/* Get started checklist (until done) */}
+            {selectedOrg && canManageTeam && setupSteps.some((s) => !s.done) && (
+              <section className="rounded-2xl border border-rose-200 bg-rose-50/60 p-3.5 sm:p-4 dark:border-rose-900/60 dark:bg-rose-950/20">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-sm font-black text-slate-950 dark:text-white">Get started</h2>
+                  <span className="text-[11px] font-bold text-rose-700 dark:text-rose-300">{setupSteps.filter((s) => s.done).length} of {setupSteps.length} done</span>
                 </div>
+                <ol className="mt-2.5 grid gap-2 sm:grid-cols-3">
+                  {setupSteps.map((step, i) => (
+                    <li key={step.label}>
+                      <button
+                        type="button"
+                        onClick={step.action}
+                        disabled={step.done}
+                        className={`flex w-full items-center gap-2.5 rounded-xl border bg-white p-2.5 text-left text-xs transition dark:bg-slate-900 ${step.done ? "border-emerald-200 opacity-70 dark:border-emerald-900" : "border-slate-200 hover:border-rose-300 dark:border-slate-700"}`}
+                      >
+                        <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-black ${step.done ? "bg-emerald-500 text-white" : "bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300"}`}>
+                          {step.done ? <CheckCircle2 className="h-3.5 w-3.5" /> : i + 1}
+                        </span>
+                        <span className="min-w-0">
+                          <span className={`block font-bold ${step.done ? "text-slate-500 line-through" : "text-slate-900 dark:text-white"}`}>{step.label}</span>
+                          <span className="block truncate text-[11px] text-slate-500 dark:text-slate-400">{step.hint}</span>
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            )}
 
-                <aside className="flex flex-col gap-3 sm:gap-4">
-                  {canManageTeam ? (
-                    <>
+            {/* Tabs */}
+            <div className="sticky top-16 z-20 -mx-3 border-b border-slate-200 bg-slate-50/95 px-3 backdrop-blur sm:mx-0 sm:rounded-xl sm:border sm:bg-white sm:px-1.5 dark:border-slate-800 dark:bg-slate-950/95 sm:dark:bg-slate-900">
+              <nav role="tablist" aria-label="Organization sections" className="no-scrollbar flex gap-1 overflow-x-auto py-1.5">
+                {TABS.map((t) => {
+                  const Icon = t.icon;
+                  const active = tab === t.id;
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      onClick={() => setTab(t.id)}
+                      className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold transition sm:text-sm ${active ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900" : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"}`}
+                    >
+                      <Icon className="h-4 w-4" />
+                      {t.label}
+                      {t.id === "team" && pendingInvitesCount > 0 && (
+                        <span className={`rounded-full px-1.5 text-[10px] ${active ? "bg-white/20" : "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300"}`}>{pendingInvitesCount}</span>
+                      )}
+                      {t.id === "verification" && selectedOrg?.verificationStatus !== "VERIFIED" && <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />}
+                    </button>
+                  );
+                })}
+              </nav>
+            </div>
+
+            {tab === "team" && (
+              <div className="grid gap-3 sm:gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+                {canManageTeam && (
+                  <div className="flex min-w-0 flex-col gap-3 sm:gap-4 xl:order-2">
                       <section className="rounded-xl sm:rounded-lg border border-slate-200 bg-white p-3.5 sm:p-4 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-2">
@@ -1029,7 +724,7 @@ function OrganizationDashboardContent() {
                           </div>
                           {isBeyondFree && (
                             <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-800 border border-emerald-200 dark:border-emerald-900/60 dark:bg-emerald-950/60 dark:text-emerald-300">
-                              {costPerExtraMember} cr/mo
+                              Extra seats need credits
                             </span>
                           )}
                         </div>
@@ -1038,7 +733,7 @@ function OrganizationDashboardContent() {
                           <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/60 dark:text-amber-300">
                             <p className="font-semibold">Recharge credits to add more members</p>
                             <p className="mt-1 text-amber-700 dark:text-amber-400">
-                              Your organization has reached the {freeSeats} free members limit. Inviting additional members requires at least {costPerExtraMember} credits in your organization wallet (Current balance: {orgCredits} credits).
+                              Your organization has reached the {freeSeats} free members limit. Each additional member needs {costPerExtraMember} more credits held in your organization wallet (Current balance: {orgCredits} credits).
                             </p>
                             <div className="mt-2.5">
                               <Link
@@ -1054,7 +749,7 @@ function OrganizationDashboardContent() {
                           <form onSubmit={inviteUserToOrg} className="mt-3 space-y-2.5">
                             {isBeyondFree && (
                               <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                                First {freeSeats} members are included free. This member will use {costPerExtraMember} credits/month from your organization wallet.
+                                First {freeSeats} members are free. Each extra member needs {costPerExtraMember} credits held in the organization wallet; credits aren&apos;t deducted for seats.
                               </p>
                             )}
                             <label className="block">
@@ -1070,17 +765,10 @@ function OrganizationDashboardContent() {
                             </label>
                             <label className="block">
                               <span className="text-[11px] font-bold text-slate-600 dark:text-slate-400">Role</span>
-                              <select
-                                value={memberRole}
-                                onChange={(event) => setMemberRole(event.target.value as Exclude<OrganizationRole, "OWNER">)}
-                                className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs sm:text-sm outline-none transition focus:border-rose-400 focus:ring-2 focus:ring-rose-100 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                              >
-                                {assignableRoleOptions.map((option) => (
-                                  <option key={option.value} value={option.value}>
-                                    {option.label}
-                                  </option>
-                                ))}
-                              </select>
+                              <Select value={memberRole} onValueChange={(v) => setMemberRole(v as Exclude<OrganizationRole, "OWNER">)}>
+                                <SelectTrigger size="sm" className="mt-1 w-full text-xs"><SelectValue /></SelectTrigger>
+                                <SelectContent>{assignableRoleOptions.map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}</SelectContent>
+                              </Select>
                             </label>
                             <button
                               type="submit"
@@ -1205,7 +893,292 @@ function OrganizationDashboardContent() {
                           )}
                         </div>
                       </section>
-                    </>
+                  </div>
+                )}
+                <div className="min-w-0 xl:order-1">
+                  <section className="rounded-xl sm:rounded-lg border border-slate-200 bg-white shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+                    <div className="flex flex-col gap-2 border-b border-slate-200 p-3.5 sm:p-4 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between">
+                      <div>
+                        <h2 className="text-sm sm:text-base font-black text-slate-950 dark:text-white">{selectedOrg?.name || "Organization team"} ({members.length})</h2>
+                        <p className="text-xs text-slate-500 dark:text-slate-400">
+                          Team members and permissions inside this workspace.
+                        </p>
+                      </div>
+                      <Link
+                        href={selectedOrg?.id ? `/post-property-free?orgId=${selectedOrg.id}` : "/post-property-free"}
+                        className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 self-start sm:self-auto"
+                      >
+                        Post under org
+                        <ChevronRight className="h-3.5 w-3.5" />
+                      </Link>
+                    </div>
+
+                    {/* Mobile Card View for Team Members */}
+                    <div className="sm:hidden divide-y divide-slate-100 dark:divide-slate-800">
+                      {members.map((member) => {
+                        const role = member.role?.name || "MEMBER";
+                        const isOwner = role === "OWNER";
+                        return (
+                          <div key={member.id} className="p-3 space-y-2">
+                            <div className="flex items-center justify-between">
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-black text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                                  {memberName(member).slice(0, 2).toUpperCase()}
+                                </div>
+                                <div className="min-w-0">
+                                  <p className="truncate text-xs font-bold text-slate-950 dark:text-white max-w-[170px]">{memberName(member)}</p>
+                                  <p className="text-[10px] text-slate-400">ID #{member.id}</p>
+                                </div>
+                              </div>
+                              {isOwner ? (
+                                <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/60 dark:text-amber-300">
+                                  <Crown className="h-3 w-3" />
+                                  Owner
+                                </span>
+                              ) : (
+                                <span className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-bold ${roleTone[role] || roleTone.VIEWER}`}>
+                                  {roleLabel(role)}
+                                </span>
+                              )}
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-500 dark:text-slate-400 bg-slate-50/80 dark:bg-slate-800/50 p-2 rounded-lg">
+                              {member.user?.mobileNumber && <span>📞 {member.user.mobileNumber}</span>}
+                              {member.user?.email && <span className="truncate max-w-[190px]">✉️ {member.user.email}</span>}
+                              {!member.user?.mobileNumber && !member.user?.email && <span>No contact added</span>}
+                            </div>
+
+                            {!isOwner && canManageTeam && (
+                              <div className="flex items-center justify-between gap-2 pt-0.5">
+                                <Select value={role} onValueChange={(v) => changeRole(member, v as OrganizationRole)} disabled={isUpdatingMember}>
+                                  <SelectTrigger size="sm" className="text-xs"><SelectValue /></SelectTrigger>
+                                  <SelectContent>{assignableRoleOptions.map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}</SelectContent>
+                                </Select>
+
+                                <div className="flex items-center gap-1.5">
+                                  {canTransferOwner && (
+                                    <button
+                                      type="button"
+                                      onClick={() => transferOwnership(member)}
+                                      disabled={isTransferringOwner}
+                                      className="rounded-lg border border-amber-200 bg-amber-50 px-2 py-1 text-[11px] font-bold text-amber-700 transition hover:bg-amber-100 disabled:opacity-50 dark:border-amber-900/60 dark:bg-amber-950/50 dark:text-amber-300"
+                                    >
+                                      Make Owner
+                                    </button>
+                                  )}
+                                  <button
+                                    type="button"
+                                    onClick={() => setMemberToDelete(member)}
+                                    disabled={isRemovingMember}
+                                    className="rounded-lg border border-rose-200 bg-rose-50 px-2 py-1 text-[11px] font-bold text-rose-700 transition hover:bg-rose-100 disabled:opacity-50 dark:border-rose-900/80 dark:bg-rose-950/60 dark:text-rose-300"
+                                  >
+                                    Remove
+                                  </button>
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+
+                      {!isMembersLoading && members.length === 0 && (
+                        <div className="p-6 text-center text-xs text-slate-500 dark:text-slate-400">
+                          No team members returned for this organization.
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Desktop Table for Team Members */}
+                    <div className="hidden sm:block overflow-x-auto">
+                      <table className="w-full text-left text-sm">
+                        <thead className="bg-slate-50 text-xs uppercase tracking-[0.1em] text-slate-500 dark:bg-slate-800/50 dark:text-slate-400">
+                          <tr>
+                            <th className="px-4 py-3 font-bold">Employee</th>
+                            <th className="px-4 py-3 font-bold">Contact</th>
+                            <th className="px-4 py-3 font-bold">Role & Permissions</th>
+                            <th className="px-4 py-3 text-right font-bold">Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                          {members.map((member) => {
+                            const role = member.role?.name || "MEMBER";
+                            const isOwner = role === "OWNER";
+                            return (
+                              <tr key={member.id} className="align-middle hover:bg-slate-50/50 dark:hover:bg-slate-800/40 transition">
+                                <td className="px-4 py-3.5">
+                                  <div className="flex items-center gap-3">
+                                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-black text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                                      {memberName(member).slice(0, 2).toUpperCase()}
+                                    </div>
+                                    <div className="min-w-0">
+                                      <p className="truncate font-bold text-slate-950 dark:text-white max-w-[160px]">{memberName(member)}</p>
+                                      <p className="text-xs text-slate-500 dark:text-slate-400">Member ID #{member.id}</p>
+                                    </div>
+                                  </div>
+                                </td>
+                                <td className="px-4 py-3.5 text-slate-600 dark:text-slate-300 text-xs">
+                                  <p className="font-semibold text-slate-900 dark:text-slate-200">{member.user?.mobileNumber || "Mobile not added"}</p>
+                                  <p className="text-slate-400 dark:text-slate-500 truncate max-w-[150px]">{member.user?.email || "Email not added"}</p>
+                                </td>
+                                <td className="px-4 py-3.5">
+                                  {isOwner ? (
+                                    <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/60 dark:text-amber-300">
+                                      <Crown className="h-3 w-3" />
+                                      Owner
+                                    </span>
+                                  ) : canManageTeam ? (
+                                    <div className="flex items-center gap-2">
+                                      <Select value={role} onValueChange={(v) => changeRole(member, v as OrganizationRole)} disabled={isUpdatingMember}>
+                                        <SelectTrigger size="sm" className="text-xs"><SelectValue /></SelectTrigger>
+                                        <SelectContent>{assignableRoleOptions.map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}</SelectContent>
+                                      </Select>
+                                      <span className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-bold ${roleTone[role] || roleTone.VIEWER}`}>
+                                        {roleLabel(role)}
+                                      </span>
+                                    </div>
+                                  ) : (
+                                    <span className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-bold ${roleTone[role] || roleTone.VIEWER}`}>
+                                      {roleLabel(role)}
+                                    </span>
+                                  )}
+                                </td>
+                                <td className="px-4 py-3.5 text-right">
+                                  <div className="flex justify-end items-center gap-2">
+                                    {canTransferOwner && !isOwner && (
+                                      <button
+                                        type="button"
+                                        onClick={() => transferOwnership(member)}
+                                        disabled={isTransferringOwner}
+                                        className="inline-flex items-center gap-1 rounded-lg border border-amber-200 bg-amber-50/70 px-2.5 py-1 text-xs font-bold text-amber-700 transition hover:border-amber-300 hover:bg-amber-100 disabled:opacity-50 dark:border-amber-900/60 dark:bg-amber-950/50 dark:text-amber-300"
+                                        aria-label={`Transfer ownership to ${memberName(member)}`}
+                                        title="Transfer organization ownership"
+                                      >
+                                        <Crown className="h-3.5 w-3.5" />
+                                        <span className="hidden sm:inline">Make Owner</span>
+                                      </button>
+                                    )}
+                                    {!isOwner && canManageTeam ? (
+                                      <button
+                                        type="button"
+                                        onClick={() => setMemberToDelete(member)}
+                                        disabled={isRemovingMember}
+                                        className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-bold text-rose-700 transition hover:border-rose-300 hover:bg-rose-100 disabled:opacity-50 dark:border-rose-900/80 dark:bg-rose-950/60 dark:text-rose-300 dark:hover:bg-rose-900/60"
+                                        aria-label={`Remove ${memberName(member)}`}
+                                        title="Remove from organization"
+                                      >
+                                        <Trash2 className="h-3.5 w-3.5" />
+                                        <span>Remove</span>
+                                      </button>
+                                    ) : isOwner ? (
+                                      <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500">
+                                        Owner
+                                      </span>
+                                    ) : (
+                                      <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500">
+                                        —
+                                      </span>
+                                    )}
+                                  </div>
+                                </td>
+                              </tr>
+                            );
+                          })}
+
+                          {!isMembersLoading && members.length === 0 && (
+                            <tr>
+                              <td colSpan={4} className="px-4 py-10 text-center text-sm text-slate-500 dark:text-slate-400">
+                                No team members returned for this organization.
+                              </td>
+                            </tr>
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+                  </section>
+                </div>
+              </div>
+            )}
+
+            {tab === "listings" && (
+              <div className="grid gap-3 sm:gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+                <div className="min-w-0">
+                  <section className="rounded-xl sm:rounded-lg border border-slate-200 bg-white shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+                    <div className="flex flex-col gap-2 border-b border-slate-200 p-3.5 sm:p-4 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="flex items-center gap-2">
+                        <Building2 className="h-4 w-4 text-rose-600 dark:text-rose-400" />
+                        <div>
+                          <h2 className="text-sm sm:text-base font-black text-slate-950 dark:text-white">Organization Properties ({orgProperties.length})</h2>
+                          <p className="text-xs text-slate-500 dark:text-slate-400">
+                            Listings published and managed under this organization workspace.
+                          </p>
+                        </div>
+                      </div>
+                      <Link
+                        href={selectedOrg?.id ? `/dashboard/properties?scope=org&orgId=${selectedOrg.id}` : "/dashboard/properties?scope=org"}
+                        className="inline-flex items-center gap-1.5 text-xs font-bold text-rose-600 hover:text-rose-700 dark:text-rose-400"
+                      >
+                        View all in properties manager →
+                      </Link>
+                    </div>
+
+                    <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                      {orgProperties.map((property: any) => (
+                        <div key={property.id} className="flex flex-col gap-2.5 p-3 sm:p-4 sm:flex-row sm:items-center sm:justify-between hover:bg-slate-50/50 dark:hover:bg-slate-800/50 transition">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-rose-50 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400">
+                              <Building2 className="h-4 w-4" />
+                            </div>
+                            <div className="min-w-0">
+                              <p className="font-bold text-xs sm:text-sm text-slate-950 dark:text-white truncate max-w-sm sm:max-w-md">
+                                {property.title || `Property #${property.id}`}
+                              </p>
+                              <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-1.5 mt-0.5">
+                                <span>{property.locality ? `${property.locality}, ` : ""}{property.cityName || "India"}</span>
+                                <span>·</span>
+                                <span className="font-semibold text-slate-700 dark:text-slate-300">{property.listingType || "SELL"}</span>
+                                {property.price && (
+                                  <>
+                                    <span>·</span>
+                                    <span className="font-bold text-rose-600 dark:text-rose-400">
+                                      ₹{Number(property.price).toLocaleString("en-IN")}
+                                    </span>
+                                  </>
+                                )}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="flex shrink-0 items-center gap-2 self-start sm:self-center">
+                            <span className="inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                              {property.status || "DRAFT"}
+                            </span>
+                            <Link
+                              href={`/post-property-free?id=${property.id}`}
+                              className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-bold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                            >
+                              Edit
+                            </Link>
+                          </div>
+                        </div>
+                      ))}
+
+                      {orgProperties.length === 0 && (
+                        <div className="p-6 text-center text-xs text-slate-500 dark:text-slate-400">
+                          No listings currently attached to this organization. Click &quot;Post under org&quot; to create one.
+                        </div>
+                      )}
+                    </div>
+                  </section>
+                </div>
+                <div className="flex flex-col gap-3 sm:gap-4">
+                  {canManageTeam ? (
+                    <section className="rounded-xl border border-slate-200 bg-white p-3.5 sm:p-4 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+                      <h2 className="text-sm font-black text-slate-950 dark:text-white">Add a listing</h2>
+                      <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Listings you post here show your organization as the owner, and your team can manage them.</p>
+                      <Link href={`/post-property-free?orgId=${selectedOrg?.id ?? ""}`} className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-rose-600 px-3 py-2.5 text-xs font-bold text-white hover:bg-rose-700">
+                        <Plus className="h-3.5 w-3.5" /> Post property under {selectedOrg?.name ?? "organization"}
+                      </Link>
+                    </section>
                   ) : (
                     <section className="rounded-xl sm:rounded-lg border border-slate-200 bg-white p-3.5 sm:p-4 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
                       <div className="flex items-center gap-2">
@@ -1229,7 +1202,7 @@ function OrganizationDashboardContent() {
                       </div>
                       <div className="mt-3.5 space-y-2">
                         <Link
-                          href="/post-property-free"
+                          href={`/post-property-free?orgId=${selectedOrg?.id ?? ""}`}
                           className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-rose-600 px-3 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-rose-700"
                         >
                           <Building2 className="h-3.5 w-3.5" />
@@ -1245,8 +1218,66 @@ function OrganizationDashboardContent() {
                       </div>
                     </section>
                   )}
+                </div>
+              </div>
+            )}
 
-                  {/* Org Contact Unlocks & Usage History */}
+            {tab === "credits" && selectedOrg && (
+              <div className="grid gap-3 sm:gap-4 lg:grid-cols-2">
+                <section className="rounded-xl sm:rounded-lg border border-slate-200 bg-white p-3.5 sm:p-4 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+                  <div className="flex items-center justify-between border-b border-slate-100 pb-2.5 dark:border-slate-800">
+                    <div className="flex items-center gap-2">
+                      <CreditCard className="h-4 w-4 text-rose-600 dark:text-rose-400" />
+                      <h2 className="text-xs sm:text-sm font-black text-slate-950 dark:text-white">Plan & Allowances</h2>
+                    </div>
+                    <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">
+                      {billingSummary?.activeSubscription?.plan?.name || "Free Organization"}
+                    </span>
+                  </div>
+
+                  <div className="mt-3 space-y-2.5 text-xs">
+                    <div>
+                      <div className="flex justify-between items-center font-semibold text-slate-700 dark:text-slate-300">
+                        <span>Team Members</span>
+                        <span className="text-[11px] font-bold text-slate-900 dark:text-white">
+                          {seatsUsed} in use {billableMembersCount > 0 ? `(${billableMembersCount} extra)` : "(Free)"}
+                        </span>
+                      </div>
+                      <div className="mt-1 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+                        <span>{freeSeats} base members free</span>
+                        <span className="font-semibold text-emerald-600 dark:text-emerald-400">+1 seat per {costPerExtraMember} credits held</span>
+                      </div>
+                      <p className="mt-1 text-[10px] text-slate-500 dark:text-slate-400">
+                        {members.length} active + {pendingInvitesCount} pending invite{pendingInvitesCount === 1 ? "" : "s"}
+                      </p>
+                    </div>
+
+                    <div className="border-t border-slate-100 pt-2 dark:border-slate-800">
+                      <div className="flex justify-between font-semibold text-slate-700 dark:text-slate-300">
+                        <span>Contact Unlocks</span>
+                        <span className="font-bold text-emerald-700 dark:text-emerald-400">{billingSummary?.credits ?? 0} available</span>
+                      </div>
+                      <p className="mt-0.5 text-[10px] text-slate-500 dark:text-slate-400">Shared common pool with Owner wallet</p>
+                    </div>
+
+                    <div className="border-t border-slate-100 pt-2 dark:border-slate-800">
+                      <div className="flex justify-between font-semibold text-slate-700 dark:text-slate-300">
+                        <span>Active Listings</span>
+                        <span>{billingSummary?.allowances?.listings?.current ?? orgProperties.length} / {billingSummary?.allowances?.listings?.limit ?? 5}</span>
+                      </div>
+                    </div>
+
+                    <div className="pt-1.5">
+                      <Link
+                        href={`/pricing?tab=organization&orgId=${selectedOrg.id}`}
+                        className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-rose-600 px-3 py-2 text-xs font-bold text-white shadow-2xs transition hover:bg-rose-700 dark:bg-rose-600 dark:hover:bg-rose-700"
+                      >
+                        <Sparkles className="h-3.5 w-3.5" />
+                        Upgrade Plan / Buy Packs
+                      </Link>
+                    </div>
+                  </div>
+                </section>
                   <section className="rounded-xl sm:rounded-lg border border-slate-200 bg-white p-3.5 sm:p-4 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
                     <div className="flex items-center gap-2">
                       <History className="h-4 w-4 text-slate-600 dark:text-slate-400" />
@@ -1273,8 +1304,18 @@ function OrganizationDashboardContent() {
                       )}
                     </div>
                   </section>
+              </div>
+            )}
 
-                  {/* Collapsible Role Permissions Guide */}
+            {tab === "verification" && selectedOrg && (
+              <div className="max-w-2xl">
+                <OrgVerificationPanel org={selectedOrg} />
+              </div>
+            )}
+
+            {tab === "settings" && selectedOrg && (
+              <div className="grid gap-3 sm:gap-4 lg:grid-cols-2">
+                <OrgSettingsPanel key={`${selectedOrg.id}-${selectedOrg.updatedAt ?? ""}`} org={selectedOrg} onLeft={() => setSelectedOrgId(null)} />
                   <details className="group rounded-xl sm:rounded-lg border border-slate-200 bg-white p-3.5 sm:p-4 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
                     <summary className="flex cursor-pointer items-center justify-between text-xs sm:text-sm font-black text-slate-950 dark:text-white list-none select-none">
                       <div className="flex items-center gap-2">
@@ -1292,9 +1333,8 @@ function OrganizationDashboardContent() {
                       ))}
                     </div>
                   </details>
-                </aside>
               </div>
-            </section>
+            )}
           </div>
         )}
       </div>

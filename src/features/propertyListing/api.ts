@@ -140,6 +140,7 @@ export const propertyListingApi = createApi({
         visitorPhone?: string;
         visitorEmail?: string;
         note?: string;
+        organizationId?: number;
       }
     >({
       query: ({ propertyId, ...body }) => ({

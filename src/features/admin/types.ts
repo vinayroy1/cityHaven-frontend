@@ -115,7 +115,8 @@ export interface OrgVerificationItem {
   assignedSpecialistName?: string | null;
   documents: Array<{
     id: string | number;
-    type: "GST_CERTIFICATE" | "RERA_REGISTRATION" | "COMPANY_PAN" | "OFFICE_PROOF" | "INCORPORATION";
+    type: string;
+    status?: "PENDING" | "UNDER_REVIEW" | "APPROVED" | "REJECTED";
     documentNumber?: string;
     fileUrl: string;
     verified: boolean;

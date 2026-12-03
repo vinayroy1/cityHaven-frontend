@@ -24,6 +24,8 @@ import {
 } from "@/components/ui/dialog";
 import { useScheduleVisitMutation } from "@/features/propertyListing/api";
 import { useMeQuery } from "@/features/auth/api";
+import { useMyOrganizationsQuery } from "@/features/organizations/api";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { APP_CONFIG } from "@/constants/app-config";
 import { getStoredUserContact } from "@/lib/auth/storedUser";
 import { useModalBackHandler } from "@/lib/navigation/useModalBackHandler";
@@ -110,7 +112,12 @@ export function ScheduleVisitDialog({
   const token = typeof window !== "undefined" ? localStorage.getItem(APP_CONFIG.AUTH.TOKEN_KEY) : null;
   const { data: meData, refetch: refetchMe } = useMeQuery(undefined, { skip: !token });
   const userCredits = meData?.credits;
-  const hasInsufficientCredits = Boolean(token && userCredits !== undefined && userCredits < 5);
+  // Members who can use org credits (not Viewers) may pay from an organization instead.
+  const { data: myOrgs = [] } = useMyOrganizationsQuery(undefined, { skip: !token });
+  const payableOrgs = myOrgs.filter((o) => o.role?.name && o.role.name !== "VIEWER");
+  const [payFrom, setPayFrom] = useState("PERSONAL");
+  const payOrgId = payFrom !== "PERSONAL" ? Number(payFrom) : undefined;
+  const hasInsufficientCredits = Boolean(!payOrgId && token && userCredits !== undefined && userCredits < 5);
 
   const [scheduleVisit, { isLoading }] = useScheduleVisitMutation();
 
@@ -153,6 +160,7 @@ export function ScheduleVisitDialog({
         visitorName: name.trim() || undefined,
         visitorPhone: phone.replace(/\D/g, "").slice(0, 10) || undefined,
         note: note.trim() || undefined,
+        organizationId: payOrgId,
       }).unwrap();
 
       void refetchMe();
@@ -247,6 +255,19 @@ export function ScheduleVisitDialog({
                     </span>
                   </div>
                 </div>
+
+                {payableOrgs.length > 0 && (
+                  <div className="flex min-w-0 items-center justify-between gap-3 text-xs">
+                    <span className="shrink-0 font-bold uppercase tracking-wider text-zinc-500 dark:text-slate-400">Pay from</span>
+                    <Select value={payFrom} onValueChange={setPayFrom}>
+                      <SelectTrigger size="sm" className="w-auto min-w-0 max-w-[65%]"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="PERSONAL">My credits</SelectItem>
+                        {payableOrgs.map((o) => <SelectItem key={o.id} value={String(o.id)}>{o.name} (shared)</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
 
                 {hasInsufficientCredits && (
                   <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200 flex flex-col gap-2">
