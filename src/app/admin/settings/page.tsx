@@ -426,8 +426,8 @@ export default function AdminSettingsPage() {
                 disabled={!isSuperAdmin}
                 className="text-xs"
                 options={[
-                  { value: "MANDATORY_KYC", label: "Mandatory KYC (GSTIN/RERA approval required before publishing)" },
-                  { value: "INSTANT_PROVISIONAL", label: "Provisional Allowed (Post up to 3 listings during review)" },
+                  { value: "MANDATORY_KYC", label: "Manual review (staff approve each new organization)" },
+                  { value: "INSTANT_PROVISIONAL", label: "Auto-approve (new organizations verified instantly)" },
                 ]}
               />
             </div>
