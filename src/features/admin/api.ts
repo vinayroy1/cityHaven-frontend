@@ -118,6 +118,10 @@ export const adminApi = {
   async saveProjectContact(id: number, body: { salesPhones: string[]; salesEmail: string }) {
     return unwrap(await apiClient.put<AdminProjectContactRow>(API_ENDPOINTS.admin.projectContacts.save(id), body));
   },
+  /** WhatsApp the project's sales number a "claim your project" link. */
+  async sendProjectClaimInvite(id: number) {
+    return apiClient.post<{ success: boolean; message: string }>(API_ENDPOINTS.admin.projectClaimInvite(id), {});
+  },
   async listProjectClaims(status: string) {
     return unwrap(await apiClient.get<{ items: AdminProjectClaim[]; counts: Record<string, number> }>(API_ENDPOINTS.admin.projectClaims.list(status)));
   },

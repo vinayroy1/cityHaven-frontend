@@ -5,7 +5,7 @@
  * public RERA register). The builder signs in, gives their contact details and uploads proof; staff verify it
  * in /admin/project-claims and then the page moves to the builder's account with their phone and email.
  */
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { BadgeCheck, FileUp, Loader2, X } from "lucide-react";
@@ -32,15 +32,26 @@ export default function ClaimProjectCard({ projectId, projectName, developerName
   const [form, setForm] = useState({ contactName: "", designation: "", phone: "", email: "", message: "" });
   const [file, setFile] = useState<File | null>(null);
 
+  const autoOpened = useRef(false);
+
   const start = () => {
     const me = getStoredUserContact();
     if (!me) {
-      router.push(`/login?redirect=${encodeURIComponent(pathname || "/new-projects")}`);
+      // Keep ?claim=1 so the form opens again after signing in (link from the WhatsApp invite).
+      router.push(`/login?redirect=${encodeURIComponent(`${pathname || "/new-projects"}?claim=1`)}`);
       return;
     }
     setForm((f) => ({ ...f, contactName: f.contactName || me.name, phone: f.phone || me.mobileNumber, email: f.email || me.email }));
     setOpen(true);
   };
+
+  // Arriving from the WhatsApp invite (/claim/{slug} → ?claim=1): open the form straight away.
+  useEffect(() => {
+    if (autoOpened.current || new URLSearchParams(window.location.search).get("claim") !== "1") return;
+    autoOpened.current = true;
+    start();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once on arrival
+  }, []);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();

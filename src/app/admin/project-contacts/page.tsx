@@ -22,6 +22,7 @@ import {
   ExternalLink,
   Loader2,
   Mail,
+  MessageCircle,
   Phone,
   Plus,
   RefreshCw,
@@ -72,6 +73,19 @@ export default function AdminProjectContactsPage() {
   const [drafts, setDrafts] = useState<Record<number, Draft>>({});
   const [saved, setSaved] = useState<Record<number, boolean>>({});
   const [saving, setSaving] = useState<Record<number, boolean>>({});
+  const [inviting, setInviting] = useState<Record<number, boolean>>({});
+
+  const sendInvite = async (row: AdminProjectContactRow) => {
+    setInviting((s) => ({ ...s, [row.id]: true }));
+    try {
+      const res = await adminApi.sendProjectClaimInvite(row.id);
+      toast.success((res as { message?: string })?.message || "WhatsApp invite sent");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Couldn't send the WhatsApp invite");
+    } finally {
+      setInviting((s) => ({ ...s, [row.id]: false }));
+    }
+  };
   const listTop = useRef<HTMLDivElement>(null);
 
   // Search box applies after a short pause.
@@ -516,6 +530,18 @@ export default function AdminProjectContactsPage() {
                       )}{" "}
                       Save
                     </button>
+                    {!!r.salesPhone?.trim() && !isDirty && (
+                      <button
+                        type="button"
+                        onClick={() => void sendInvite(r)}
+                        disabled={inviting[r.id]}
+                        title="WhatsApp the builder a link to claim this project"
+                        className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-emerald-300 px-3 text-xs font-bold text-emerald-700 hover:bg-emerald-50 disabled:opacity-50 dark:border-emerald-800 dark:text-emerald-400 dark:hover:bg-emerald-950/40"
+                      >
+                        {inviting[r.id] ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <MessageCircle className="h-3.5 w-3.5" />}
+                        WhatsApp invite
+                      </button>
+                    )}
                     {sameDev > 0 && (
                       <button
                         type="button"
