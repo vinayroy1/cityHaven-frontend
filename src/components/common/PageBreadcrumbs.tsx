@@ -60,7 +60,7 @@ export function PageBreadcrumbs({
 
       <nav
         aria-label="Breadcrumb"
-        className={`flex items-center overflow-x-auto no-scrollbar py-1 text-xs text-slate-500 dark:text-slate-400 ${className}`}
+        className={`flex min-w-0 max-w-full items-center overflow-x-auto no-scrollbar py-1 text-xs text-slate-500 dark:text-slate-400 ${className}`}
       >
         <ol className="flex items-center gap-1 sm:gap-1.5 whitespace-nowrap">
           {fullTrail.map((item, index) => {

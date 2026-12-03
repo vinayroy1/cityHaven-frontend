@@ -191,9 +191,9 @@ export function AgentProfileClient({ agent: initialAgent, similarAgents }: Agent
 
       {/* Main Content Area */}
       <main className="mx-auto max-w-6xl px-3 sm:px-6 -mt-10 sm:-mt-20 relative z-20 pb-20 sm:pb-16">
-        <div className="grid gap-5 sm:gap-8 lg:grid-cols-12">
+        <div className="grid grid-cols-1 gap-5 sm:gap-8 lg:grid-cols-12">
           {/* Left Column: 8 Cols */}
-          <div className="lg:col-span-8 space-y-4 sm:space-y-6">
+          <div className="min-w-0 lg:col-span-8 space-y-4 sm:space-y-6">
             {/* Identity Card */}
             <article className="rounded-2xl border border-slate-200/90 bg-white p-3.5 sm:p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900">
               <div className="flex items-start sm:items-center gap-3.5 sm:gap-5">
@@ -458,7 +458,7 @@ export function AgentProfileClient({ agent: initialAgent, similarAgents }: Agent
           </div>
 
           {/* Right Column: 4 Cols Sticky Walkthrough Card & Contact */}
-          <aside className="lg:col-span-4">
+          <aside className="min-w-0 lg:col-span-4">
             <div className="sticky top-20 space-y-4">
               {enquiriesOn && (
               <>

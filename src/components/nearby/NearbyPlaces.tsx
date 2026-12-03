@@ -131,9 +131,9 @@ export function NearbyGrid({ groups, limit = 4, title = "What's nearby" }: { gro
           {closest.map((c) => `${c.name} ${fmtKm(c.distanceKm)}`).join(" · ")}
         </p>
       )}
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
         {GROUPS.filter((g) => groups[g.key].length).map(({ key, label, icon: Icon, tone }) => (
-          <div key={key} className="rounded-xl border border-slate-200 p-3 dark:border-slate-800">
+          <div key={key} className="min-w-0 rounded-xl border border-slate-200 p-3 dark:border-slate-800">
             <div className="mb-2 flex items-center gap-2">
               <span className={`inline-flex h-7 w-7 items-center justify-center rounded-lg ${tone}`}>
                 <Icon className="h-4 w-4" />

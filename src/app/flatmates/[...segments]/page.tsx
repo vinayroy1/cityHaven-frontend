@@ -182,7 +182,7 @@ export default function FlatmateDetailPage() {
         <div className="mx-auto max-w-6xl space-y-6">
           {/* Top Bar Navigation & Share */}
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex min-w-0 max-w-full flex-wrap items-center gap-3">
               <BackButton fallbackHref="/flatmate" label="Back to Flatmates" variant="pill" size="sm" />
               <PageBreadcrumbs items={flatmateBreadcrumbs} renderJsonLd={true} />
             </div>
