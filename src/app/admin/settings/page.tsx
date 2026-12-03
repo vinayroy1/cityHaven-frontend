@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminSelect } from "@/features/admin/ui";
 import React, { useEffect, useState } from "react";
 import { useAdminData } from "@/features/admin/adminStore";
 import { useIsMounted } from "@/features/admin/dateUtils";
@@ -384,16 +385,17 @@ export default function AdminSettingsPage() {
             {/* Routing Strategy */}
             <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-2">
               <label className="block text-xs font-bold text-slate-900 dark:text-white">Work Distribution Strategy</label>
-              <select
+              <AdminSelect
                 value={routingStrategy}
-                onChange={(e) => setRoutingStrategy(e.target.value as WorkloadRoutingStrategy)}
+                onChange={(v) => setRoutingStrategy(v as WorkloadRoutingStrategy)}
                 disabled={!isSuperAdmin}
-                className="w-full p-2 bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg text-xs text-slate-900 dark:text-white outline-none focus:border-sky-500"
-              >
-                <option value="LEAST_LOADED">Least Loaded (Assign to agent with lowest active count)</option>
-                <option value="ROUND_ROBIN">Round-Robin (Rotate sequentially among active agents)</option>
-                <option value="MANUAL_CLAIM">Manual Claim (Reviewers pick from unassigned pool)</option>
-              </select>
+                className="text-xs"
+                options={[
+                  { value: "LEAST_LOADED", label: "Least Loaded (Assign to agent with lowest active count)" },
+                  { value: "ROUND_ROBIN", label: "Round-Robin (Rotate sequentially among active agents)" },
+                  { value: "MANUAL_CLAIM", label: "Manual Claim (Reviewers pick from unassigned pool)" },
+                ]}
+              />
             </div>
 
             {/* Max Active Tickets per Agent */}
@@ -418,15 +420,16 @@ export default function AdminSettingsPage() {
             {/* Org KYC Policy */}
             <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-2">
               <label className="block text-xs font-bold text-slate-900 dark:text-white">Organization KYC Enforcement</label>
-              <select
+              <AdminSelect
                 value={orgPolicy}
-                onChange={(e) => setOrgPolicy(e.target.value as OrgReviewPolicy)}
+                onChange={(v) => setOrgPolicy(v as OrgReviewPolicy)}
                 disabled={!isSuperAdmin}
-                className="w-full p-2 bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg text-xs text-slate-900 dark:text-white outline-none focus:border-sky-500"
-              >
-                <option value="MANDATORY_KYC">Mandatory KYC (GSTIN/RERA approval required before publishing)</option>
-                <option value="INSTANT_PROVISIONAL">Provisional Allowed (Post up to 3 listings during review)</option>
-              </select>
+                className="text-xs"
+                options={[
+                  { value: "MANDATORY_KYC", label: "Mandatory KYC (GSTIN/RERA approval required before publishing)" },
+                  { value: "INSTANT_PROVISIONAL", label: "Provisional Allowed (Post up to 3 listings during review)" },
+                ]}
+              />
             </div>
           </div>
         </div>

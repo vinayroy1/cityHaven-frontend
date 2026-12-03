@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminSelect } from "@/features/admin/ui";
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useAdminData } from "@/features/admin/adminStore";
@@ -970,10 +971,13 @@ export default function AdminPropertyQcPage() {
                     <div className="text-[10px] text-slate-500">Currently: {selectedProperty.qcReviewerName || "Unassigned"}</div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <select
+                    <AdminSelect
                       value={selectedAssigneeId}
-                      onChange={(e) => {
-                        const val = e.target.value ? Number(e.target.value) : "";
+                      placeholder="Choose Reviewer..."
+                      className="min-w-48 text-xs"
+                      options={qcEligibleStaff.map((staff) => ({ value: staff.id, label: `${staff.name} (${staff.roles.join(", ")})` }))}
+                      onChange={(v) => {
+                        const val = v ? Number(v) : "";
                         setSelectedAssigneeId(val);
                         if (val) {
                           assignTicketToStaff("PROPERTY", selectedProperty.id, val);
@@ -983,15 +987,7 @@ export default function AdminPropertyQcPage() {
                           setTimeout(() => setActionSuccessMessage(null), 3000);
                         }
                       }}
-                      className="p-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg text-xs text-slate-900 dark:text-white outline-none focus:border-rose-500"
-                    >
-                      <option value="">Choose Reviewer...</option>
-                      {qcEligibleStaff.map((staff) => (
-                        <option key={staff.id} value={staff.id}>
-                          {staff.name} ({staff.roles.join(", ")})
-                        </option>
-                      ))}
-                    </select>
+                    />
                   </div>
                 </div>
               )}

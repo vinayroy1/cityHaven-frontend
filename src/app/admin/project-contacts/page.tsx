@@ -5,6 +5,7 @@
  * (mostly RERA-register imports). Staff search the web for the real number, type it in the row and save:
  * it goes straight to the Project record, so the project page and "View Contact" show it immediately.
  */
+import { AdminSelect } from "@/features/admin/ui";
 import React, {
   useCallback,
   useEffect,
@@ -298,19 +299,13 @@ export default function AdminProjectContactsPage() {
             className={cn(sel, "w-full pl-8")}
           />
         </div>
-        <select
+        <AdminSelect
           value={city}
-          onChange={(e) => change(() => setCity(e.target.value))}
-          className={sel}
+          onChange={(v) => change(() => setCity(v))}
+          className="w-auto min-w-40"
           aria-label="City"
-        >
-          <option value="">All cities</option>
-          {(data?.cities ?? []).map((c) => (
-            <option key={c.city} value={c.city}>
-              {c.city} ({c.count})
-            </option>
-          ))}
-        </select>
+          options={[{ value: "", label: "All cities" }, ...(data?.cities ?? []).map((c) => ({ value: c.city, label: `${c.city} (${c.count})` }))]}
+        />
         {developer && (
           <button
             type="button"

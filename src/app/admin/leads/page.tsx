@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 import { useAdminData } from "@/features/admin/adminStore";
 import { LeadIntakeForm } from "@/features/admin/leadIntake";
+import { AdminSelect } from "@/features/admin/ui";
 import { PropertyListingCitySelector } from "@/components/propertyListing/PropertyListingCitySelector";
 import { PropertyListingLocalitySelector } from "@/components/propertyListing/PropertyListingLocalitySelector";
 import { useCountryCode } from "@/lib/country/useCountry";
@@ -224,26 +225,23 @@ function LeadDrawer({ id, onClose, onChanged }: { id: number; onClose: () => voi
             <section className="grid gap-3 sm:grid-cols-2">
               <label className="text-xs font-semibold text-slate-600 dark:text-slate-400">
                 Status
-                <select
+                <AdminSelect
                   value={lead.status}
                   disabled={saving}
-                  onChange={(e) => void act(() => leadFinderApi.update(id, { status: e.target.value as LeadStatus }), "Status updated")}
-                  className={`${input} mt-1`}
-                >
-                  {LEAD_STATUSES.map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}
-                </select>
+                  onChange={(v) => void act(() => leadFinderApi.update(id, { status: v as LeadStatus }), "Status updated")}
+                  className="mt-1 font-normal"
+                  options={LEAD_STATUSES.map((s) => ({ value: s, label: STATUS_LABEL[s] }))}
+                />
               </label>
               <label className="text-xs font-semibold text-slate-600 dark:text-slate-400">
                 Assigned to
-                <select
+                <AdminSelect
                   value={lead.assignedToId ?? ""}
                   disabled={saving}
-                  onChange={(e) => void act(() => leadFinderApi.update(id, { assignedToId: e.target.value ? Number(e.target.value) : null }), "Reassigned")}
-                  className={`${input} mt-1`}
-                >
-                  <option value="">Unassigned</option>
-                  {activeStaff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-                </select>
+                  onChange={(v) => void act(() => leadFinderApi.update(id, { assignedToId: v ? Number(v) : null }), "Reassigned")}
+                  className="mt-1 font-normal"
+                  options={[{ value: "", label: "Unassigned" }, ...activeStaff.map((s) => ({ value: s.id, label: s.name }))]}
+                />
               </label>
               <label className="text-xs font-semibold text-slate-600 dark:text-slate-400 sm:col-span-2">
                 Next follow-up
@@ -417,15 +415,20 @@ function LeadsBoard() {
 
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-2">
-        <select value={type} onChange={(e) => { setType(e.target.value as LeadType | ""); setPage(1); }} className={`${input} min-w-0 flex-1 sm:!w-auto sm:flex-none`}>
-          <option value="">All types</option>
-          {LEAD_TYPES.map((t) => <option key={t} value={t}>{TYPE_LABEL[t]}</option>)}
-        </select>
-        <select value={assigned} onChange={(e) => { setAssigned(e.target.value as "" | "me" | "none"); setPage(1); }} className={`${input} min-w-0 flex-1 sm:!w-auto sm:flex-none`}>
-          <option value="">Everyone&apos;s leads</option>
-          <option value="me">Assigned to me</option>
-          <option value="none">Unassigned</option>
-        </select>
+        <AdminSelect
+          aria-label="Lead type"
+          value={type}
+          onChange={(v) => { setType(v as LeadType | ""); setPage(1); }}
+          className="min-w-0 flex-1 sm:w-auto sm:min-w-36 sm:flex-none"
+          options={[{ value: "", label: "All types" }, ...LEAD_TYPES.map((t) => ({ value: t, label: TYPE_LABEL[t] }))]}
+        />
+        <AdminSelect
+          aria-label="Assigned to"
+          value={assigned}
+          onChange={(v) => { setAssigned(v as "" | "me" | "none"); setPage(1); }}
+          className="min-w-0 flex-1 sm:w-auto sm:min-w-36 sm:flex-none"
+          options={[{ value: "", label: "Everyone's leads" }, { value: "me", label: "Assigned to me" }, { value: "none", label: "Unassigned" }]}
+        />
         <div className="w-full sm:w-52">
           <PropertyListingCitySelector
             value={city}

@@ -501,3 +501,45 @@ export function bulkSummary(r: { done: number; total: number; failed: { id: numb
     ? `${r.done} of ${r.total} done. Failed: ${r.failed.map((f) => `#${f.id} (${f.error})`).join(", ")}`
     : `All ${r.done} done.`;
 }
+
+const EMPTY = "__empty__";
+
+/**
+ * Admin dropdown on the shared ui/select. Accepts "" as an option value (e.g. "All cities"),
+ * which the underlying Radix select does not allow on its own.
+ */
+export function AdminSelect({
+  value,
+  onChange,
+  options,
+  placeholder,
+  disabled,
+  className,
+  size,
+  "aria-label": ariaLabel,
+}: {
+  value: string | number;
+  onChange: (value: string) => void;
+  options: { value: string | number; label: React.ReactNode }[];
+  placeholder?: string;
+  disabled?: boolean;
+  className?: string;
+  size?: "sm" | "default";
+  "aria-label"?: string;
+}) {
+  const enc = (v: string | number) => (String(v) === "" ? EMPTY : String(v));
+  const hasEmpty = options.some((o) => String(o.value) === "");
+  const current = String(value) === "" && !hasEmpty ? undefined : enc(value);
+  return (
+    <Select value={current} onValueChange={(v) => onChange(v === EMPTY ? "" : v)} disabled={disabled}>
+      <SelectTrigger size={size} aria-label={ariaLabel} className={className}>
+        <SelectValue placeholder={placeholder} />
+      </SelectTrigger>
+      <SelectContent>
+        {options.map((o) => (
+          <SelectItem key={enc(o.value)} value={enc(o.value)}>{o.label}</SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}

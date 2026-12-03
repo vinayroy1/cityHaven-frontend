@@ -4,6 +4,7 @@
  * Organic signups: who signed up on their own, where they came from (UTM / referrer / landing page),
  * what they were trying to do, and how far they got, so the team can call people who dropped off.
  */
+import { AdminSelect } from "@/features/admin/ui";
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { interiorProfilePath } from "@/lib/interiors/profileUrl";
@@ -133,16 +134,20 @@ export default function AdminSignupsPage() {
             </button>
           ))}
         </div>
-        <select value={days} onChange={(e) => setDays(Number(e.target.value))} className="h-9 rounded-lg border border-slate-200 bg-white px-2 text-sm dark:border-slate-700 dark:bg-slate-900">
-          {[[1, "Last 24 hours"], [7, "Last 7 days"], [30, "Last 30 days"], [90, "Last 90 days"], [365, "Last year"]].map(([v, l]) => (
-            <option key={v} value={v}>{l}</option>
-          ))}
-        </select>
-        <select value={stage} onChange={(e) => setStage(e.target.value)} className="h-9 rounded-lg border border-slate-200 bg-white px-2 text-sm dark:border-slate-700 dark:bg-slate-900">
-          <option value="">All stages</option>
-          <option value="DROPPED">Dropped off (no live listing)</option>
-          {STAGES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
-        </select>
+        <AdminSelect
+          aria-label="Period"
+          value={days}
+          onChange={(v) => setDays(Number(v))}
+          className="w-auto min-w-36"
+          options={[[1, "Last 24 hours"], [7, "Last 7 days"], [30, "Last 30 days"], [90, "Last 90 days"], [365, "Last year"]].map(([v, l]) => ({ value: v, label: l }))}
+        />
+        <AdminSelect
+          aria-label="Stage"
+          value={stage}
+          onChange={setStage}
+          className="w-auto min-w-36"
+          options={[{ value: "", label: "All stages" }, { value: "DROPPED", label: "Dropped off (no live listing)" }, ...STAGES.map((s) => ({ value: s.id, label: s.label }))]}
+        />
         <form onSubmit={(e) => { e.preventDefault(); setQuery(q.trim()); }} className="relative w-full sm:w-auto">
           <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name, email or phone" className="h-9 w-full max-w-56 rounded-lg border border-slate-200 bg-white pl-8 pr-2 text-sm dark:border-slate-700 dark:bg-slate-900" />
