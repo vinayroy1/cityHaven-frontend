@@ -2,6 +2,7 @@
 
 import { submitCopy, toastSubmitOutcome } from "@/lib/listingReview";
 import React from "react";
+import { registerBackHandler } from "@/lib/navigation/backNavigation";
 import { ArrowLeft, ArrowRight, CheckCircle2, CircleAlert, CircleDot, Compass, Flame, Loader2, Send, User, Users, X } from "lucide-react";
 import { toast } from "sonner";
 import { PropertyListingCitySelector } from "@/components/propertyListing/PropertyListingCitySelector";
@@ -137,6 +138,17 @@ export function PanditWizard({ data, onDone, onCreated, mode = "setup" }: { data
     }
   };
 
+  // The page's top back arrow (and the phone's back gesture) steps back through the wizard first.
+  React.useEffect(() => {
+    if (stepIdx <= 0) return;
+    return registerBackHandler(() => {
+      setStepIdx((i) => Math.max(0, i - 1));
+      setErrors({});
+      return true;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stepIdx]);
+
   const go = (i: number) => {
     setStepIdx(i);
     setErrors({});
@@ -212,14 +224,7 @@ export function PanditWizard({ data, onDone, onCreated, mode = "setup" }: { data
       </ol>
 
       <section className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-7 dark:border-slate-800 dark:bg-slate-900">
-        <div className="flex items-center gap-2">
-          {stepIdx > 0 && (
-          <button type="button" onClick={() => go(stepIdx - 1)} disabled={busy} aria-label="Back to previous step" className="-ml-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-700 hover:bg-slate-100 active:scale-95 sm:hidden dark:text-slate-200 dark:hover:bg-slate-800">
-            <ArrowLeft className="h-5 w-5" />
-          </button>
-        )}
-          <p className="text-xs font-semibold uppercase tracking-wider text-rose-600">Step {stepIdx + 1} of {STEPS.length}</p>
-        </div>
+        <p className="text-xs font-semibold uppercase tracking-wider text-rose-600">Step {stepIdx + 1} of {STEPS.length}</p>
         <h2 className="mt-1 text-xl font-black tracking-tight text-slate-950 sm:text-2xl dark:text-white">{step.title}</h2>
         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{step.id === "contact" ? copy.sub : step.sub}</p>
 

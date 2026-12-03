@@ -596,15 +596,6 @@ export default function PostProjectPage() {
           <div className="grid gap-8 lg:grid-cols-12">
             <div className="lg:col-span-8">
               <div className="rounded-3xl border border-slate-200 bg-white p-6 sm:p-8 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-                {currentStep > 1 && (
-                  <button
-                    type="button"
-                    onClick={() => setCurrentStep((currentStep - 1) as 1 | 2 | 3 | 4)}
-                    className="-ml-2 -mt-2 mb-3 inline-flex items-center gap-1.5 rounded-full px-2 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-100 active:scale-95 sm:hidden dark:text-slate-200 dark:hover:bg-slate-800"
-                  >
-                    <ArrowLeft className="h-5 w-5" /> Step {currentStep} of 4
-                  </button>
-                )}
                 {/* STEP 1: IDENTITY & SITE LOCATION */}
                 {currentStep === 1 && (
                   <div className="space-y-6">
