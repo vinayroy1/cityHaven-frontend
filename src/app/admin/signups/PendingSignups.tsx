@@ -40,7 +40,7 @@ export function PendingSignups({ days, query }: { days: number; query: string })
   }, [load]);
 
   return (
-    <section className="space-y-3 rounded-2xl border border-amber-200 bg-amber-50/40 p-4 dark:border-amber-900/60 dark:bg-amber-950/10">
+    <section className="min-w-0 space-y-3 overflow-hidden rounded-2xl border border-amber-200 bg-amber-50/40 p-4 dark:border-amber-900/60 dark:bg-amber-950/10">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="font-bold text-slate-900 dark:text-white">
@@ -69,10 +69,10 @@ export function PendingSignups({ days, query }: { days: number; query: string })
             const digits = p.mobileNumber.replace(/\D/g, "");
             const intl = digits.length === 10 ? `91${digits}` : digits;
             return (
-              <li key={p.id} className="flex flex-wrap items-start justify-between gap-3 py-3">
+              <li key={p.id} className="flex min-w-0 flex-wrap items-start justify-between gap-3 py-3">
                 <div className="min-w-0 text-xs">
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-sm font-bold text-slate-900 dark:text-white">{p.name}</p>
+                    <p className="break-words text-sm font-bold text-slate-900 dark:text-white [overflow-wrap:anywhere]">{p.name}</p>
                     {p.completedAt ? (
                       <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-800">Finished</span>
                     ) : p.accountIdForMobile ? (
@@ -82,23 +82,23 @@ export function PendingSignups({ days, query }: { days: number; query: string })
                       <span className="rounded-full bg-violet-100 px-2 py-0.5 text-[11px] font-bold text-violet-800">Tried {p.emailsTriedWithMobile} emails</span>
                     )}
                   </div>
-                  <p className="mt-0.5 text-slate-500">
+                  <p className="mt-0.5 break-words text-slate-500 [overflow-wrap:anywhere]">
                     Last code requested {fmt(p.lastRequestedAt)} · {p.otpRequestCount} request{p.otpRequestCount > 1 ? "s" : ""}
                     {p.lastUniqueId ? <> · MSG91 id <span className="font-mono">{p.lastUniqueId}</span></> : null}
                   </p>
                   {p.contactedAt && (
-                    <p className="mt-1 inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400">
-                      <CheckCheck className="h-3.5 w-3.5" /> Contacted by {p.contactedBy} {fmt(p.contactedAt)}: {p.followUpNote}
+                    <p className="mt-1 flex items-start gap-1 break-words text-emerald-700 [overflow-wrap:anywhere] dark:text-emerald-400">
+                      <CheckCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" /> Contacted by {p.contactedBy} {fmt(p.contactedAt)}: {p.followUpNote}
                     </p>
                   )}
                   {p.lastSendError && (
-                    <p className="mt-1 inline-flex items-center gap-1 text-rose-700"><AlertTriangle className="h-3.5 w-3.5" /> Email failed: {p.lastSendError}</p>
+                    <p className="mt-1 flex items-start gap-1 break-words text-rose-700 [overflow-wrap:anywhere]"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" /> Email failed: {p.lastSendError}</p>
                   )}
                 </div>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex min-w-0 max-w-full flex-wrap gap-2">
                   <a href={`tel:+${intl}`} className="inline-flex h-8 items-center gap-1 rounded-lg bg-emerald-600 px-2.5 text-xs font-bold text-white hover:bg-emerald-700"><Phone className="h-3.5 w-3.5" /> {p.mobileNumber}</a>
                   <a href={`https://wa.me/${intl}`} target="_blank" rel="noopener noreferrer" className="inline-flex h-8 items-center gap-1 rounded-lg border border-emerald-300 px-2.5 text-xs font-bold text-emerald-700 hover:bg-emerald-50 dark:border-emerald-800"><MessageCircle className="h-3.5 w-3.5" /> WhatsApp</a>
-                  <a href={`mailto:${p.email}`} className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"><Mail className="h-3.5 w-3.5" /> {p.email}</a>
+                  <a href={`mailto:${p.email}`} title={p.email} className="inline-flex h-8 min-w-0 max-w-full items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"><Mail className="h-3.5 w-3.5 shrink-0" /> <span className="truncate">{p.email}</span></a>
                   {!p.completedAt && (
                     <>
                       <button type="button" onClick={() => setContacting({ id: p.id, name: p.name })} className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
