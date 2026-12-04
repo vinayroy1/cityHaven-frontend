@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { ArrowRight, BadgeCheck, Gift } from "lucide-react";
 import { APP_CONFIG } from "@/constants/app-config";
 import { formatCredits, useSignupBonus } from "@/features/contactVerify/useSignupBonus";
+import { requestQuickSignup } from "@/lib/quickSignup";
 
 const noopSubscribe = () => () => {};
 
@@ -33,6 +34,12 @@ export function SignupCreditCard({ benefit = "unlock verified owner & builder co
     <Link
       href={href}
       prefetch={false}
+      onClick={(e) => {
+        // Sign up in the popup and stay on this page; the link stays as the no-JS / new-tab fallback.
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+        e.preventDefault();
+        void requestQuickSignup({ what: "owner & builder contacts", fallbackHref: href });
+      }}
       className={`group flex flex-col gap-2.5 sm:gap-3 rounded-2xl border border-rose-200 bg-gradient-to-r from-rose-50 via-white to-amber-50 p-3.5 shadow-sm transition hover:border-rose-300 hover:shadow-md sm:flex-row sm:items-center sm:p-5 dark:border-rose-900/60 dark:from-rose-950/40 dark:via-slate-900 dark:to-amber-950/30 ${className}`}
     >
       <span className="flex min-w-0 flex-1 items-center gap-3">

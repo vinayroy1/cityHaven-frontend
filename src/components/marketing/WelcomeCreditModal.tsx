@@ -20,6 +20,7 @@ import {
   Mail,
 } from "lucide-react";
 import { APP_CONFIG } from "@/constants/app-config";
+import { requestQuickSignup } from "@/lib/quickSignup";
 
 export function WelcomeCreditModal() {
   const pathname = usePathname();
@@ -270,7 +271,12 @@ export function WelcomeCreditModal() {
           {/* Primary CTA Button */}
           <Link
             href={loginHref}
-            onClick={() => setIsOpen(false)}
+            onClick={(e) => {
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+              e.preventDefault();
+              setIsOpen(false);
+              void requestQuickSignup({ what: "owner contacts", fallbackHref: loginHref });
+            }}
             className="flex h-11 sm:h-12 w-full items-center justify-center gap-2 rounded-xl sm:rounded-2xl bg-gradient-to-r from-amber-500 via-rose-600 to-pink-600 px-4 sm:px-5 text-xs sm:text-base font-black text-white shadow-[0_0_25px_rgba(244,63,94,0.4)] hover:brightness-110 active:scale-98 transition-all"
           >
             <span>Claim 1,000 Free Credits Now</span>
@@ -319,6 +325,12 @@ export function WelcomeCreditModal() {
             <Link
               href={loginHref}
               prefetch={false}
+              onClick={(e) => {
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+              e.preventDefault();
+              setIsOpen(false);
+              void requestQuickSignup({ what: "owner contacts", fallbackHref: loginHref });
+            }}
               className="inline-flex h-9 shrink-0 items-center rounded-xl bg-gradient-to-r from-rose-600 to-pink-600 px-3.5 text-xs font-bold text-white shadow-md shadow-rose-600/25 transition hover:brightness-110 active:scale-95"
             >
               Sign up<span className="hidden min-[400px]:inline">&nbsp;free</span>
