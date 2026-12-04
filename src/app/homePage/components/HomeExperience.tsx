@@ -1,4 +1,5 @@
 "use client";
+import { RateAreaPromo } from "@/components/localityReview/RateAreaPromo";
 import { cdnImageUrl } from "@/config/cdn";
 import { ProjectImagePlaceholder } from "@/components/projects/ProjectImagePlaceholder";
 import { projectDetailPath } from "@/app/new-projects/lib/projectUrls";
@@ -388,6 +389,8 @@ export function HomeExperience({
         <HomeListOnAwasio />
 
         <NearbySpotlight byCountry={nearbySpotlight} />
+
+        <RateAreaPromo source="home" city={selectedCity || null} className="my-6" />
 
         <FeaturedProjectsSection
           selectedCity={isGeoCity && !isExplicitCity ? "" : selectedCity}
