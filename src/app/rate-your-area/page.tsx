@@ -3,7 +3,7 @@ import { HeaderNav } from "@/app/homePage/components/HeaderNav";
 import { FooterLinks } from "@/app/homePage/components/FooterLinks";
 import { buildCanonical, OG_IMAGE_URL, SITE_URL } from "@/constants/seo";
 import { LocalityReviewForm } from "@/components/localityReview/LocalityReviewForm";
-import { LOCALITY_REVIEWS_LIVE, REVIEW_CREDITS } from "@/components/localityReview/config";
+import { REVIEW_CREDITS } from "@/components/localityReview/config";
 
 const TITLE = `Rate Your Area & Earn ${REVIEW_CREDITS} Free Credits | Locality Reviews`;
 const DESCRIPTION =
@@ -42,8 +42,7 @@ export const metadata: Metadata = {
     description: "Honest locality reviews by residents: safety, water, power, monsoon, traffic, colony approval.",
     images: [OG_IMAGE_URL],
   },
-  // Indexed only once reviews actually save (NEXT_PUBLIC_LOCALITY_REVIEWS_LIVE=true).
-  robots: LOCALITY_REVIEWS_LIVE ? { index: true, follow: true } : { index: false, follow: false },
+  robots: { index: true, follow: true },
 };
 
 const STEPS = [
