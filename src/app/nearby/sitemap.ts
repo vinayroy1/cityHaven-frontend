@@ -14,8 +14,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const cities = await getGuideCities();
   // Never serve (or cache) an empty guide sitemap because the API was briefly unavailable.
   if (!cities.length) throw new Error("locality guide cities unavailable");
-  const now = new Date();
-  const out: MetadataRoute.Sitemap = [{ url: `${SITE_URL}/nearby`, lastModified: now, changeFrequency: "monthly", priority: 0.7 }];
+  // No lastModified: the guide data has no real change date, and one that is always "now" teaches
+  // Google to ignore lastmod for the whole site.
+  const out: MetadataRoute.Sitemap = [{ url: `${SITE_URL}/nearby`, changeFrequency: "monthly", priority: 0.7 }];
 
   // Small batches: 100 parallel requests overload the backend and silently drop cities.
   const perCity: Awaited<ReturnType<typeof getGuideCityPage>>[] = [];
@@ -24,9 +25,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }
   cities.forEach((c, i) => {
     const key = guideCityKey(c);
-    out.push({ url: `${SITE_URL}/nearby/${key}`, lastModified: now, changeFrequency: "monthly", priority: 0.6 });
+    out.push({ url: `${SITE_URL}/nearby/${key}`, changeFrequency: "monthly", priority: 0.6 });
     for (const l of perCity[i]?.localities ?? []) {
-      out.push({ url: `${SITE_URL}/nearby/${key}/${l.key}`, lastModified: now, changeFrequency: "monthly", priority: 0.5 });
+      out.push({ url: `${SITE_URL}/nearby/${key}/${l.key}`, changeFrequency: "monthly", priority: 0.5 });
     }
   });
   return out;

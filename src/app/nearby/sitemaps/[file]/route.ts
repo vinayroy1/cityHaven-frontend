@@ -38,12 +38,13 @@ export async function GET(_req: Request, { params }: { params: Promise<{ file: s
   }
   if (!urls.length) return new Response("Not found", { status: 404 });
 
-  const now = new Date().toISOString();
+  // No lastmod: the guide data has no real change date, and a lastmod that is always "now" teaches
+  // Google to ignore it for the whole site.
   const body =
     `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
     urls
       .slice(0, 50000)
-      .map((u) => `<url><loc>${esc(u.loc)}</loc><lastmod>${now}</lastmod><changefreq>monthly</changefreq><priority>${u.priority}</priority></url>`)
+      .map((u) => `<url><loc>${esc(u.loc)}</loc><changefreq>monthly</changefreq><priority>${u.priority}</priority></url>`)
       .join("\n") +
     `\n</urlset>\n`;
   return new Response(body, {
