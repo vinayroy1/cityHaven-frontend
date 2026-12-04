@@ -57,6 +57,7 @@ export default function robots(): MetadataRoute.Robots {
           "/signup",
           "/dashboard/",
           "/admin/",
+          "/claim/",
           "/reset-password",
           "/verify-email",
         ],
