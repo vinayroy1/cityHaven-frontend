@@ -1,5 +1,6 @@
 "use client";
 import { stageUpload } from "@/lib/deferredUpload";
+import { imagesOnly } from "@/lib/media/imageOnly";
 import { requestListingSignup } from "@/lib/quickSignup";
 import { flatmatePath } from "@/features/flatmates/paths";
 
@@ -318,7 +319,8 @@ export function FlatmateListingWizard({
     if (!files?.length) return;
     const maxAllowed = mode === "HAVE_ROOM" ? 8 : 1;
     const remainingSlots = Math.max(0, maxAllowed - photos.length);
-    const selected = Array.from(files).slice(0, remainingSlots);
+    const selected = imagesOnly(files).slice(0, remainingSlots);
+    if (!selected.length && files.length) return;
     if (!selected.length) {
       toast.info(mode === "HAVE_ROOM" ? "Maximum 8 photos allowed" : "Maximum 1 profile picture allowed");
       return;

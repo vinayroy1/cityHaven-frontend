@@ -1,6 +1,7 @@
 "use client";
 
 import { getAuthToken } from "@/lib/auth/assistedSession";
+import { IMAGE_ACCEPT, imagesOnly } from "@/lib/media/imageOnly";
 import { SearchableSelect } from "@/components/propertyListing/SearchableSelect";
 import { useRef, useState } from "react";
 import { Crop, ImagePlus, Images, Loader2, Pencil, Plus, Star, Trash2 } from "lucide-react";
@@ -233,11 +234,11 @@ function CoverPicker({ value, onChange, subFolder }: { value: string; onChange: 
       <input
         ref={ref}
         type="file"
-        accept="image/*"
+        accept={IMAGE_ACCEPT}
         className="sr-only"
         aria-label="Cover photo"
         onChange={async (e) => {
-          const f = e.target.files?.[0];
+          const f = imagesOnly(e.target.files)[0];
           e.target.value = "";
           if (!f) return;
           const w = await readWidth(f);

@@ -1,6 +1,7 @@
 "use client";
 
 import { stageUpload } from "@/lib/deferredUpload";
+import { IMAGE_ACCEPT, imagesOnly } from "@/lib/media/imageOnly";
 import React, { useMemo, useRef, useState } from "react";
 import { TimePicker } from "@/components/common/TimePicker";
 import Link from "next/link";
@@ -136,7 +137,7 @@ function usePhotoUpload() {
     setBusy(true);
     const out: string[] = [];
     try {
-      for (const file of Array.from(files).slice(0, 8)) {
+      for (const file of imagesOnly(files).slice(0, 8)) {
         if (!file.type.startsWith("image/")) continue;
         // Kept in the browser and uploaded when the stay is saved (lib/deferredUpload).
         out.push(
@@ -184,7 +185,7 @@ function PhotoStrip({ photos, onChange, sub, max = 12 }: { photos: string[]; onC
           {busy ? "Uploading" : "Add photos"}
           <input
             type="file"
-            accept="image/*"
+            accept={IMAGE_ACCEPT}
             multiple
             className="hidden"
             disabled={busy}

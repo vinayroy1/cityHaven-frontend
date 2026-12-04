@@ -1,9 +1,10 @@
 "use client";
 
 import React, { useMemo, useState, useRef, useEffect } from "react";
-import { ChevronLeft, ChevronRight, Maximize, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Maximize, Play, X } from "lucide-react";
 import { useModalBackHandler } from "@/lib/navigation/useModalBackHandler";
 import { useCardImageSwipe } from "@/components/common/useCardImageSwipe";
+import { isVideoUrl } from "@/lib/media/isVideoUrl";
 
 type GalleryStripProps = {
   images: string[];
@@ -97,14 +98,26 @@ export function GalleryStrip({ images, title = "Property gallery", subtitle = "C
           onClick={handleHeroClick}
           className="relative aspect-[4/3] sm:aspect-[16/10] select-none touch-pan-y cursor-pointer"
         >
-          <img
-            src={activeImage}
-            alt="Property cover"
-            fetchPriority="high"
-            decoding="async"
-            className="h-full w-full object-cover pointer-events-none"
-          />
-          <div className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-black/60 via-black/20 to-transparent px-4 py-3 text-white pointer-events-none">
+          {isVideoUrl(activeImage) ? (
+            <video
+              key={activeImage}
+              src={activeImage}
+              controls
+              playsInline
+              preload="metadata"
+              onClick={(e) => e.stopPropagation()}
+              className="h-full w-full bg-black object-contain"
+            />
+          ) : (
+            <img
+              src={activeImage}
+              alt="Property cover"
+              fetchPriority="high"
+              decoding="async"
+              className="h-full w-full object-cover pointer-events-none"
+            />
+          )}
+          <div className={`absolute inset-x-0 ${isVideoUrl(activeImage) ? "top-0 bg-gradient-to-b" : "bottom-0 bg-gradient-to-t"} flex items-center justify-between from-black/60 via-black/20 to-transparent px-4 py-3 text-white pointer-events-none`}>
             <div>
               <p className="text-sm font-semibold">{title}</p>
               <p className="text-xs text-white/70">{subtitle}</p>
@@ -162,13 +175,22 @@ export function GalleryStrip({ images, title = "Property gallery", subtitle = "C
                     : "border-slate-100 dark:border-slate-800"
                 } transition`}
               >
-                <img
-                  src={src}
-                  alt={`Property image ${idx + 1}`}
-                  loading={hasInteracted ? "eager" : "lazy"}
-                  decoding="async"
-                  className="h-full w-full object-cover"
-                />
+                {isVideoUrl(src) ? (
+                  <>
+                    <video src={`${src}#t=0.1`} muted playsInline preload="metadata" className="h-full w-full bg-black object-cover" />
+                    <span className="absolute inset-0 flex items-center justify-center">
+                      <Play className="h-6 w-6 fill-white text-white drop-shadow" />
+                    </span>
+                  </>
+                ) : (
+                  <img
+                    src={src}
+                    alt={`Property image ${idx + 1}`}
+                    loading={hasInteracted ? "eager" : "lazy"}
+                    decoding="async"
+                    className="h-full w-full object-cover"
+                  />
+                )}
                 {idx === orderedImages.length - 1 && (
                   <div className="absolute inset-0 flex items-center justify-center bg-slate-900/60 text-sm font-semibold text-white">
                     View all
@@ -205,13 +227,24 @@ export function GalleryStrip({ images, title = "Property gallery", subtitle = "C
               <ChevronLeft className="h-6 w-6" />
             </button>
           )}
-          <img
-            src={activeImage}
-            alt="Active property view"
-            fetchPriority="high"
-            decoding="async"
-            className="max-h-[80vh] max-w-full rounded-lg object-contain shadow-2xl pointer-events-none"
-          />
+          {isVideoUrl(activeImage) ? (
+            <video
+              key={activeImage}
+              src={activeImage}
+              controls
+              autoPlay
+              playsInline
+              className="max-h-[80vh] max-w-full rounded-lg bg-black shadow-2xl"
+            />
+          ) : (
+            <img
+              src={activeImage}
+              alt="Active property view"
+              fetchPriority="high"
+              decoding="async"
+              className="max-h-[80vh] max-w-full rounded-lg object-contain shadow-2xl pointer-events-none"
+            />
+          )}
           {hasMultipleImages && (
             <button
               type="button"

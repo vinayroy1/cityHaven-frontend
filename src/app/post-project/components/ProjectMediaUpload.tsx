@@ -1,6 +1,7 @@
 "use client";
 
 import { isStagedUrl, stageUpload } from "@/lib/deferredUpload";
+import { imagesOnly } from "@/lib/media/imageOnly";
 import React, { useCallback, useRef, useState } from "react";
 import {
   AlertCircle,
@@ -175,7 +176,7 @@ export function ProjectMediaUpload({
 
   // Process & compress images, then upload each to Cloudflare R2
   const processImageFiles = async (files: FileList | File[]) => {
-    const rawFiles = Array.from(files).filter((f) => f.type.startsWith("image/"));
+    const rawFiles = imagesOnly(files);
     if (rawFiles.length === 0) {
       toast.error("Please upload valid image files (JPG, PNG, WEBP)");
       return;

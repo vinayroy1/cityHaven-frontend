@@ -1,6 +1,7 @@
 "use client";
 
 import { hasStagedUploads, isStagedUrl, stageUpload } from "@/lib/deferredUpload";
+import { IMAGE_ACCEPT, imagesOnly } from "@/lib/media/imageOnly";
 import React, { useCallback, useEffect, useState } from "react";
 import {
   UploadCloud,
@@ -76,7 +77,8 @@ export function MediaField({ field }: { field: FieldConfig }) {
   const handleFiles = useCallback(
     async (fileList: FileList | null) => {
       if (!fileList?.length) return;
-      const rawFiles = Array.from(fileList);
+      const rawFiles = imagesOnly(fileList);
+      if (!rawFiles.length) return;
 
       setIsCompressing(true);
       setCompressProgress({ current: 0, total: rawFiles.length });
@@ -187,15 +189,15 @@ export function MediaField({ field }: { field: FieldConfig }) {
         ) : (
           <>
             <UploadCloud className="h-7 w-7 text-rose-500" />
-            <span className="text-sm font-semibold text-slate-800">Tap to add photos or video</span>
+            <span className="text-sm font-semibold text-slate-800">Tap to add photos</span>
             <span className="text-xs text-slate-500">
-              JPG, PNG, WEBP or MP4 · We optimise them automatically
+              JPG, PNG or WEBP · We optimise them automatically
             </span>
           </>
         )}
         <input
           type="file"
-          accept="image/*,video/*"
+          accept={IMAGE_ACCEPT}
           multiple
           disabled={isCompressing}
           className="hidden"

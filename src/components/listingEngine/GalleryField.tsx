@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useRef, useState } from "react";
+import { IMAGE_ACCEPT, imagesOnly } from "@/lib/media/imageOnly";
 import { ChevronLeft, ChevronRight, ImagePlus, Loader2, Star, X } from "lucide-react";
 import { useController, useFormContext, useWatch } from "react-hook-form";
 import { cn } from "@/components/ui/utils";
@@ -59,7 +60,11 @@ export function GalleryInput({
 
   const handleFiles = async (list: FileList | null) => {
     if (!list?.length) return;
-    const files = Array.from(list).slice(0, remaining);
+    const files = imagesOnly(list).slice(0, remaining);
+    if (!files.length) {
+      if (inputRef.current) inputRef.current.value = "";
+      return;
+    }
     const stamp = Date.now();
     const jobs = files.map((file, i) => ({ file, key: `${stamp}-${i}-${file.name}` }));
     setPending((p) => [...p, ...jobs.map((j) => ({ key: j.key, name: j.file.name }))]);
@@ -101,7 +106,7 @@ export function GalleryInput({
         ref={inputRef}
         id={id}
         type="file"
-        accept="image/*"
+        accept={IMAGE_ACCEPT}
         multiple
         className="sr-only"
         disabled={disabled || remaining === 0}

@@ -11,6 +11,7 @@ import { toInternalApiUrl } from "@/lib/api/internalApi";
 import { buildCanonical, SITE_URL, OG_IMAGE_URL } from "@/constants/seo";
 import { AboutHighlights } from "./components/AboutHighlights";
 import { GalleryStrip } from "./components/GalleryStrip";
+import { isVideoUrl } from "@/lib/media/isVideoUrl";
 import { HeroHeader } from "./components/HeroHeader";
 import { NearbyPlaces } from "@/components/nearby/NearbyPlaces";
 import { LocationCard } from "./components/LocationCard";
@@ -691,7 +692,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const rawDescription = ownerText ? `${facts}. ${ownerText}` : `${facts}. Contact the owner directly on Awasio.`;
   const description = rawDescription.length > 158 ? `${rawDescription.slice(0, 155).replace(/\s+\S*$/, "")}…` : rawDescription;
 
-  const ogImages = property.media?.map((m) => m.url).filter(Boolean) as string[] | undefined;
+  const ogImages = property.media?.map((m) => m.url).filter((u) => u && !isVideoUrl(u)) as string[] | undefined;
   const canonicalUrl = buildCanonical(`/properties/${property.slug || id}`);
 
   return {
@@ -782,7 +783,7 @@ export default async function PropertyDetailPage({ params }: { params: Promise<{
     name: title,
     description: property.description || `${title} in ${location || "prime location"}`,
     url: listingUrl,
-    ...(images && images.length > 0 ? { image: images } : {}),
+    ...(images?.some((u) => !isVideoUrl(u)) ? { image: images.filter((u) => !isVideoUrl(u)) } : {}),
     ...(property.createdAt ? { datePosted: property.createdAt } : {}),
     offers: {
       "@type": "Offer",
@@ -855,7 +856,7 @@ export default async function PropertyDetailPage({ params }: { params: Promise<{
     },
   ];
 
-  const heroImage = images?.[0];
+  const heroImage = images?.find((u) => !isVideoUrl(u));
 
   return (
     <main className="min-h-screen bg-white text-zinc-900 [letter-spacing:0] dark:bg-slate-950 dark:text-slate-100 transition-colors duration-150">
@@ -898,7 +899,7 @@ export default async function PropertyDetailPage({ params }: { params: Promise<{
             listingType={property.listingType}
             postedAs={property.postedAs}
             nearbyLandmarks={property.nearbyLandmarks}
-            coverImage={images?.[0]}
+            coverImage={images?.find((u) => !isVideoUrl(u))}
           />
           <div className="mt-5">
             <QuickFactsGrid items={buildQuickFacts(property)} />

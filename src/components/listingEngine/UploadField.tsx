@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useRef, useState } from "react";
+import { imagesOnly } from "@/lib/media/imageOnly";
 import { FileText, ImagePlus, Loader2, RefreshCw, Trash2 } from "lucide-react";
 import { useController, useFormContext } from "react-hook-form";
 import { cn } from "@/components/ui/utils";
@@ -72,7 +73,10 @@ export function UploadField({
         className="sr-only"
         disabled={disabled || busy}
         data-testid={`upload-input-${name}`}
-        onChange={(e) => pick(e.target.files?.[0])}
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          pick(f && accept.startsWith("image") ? imagesOnly([f])[0] : f);
+        }}
       />
       {url ? (
         <div className="space-y-2">

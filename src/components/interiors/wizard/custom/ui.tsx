@@ -4,6 +4,7 @@
 // Kept local to the interiors wizard so it does not depend on in-flight engine UI.
 
 import React, { useId, useRef, useState } from "react";
+import { IMAGE_ACCEPT, imagesOnly } from "@/lib/media/imageOnly";
 import { Check, GripVertical, ImagePlus, Loader2, Minus, Plus, X } from "lucide-react";
 import { useWatch, type UseFormReturn } from "react-hook-form";
 import { toast } from "sonner";
@@ -333,8 +334,9 @@ export function ImageUpload({
         className="sr-only"
         aria-label={label}
         onChange={async (e) => {
-          const f = e.target.files?.[0];
+          const picked = e.target.files?.[0];
           e.target.value = "";
+          const f = picked && accept.startsWith("image") ? imagesOnly([picked])[0] : picked;
           if (f) {
             const url = await upload(f);
             if (url) onChange(url);
@@ -398,7 +400,7 @@ export function ImagesUpload({
   const [dropActive, setDropActive] = useState(false);
   const list = value ?? [];
   const addFiles = async (all: File[]) => {
-    const files = all.filter((f) => f.type.startsWith("image/")).slice(0, Math.max(0, max - list.length));
+    const files = imagesOnly(all).slice(0, Math.max(0, max - list.length));
     // 3 uploads at a time, kept in the order the files were picked
     const urls: (string | null)[] = new Array(files.length).fill(null);
     let next = 0;
@@ -432,7 +434,7 @@ export function ImagesUpload({
       <input
         ref={ref}
         type="file"
-        accept="image/*"
+        accept={IMAGE_ACCEPT}
         multiple
         className="sr-only"
         aria-label={label}

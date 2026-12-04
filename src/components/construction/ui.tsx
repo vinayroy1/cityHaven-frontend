@@ -1,6 +1,7 @@
 "use client";
 
 import { stageUpload } from "@/lib/deferredUpload";
+import { IMAGE_ACCEPT, imagesOnly } from "@/lib/media/imageOnly";
 import React from "react";
 import { ImagePlus, Loader2, X } from "lucide-react";
 import { useGetPresignedUploadUrlMutation } from "@/features/propertyListing/api";
@@ -271,7 +272,7 @@ export function PhotoUploader({
   const pick = async (files: FileList | null) => {
     if (!files?.length) return;
     setError(null);
-    const list = Array.from(files).slice(
+    const list = imagesOnly(files).slice(
       0,
       single ? 1 : Math.max(0, max - value.length),
     );
@@ -348,7 +349,7 @@ export function PhotoUploader({
       <input
         ref={ref}
         type="file"
-        accept="image/*"
+        accept={IMAGE_ACCEPT}
         multiple={!single}
         hidden
         onChange={(e) => void pick(e.target.files)}
