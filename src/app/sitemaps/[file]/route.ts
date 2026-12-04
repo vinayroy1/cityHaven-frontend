@@ -37,12 +37,12 @@ export async function GET(_req: Request, { params }: { params: Promise<{ file: s
   }
   if (!urls.length) return new Response("Not found", { status: 404 });
 
-  const now = new Date().toISOString();
+  // No lastmod: there is no real change date here, and one that is always "now" gets ignored by Google.
   const body =
     `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
     urls
       .slice(0, 50000)
-      .map((u) => `<url><loc>${esc(u.loc)}</loc><lastmod>${now}</lastmod><changefreq>monthly</changefreq><priority>${u.priority}</priority></url>`)
+      .map((u) => `<url><loc>${esc(u.loc)}</loc><changefreq>monthly</changefreq><priority>${u.priority}</priority></url>`)
       .join("\n") +
     `\n</urlset>\n`;
   return new Response(body, {
@@ -57,7 +57,19 @@ async function projectSitemap(key: string): Promise<Response> {
   const projects = projectsForSitemap(key, all);
   if (!projects || !projects.length) return new Response("Not found", { status: 404 });
 
-  const now = new Date().toISOString();
+  // lastmod = real data dates only: a project's updatedAt, and for a city / status page the newest
+  // updatedAt among its projects. Never "now" (an always-fresh lastmod is ignored by Google).
+  const newest = new Map<string, string>();
+  const bump = (path: string, at: string | null | undefined) => {
+    if (!at || Number.isNaN(Date.parse(at))) return;
+    const cur = newest.get(path);
+    if (!cur || Date.parse(at) > Date.parse(cur)) newest.set(path, at);
+  };
+  for (const p of projects) {
+    if (!p.cityName) continue;
+    bump(projectSearchPath(p.cityName, [], p.countryCode), p.updatedAt);
+    if (p.status) bump(projectStatusPath(p.cityName, [], p.countryCode, p.status), p.updatedAt);
+  }
   const cityPaths = [...new Set(projects.filter((p) => p.cityName).map((p) => projectSearchPath(p.cityName ?? "", [], p.countryCode)))];
   // City status pages (/new-projects/patna/ready-to-move) with enough projects to be indexed
   // (same 5-project bar as the page's robots tag).
@@ -72,15 +84,15 @@ async function projectSitemap(key: string): Promise<Response> {
   }
   const statusPaths = [...new Set([...statusCounts.values()].filter((r) => r.n >= 5).map((r) => projectStatusPath(r.city, [], r.cc, r.status)))];
   const rows = [
-    ...cityPaths.map((path) => ({ loc: `${SITE_URL}${path}`, lastmod: now, freq: "daily", priority: "0.8" })),
-    ...statusPaths.map((path) => ({ loc: `${SITE_URL}${path}`, lastmod: now, freq: "daily", priority: "0.75" })),
-    ...projects.map((p) => ({ loc: `${SITE_URL}${projectDetailPath(p)}`, lastmod: p.updatedAt || now, freq: "weekly", priority: "0.7" })),
+    ...cityPaths.map((path) => ({ loc: `${SITE_URL}${path}`, lastmod: newest.get(path), freq: "daily", priority: "0.8" })),
+    ...statusPaths.map((path) => ({ loc: `${SITE_URL}${path}`, lastmod: newest.get(path), freq: "daily", priority: "0.75" })),
+    ...projects.map((p) => ({ loc: `${SITE_URL}${projectDetailPath(p)}`, lastmod: p.updatedAt || undefined, freq: "weekly", priority: "0.7" })),
   ];
   const body =
     `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
     rows
       .slice(0, 50000)
-      .map((u) => `<url><loc>${esc(u.loc)}</loc><lastmod>${new Date(u.lastmod).toISOString()}</lastmod><changefreq>${u.freq}</changefreq><priority>${u.priority}</priority></url>`)
+      .map((u) => `<url><loc>${esc(u.loc)}</loc>${u.lastmod && !Number.isNaN(Date.parse(u.lastmod)) ? `<lastmod>${new Date(u.lastmod).toISOString()}</lastmod>` : ""}<changefreq>${u.freq}</changefreq><priority>${u.priority}</priority></url>`)
       .join("\n") +
     `\n</urlset>\n`;
   return new Response(body, {
