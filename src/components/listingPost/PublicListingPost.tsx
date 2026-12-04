@@ -6,6 +6,7 @@ import type { LucideIcon } from "lucide-react";
 import { HeaderNav } from "@/app/homePage/components/HeaderNav";
 import { PageBreadcrumbs } from "@/components/common/PageBreadcrumbs";
 import { useAuthed } from "@/lib/hooks/useAuthed";
+import type { ListingCity } from "@/constants/listingCities";
 
 type ListingId = number | "new";
 
@@ -31,6 +32,7 @@ export function PublicListingPost<D extends OwnerData>({
   useOwnerQuery,
   Wizard,
   manageHref,
+  cityContext,
 }: {
   icon: LucideIcon;
   eyebrow: string;
@@ -39,6 +41,7 @@ export function PublicListingPost<D extends OwnerData>({
   useOwnerQuery: (id: ListingId, opts: { skip: boolean }) => { data?: D };
   Wizard: React.ComponentType<WizardProps<D>>;
   manageHref: (id: number) => string;
+  cityContext?: ListingCity;
 }) {
   const router = useRouter();
   const authed = useAuthed();
@@ -48,7 +51,21 @@ export function PublicListingPost<D extends OwnerData>({
   // Keep the last answer while moving from "new" to the created id, so the wizard isn't reset.
   const [last, setLast] = React.useState<D | undefined>(undefined);
   if (data && data !== last) setLast(data);
-  const current = data ?? last ?? (EMPTY_OWNER_DATA as unknown as D);
+  const rawCurrent = data ?? last ?? (EMPTY_OWNER_DATA as unknown as D);
+  const current = React.useMemo(() => {
+    if (!cityContext) return rawCurrent;
+    const profile = (rawCurrent.profile ?? {}) as Record<string, unknown>;
+    if (profile.city) return rawCurrent;
+    return {
+      ...rawCurrent,
+      profile: {
+        ...profile,
+        city: cityContext.city,
+        state: cityContext.state,
+        country: cityContext.country,
+      },
+    } as D;
+  }, [rawCurrent, cityContext]);
   const createdId = typeof id === "number" ? id : null;
 
   return (

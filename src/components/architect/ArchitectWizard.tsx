@@ -55,6 +55,7 @@ function initialForm(d: MyArchitect | undefined): ArchitectSave {
     licenceNumber: p?.licenceNumber ?? "",
     canSignApprovals: p?.canSignApprovals ?? false,
     languages: p?.languages?.length ? p.languages : ["Hindi", "English"],
+    ...({ country: (p as { country?: string } | null)?.country ?? "India" } as Record<string, unknown>),
     state: p?.state ?? "",
     city: p?.city ?? "",
     locality: p?.locality ?? "",
@@ -352,6 +353,26 @@ export function ArchitectWizard({ data, onDone, onCreated, mode = "setup" }: { d
 
           {step.id === "location" && (
             <>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label="Country" htmlFor="a-country">
+                  <input
+                    id="a-country"
+                    className={inputCls}
+                    placeholder="Country"
+                    value={(form as { country?: string }).country ?? "India"}
+                    onChange={(e) => set("country" as keyof typeof form, e.target.value as never)}
+                  />
+                </Field>
+                <Field label="State" htmlFor="a-state">
+                  <input
+                    id="a-state"
+                    className={inputCls}
+                    placeholder="State / Province"
+                    value={form.state ?? ""}
+                    onChange={(e) => set("state", e.target.value)}
+                  />
+                </Field>
+              </div>
               <Field label="City" required error={errors.city}>
                 <PropertyListingCitySelector
                   value={form.city ?? ""}

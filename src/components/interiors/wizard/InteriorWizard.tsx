@@ -13,10 +13,12 @@ import { SubmissionStatus } from "./SubmissionStatus";
 import { PageBreadcrumbs } from "@/components/common/PageBreadcrumbs";
 import { BackButton } from "@/components/common/BackButton";
 
+import type { ListingCity } from "@/constants/listingCities";
+
 const UNDER_REVIEW = new Set<InteriorListingStatus | undefined>([InteriorListingStatus.SUBMITTED, InteriorListingStatus.IN_REVIEW]);
 
 /** Interior designer onboarding: 3 phases / 9 steps on the shared listing engine. */
-export function InteriorWizard({ startNew = false }: { startNew?: boolean } = {}) {
+export function InteriorWizard({ startNew = false, cityContext }: { startNew?: boolean; cityContext?: ListingCity } = {}) {
   const searchParams = useSearchParams();
   const profileIdParam = searchParams.get("profileId");
   const profileId = profileIdParam ? Number(profileIdParam) : undefined;

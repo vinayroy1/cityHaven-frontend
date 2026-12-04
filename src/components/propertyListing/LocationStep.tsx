@@ -143,7 +143,11 @@ export function LocationStep() {
   const country = getCountry(countryCode);
   const isIndia = country.code === "IN";
   const geoCountry = `&country=${country.code.toLowerCase()}`;
-  const [selectedState, setSelectedState] = useState<string>("");
+  const watchedState = (form.watch("location") as { state?: string } | undefined)?.state;
+  const [selectedState, setSelectedState] = useState<string>(watchedState || "");
+  useEffect(() => {
+    if (watchedState && !selectedState) setSelectedState(watchedState);
+  }, [watchedState, selectedState]);
   const [selectedCity, setSelectedCity] = useState<string>(form.getValues("location.cityName") ?? "");
   const [selectedLocality, setSelectedLocality] = useState<string>(form.getValues("location.locality") ?? "");
   const [isCustomLocalityMode, setIsCustomLocalityMode] = useState<boolean>(false);
@@ -164,6 +168,10 @@ export function LocationStep() {
   const watchedAddress = form.watch("location.address");
   const watchedLocality = form.watch("location.locality");
   const watchedCity = form.watch("location.cityName");
+
+  useEffect(() => {
+    if (watchedCity && !selectedCity) setSelectedCity(watchedCity);
+  }, [watchedCity, selectedCity]);
   const watchedSubLoc = form.watch("location.subLocality");
   const watchedSociety = form.watch("location.societyOrProjectName");
   const watchedBuilding = form.watch("location.buildingName");

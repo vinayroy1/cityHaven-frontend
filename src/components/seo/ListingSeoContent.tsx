@@ -6,15 +6,21 @@ import { ArrowRight, BadgeCheck, ChevronDown, Gift, Images, MapPin, ShieldCheck,
 import { ListingCtaLink } from "./ListingCtaLink";
 import { buildCanonical, OG_IMAGE_URL } from "@/constants/seo";
 import { LISTING_SEO, LISTING_SEO_ORDER, listingCities, type ListingSeo, type ListingSeoKey } from "@/constants/listingSeo";
+import type { ListingCity } from "@/constants/listingCities";
 import { PROPERTY_CATEGORY_ORDER } from "@/constants/propertyListingPages";
 
-export function listingMetadata(key: ListingSeoKey): Metadata {
+export function listingMetadata(key: ListingSeoKey, cityContext?: ListingCity): Metadata {
   const s = LISTING_SEO[key];
-  const url = buildCanonical(s.path);
+  const citySuffix = cityContext ? ` in ${cityContext.city}` : "";
+  const fullTitle = `${s.title}${citySuffix} | Awasio`;
+  const description = cityContext
+    ? `${s.description} Available in ${cityContext.city}, ${cityContext.state}, ${cityContext.country}.`
+    : s.description;
+  const url = buildCanonical(cityContext ? `${s.path}/${cityContext.slug}` : s.path);
   return {
-    title: { absolute: `${s.title} | Awasio` },
-    description: s.description,
-    keywords: s.keywords,
+    title: { absolute: fullTitle },
+    description,
+    keywords: cityContext ? [...s.keywords, `${s.navLabel.toLowerCase()} ${cityContext.city.toLowerCase()}`] : s.keywords,
     alternates: { canonical: url },
     robots: {
       index: true,
@@ -22,8 +28,8 @@ export function listingMetadata(key: ListingSeoKey): Metadata {
       googleBot: { index: true, follow: true, "max-video-preview": -1, "max-image-preview": "large", "max-snippet": -1 },
     },
     openGraph: {
-      title: `${s.title} | Awasio`,
-      description: s.description,
+      title: fullTitle,
+      description,
       url,
       type: "website",
       images: [{ url: OG_IMAGE_URL, width: 1200, height: 630, alt: "Awasio" }],
@@ -32,12 +38,13 @@ export function listingMetadata(key: ListingSeoKey): Metadata {
 }
 
 /** Below a listing form: H2 + intro, then the full SEO copy (steps, FAQs, guides, cities). */
-export function ListingPostSeo({ seoKey }: { seoKey: ListingSeoKey }) {
+export function ListingPostSeo({ seoKey, cityContext }: { seoKey: ListingSeoKey; cityContext?: ListingCity }) {
   const s = LISTING_SEO[seoKey];
+  const heading = cityContext ? `${s.h1} in ${cityContext.city}` : s.h1;
   return (
     <div className="border-t border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950">
       <div className="mx-auto w-full max-w-6xl px-4 pt-10 sm:px-6 lg:px-8">
-        <h2 className="text-2xl font-black tracking-tight text-slate-950 sm:text-3xl dark:text-white">{s.h1}</h2>
+        <h2 className="text-2xl font-black tracking-tight text-slate-950 sm:text-3xl dark:text-white">{heading}</h2>
         <p className="mt-3 max-w-3xl text-sm leading-relaxed text-slate-600 dark:text-slate-300">{s.intro}</p>
       </div>
       <ListingSeoDetails seoKey={seoKey} showCta={false} />
@@ -46,8 +53,19 @@ export function ListingPostSeo({ seoKey }: { seoKey: ListingSeoKey }) {
 }
 
 /** H1 + intro. `cta` adds the button (landing pages whose flow is elsewhere). */
-export function ListingSeoHero({ seoKey, cta = false, compact = false }: { seoKey: ListingSeoKey; cta?: boolean; compact?: boolean }) {
+export function ListingSeoHero({
+  seoKey,
+  cta = false,
+  compact = false,
+  cityContext,
+}: {
+  seoKey: ListingSeoKey;
+  cta?: boolean;
+  compact?: boolean;
+  cityContext?: ListingCity;
+}) {
   const s = LISTING_SEO[seoKey];
+  const heading = cityContext ? `${s.h1} in ${cityContext.city}` : s.h1;
   return (
     <div className={compact ? "mb-3 sm:mb-4" : "py-8 sm:py-12"}>
       <h1
@@ -57,7 +75,7 @@ export function ListingSeoHero({ seoKey, cta = false, compact = false }: { seoKe
             : "max-w-3xl text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl dark:text-white"
         }
       >
-        {s.h1}
+        {heading}
       </h1>
       {/* Intro is for desktop / SEO only: on mobile it pushes the form below the fold. */}
       <p className={compact ? "mt-1 hidden max-w-3xl text-xs text-slate-600 sm:block sm:text-sm dark:text-slate-400" : "mt-3 hidden max-w-2xl text-base text-slate-600 sm:block dark:text-slate-300"}>

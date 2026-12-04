@@ -11,7 +11,7 @@ export type PersistedListingDraft = {
 export const loadPersistedDraft = (key: string = STORAGE_KEY): PersistedListingDraft | null => {
   if (typeof window === "undefined") return null;
   try {
-    const raw = window.localStorage.getItem(key);
+    const raw = window.sessionStorage.getItem(key);
     if (!raw) return null;
     // Photos picked before a reload were never uploaded: drop their dead preview URLs.
     const parsed = dropDeadStagedUrls(JSON.parse(raw)) as PersistedListingDraft;
@@ -48,7 +48,7 @@ export const loadPersistedDraft = (key: string = STORAGE_KEY): PersistedListingD
 export const persistDraft = (data: PersistedListingDraft, key: string = STORAGE_KEY) => {
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.setItem(key, JSON.stringify(data));
+    window.sessionStorage.setItem(key, JSON.stringify(data));
   } catch {
     // ignore
   }
@@ -57,7 +57,7 @@ export const persistDraft = (data: PersistedListingDraft, key: string = STORAGE_
 export const clearPersistedDraft = (key: string = STORAGE_KEY) => {
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.removeItem(key);
+    window.sessionStorage.removeItem(key);
   } catch {
     // ignore
   }

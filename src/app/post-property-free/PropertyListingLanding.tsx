@@ -7,17 +7,32 @@ import { ListingSeoDetails, ListingSeoHero } from "@/components/seo/ListingSeoCo
 import { BackButton } from "@/components/common/BackButton";
 import { PageBreadcrumbs } from "@/components/common/PageBreadcrumbs";
 import { LISTING_SEO, type ListingSeoKey } from "@/constants/listingSeo";
+import type { ListingCity } from "@/constants/listingCities";
 
 /**
  * "Post property" page: the main hub (/post-property-free) and every category page (/rent-out-flat,
  * /list-plot-for-sale, …). Same listing form, opened pre-set to the page's category; own H1, copy and FAQ.
  */
-export function PropertyListingLanding({ seoKey = "property" }: { seoKey?: ListingSeoKey }) {
+export function PropertyListingLanding({
+  seoKey = "property",
+  cityContext,
+}: {
+  seoKey?: ListingSeoKey;
+  cityContext?: ListingCity;
+}) {
   const s = LISTING_SEO[seoKey];
   const crumbs =
     seoKey === "property"
-      ? [{ label: "Post Property" }]
-      : [{ label: "Post Property", href: LISTING_SEO.property.path }, { label: s.navLabel }];
+      ? cityContext
+        ? [{ label: "Post Property", href: LISTING_SEO.property.path }, { label: cityContext.city }]
+        : [{ label: "Post Property" }]
+      : cityContext
+        ? [
+            { label: "Post Property", href: LISTING_SEO.property.path },
+            { label: s.navLabel, href: s.path },
+            { label: cityContext.city },
+          ]
+        : [{ label: "Post Property", href: LISTING_SEO.property.path }, { label: s.navLabel }];
   return (
     <div className="min-h-screen w-full max-w-full overflow-x-hidden bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 flex flex-col transition-colors duration-150">
       {/* Global Navigation Header */}
@@ -43,7 +58,7 @@ export function PropertyListingLanding({ seoKey = "property" }: { seoKey?: Listi
             </div>
           </div>
 
-          <ListingSeoHero seoKey={seoKey} compact />
+          <ListingSeoHero seoKey={seoKey} compact cityContext={cityContext} />
 
           {/* Mobile View: Ultra-Compact 2-Column Quick Portal Switcher (~44px height) */}
           <div className="sm:hidden mb-3 grid grid-cols-2 gap-2">
@@ -135,7 +150,7 @@ export function PropertyListingLanding({ seoKey = "property" }: { seoKey?: Listi
 
           {/* Form Wizard Flow */}
           <Suspense fallback={<div className="py-20 text-center text-sm text-slate-500 dark:text-slate-400">Loading property editor…</div>}>
-            <PropertyListingFlow preset={s.preset} />
+            <PropertyListingFlow preset={s.preset} cityContext={cityContext} />
           </Suspense>
         </div>
         <div className="relative">

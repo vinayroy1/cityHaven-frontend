@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { PROPERTY_CATEGORY_ORDER, PROPERTY_CATEGORY_PAGES } from "@/constants/propertyListingPages";
+import { LISTING_CITIES, TOP_LISTING_CITY_PATHS } from "@/constants/listingCities";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 3600;
@@ -175,6 +176,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "weekly" as const,
       priority: 0.85,
     })),
+    // City-specific listing pages (top 10 slugs × 42 cities across India, Nepal, Bangladesh, Sri Lanka, UAE).
+    ...TOP_LISTING_CITY_PATHS.flatMap((path) =>
+      LISTING_CITIES.map((c) => ({
+        url: `${SITE_URL}${path}/${c.slug}`,
+        lastModified: now,
+        changeFrequency: "weekly" as const,
+        priority: 0.8,
+      }))
+    ),
     {
       url: `${SITE_URL}/post-project`,
       lastModified: now,

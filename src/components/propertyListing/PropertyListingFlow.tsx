@@ -2,6 +2,7 @@
 
 import { requestListingSignup } from "@/lib/quickSignup";
 import type { ListingPreset } from "@/constants/listingSeo";
+import type { ListingCity } from "@/constants/listingCities";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -64,6 +65,14 @@ const PG_SUBTYPES = ["pg-private-room", "pg-shared-room", "pg-bed"];
 /** Where the admin store keeps the signed-in staff profile. */
 const STAFF_KEY = "awasio_admin_current_staff";
 
+const COUNTRY_CODE_MAP: Record<string, string> = {
+  India: "IN",
+  Nepal: "NP",
+  Bangladesh: "BD",
+  "Sri Lanka": "LK",
+  UAE: "AE",
+};
+
 export function PropertyListingFlow({
   propertyId: propIdOverride,
   adminMode = false,
@@ -71,6 +80,7 @@ export function PropertyListingFlow({
   assistedOwner,
   onAssistedSaved,
   preset,
+  cityContext,
 }: {
   propertyId?: string;
   adminMode?: boolean;
@@ -80,6 +90,8 @@ export function PropertyListingFlow({
   onAssistedSaved?: (created: { id?: number; slug?: string | null; title?: string | null }) => void;
   /** Category landing pages (/list-plot-for-sale…): start a NEW listing at this classification. A saved draft wins. */
   preset?: ListingPreset;
+  /** City landing pages (/post-property-free/lucknow…): pre-fill location city, state & country. */
+  cityContext?: ListingCity;
 }) {
   const isAssisted = Boolean(assistedOwner);
   const router = useRouter();
@@ -267,16 +279,42 @@ export function PropertyListingFlow({
       if (restoredTitle && restoredTitle !== suggestTitle(persisted.form)) isTitleCustomRef.current = true;
       const restoredDesc = persisted.form.meta?.description;
       if (restoredDesc && restoredDesc !== suggestDescription(persisted.form)) isDescCustomRef.current = true;
-      form.reset(persisted.form);
-      dispatch(hydrateDraft(persisted.form));
+      const restoredForm = cityContext
+        ? {
+            ...persisted.form,
+            location: {
+              ...persisted.form.location,
+              cityName: cityContext.city,
+              state: cityContext.state,
+              country: cityContext.country,
+              countryCode: COUNTRY_CODE_MAP[cityContext.country] ?? "IN",
+            },
+          }
+        : persisted.form;
+      form.reset(restoredForm);
+      dispatch(hydrateDraft(restoredForm));
       const s = persisted.step && persisted.step > 0 ? persisted.step : 0;
       // Category pages always open on step 1 (category shown, pre-selected); filled steps stay reachable.
       setStepIndex(preset ? 0 : s);
       setMaxVisited(adminMode ? listingSteps.length - 1 : s);
       setResume(persisted);
-    } else if (preset) {
+    } else if (preset || cityContext) {
       const current = form.getValues();
-      const next = { ...current, context: { ...current.context, ...preset } };
+      const next = {
+        ...current,
+        ...(preset ? { context: { ...current.context, ...preset } } : {}),
+        ...(cityContext
+          ? {
+              location: {
+                ...current.location,
+                cityName: cityContext.city,
+                state: cityContext.state,
+                country: cityContext.country,
+                countryCode: COUNTRY_CODE_MAP[cityContext.country] ?? "IN",
+              },
+            }
+          : {}),
+      };
       prevClassificationRef.current = {
         listingType: next.context.listingType,
         resCom: next.context.resCom,
