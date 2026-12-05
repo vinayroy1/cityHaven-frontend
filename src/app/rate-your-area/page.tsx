@@ -116,7 +116,6 @@ export default function RateYourAreaPage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <HeaderNav />
       <main className="relative overflow-hidden">
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-gradient-to-br from-rose-100 via-orange-50 to-amber-50 dark:from-rose-950/40 dark:via-slate-950 dark:to-slate-950" />
         <div className="relative mx-auto w-full max-w-2xl px-3 pt-5 sm:px-6 sm:pt-10">
           <LocalityReviewForm />
         </div>
