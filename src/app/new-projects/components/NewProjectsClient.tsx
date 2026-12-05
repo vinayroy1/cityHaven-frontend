@@ -123,7 +123,7 @@ function ProjectGridCard({
       onTouchMove={handleCardTouchMove}
       onTouchEnd={handleCardTouchEnd}
       onMouseEnter={handleMouseEnter}
-      className="group flex w-full min-w-0 cursor-pointer flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition duration-300 hover:-translate-y-0.5 hover:border-rose-300 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 dark:border-slate-800 dark:bg-slate-900 sm:rounded-3xl"
+      className="group flex w-full min-w-0 cursor-pointer flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition duration-300 hover:-translate-y-0.5 hover:border-rose-300 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 dark:border-slate-800 dark:bg-slate-900"
     >
       {/* Project Image */}
       <div
@@ -734,11 +734,11 @@ export function NewProjectsClient({
           <div className="min-w-0 flex-1">
         {/* Project Cards Grid */}
         {(isLoading || isFetching) && projects.length === 0 ? (
-          <div className="flex min-h-64 items-center justify-center rounded-3xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex min-h-64 items-center justify-center rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
             <Loader2 className="h-7 w-7 animate-spin text-rose-600" />
           </div>
         ) : isError && projects.length === 0 ? (
-          <div className="rounded-3xl border border-dashed border-rose-300 p-8 text-center dark:border-rose-900">
+          <div className="rounded-2xl border border-dashed border-rose-300 p-8 text-center dark:border-rose-900">
             <h3 className="font-bold text-slate-900 dark:text-white">Projects could not be loaded</h3>
             <button type="button" onClick={() => refetch()} className="mt-4 rounded-full bg-rose-600 px-5 py-2 text-xs font-bold text-white">Try again</button>
           </div>
