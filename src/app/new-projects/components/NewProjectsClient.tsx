@@ -12,7 +12,6 @@ import React, { useCallback, useMemo, useRef, useState, useEffect } from "react"
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  ArrowRight,
   Building2,
   Camera,
   ChevronLeft,
@@ -278,9 +277,6 @@ function ProjectGridCard({
                 <span>{CARD_CONTACT_LABEL}</span>
               </button>
             )}
-            <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-rose-50 text-rose-600 transition group-hover:bg-rose-600 group-hover:text-white dark:bg-rose-950/40 dark:text-rose-400">
-              <ArrowRight className="h-4 w-4" />
-            </span>
           </div>
         </div>
       </div>
