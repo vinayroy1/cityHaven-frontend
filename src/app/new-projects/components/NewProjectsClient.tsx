@@ -130,7 +130,7 @@ function ProjectGridCard({
       <div
         ref={imageContainerRef}
         onClickCapture={handleClickCapture}
-        className="relative h-40 w-full overflow-hidden select-none touch-pan-y bg-slate-100 sm:h-44 xl:h-40 dark:bg-slate-800"
+        className="relative aspect-[16/10] w-full overflow-hidden select-none touch-pan-y bg-slate-100 dark:bg-slate-800"
       >
         {projectImage ? (
           <img
@@ -205,14 +205,14 @@ function ProjectGridCard({
       </div>
 
       {/* Card Body */}
-      <div className="flex flex-1 flex-col p-3 sm:p-4">
-        <p className="text-[9px] font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400 sm:text-[10px]">
+      <div className="flex flex-1 flex-col px-3 pb-3 pt-2.5 sm:px-3.5">
+        <p className="truncate text-[9px] font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400 sm:text-[10px]">
           By {project.developerName}
         </p>
-        <h3 className="mt-0.5 line-clamp-1 text-base font-black tracking-tight text-slate-950 transition-colors group-hover:text-rose-600 dark:text-white sm:text-lg">
+        <h3 className="line-clamp-1 text-[15px] font-black tracking-tight text-slate-950 transition-colors group-hover:text-rose-600 dark:text-white sm:text-base">
           <CardTitleLink href={projectHref}>{project.name}</CardTitleLink>
         </h3>
-        <div className="mt-1 flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 sm:text-xs">
+        <div className="mt-0.5 flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400 sm:text-xs">
           <MapPin className="h-3.5 w-3.5 shrink-0 text-rose-500" />
           <span className="truncate">
             {project.locality ? `${project.locality}, ` : ""}
@@ -220,37 +220,41 @@ function ProjectGridCard({
           </span>
         </div>
 
-        {/* Specs Pill Strip */}
-        <div className="mt-2.5 grid grid-cols-2 gap-1.5 text-[10px] font-semibold text-slate-600 dark:text-slate-300 sm:text-[11px]">
-          {project.totalLandArea && (
-            <span className="inline-flex min-w-0 items-center gap-1 rounded-lg bg-slate-100 px-2 py-1.5 dark:bg-slate-800">
-              <Layers3 className="h-3 w-3" /> {project.totalLandArea}
-            </span>
-          )}
-          {project.totalTowers && (
-            <span className="inline-flex min-w-0 items-center gap-1 rounded-lg bg-slate-100 px-2 py-1.5 dark:bg-slate-800">
-              <Building2 className="h-3 w-3" /> {project.totalTowers} Towers
-            </span>
-          )}
-        </div>
-
-        {/* Configurations Chips */}
-        <div className="mt-2.5 flex flex-wrap gap-1.5">
-          {project.configurations.slice(0, 3).map((cfg) => (
-            <span
-              key={cfg.id}
-              className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[10px] font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 sm:text-[11px]"
-            >
-              {cfg.bhkType}<span className="hidden sm:inline"> · {cfg.carpetArea} sq.ft</span>
-            </span>
-          ))}
-        </div>
+        {/* Specs + configurations: one horizontally scrolling row */}
+        {(project.configurations.length > 0 || project.totalLandArea || project.totalTowers) && (
+          <div
+            onTouchStart={(e) => e.stopPropagation()}
+            onTouchMove={(e) => e.stopPropagation()}
+            onTouchEnd={(e) => e.stopPropagation()}
+            className="no-scrollbar -mx-3 mt-2 flex gap-1.5 overflow-x-auto px-3 sm:-mx-3.5 sm:px-3.5"
+          >
+            {project.configurations.map((cfg) => (
+              <span
+                key={cfg.id}
+                className="shrink-0 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2 py-1 text-[10px] font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 sm:text-[11px]"
+              >
+                {cfg.bhkType}
+                {cfg.carpetArea ? <span className="font-semibold text-slate-500 dark:text-slate-400"> · {cfg.carpetArea} sq.ft</span> : null}
+              </span>
+            ))}
+            {project.totalLandArea && (
+              <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300 sm:text-[11px]">
+                <Layers3 className="h-3 w-3" /> {project.totalLandArea}
+              </span>
+            )}
+            {project.totalTowers && (
+              <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300 sm:text-[11px]">
+                <Building2 className="h-3 w-3" /> {project.totalTowers} Towers
+              </span>
+            )}
+          </div>
+        )}
 
         {/* Price & Action CTA */}
-        <div className="mt-3 flex items-center justify-between gap-3 border-t border-slate-100 pt-2.5 dark:border-slate-800 sm:mt-auto">
+        <div className="mt-2.5 flex items-center justify-between gap-3 border-t border-slate-100 pt-2 dark:border-slate-800 sm:mt-auto">
           <div className="min-w-0">
             <span className="flex items-center gap-1 text-[9px] font-semibold text-slate-500 sm:text-[10px]">
-              <CalendarDays className="h-3 w-3 text-slate-400" /> Possession {project.possessionDate}
+              <CalendarDays className="h-3 w-3 text-slate-400" /> {project.possessionDate ? `Possession ${project.possessionDate}` : project.status.replace(/_/g, " ").toLowerCase()}
             </span>
             {project.priceMax && project.priceMin && project.priceMax > project.priceMin ? (
               <span className="mt-0.5 block truncate text-[10px] font-bold text-slate-700 dark:text-slate-300">
@@ -837,7 +841,7 @@ export function NewProjectsClient({
           aria-label={`Contact details for ${contactModalProject.name}`}
           className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-0 backdrop-blur-sm sm:items-center sm:p-4"
         >
-          <div className="relative flex max-h-[calc(100dvh-0.5rem)] w-full max-w-md flex-col overflow-hidden rounded-t-3xl bg-white p-6 shadow-2xl dark:border dark:border-slate-800 dark:bg-slate-900 sm:rounded-3xl">
+          <div className="relative flex max-h-[calc(100dvh-0.5rem)] w-full max-w-md flex-col overflow-y-auto overscroll-contain rounded-t-3xl bg-white p-5 shadow-2xl sm:max-h-[calc(100dvh-2rem)] sm:p-6 dark:border dark:border-slate-800 dark:bg-slate-900 sm:rounded-3xl">
             <button
               onClick={() => setContactModalProject(null)}
               className="absolute right-4 top-4 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-500 shadow-sm hover:text-slate-800 dark:bg-slate-800 dark:text-slate-300"
