@@ -1,3 +1,4 @@
+import { formatPossession } from "@/lib/projects/possession";
 import { cdnImageUrl } from "@/config/cdn";
 import { sizedImageUrl } from "@/app/homePage/lib/homeImage";
 import { formatMoneyShort } from "@/lib/money";
@@ -74,7 +75,7 @@ const getProject = cache(async (slug: string): Promise<ProjectListing | null> =>
       images: Array.isArray(raw.images) ? raw.images : [],
       salesPhone: raw.salesPhone || "",
       salesEmail: raw.salesEmail || "",
-      possessionDate: raw.possessionDate || "Ready to Move",
+      possessionDate: formatPossession(raw.possessionDate) || "Ready to Move",
       priceMin: Number(raw.priceMin) || 0,
       priceMax: Number(raw.priceMax) || 0,
     };

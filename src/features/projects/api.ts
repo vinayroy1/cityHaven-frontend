@@ -1,5 +1,6 @@
 "use client";
 
+import { formatPossession } from "@/lib/projects/possession";
 import { createApi } from "@reduxjs/toolkit/query/react";
 import { API_ENDPOINTS } from "@/constants/api-endpoints";
 import { baseQueryWithReauth } from "@/lib/api/baseQueryWithReauth";
@@ -39,7 +40,7 @@ export function normalizeProject(raw: any): ProjectListing {
     images: Array.isArray(raw.images) ? raw.images : [],
     salesPhone: raw.salesPhone || "",
     salesEmail: raw.salesEmail || "",
-    possessionDate: raw.possessionDate || "Ready to Move",
+    possessionDate: formatPossession(raw.possessionDate) || "Ready to Move",
     priceMin: Number(raw.priceMin) || 0,
     priceMax: Number(raw.priceMax) || 0,
   };

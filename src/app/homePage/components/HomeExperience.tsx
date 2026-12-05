@@ -38,6 +38,9 @@ import type { ProjectListing } from "@/types/project.types";
 const PreferredAgentsSection = dynamic(() => import("./PreferredAgentsSection"));
 const HomeBuildersSection = dynamic(() => import("./HomeBuildersSection"));
 const HomeStaysSection = dynamic(() => import("@/components/stays/HomeStaysSection").then((m) => m.HomeStaysSection));
+/** Home page "shared room" + "flatmate seekers" rails. Off while there are no real flatmate listings. */
+const SHOW_FLATMATE_SECTIONS = false;
+
 const FlatmateCard = dynamic(() => import("@/components/flatmates/FlatmateCard").then((m) => m.FlatmateCard));
 import { InteriorDesignerShowcaseCard } from "./InteriorDesignerShowcaseCard";
 import { useCardImageSwipe } from "@/components/common/useCardImageSwipe";
@@ -471,13 +474,18 @@ export function HomeExperience({
           listings={budgetListings}
         />
 
-        <RenderWhenNear minHeight={360}>
-          <FeaturedFlatAvailableSection selectedCity={selectedCity} />
-        </RenderWhenNear>
+        {/* Shared rooms + flatmate seekers: hidden until there are real listings (flip SHOW_FLATMATE_SECTIONS). */}
+        {SHOW_FLATMATE_SECTIONS && (
+          <>
+            <RenderWhenNear minHeight={360}>
+              <FeaturedFlatAvailableSection selectedCity={selectedCity} />
+            </RenderWhenNear>
 
-        <RenderWhenNear minHeight={360}>
-          <FeaturedSeekersBuddyUpSection selectedCity={selectedCity} />
-        </RenderWhenNear>
+            <RenderWhenNear minHeight={360}>
+              <FeaturedSeekersBuddyUpSection selectedCity={selectedCity} />
+            </RenderWhenNear>
+          </>
+        )}
 
         {/* Build, then furnish: builders sit right before interior designers. */}
         <RenderWhenNear minHeight={420}>
