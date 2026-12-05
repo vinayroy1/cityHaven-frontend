@@ -720,11 +720,11 @@ function FeaturedProjectCard({ project, priority = false }: { project: any; prio
         </p>
 
         {project.configurations && project.configurations.length > 0 && (
-          <div className="mt-2.5 flex flex-wrap gap-1">
-            {project.configurations.slice(0, 3).map((config: any) => (
+          <div className="no-scrollbar mt-2.5 flex gap-1 overflow-x-auto whitespace-nowrap" onTouchStart={(e) => e.stopPropagation()}>
+            {project.configurations.map((config: any) => (
               <span
                 key={config.id}
-                className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                className="shrink-0 rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300"
               >
                 {config.bhkType}
               </span>
