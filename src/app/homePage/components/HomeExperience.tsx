@@ -11,6 +11,7 @@ import React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, BadgeCheck, Building2, Calendar, Camera, CheckCircle2, ChevronLeft, ChevronRight, Home, Loader2, MapPin, Phone, PhoneCall, RotateCcw, ShieldCheck, Sparkles, Star, Users } from "lucide-react";
+import { formatPossession } from "@/lib/projects/possession";
 import { SearchBar } from "@/components/search/SearchBar";
 import { buildSearchHref, initialSearchState, type SearchState } from "@/components/search/searchQuery";
 import { usePropertySearchInfinite } from "@/features/propertyListing/useQueries";
@@ -718,6 +719,19 @@ function FeaturedProjectCard({ project, priority = false }: { project: any; prio
             {typeof project.city === "string" ? project.city : (project.cityName || (project.city as any)?.name || "Top Metros")}
           </span>
         </p>
+
+        {(() => {
+          const when = formatPossession(project.possessionDate);
+          const textReady = /^ready/i.test(when);
+          const ready = project.status === "READY_TO_MOVE" || (textReady && !project.status);
+          if (!ready && (!when || textReady)) return null;
+          return (
+            <p className="mt-1 flex items-center gap-1 text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+              <Calendar className="h-3 w-3 shrink-0 text-slate-400" />
+              <span className="truncate">{ready ? "Ready to move" : `Possession by ${when}`}</span>
+            </p>
+          );
+        })()}
 
         {project.configurations && project.configurations.length > 0 && (
           <div className="no-scrollbar mt-2.5 flex gap-1 overflow-x-auto whitespace-nowrap" onTouchStart={(e) => e.stopPropagation()}>
