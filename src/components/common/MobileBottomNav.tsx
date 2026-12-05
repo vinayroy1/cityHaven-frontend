@@ -133,7 +133,7 @@ export function MobileBottomNav() {
     setAvatarFailed(false);
   }, [activeProfileImage]);
 
-  const { data: creditsData, refetch: refetchCredits } = useGetMyCreditsQuery(undefined, { skip: !isAuthed, refetchOnMountOrArgChange: true });
+  const { data: creditsData, refetch: refetchCredits } = useGetMyCreditsQuery(undefined, { skip: !isAuthed, refetchOnMountOrArgChange: 60 });
   useCreditsRefetchOnEvents(refetchCredits, isAuthed);
   const { data: leadSummary } = useGetLeadInboxSummaryQuery(undefined, { skip: !isAuthed });
   const newLeads = leadSummary?.total ?? 0;

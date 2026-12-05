@@ -531,6 +531,7 @@ function AdminLayoutInner({ children }: { children: React.ReactNode }) {
                           <Link
                             key={item.href}
                             href={item.href}
+                            prefetch={false}
                             onClick={() => setMobileMenuOpen(false)}
                             className={`flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium transition ${
                               isActive
