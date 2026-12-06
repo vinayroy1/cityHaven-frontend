@@ -281,12 +281,15 @@ export function FilterSectionsEditor({
   draft,
   setDraft,
   singleSelectKeys,
+  hideKeys,
 }: {
   draft: SearchState;
   setDraft: (s: SearchState) => void;
   singleSelectKeys?: ReadonlySet<string>;
+  /** Sections to leave out here (e.g. Buy / Rent on the home search: commercial starts with both). */
+  hideKeys?: readonly string[];
 }) {
-  const sections = filterSectionsFor(draft.intent, draft.refine);
+  const sections = filterSectionsFor(draft.intent, draft.refine).filter((s) => !hideKeys?.includes(s.key));
   return (
     <div>
       {sections.map((section) => (

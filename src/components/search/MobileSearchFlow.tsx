@@ -127,7 +127,8 @@ export function MobileSearchFlow({ open, onClose, value, onSubmit, resultCount, 
           </div>
           {activeCount > 0 && <span className="rounded-full bg-rose-50 px-2 py-1 text-[10px] font-bold text-rose-700 dark:bg-rose-950/50 dark:text-rose-300">{activeCount} selected</span>}
         </div>
-        <FilterSectionsEditor draft={draft} setDraft={setDraft} />
+        {/* Home search: commercial covers sale + rent; Buy / Rent is picked later in the results filters. */}
+        <FilterSectionsEditor draft={draft} setDraft={setDraft} hideKeys={["transaction"]} />
       </div>
 
       <footer className="relative z-20 shrink-0 border-t border-slate-200 bg-white p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_30px_-20px_rgba(15,23,42,0.5)] dark:border-slate-800 dark:bg-slate-900">
