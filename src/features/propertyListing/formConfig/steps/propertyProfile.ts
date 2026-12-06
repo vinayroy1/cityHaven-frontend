@@ -623,13 +623,13 @@ const pick = (ids: string[]) =>
 /** Title & description are auto-generated, so they're shown on the final review step. */
 export const titleDescSection = pick(["titleDesc"])[0];
 
-/** Optional extras: collapsed under "More details", nothing required (owners can complete them later). */
+/** Optional extras under "More details": shown open (they matter to tenants and buyers), nothing required. */
 const moreDetails = (sections: SectionConfig[]): SectionConfig[] =>
   sections.map((sec) => ({
     ...sec,
     group: "more",
     collapsible: true,
-    defaultCollapsed: true,
+    defaultCollapsed: false,
     requireAny: undefined,
     requiredHint: undefined,
     fields: sec.fields.map(({ required: _r, requiredWhen: _rw, ...f }) => f),

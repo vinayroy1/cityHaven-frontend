@@ -219,7 +219,7 @@ const pricingAmenitiesBase: StepConfig = {
       description: "Tap what applies. All optional.",
       group: "more",
       collapsible: true,
-      defaultCollapsed: true,
+      defaultCollapsed: false,
       fields: amenityGroups,
     },
   ],
