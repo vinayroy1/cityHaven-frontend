@@ -10,7 +10,7 @@ export function InteriorDesignerShowcaseSkeleton() {
       className="flex h-full w-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900"
       aria-hidden
     >
-      <div className="relative aspect-[4/3] w-full animate-pulse bg-slate-200 dark:bg-slate-800">
+      <div className="relative aspect-[16/10] w-full animate-pulse bg-slate-200 dark:bg-slate-800">
         <div className="absolute left-3 top-3 h-5 w-16 rounded-full bg-white/70 dark:bg-slate-700" />
         <div className="absolute bottom-3 right-3 space-y-1">
           <div className="ml-auto h-2.5 w-8 rounded bg-white/70 dark:bg-slate-700" />

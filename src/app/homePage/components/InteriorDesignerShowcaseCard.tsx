@@ -40,7 +40,7 @@ export function InteriorDesignerShowcaseCard({ profile }: { profile: InteriorPro
       aria-label={`${name}, interior designer in ${profile.primaryCity}`}
       className="flex flex-1 flex-col focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-rose-500"
     >
-      <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-100 dark:bg-slate-800">
+      <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-100 dark:bg-slate-800">
         <InteriorPhotoCarousel
           photos={photos}
           alt={name}
@@ -84,7 +84,7 @@ export function InteriorDesignerShowcaseCard({ profile }: { profile: InteriorPro
         </div>
       </div>
 
-      <div className="relative flex flex-1 flex-col px-4 pb-4 pt-8">
+      <div className="relative flex flex-1 flex-col px-4 pb-3 pt-8">
         <div className="absolute -top-7 left-4 flex h-14 w-14 items-center justify-center overflow-hidden rounded-2xl border-[3px] border-white bg-rose-50 shadow-md dark:border-slate-900 dark:bg-slate-800">
           {profile.logo ? (
             <img src={sizedImageUrl(profile.logo, 112)} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
@@ -120,7 +120,7 @@ export function InteriorDesignerShowcaseCard({ profile }: { profile: InteriorPro
 
       </div>
     </Link>
-      <div className="px-4 pb-4">
+      <div className="px-4 pb-3">
         <ViewContactButton
           profile={profile}
           className={CARD_CONTACT_BUTTON.full}

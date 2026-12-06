@@ -41,6 +41,10 @@ export function AgentContactButtons({ agent, variant, showWhatsapp = variant !==
   const hasPhone = Boolean(agent.hasPhone || agent.phone);
   const hasEmail = Boolean(agent.hasEmail || agent.email);
   const c = CLS[variant];
+  // Once revealed, the number/email is much wider than "View Contact"/"Email": let it truncate
+  // instead of overflowing, and in the narrow sidebar widget give it a full row.
+  const revealedCls = (v: string | null | undefined) =>
+    v ? ` min-w-0 max-w-full !shrink${variant === "widget" ? " basis-full" : ""}` : "";
   // Back from signup / login on the advisor's own page: show the number on the Call button without another tap.
   useAutoRevealOnReturn(
     async () => {
@@ -70,15 +74,15 @@ export function AgentContactButtons({ agent, variant, showWhatsapp = variant !==
   return (
     <>
       {hasPhone && (
-        <button type="button" onClick={call} disabled={loading} aria-label={`Call ${agent.name}`} title="Call (login required)" className={c.call}>
-          <Phone className="h-3.5 w-3.5" />
-          <span>{contact?.phone || CARD_CONTACT_LABEL}</span>
+        <button type="button" onClick={call} disabled={loading} aria-label={`Call ${agent.name}`} title={contact?.phone || "Call (login required)"} className={c.call + revealedCls(contact?.phone)}>
+          <Phone className="h-3.5 w-3.5 shrink-0" />
+          <span className="truncate">{contact?.phone || CARD_CONTACT_LABEL}</span>
         </button>
       )}
       {hasEmail && (
-        <button type="button" onClick={mail} disabled={loading} aria-label={`Email ${agent.name}`} title="Email (login required)" className={c.mail}>
-          {c.label ? <Mail className="h-3.5 w-3.5 text-blue-500" /> : <Mail className="h-3 w-3 sm:h-3.5 sm:w-3.5" />}
-          {c.label && <span className={variant === "hero" && !contact?.email ? "hidden xs:inline" : undefined}>{contact?.email || "Email"}</span>}
+        <button type="button" onClick={mail} disabled={loading} aria-label={`Email ${agent.name}`} title={contact?.email || "Email (login required)"} className={c.mail + revealedCls(contact?.email)}>
+          {c.label ? <Mail className="h-3.5 w-3.5 shrink-0 text-blue-500" /> : <Mail className="h-3 w-3 sm:h-3.5 sm:w-3.5" />}
+          {c.label && <span className={variant === "hero" && !contact?.email ? "hidden xs:inline" : "truncate"}>{contact?.email || "Email"}</span>}
         </button>
       )}
       {showWhatsapp && hasPhone && (

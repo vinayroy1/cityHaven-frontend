@@ -239,7 +239,7 @@ export function AgentProfileClient({ agent: initialAgent, similarAgents }: Agent
               </div>
 
               {/* Direct Quick Actions: Call, WhatsApp, Schedule Visit right in the top card */}
-              <div className="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center gap-2">
+              <div className="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center gap-2">
                 {enquiriesOn && (
                 <button
                   type="button"
@@ -615,7 +615,7 @@ export function AgentProfileClient({ agent: initialAgent, similarAgents }: Agent
                 <p className="text-[11px] text-slate-500 leading-relaxed">
                   Call or WhatsApp {agent.name} directly for on-ground enquiries or immediate property viewings.
                 </p>
-                <div className="pt-2 flex gap-2">
+                <div className="pt-2 flex flex-wrap gap-2">
                   <AgentContactButtons agent={agent} variant="widget" />
                 </div>
               </div>

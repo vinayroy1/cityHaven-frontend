@@ -64,7 +64,7 @@ export function StayCard({
         prefetch={false}
         className="flex flex-1 flex-col"
       >
-        <div className="relative aspect-[4/3] overflow-hidden bg-gradient-to-br from-rose-100 via-amber-50 to-sky-100 dark:from-slate-800 dark:to-slate-900">
+        <div className="relative aspect-[16/10] overflow-hidden bg-gradient-to-br from-rose-100 via-amber-50 to-sky-100 dark:from-slate-800 dark:to-slate-900">
           {cover ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -111,7 +111,7 @@ export function StayCard({
           ) : null}
         </div>
 
-        <div className="flex flex-1 flex-col gap-2 p-4">
+        <div className="flex flex-1 flex-col gap-1.5 px-4 pb-3 pt-3">
           <h3 className="line-clamp-1 text-base font-bold text-slate-900 group-hover:text-rose-600 dark:text-white">
             {stay.name}
           </h3>
@@ -122,7 +122,7 @@ export function StayCard({
             </p>
           )}
           {stay.tagline && (
-            <p className="line-clamp-2 text-xs text-slate-600 dark:text-slate-300">
+            <p className="line-clamp-1 text-xs text-slate-600 dark:text-slate-300">
               {stay.tagline}
             </p>
           )}
@@ -148,7 +148,7 @@ export function StayCard({
           </div>
         </div>
       </Link>
-      <div className="px-4 pb-4">
+      <div className="px-4 pb-3">
         <StayContactButton stay={stay} />
       </div>
     </div>
@@ -205,7 +205,7 @@ function StayContactButton({ stay }: { stay: Stay }) {
 export function StayCardSkeleton() {
   return (
     <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-      <div className="aspect-[4/3] animate-pulse bg-slate-100 dark:bg-slate-800" />
+      <div className="aspect-[16/10] animate-pulse bg-slate-100 dark:bg-slate-800" />
       <div className="space-y-2 p-4">
         <div className="h-4 w-3/4 animate-pulse rounded bg-slate-100 dark:bg-slate-800" />
         <div className="h-3 w-1/2 animate-pulse rounded bg-slate-100 dark:bg-slate-800" />

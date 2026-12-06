@@ -110,7 +110,7 @@ export function ConstructionCard({
           <span className="block text-lg font-black">{headline.v}</span>
         </span>
       </Link>
-      <div className="flex flex-1 flex-col p-4">
+      <div className="flex flex-1 flex-col px-4 py-3">
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1">
             <h3 className="truncate text-base font-bold text-slate-900 dark:text-white">
@@ -130,7 +130,7 @@ export function ConstructionCard({
             alt={p.businessName}
           />
         </div>
-        <div className="mt-3 flex h-9 items-center gap-x-3 overflow-hidden whitespace-nowrap border-y border-slate-100 text-xs text-slate-600 dark:border-slate-800 dark:text-slate-400">
+        <div className="mt-2 flex h-8 items-center gap-x-3 overflow-hidden whitespace-nowrap border-y border-slate-100 text-xs text-slate-600 dark:border-slate-800 dark:text-slate-400">
           {years ? (
             <span>
               <b className="text-slate-900 dark:text-white">{years}y</b>{" "}
@@ -155,7 +155,7 @@ export function ConstructionCard({
             </span>
           ) : null}
         </div>
-        <div className="mt-3 flex h-6 flex-wrap gap-1.5 overflow-hidden">
+        <div className="mt-2 flex h-6 flex-wrap gap-1.5 overflow-hidden">
           {tags.map((s) => (
             <span
               key={s}
@@ -176,7 +176,7 @@ export function ConstructionCard({
             </div>
           </div>
         )}
-        <div className="relative z-10 mt-auto flex gap-2 pt-4 [&>*]:flex-1">
+        <div className="relative z-10 mt-auto flex gap-2 pt-3 [&>*]:flex-1">
           {actions ??
             (contactOnly ? (
               <CardContactButton kind="construction" profileId={p.id} className={CARD_CONTACT_BUTTON.full} />
