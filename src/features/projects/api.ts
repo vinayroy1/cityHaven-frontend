@@ -112,6 +112,9 @@ export const projectsApi = createApi({
       query: (id) => ({ url: API_ENDPOINTS.projects.contact(id), method: "POST" }),
       transformResponse: (response: ApiEnvelope<{ salesPhone: string | null; salesPhones?: string[]; salesEmail: string | null }>) => response.data,
     }),
+    requestProjectCallback: builder.mutation<void, string | number>({
+      query: (id) => ({ url: API_ENDPOINTS.projects.callback(id), method: "POST" }),
+    }),
     createProjectInquiry: builder.mutation<void, { projectId: string; data: ProjectInquiryInput }>({
       query: ({ projectId, data }) => ({ url: API_ENDPOINTS.projects.inquiry(projectId), method: "POST", body: data }),
     }),
@@ -134,5 +137,6 @@ export const {
   useArchiveProjectMutation,
   useCreateProjectInquiryMutation,
   useRevealProjectContactMutation,
+  useRequestProjectCallbackMutation,
   useGetProjectMediaUploadUrlMutation,
 } = projectsApi;

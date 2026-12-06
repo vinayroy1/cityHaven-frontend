@@ -103,6 +103,7 @@ export const API_ENDPOINTS = {
     my: `${BASE}/projects/me`,
     inquiry: (id: string | number) => `${BASE}/projects/${id}/inquiries`,
     contact: (id: string | number) => `${BASE}/projects/${id}/contact`,
+    callback: (id: string | number) => `${BASE}/projects/${id}/callback`,
     presignMediaUpload: `${BASE}/projects/media/presign-upload`,
     claim: (id: string | number) => `${BASE}/projects/${id}/claim`,
     claimPresign: (id: string | number) => `${BASE}/projects/${id}/claim/presign`,

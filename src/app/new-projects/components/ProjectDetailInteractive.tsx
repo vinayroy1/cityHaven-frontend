@@ -2,7 +2,7 @@
 import { CARD_CONTACT_BUTTON, CARD_CONTACT_LABEL } from "@/components/common/cardContactStyle";
 import { useEnquiryActionsEnabled } from "@/lib/featureFlags";
 import { formatMoney, formatMoneyShort } from "@/lib/money";
-import { allSalesPhones, projectHasContact, useProjectContact, type ProjectContact } from "@/features/projects/useProjectContact";
+import { allSalesPhones, projectHasContact, useProjectCallback, useProjectContact, type ProjectContact } from "@/features/projects/useProjectContact";
 import { useAutoRevealOnReturn } from "@/lib/signupRedirect";
 import { SalesPhoneList } from "./SalesPhoneList";
 
@@ -47,6 +47,8 @@ export function ProjectDetailInteractive({ project }: { project: ProjectListing 
   // Sales contact comes from the login-gated reveal endpoint, not the public project payload.
   const { reveal: revealContact, loading: contactLoading } = useProjectContact();
   const [revealed, setRevealed] = useState<ProjectContact | null>(null);
+  const { request: requestCallback, loading: callbackLoading } = useProjectCallback();
+  const [callbackDone, setCallbackDone] = useState(false);
   const showContact = async () => {
     const contact = revealed ?? (await revealContact(project));
     if (!contact) return;
@@ -203,13 +205,14 @@ export function ProjectDetailInteractive({ project }: { project: ProjectListing 
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
             <button
               onClick={handleShare}
-              className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 shadow-sm transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+              aria-label="Share"
+              className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-2 sm:px-3.5 text-xs font-bold text-slate-700 shadow-sm transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
             >
               <Share2 className="h-3.5 w-3.5" />
-              <span>Share</span>
+              <span className="hidden sm:inline">Share</span>
             </button>
 
             {projectHasContact(project) && (
@@ -217,12 +220,23 @@ export function ProjectDetailInteractive({ project }: { project: ProjectListing 
                 type="button"
                 disabled={contactLoading}
                 onClick={showContact}
-                className={`${CARD_CONTACT_BUTTON.compact} h-9 px-4`}
+                className={`${CARD_CONTACT_BUTTON.compact} h-9 px-3 sm:px-4`}
               >
                 <Phone className="h-3.5 w-3.5" />
                 <span>{CARD_CONTACT_LABEL}</span>
               </button>
             )}
+
+            {/* Every project: also catches wrong / unanswered builder numbers, so we can connect the buyer. */}
+            <button
+              type="button"
+              disabled={callbackLoading || callbackDone}
+              onClick={async () => setCallbackDone(await requestCallback(project))}
+              className={`${CARD_CONTACT_BUTTON.compact} h-9 px-3 sm:px-4`}
+            >
+              <PhoneCall className="h-3.5 w-3.5" />
+              <span className="whitespace-nowrap">{callbackDone ? "Callback requested" : "Get price & callback"}</span>
+            </button>
 
             {PROJECT_ENQUIRY_ENABLED && (
             <button

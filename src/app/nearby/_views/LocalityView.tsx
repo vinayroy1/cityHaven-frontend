@@ -125,19 +125,20 @@ export async function LocalityView({ ck, lk }: { ck: string; lk: string }) {
                 Everything you&apos;d live close to — metro, hospitals, schools, colleges, malls and more, with walking and
                 driving time.
               </p>
-              <div className="mt-3 flex flex-wrap gap-2 sm:mt-4">
+              <div className={`mt-3 grid gap-2 sm:mt-4 sm:flex sm:flex-wrap ${rateHref ? "grid-cols-2" : "grid-cols-1"}`}>
                 <Link
                   href={listHref}
-                  className="inline-flex h-10 items-center gap-1.5 rounded-full bg-rose-600 px-4 text-sm font-bold text-white shadow-sm shadow-rose-200 transition hover:bg-rose-700 dark:shadow-none"
+                  className="inline-flex min-h-10 min-w-0 items-center justify-center gap-1.5 rounded-2xl sm:rounded-full bg-rose-600 px-3 py-1.5 text-center text-xs leading-tight sm:h-10 sm:whitespace-nowrap sm:px-4 sm:text-sm font-bold text-white shadow-sm shadow-rose-200 transition hover:bg-rose-700 dark:shadow-none"
                 >
-                  <Plus className="h-4 w-4" /> List your property in {name} free
+                  <Plus className="h-4 w-4 shrink-0" /> <span>List your property in {name} free</span>
                 </Link>
                 {rateHref && (
                   <Link
                     href={rateHref}
-                    className="inline-flex h-10 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 text-sm font-bold text-slate-800 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                    className="inline-flex min-h-10 min-w-0 items-center justify-center gap-1.5 rounded-2xl sm:rounded-full bg-amber-500 px-3 py-1.5 text-center text-xs leading-tight sm:h-10 sm:whitespace-nowrap sm:px-4 sm:text-sm font-bold text-white shadow-sm shadow-amber-200 transition hover:bg-amber-600 dark:shadow-none"
                   >
-                    <Star className="h-4 w-4 text-amber-500" /> Rate {name} · +{REVIEW_CREDITS} credits
+                    <Star className="h-4 w-4 shrink-0 fill-white text-white" />
+                    <span>Rate {name} · +{REVIEW_CREDITS} credits</span>
                   </Link>
                 )}
               </div>

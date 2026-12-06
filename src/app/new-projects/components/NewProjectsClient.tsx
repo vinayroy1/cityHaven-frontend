@@ -6,7 +6,7 @@ import { ProjectImagePlaceholder } from "@/components/projects/ProjectImagePlace
 
 import { CardTitleLink } from "@/components/common/CardTitleLink";
 import { X as XIcon, Phone } from "lucide-react";
-import { allSalesPhones, projectHasContact, useProjectContact } from "@/features/projects/useProjectContact";
+import { allSalesPhones, projectHasContact, useProjectCallback, useProjectContact } from "@/features/projects/useProjectContact";
 import { SalesPhoneList } from "./SalesPhoneList";
 import React, { useCallback, useMemo, useRef, useState, useEffect } from "react";
 import Link from "next/link";
@@ -277,6 +277,7 @@ function ProjectGridCard({
                 <span>{CARD_CONTACT_LABEL}</span>
               </button>
             )}
+            <ProjectCallbackButton project={project} iconOnly={projectHasContact(project)} />
           </div>
         </div>
       </div>
@@ -889,5 +890,28 @@ export function NewProjectsClient({
         </div>
       )}
     </div>
+  );
+}
+
+/** Callback card button: full label when there is no number, icon-only beside "View contact". */
+function ProjectCallbackButton({ project, iconOnly = false }: { project: ProjectListing; iconOnly?: boolean }) {
+  const { request, loading } = useProjectCallback();
+  const [done, setDone] = useState(false);
+  return (
+    <button
+      type="button"
+      disabled={loading || done}
+      onClick={async (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        setDone(await request(project));
+      }}
+      aria-label={done ? "Callback requested" : "Get price & callback"}
+      title={done ? "Callback requested" : "Get price & callback"}
+      className={iconOnly ? `${CARD_CONTACT_BUTTON.compact} !px-2` : CARD_CONTACT_BUTTON.compact}
+    >
+      <PhoneCall className="h-3.5 w-3.5" />
+      {!iconOnly && <span>{done ? "Requested" : "Get price"}</span>}
+    </button>
   );
 }

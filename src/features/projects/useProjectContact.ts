@@ -8,7 +8,7 @@ import { usePathname } from "next/navigation";
 import { toast } from "sonner";
 import { APP_CONFIG } from "@/constants/app-config";
 import type { ProjectListing } from "@/types/project.types";
-import { useRevealProjectContactMutation } from "./api";
+import { useRequestProjectCallbackMutation, useRevealProjectContactMutation } from "./api";
 
 /** salesPhone = primary; salesPhones = extra numbers (site office, NRI desk, ...). One email. */
 export type ProjectContact = { salesPhone: string; salesPhones: string[]; salesEmail: string };
@@ -63,4 +63,42 @@ export function useProjectContact() {
   );
 
   return { reveal, loading: isLoading };
+}
+
+/**
+ * "Get price & callback" on every project (no number, or a wrong / unanswered one). Signed-out visitors sign up in the quick popup (mobile number),
+ * then the request is saved as a ProjectInquiry lead the builder sees once they claim the project.
+ */
+export function useProjectCallback() {
+  const pathname = usePathname();
+  const [trigger, { isLoading }] = useRequestProjectCallbackMutation();
+
+  const request = useCallback(
+    async (project: Pick<ProjectListing, "id" | "slug" | "countryCode">): Promise<boolean> => {
+      const token = typeof window !== "undefined" ? window.localStorage.getItem(APP_CONFIG.AUTH.TOKEN_KEY) : null;
+      if (
+        !token &&
+        !(await requestQuickSignup({
+          what: "the price",
+          fallbackHref: project.slug ? signupRedirectPath(projectDetailPath(project)) : signupRedirectPath(pathname || "/new-projects"),
+        }))
+      ) {
+        return false;
+      }
+      try {
+        await trigger(project.id).unwrap();
+        toast.success("Request sent. You'll get the price and a callback on your mobile.");
+        return true;
+      } catch (err) {
+        const status = (err as { status?: number })?.status;
+        if (status !== 401) {
+          toast.error((err as { data?: { message?: string } })?.data?.message || "Couldn't send the request. Please try again.");
+        }
+        return false;
+      }
+    },
+    [pathname, trigger],
+  );
+
+  return { request, loading: isLoading };
 }
