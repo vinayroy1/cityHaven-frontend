@@ -186,6 +186,8 @@ export type StepConfig = {
   visibleWhen?: Condition;
   /** phase label; the rail groups consecutive steps by phase (see VerticalConfig.phases). */
   phase?: string;
+  /** ids of sections merged into this step (e.g. "location" inside "identity"): links, readiness and saving still use them. */
+  aliases?: string[];
 };
 
 /** SUBMIT/PUBLISH block those actions; RECOMMENDED never blocks (shown as "improve your profile"). */

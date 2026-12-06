@@ -98,9 +98,9 @@ const amenityGroups: FieldConfig[] = [
 
 const pricingAmenitiesBase: StepConfig = {
   id: "pricing",
-  label: "Pricing & Amenities",
-  title: "Pricing & other details",
-  caption: "Commercials, brokerage & features",
+  label: "Price",
+  title: "Set your price",
+  caption: "Price, deposit & brokerage",
   kind: "config",
   sections: [
     {
@@ -217,6 +217,9 @@ const pricingAmenitiesBase: StepConfig = {
       id: "amenities",
       title: "Amenities & features",
       description: "Tap what applies. All optional.",
+      group: "more",
+      collapsible: true,
+      defaultCollapsed: true,
       fields: amenityGroups,
     },
   ],

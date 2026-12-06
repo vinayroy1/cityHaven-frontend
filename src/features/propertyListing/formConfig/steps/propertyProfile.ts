@@ -35,7 +35,7 @@ import {
   sharingTypeOptions,
   washroomTypeOptions,
 } from "../options";
-import type { FieldConfig, Option, StepConfig } from "../types";
+import type { FieldConfig, Option, SectionConfig, StepConfig } from "../types";
 
 const measure = (id: string, label: string, extra?: Partial<FieldConfig>): FieldConfig => ({
   id,
@@ -623,21 +623,27 @@ const pick = (ids: string[]) =>
 /** Title & description are auto-generated, so they're shown on the final review step. */
 export const titleDescSection = pick(["titleDesc"])[0];
 
-// Split into two shorter steps so mobile users aren't faced with ~35 fields at once.
+/** Optional extras: collapsed under "More details", nothing required (owners can complete them later). */
+const moreDetails = (sections: SectionConfig[]): SectionConfig[] =>
+  sections.map((sec) => ({
+    ...sec,
+    group: "more",
+    collapsible: true,
+    defaultCollapsed: true,
+    requireAny: undefined,
+    requiredHint: undefined,
+    fields: sec.fields.map(({ required: _r, requiredWhen: _rw, ...f }) => f),
+  }));
+
+// One step: the essentials up front (BHK, area, furnishing, PG / co-working / commercial basics), the rest optional.
 export const propertyProfileStep: StepConfig = {
   id: "profile",
-  label: "Property Details",
+  label: "Property",
   title: "Tell us about your property",
-  caption: "Rooms, area & floor",
+  caption: "Rooms, area & furnishing",
   kind: "config",
-  sections: pick(["config", "area", "layout", "otherRooms", "pg", "workspaceCentre", "commercial"]),
-};
-
-export const propertyFeaturesStep: StepConfig = {
-  id: "features",
-  label: "Features",
-  title: "Furnishing, building & parking",
-  caption: "Furnishing, legal & society",
-  kind: "config",
-  sections: pick(["furnishing", "legal", "society", "liftsParking"]),
+  sections: [
+    ...pick(["config", "area", "furnishing", "pg", "workspaceCentre", "commercial"]),
+    ...moreDetails(pick(["layout", "otherRooms", "legal", "society", "liftsParking"])),
+  ],
 };

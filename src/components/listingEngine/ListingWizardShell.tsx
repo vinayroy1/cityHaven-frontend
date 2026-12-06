@@ -99,6 +99,9 @@ const writeReach = (storageKey: string, n: number) => {
   }
 };
 
+/** A step answers to its own id and to the ids of sections merged into it. */
+const stepIs = (s: StepConfig, id: string) => s.id === id || Boolean(s.aliases?.includes(id));
+
 export function ListingWizardShell<V extends FormValues>(props: ListingWizardShellProps<V>) {
   const inner = <ShellInner {...props} />;
   return props.upload ? <UploadProvider upload={props.upload}>{inner}</UploadProvider> : <PresignUploadProvider>{inner}</PresignUploadProvider>;
@@ -136,8 +139,14 @@ function ShellInner<V extends FormValues>({
   const [previewOpen, setPreviewOpen] = useState(false);
 
   const visibleSteps = useMemo(() => vertical.steps.filter((s) => isStepVisible(s, values, { predicates })), [vertical.steps, values, predicates]);
-  const idx = Math.max(0, visibleSteps.findIndex((s) => s.id === currentId));
+  const idx = Math.max(0, visibleSteps.findIndex((s) => stepIs(s, currentId)));
   const step = visibleSteps[idx] as StepConfig | undefined;
+  // Merged steps hold several sections: save an edit under the section its field path starts with.
+  const sectionIds = useMemo(() => new Set(vertical.steps.flatMap((s) => [s.id, ...(s.aliases ?? [])])), [vertical.steps]);
+  const sectionOf = useCallback((name: string) => {
+    const top = name.split(".")[0];
+    return sectionIds.has(top) ? top : undefined;
+  }, [sectionIds]);
   const isLast = idx === visibleSteps.length - 1;
 
   // ---- hydrate once from server data / local shadow copy ----
@@ -151,7 +160,7 @@ function ShellInner<V extends FormValues>({
     const steps = vertical.steps.filter((s) => isStepVisible(s, base, { predicates }));
     const reach = Math.min(Math.max(serverStep, readReach(vertical.storageKey), 0), Math.max(steps.length - 1, 0));
     setMaxVisited(reach);
-    const urlIdx = urlStep ? steps.findIndex((s) => s.id === urlStep) : -1;
+    const urlIdx = urlStep ? steps.findIndex((s) => stepIs(s, urlStep)) : -1;
     const startIdx = urlIdx >= 0 && urlIdx <= reach ? urlIdx : reach;
     setCurrentId(steps[startIdx]?.id ?? steps[0]?.id ?? "");
     if (local && isLocalNewer(local, loaded.updatedAt) && JSON.stringify(local.values) !== JSON.stringify(base)) {
@@ -179,6 +188,7 @@ function ShellInner<V extends FormValues>({
     form,
     sectionKey: step?.id ?? "",
     save: vertical.saveSection,
+    sectionOf,
     debounceMs,
     enabled: hydrated && !resume,
     onChange: persistShadow,
@@ -220,7 +230,7 @@ function ShellInner<V extends FormValues>({
     if (!syncUrl) return;
     const onPop = () => {
       const id = readStepParam();
-      const target = id ? visibleSteps.findIndex((s) => s.id === id) : 0;
+      const target = id ? visibleSteps.findIndex((s) => stepIs(s, id)) : 0;
       if (target >= 0 && target <= maxVisited) {
         void autosave.flush();
         setCurrentId(visibleSteps[target].id);
@@ -242,10 +252,10 @@ function ShellInner<V extends FormValues>({
 
   const goToStep = useCallback(
     (stepId: string, fieldPath?: string) => {
-      const i = visibleSteps.findIndex((s) => s.id === stepId);
+      const i = visibleSteps.findIndex((s) => stepIs(s, stepId));
       if (i < 0) return;
       setMaxVisited((m) => Math.max(m, i));
-      if (stepId !== step?.id) goToIndex(i);
+      if (visibleSteps[i] !== step) goToIndex(i);
       if (fieldPath) setTimeout(() => scrollToPath(fieldPath), 120);
     },
     [visibleSteps, goToIndex, step?.id],
@@ -295,8 +305,8 @@ function ShellInner<V extends FormValues>({
   const score = useMemo(() => computeScore(visibleSteps, values, { predicates }).pct, [visibleSteps, values, predicates]);
   const statusFor = useCallback(
     (id: string) => {
-      const s = vertical.steps.find((x) => x.id === id);
-      const r = stepReadinessStatus(readiness, id, "SUBMIT");
+      const s = vertical.steps.find((x) => stepIs(x, id));
+      const r = stepReadinessStatus(readiness, s ? [s.id, ...(s.aliases ?? [])] : id, "SUBMIT");
       if (r !== "none") return r;
       return s && missingRequiredForStep(s, values, { predicates }).length ? ("todo" as const) : ("none" as const);
     },

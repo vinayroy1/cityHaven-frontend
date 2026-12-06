@@ -2,7 +2,7 @@ import { evaluateCondition, predicates } from "../conditions";
 import { computeListingScore } from "../scoring";
 import { requiredPathsForStep } from "../validation";
 import { listingSteps } from "../steps";
-import { propertyProfileStep, propertyFeaturesStep } from "../steps/propertyProfile";
+import { propertyProfileStep } from "../steps/propertyProfile";
 import { pricingAmenitiesStep } from "../steps/pricingAmenities";
 import { basicDetailsStep } from "../steps/basicDetails";
 import { initialPropertyListingFormValues } from "../../slice";
@@ -59,7 +59,7 @@ describe("listing-type gates las Basic Details", () => {
 
   test("rent hides ownership/authority/construction-type; shows available-from", () => {
     const v = ctx({ ...apt, listingType: "RENT" });
-    const legal = propertyFeaturesStep.sections!.find((s) => s.id === "legal")!;
+    const legal = propertyProfileStep.sections!.find((s) => s.id === "legal")!;
     const ids = legal.fields.filter((f) => evalC(v, f.visibleWhen)).map((f) => f.id);
     expect(ids).toContain("availability.availableFrom");
     expect(ids).not.toContain("amenities.ownershipType");
@@ -69,7 +69,7 @@ describe("listing-type gates las Basic Details", () => {
 
   test("sell shows ownership + availability status, not available-from", () => {
     const v = ctx({ ...apt, listingType: "SELL" });
-    const legal = propertyFeaturesStep.sections!.find((s) => s.id === "legal")!;
+    const legal = propertyProfileStep.sections!.find((s) => s.id === "legal")!;
     const ids = legal.fields.filter((f) => evalC(v, f.visibleWhen)).map((f) => f.id);
     expect(ids).toContain("amenities.ownershipType");
     expect(ids).toContain("availability.availabilityStatus");
@@ -103,12 +103,21 @@ describe("step validation paths", () => {
     expect(requiredPathsForStep(basicDetailsStep, v)).toContain("context.propertySubTypeSlug");
   });
 
-  test("apartment rent requires BHK + bathrooms + floor", () => {
+  test("apartment rent requires BHK + bathrooms; floor is an optional extra", () => {
     const v = ctx({ listingType: "RENT", resCom: "RESIDENTIAL", propertySubTypeSlug: "apartment" });
     const paths = requiredPathsForStep(propertyProfileStep, v);
     expect(paths).toContain("details.bedrooms");
     expect(paths).toContain("details.bathrooms");
-    expect(paths).toContain("details.floorNumber");
+    expect(paths).not.toContain("details.floorNumber");
+  });
+
+  test("4 steps; Basics also needs city + locality; 'More details' has nothing required", () => {
+    expect(listingSteps.map((s) => s.id)).toEqual(["basic", "profile", "pricing", "media"]);
+    const v = ctx({ listingType: "SELL", resCom: "RESIDENTIAL", propertySubTypeSlug: "apartment" });
+    expect(requiredPathsForStep(basicDetailsStep, v)).toEqual(expect.arrayContaining(["location.cityName", "location.locality"]));
+    const more = listingSteps.flatMap((s) => s.sections ?? []).filter((s) => s.group === "more");
+    expect(more.length).toBeGreaterThan(0);
+    expect(more.every((s) => s.fields.every((f) => !f.required && !f.requiredWhen) && !s.requireAny)).toBe(true);
   });
 
   test("plot requires only plot area (+ title)", () => {
@@ -240,5 +249,14 @@ describe("scoring + mapper", () => {
       }
     }
     for (const name of seen) expect(predicates[name]).toBeInstanceOf(Function);
+  });
+});
+
+describe("old 6-step drafts", () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { migrateStepIndex } = require("../steps");
+  test("map onto the 4 steps", () => {
+    expect([0, 1, 2, 3, 4, 5].map((i) => migrateStepIndex(i))).toEqual([0, 0, 1, 1, 2, 3]);
+    expect(migrateStepIndex(2, 4)).toBe(2);
   });
 });

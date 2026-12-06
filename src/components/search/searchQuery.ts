@@ -55,6 +55,7 @@ export type SearchState = {
   cityName?: string; // structured city filter, kept separate from keyword relevance
   localities: LocalityTag[]; // structured location chips
   intent: IntentKey;
+  /** Commercial only: SELL / RENT, or undefined for both (the default). */
   transaction?: "SELL" | "RENT";
   priceMin?: number;
   priceMax?: number;
@@ -187,7 +188,8 @@ export function parseSearchParams(sp: URLSearchParams): SearchState {
   }
 
   state.priceMin = toNum(sp.get("priceMin"));
-  state.transaction = sp.get("transaction") === "RENT" ? "RENT" : "SELL";
+  const tx = sp.get("transaction");
+  state.transaction = tx === "RENT" || tx === "SELL" ? tx : undefined;
   state.priceMax = toNum(sp.get("priceMax"));
   state.bedroomsMin = toNum(sp.get("bhk") ?? sp.get("bedrooms"));
 
@@ -238,7 +240,7 @@ export function buildSearchParams(state: SearchState): URLSearchParams {
     }
   }
   sp.set("intent", state.intent);
-  if (state.intent === "COMMERCIAL" && state.transaction === "RENT") sp.set("transaction", "RENT");
+  if (state.intent === "COMMERCIAL" && state.transaction) sp.set("transaction", state.transaction);
 
   if (state.priceMin != null) sp.set("priceMin", String(state.priceMin));
   if (state.priceMax != null) sp.set("priceMax", String(state.priceMax));
@@ -395,7 +397,7 @@ export type ApiSearchParams = {
   q?: string;
   cityName?: string;
   locality?: string;
-  listingType: ApiListingType;
+  listingType?: ApiListingType;
   resCom?: "RESIDENTIAL" | "COMMERCIAL";
   bedrooms?: number;
   priceMin?: number;
@@ -412,7 +414,8 @@ export type ApiSearchParams = {
 
 export function toApiParams(state: SearchState, pageSize: number): ApiSearchParams {
   const out: ApiSearchParams = {
-    listingType: state.intent === "COMMERCIAL" ? state.transaction ?? "SELL" : INTENT_CONFIG[state.intent].listingType,
+    // Commercial with no Buy / Rent pick: both (no listingType).
+    listingType: state.intent === "COMMERCIAL" ? state.transaction : INTENT_CONFIG[state.intent].listingType,
     pageSize,
   };
   const intentResCom = INTENT_CONFIG[state.intent].resCom;
@@ -832,6 +835,7 @@ export function countActiveFilters(state: SearchState): number {
   if (r.bathroomsMin != null) n += 1;
   if (r.areaMin != null || r.areaMax != null) n += 1;
   
+  if (state.intent === "COMMERCIAL" && state.transaction) n += 1;
   if (r.flatmateMode?.length) n += r.flatmateMode.length;
   if (r.roomType?.length) n += r.roomType.length;
   if (r.gender?.length) n += r.gender.length;
@@ -872,6 +876,14 @@ export function describeFilters(
       }),
     });
   });
+
+  if (state.intent === "COMMERCIAL" && state.transaction) {
+    chips.push({
+      id: "transaction",
+      label: state.transaction === "SELL" ? "Buy" : "Rent / Lease",
+      remove: (s) => ({ ...s, transaction: undefined, priceMin: undefined, priceMax: undefined }),
+    });
+  }
 
   if (state.priceMin != null || state.priceMax != null) {
     const lo = state.priceMin != null ? money(state.priceMin) : "Any";
@@ -1186,6 +1198,7 @@ export function clearAllFilters(state: SearchState): SearchState {
     priceMin: undefined,
     priceMax: undefined,
     bedroomsMin: undefined,
+    transaction: undefined,
     refine: emptyRefine(),
   };
 }

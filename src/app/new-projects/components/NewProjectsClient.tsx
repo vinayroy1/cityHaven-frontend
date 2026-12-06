@@ -10,7 +10,7 @@ import { allSalesPhones, projectHasContact, useProjectCallback, useProjectContac
 import { SalesPhoneList } from "./SalesPhoneList";
 import React, { useCallback, useMemo, useRef, useState, useEffect } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   Building2,
   Camera,
@@ -305,6 +305,7 @@ export function NewProjectsClient({
   initialStatus = null,
 }: NewProjectsClientProps = {}) {
   const router = useRouter();
+  const pathname = usePathname();
   const initialLocalitiesKey = initialLocalities.join("\u001f");
   // Search inputs state (draft)
   const [cityDraft, setCityDraft] = useState<string>(initialCity);
@@ -322,6 +323,25 @@ export function NewProjectsClient({
     const t = setTimeout(() => setAppliedName(nameDraft.trim()), 350);
     return () => clearTimeout(t);
   }, [nameDraft]);
+  // Keep the name search in the URL (?q=) so Back from a project page brings it back.
+  const nameRestored = useRef(false);
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get("q")?.trim().slice(0, 80);
+    nameRestored.current = true;
+    if (q) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time restore from the URL after hydration
+      setNameDraft(q);
+      setAppliedName(q);
+    }
+  }, []);
+  useEffect(() => {
+    if (!nameRestored.current) return;
+    const url = new URL(window.location.href);
+    if ((url.searchParams.get("q") ?? "") === appliedName) return;
+    if (appliedName) url.searchParams.set("q", appliedName);
+    else url.searchParams.delete("q");
+    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+  }, [appliedName, pathname]);
 
   // Filter drawer state
   const [filtersOpen, setFiltersOpen] = useState(false);

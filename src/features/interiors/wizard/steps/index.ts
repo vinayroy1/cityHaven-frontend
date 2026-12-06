@@ -44,7 +44,7 @@ const SETUP_SECTIONS: Record<string, string[]> = {
   contact: ["contactDetails", "readiness", "preview"],
 };
 
-export const interiorSetupSteps: StepConfig[] = interiorSteps
+const setupStepsSeparate: StepConfig[] = interiorSteps
   .filter((s) => s.id in SETUP_SECTIONS)
   .map((s) => {
     const keep = SETUP_SECTIONS[s.id];
@@ -81,3 +81,35 @@ export const INTERIOR_CUSTOM_COMPONENT_NAMES = [
   "PublicPreview",
 ] as const;
 export type InteriorCustomComponentName = (typeof INTERIOR_CUSTOM_COMPONENT_NAMES)[number];
+
+/** Shows `b`'s sections inside `a` (b's own show-condition moves onto each of its sections). */
+function mergeSteps(a: StepConfig, b: StepConfig, label: string): StepConfig {
+  const gate = b.visibleWhen;
+  return {
+    ...a,
+    label,
+    aliases: [...(a.aliases ?? []), b.id, ...(b.aliases ?? [])],
+    sections: [
+      ...(a.sections ?? []),
+      ...(b.sections ?? []).map((sec) => ({
+        ...sec,
+        visibleWhen: gate ? (sec.visibleWhen ? { and: [gate, sec.visibleWhen] } : gate) : sec.visibleWhen,
+      })),
+    ],
+  };
+}
+
+/**
+ * First-time setup in 4 steps: About you & location -> Services & pricing -> Work photos -> Review & publish.
+ * Section ids are unchanged (each edit still saves to its own section; readiness links use aliases).
+ */
+export const interiorSetupSteps: StepConfig[] = (() => {
+  const byId = new Map(setupStepsSeparate.map((st) => [st.id, st]));
+  const get = (id: string) => byId.get(id)!;
+  return [
+    mergeSteps(get("identity"), get("location"), "About you & location"),
+    mergeSteps(get("services"), get("pricing"), "Services & pricing"),
+    get("portfolio"),
+    get("contact"),
+  ];
+})();

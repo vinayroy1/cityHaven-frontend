@@ -168,7 +168,7 @@ export function budgetConfig(state: Pick<SearchState, "intent" | "transaction">)
   const presets = state.intent === "COMMERCIAL" && monthly
     ? [5_000, 10_000, 20_000, 30_000, 50_000, 75_000, 100_000, 150_000, 200_000, 300_000, 500_000, 1_000_000]
     : BUDGET_PRESETS[state.intent];
-  const label = state.intent === "PG" ? "PG budget / month" : state.intent === "FLATMATE" ? "Flatmate budget / month" : monthly ? "Monthly rent" : state.intent === "COMMERCIAL" ? "Commercial purchase budget" : state.intent === "PLOT" ? "Plot purchase budget" : "Purchase budget";
+  const label = state.intent === "PG" ? "PG budget / month" : state.intent === "FLATMATE" ? "Flatmate budget / month" : monthly ? "Monthly rent" : state.intent === "COMMERCIAL" ? (state.transaction === "SELL" ? "Commercial purchase budget" : "Budget")  : state.intent === "PLOT" ? "Plot purchase budget" : "Purchase budget";
   const c = portalCountry();
   const format = (value: number) =>
     monthly ? (c.code === "IN" ? `₹${value.toLocaleString("en-IN")}` : fullMoney(value, c.code)) : formatMoney(value);
@@ -235,6 +235,13 @@ export type FilterSection =
       stateKeys: ["areaMin", "areaMax"];
     }
   | {
+      key: "transaction";
+      title: string;
+      kind: "transaction";
+      server: true;
+      options: { value: "SELL" | "RENT"; label: string }[];
+    }
+  | {
       key: "bathrooms";
       title: string;
       kind: "min-chips";
@@ -295,6 +302,21 @@ export function filterSectionsFor(intent: IntentKey, refine?: Pick<RefineState, 
   ];
 
   const isResidential = intent === "BUY" || intent === "RENT";
+
+  // Commercial: Buy / Rent-Lease as a filter (both by default), like the other tabs' filters.
+  // Not for co-working, which is rent-only.
+  if (intent === "COMMERCIAL" && !coworking) {
+    sections.unshift({
+      key: "transaction",
+      title: "Buy / Rent",
+      kind: "transaction",
+      server: true,
+      options: [
+        { value: "SELL", label: "Buy" },
+        { value: "RENT", label: "Rent / Lease" },
+      ],
+    });
+  }
 
   // Property Type / Accommodation Type
   const isSharedLiving = intent === "PG";

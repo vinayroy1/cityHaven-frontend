@@ -92,7 +92,7 @@ export function SearchEditor({ variant, value, onSubmit, onContextChange, showSu
             aria-pressed={!extraTab?.active && draft.intent === intent}
             onClick={() => {
               extraTab?.onLeave();
-              changeContext(intent === draft.intent ? draft : clearAllFilters({ ...draft, intent, transaction: "SELL" }));
+              changeContext(intent === draft.intent ? draft : clearAllFilters({ ...draft, intent }));
             }}
             style={{ order: tabOrder(intent) }}
             className={`shrink-0 border-b-2 pb-3 text-sm font-bold transition ${
@@ -133,25 +133,6 @@ export function SearchEditor({ variant, value, onSubmit, onContextChange, showSu
         extraTab.content
       ) : (
       <>
-      {draft.intent === "COMMERCIAL" && (
-        <div className="flex gap-2" aria-label="Commercial transaction">
-          {(["SELL", "RENT"] as const).map((transaction) => (
-            <button
-              key={transaction}
-              type="button"
-              aria-pressed={(draft.transaction ?? "SELL") === transaction}
-              onClick={() => changeContext({ ...draft, transaction, priceMin: undefined, priceMax: undefined })}
-              className={`rounded-xl border px-4 py-2 text-sm font-semibold transition ${
-                (draft.transaction ?? "SELL") === transaction
-                  ? "border-rose-600 bg-rose-50 text-rose-700 dark:bg-rose-950 dark:border-rose-500 dark:text-rose-300"
-                  : "border-zinc-200 bg-white text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
-              }`}
-            >
-              {transaction === "SELL" ? "Buy" : "Rent / Lease"}
-            </button>
-          ))}
-        </div>
-      )}
 
       {/* Search Input Container: Stacked on mobile with generous touch targets, inline row on sm+ */}
       <div className="flex flex-col gap-2.5 sm:flex-row sm:items-start">
@@ -279,7 +260,7 @@ export function SearchBar({
                 aria-pressed={!hotelMode && value.intent === intent}
                 onClick={() => {
                   setHotelMode(false);
-                  onChange(intent === value.intent ? value : clearAllFilters({ ...value, intent, transaction: "SELL" }));
+                  onChange(intent === value.intent ? value : clearAllFilters({ ...value, intent }));
                 }}
                 style={{ order: tabOrder(intent) }}
                 className={`shrink-0 border-b-2 px-1 pb-2 text-xs font-bold transition ${

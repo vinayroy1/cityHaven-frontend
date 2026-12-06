@@ -96,6 +96,30 @@ interface Props {
   compact?: boolean;
 }
 
+/** Popular cities for the portal country: live list in India, curated list elsewhere. */
+export function usePopularCities(): CityItem[] {
+  const dispatch = useAppDispatch();
+  const country = useCountry();
+  const indiaPopular = useAppSelector((state) => state.locations?.popularCities || DEFAULT_POPULAR_CITIES);
+  const popularCities = React.useMemo<CityItem[]>(
+    () =>
+      country.code === "IN"
+        ? indiaPopular
+        : country.popularCities.map((name, i) => ({
+            id: -(i + 1),
+            name,
+            slug: name.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+            state: country.name,
+            isPopular: true,
+          })),
+    [country, indiaPopular],
+  );
+  React.useEffect(() => {
+    void dispatch(fetchPopularCities());
+  }, [dispatch]);
+  return popularCities;
+}
+
 export function CitySelectorDropdown({ selectedCityName, onSelectCity, className = "", compact = false }: Props) {
   const [isOpen, setIsOpen] = React.useState(false);
   const [mounted, setMounted] = React.useState(false);
@@ -110,28 +134,8 @@ export function CitySelectorDropdown({ selectedCityName, onSelectCity, className
     setMounted(true);
   }, []);
 
-  const dispatch = useAppDispatch();
   const country = useCountry();
-  const indiaPopular = useAppSelector((state) => state.locations?.popularCities || DEFAULT_POPULAR_CITIES);
-  // India keeps its live API list; other countries use their curated list from config/countries.ts.
-  const popularCities = React.useMemo<CityItem[]>(
-    () =>
-      country.code === "IN"
-        ? indiaPopular
-        : country.popularCities.map((name, i) => ({
-            id: -(i + 1),
-            name,
-            slug: name.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
-            state: country.name,
-            isPopular: true,
-          })),
-    [country, indiaPopular],
-  );
-
-  // 1. Fetch live popular cities via Redux Toolkit (non-paginated API call with deduplication)
-  React.useEffect(() => {
-    void dispatch(fetchPopularCities());
-  }, [dispatch]);
+  const popularCities = usePopularCities();
 
   // 2. Debounce search query
   React.useEffect(() => {

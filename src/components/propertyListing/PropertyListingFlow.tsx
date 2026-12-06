@@ -29,7 +29,7 @@ import {
   persistDraft,
 } from "@/features/propertyListing/storage";
 import { mapApiToForm } from "@/features/propertyListing/apiToForm";
-import { listingSteps } from "@/features/propertyListing/formConfig/steps";
+import { listingSteps, STEP_ALIASES } from "@/features/propertyListing/formConfig/steps";
 import { withCoworkingText } from "@/features/propertyListing/formConfig/coworkingScope";
 import { predicates } from "@/features/propertyListing/formConfig/conditions";
 import { computeListingScore } from "@/features/propertyListing/formConfig/scoring";
@@ -37,6 +37,7 @@ import {
   requiredPathsForStep,
   unmetAnySections,
   getRequiredFieldsForStep,
+  estimateMinutesLeft,
   isFieldFilled,
   type RequiredFieldMeta,
 } from "@/features/propertyListing/formConfig/validation";
@@ -510,6 +511,8 @@ export function PropertyListingFlow({
     return getRequiredFieldsForStep(step, values ?? {});
   }, [step, values]);
 
+  const minutesLeft = useMemo(() => estimateMinutesLeft(listingSteps, stepIndex, values ?? {}), [stepIndex, values]);
+
   const missingRequiredFields = useMemo(() => {
     return requiredFieldsMeta.filter((f) => !isFieldFilled(values ?? {}, f.id));
   }, [requiredFieldsMeta, values]);
@@ -571,7 +574,8 @@ export function PropertyListingFlow({
     const ok = triggered && unfilled.length === 0;
     if (!ok) {
       const currentValues = form.getValues();
-      if (step.kind === "custom" && unfilled.length > 0) {
+      if (unfilled.length > 0 && unfilled.every((p) => p.startsWith("location."))) {
+        scrollToField("location.cityName");
         const labels: Record<string, string> = { "location.cityName": "City", "location.locality": "Locality" };
         toast.error(`Please complete mandatory fields: ${unfilled.map((p) => labels[p] ?? p).join(", ")}`);
         return;
@@ -645,7 +649,7 @@ export function PropertyListingFlow({
         samePrice &&
         !window.confirm(`This looks identical to "${duplicateFrom.title}" (same unit no. and price). Post it anyway?`)
       ) {
-        goToStep(listingSteps.findIndex((s) => s.id === "location") >= 0 ? listingSteps.findIndex((s) => s.id === "location") : 0);
+        goToStep(Math.max(0, listingSteps.findIndex((s) => s.id === STEP_ALIASES.location)));
         return;
       }
     }
@@ -815,6 +819,7 @@ export function PropertyListingFlow({
     return (
       <PublishSuccess
         listing={published}
+        completeness={score.pct}
         onPostAnother={() => {
           startFresh();
           setPublished(null);
@@ -830,6 +835,7 @@ export function PropertyListingFlow({
         current={stepIndex}
         maxVisited={maxVisited}
         score={score.pct}
+        minutesLeft={minutesLeft}
         onNavigate={goToStep}
       />
 
@@ -894,6 +900,9 @@ export function PropertyListingFlow({
                 <span>Step {stepIndex + 1} of {listingSteps.length}</span>
                 <span className="text-slate-300 dark:text-slate-700">·</span>
                 <span className="text-slate-500 dark:text-slate-400 normal-case tracking-normal">{step.label}</span>
+                <span className="text-slate-300 dark:text-slate-700">·</span>
+                <span className="text-slate-500 dark:text-slate-400 normal-case tracking-normal">About {minutesLeft} min left</span>
+                <span className="ml-auto rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold normal-case tracking-normal text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">0% commission</span>
               </div>
               <h2 className="mt-3 text-2xl font-bold text-slate-900 dark:text-white">{step.title ?? step.label}</h2>
               {step.description && <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{step.description}</p>}
@@ -938,13 +947,6 @@ export function PropertyListingFlow({
                 />
               )}
 
-              {step.kind === "custom" && step.component === "location" && (
-                <div className="space-y-4">
-                  {adminMode && <AdminDeduplicationAlert />}
-                  <LocationStep />
-                </div>
-              )}
-
               {step.kind !== "custom" && !isLast && (
                 <MandatoryFieldsTracker
                   totalRequired={requiredFieldsMeta.length}
@@ -954,9 +956,37 @@ export function PropertyListingFlow({
               )}
 
               {step.kind !== "custom" &&
-                (step.sections ?? []).map((section, i) => (
-                  <SectionRenderer key={section.id} section={section} values={values ?? {}} index={i + 1} />
-                ))}
+                (step.sections ?? []).map((section, i, all) => {
+                  const firstMore = section.group === "more" && !all.slice(0, i).some((x) => x.group === "more");
+                  return (
+                    <React.Fragment key={section.id}>
+                      {firstMore && (
+                        <div className="flex items-center gap-3 pt-2">
+                          <span className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
+                          <span className="text-center text-xs font-semibold text-slate-500 dark:text-slate-400">
+                            More details · optional
+                            <span className="block font-normal text-slate-400 dark:text-slate-500">Add now or later. Complete listings get more enquiries.</span>
+                          </span>
+                          <span className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
+                        </div>
+                      )}
+                      <SectionRenderer section={section} values={values ?? {}} index={i + 1} />
+                    </React.Fragment>
+                  );
+                })}
+
+              {step.component === "location" && (
+                <div id="field-container-location.cityName" className="scroll-mt-24 space-y-4">
+                  {step.kind !== "custom" && (
+                    <h3 className="flex items-center gap-2 pt-1 text-[15px] font-semibold text-slate-900 dark:text-white">
+                      <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
+                      Where is the property?
+                    </h3>
+                  )}
+                  {adminMode && <AdminDeduplicationAlert />}
+                  <LocationStep />
+                </div>
+              )}
 
               {isLast && (
                 <ReviewSummary
@@ -969,7 +999,7 @@ export function PropertyListingFlow({
                       target?.scrollIntoView({ behavior: "smooth", block: "start" });
                       return;
                     }
-                    const i = listingSteps.findIndex((s) => s.id === id);
+                    const i = listingSteps.findIndex((s) => s.id === (STEP_ALIASES[id] ?? id));
                     goToStep(i >= 0 ? i : 0);
                   }}
                 />

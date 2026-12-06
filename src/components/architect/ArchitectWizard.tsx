@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { PropertyListingCitySelector } from "@/components/propertyListing/PropertyListingCitySelector";
 import { PropertyListingLocalitySelector } from "@/components/propertyListing/PropertyListingLocalitySelector";
 import { getStoredUserContact } from "@/lib/auth/storedUser";
+import { groupWizardSections, PROVIDER_PAGE_GROUPS, WizardPartHeading } from "@/components/common/wizardPages";
 import { cn } from "@/components/ui/utils";
 import { useSaveMyArchitectMutation, useSubmitMyArchitectMutation } from "@/features/architect/api";
 import {
@@ -111,9 +112,12 @@ export function ArchitectWizard({ data, onDone, onCreated, mode = "setup" }: { d
   const [errors, setErrors] = React.useState<Record<string, string>>({});
   const [save, { isLoading: saving }] = useSaveMyArchitectMutation();
   const [submit, { isLoading: submitting }] = useSubmitMyArchitectMutation();
-  const steps = STEPS;
+  // 6 sections on 4 pages: About you + Location, Services + Pricing, Photos, Contact.
+  const sections = STEPS;
+  const steps = groupWizardSections(sections, PROVIDER_PAGE_GROUPS, { basics: sections[0].label });
   const isArchitect = form.providerType === "ARCHITECT";
   const step = steps[stepIdx];
+  const has = (id: StepId) => step.parts.includes(id);
   const set = <K extends keyof ArchitectSave>(k: K, v: ArchitectSave[K]) => {
     setForm((x) => ({ ...x, [k]: v }));
     setErrors((e) => {
@@ -171,7 +175,7 @@ export function ArchitectWizard({ data, onDone, onCreated, mode = "setup" }: { d
   };
 
   const next = async () => {
-    const e = stepErrors(step.id, form);
+    const e = Object.assign({}, ...step.parts.map((p) => stepErrors(p, form)));
     if (Object.keys(e).length) {
       setErrors(e);
       return;
@@ -197,7 +201,7 @@ export function ArchitectWizard({ data, onDone, onCreated, mode = "setup" }: { d
     if (!saved.readiness.canSubmit) {
       const first = saved.readiness.items.find((i) => i.required && !i.done);
       toast.error(`Please add: ${saved.readiness.items.filter((i) => i.required && !i.done).map((i) => i.label).join(", ")}`);
-      const idx = steps.findIndex((s) => s.id === first?.step);
+      const idx = steps.findIndex((s) => s.parts.includes(first?.step as StepId));
       if (idx >= 0) go(idx);
       return;
     }
@@ -216,7 +220,7 @@ export function ArchitectWizard({ data, onDone, onCreated, mode = "setup" }: { d
   return (
     <div ref={top} className="scroll-mt-24">
       {/* Progress */}
-      <ol className="mb-5 grid grid-cols-6 gap-1.5" aria-label="Steps">
+      <ol className="mb-5 grid grid-cols-4 gap-1.5" aria-label="Steps">
         {steps.map((s, i) => (
           <li key={s.id}>
             <button
@@ -239,7 +243,7 @@ export function ArchitectWizard({ data, onDone, onCreated, mode = "setup" }: { d
         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{step.id === "contact" ? copy.sub : step.sub}</p>
 
         <div className="mt-6 space-y-5">
-          {step.id === "basics" && (
+          {has("basics") && (
             <>
               <div>
                 <p className="mb-2 text-sm font-semibold text-slate-800 dark:text-slate-200">Which describes you?</p>
@@ -351,7 +355,8 @@ export function ArchitectWizard({ data, onDone, onCreated, mode = "setup" }: { d
             </>
           )}
 
-          {step.id === "location" && (
+          <WizardPartHeading page={step} part="location" sections={sections} />
+          {has("location") && (
             <>
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="Country" htmlFor="a-country">
@@ -448,7 +453,7 @@ export function ArchitectWizard({ data, onDone, onCreated, mode = "setup" }: { d
             </>
           )}
 
-          {step.id === "services" && (
+          {has("services") && (
             <>
               <Field label="Services" required error={errors.services}>
                 <div className="grid gap-2 sm:grid-cols-2">
@@ -497,7 +502,8 @@ export function ArchitectWizard({ data, onDone, onCreated, mode = "setup" }: { d
             </>
           )}
 
-          {step.id === "pricing" && (
+          <WizardPartHeading page={step} part="pricing" sections={sections} />
+          {has("pricing") && (
             <>
               <label className="flex items-start gap-3 rounded-2xl border border-slate-200 p-3 dark:border-slate-700">
                 <input type="checkbox" className="mt-1 h-4 w-4 accent-rose-600" checked={!!form.quoteOnly} onChange={(e) => set("quoteOnly", e.target.checked)} />
@@ -573,13 +579,13 @@ export function ArchitectWizard({ data, onDone, onCreated, mode = "setup" }: { d
             </>
           )}
 
-          {step.id === "photos" && (
+          {has("photos") && (
             <Field label="Plans, elevations & 3D views" hint="Up to 20 images. You can add full designs with plot size and facing from your dashboard later.">
               <PhotoUploader value={form.workGallery ?? []} onChange={(v) => set("workGallery", v)} entityId={entityId} folder="gallery" max={20} />
             </Field>
           )}
 
-          {step.id === "contact" && (
+          {has("contact") && (
             <>
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="Mobile number" required htmlFor="a-phone" error={errors.phone}>
@@ -641,7 +647,7 @@ export function ArchitectWizard({ data, onDone, onCreated, mode = "setup" }: { d
         {stepIdx < steps.length - 1 ? (
           <button type="button" className={cn(primaryBtn, "flex-1 sm:flex-none")} onClick={() => void next()} disabled={busy}>
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            {step.id === "photos" && !(form.workGallery ?? []).length ? "Skip for now" : "Save & continue"} <ArrowRight className="h-4 w-4" />
+            {has("photos") && !(form.workGallery ?? []).length ? "Skip for now" : "Save & continue"} <ArrowRight className="h-4 w-4" />
           </button>
         ) : (
           <button type="button" className={cn(primaryBtn, "flex-1 sm:flex-none")} onClick={() => void finish()} disabled={busy}>

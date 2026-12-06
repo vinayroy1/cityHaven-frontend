@@ -21,11 +21,9 @@ describe("listing search context", () => {
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ intent: "RENT", priceMin: undefined, priceMax: undefined }));
   });
 
-  it("commits commercial rental context immediately", () => {
-    const onChange = jest.fn();
-    render(<SearchBar variant="results" value={{ ...initialSearchState(), intent: "COMMERCIAL", priceMax: 5000000 }} onChange={onChange} onSubmit={jest.fn()} />);
-    fireEvent.click(screen.getByRole("button", { name: "Rent / Lease" }));
-    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ transaction: "RENT", priceMin: undefined, priceMax: undefined }));
+  it("has no Buy / Rent toggle on the commercial tab (it is a filter instead)", () => {
+    render(<SearchBar variant="results" value={{ ...initialSearchState(), intent: "COMMERCIAL" }} onChange={jest.fn()} onSubmit={jest.fn()} />);
+    expect(screen.queryByRole("button", { name: "Rent / Lease" })).toBeNull();
   });
 
   it("opens the complete mobile search and filter flow from the home search", () => {

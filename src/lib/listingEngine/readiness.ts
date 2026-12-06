@@ -28,8 +28,9 @@ export function computeReadiness<V extends FormValues>(rules: ReadinessRule<V>[]
 }
 
 /** Per-step status for the step rail: "done" | "todo" | "none" (no rules). */
-export function stepReadinessStatus(report: ReadinessReport, stepId: string, level?: "SUBMIT" | "PUBLISH") {
-  const own = report.items.filter((i) => i.stepId === stepId && (!level || i.level === level));
+export function stepReadinessStatus(report: ReadinessReport, stepId: string | string[], level?: "SUBMIT" | "PUBLISH") {
+  const ids = Array.isArray(stepId) ? stepId : [stepId];
+  const own = report.items.filter((i) => ids.includes(i.stepId) && (!level || i.level === level));
   if (!own.length) return "none" as const;
   return own.every((i) => i.done) ? ("done" as const) : ("todo" as const);
 }

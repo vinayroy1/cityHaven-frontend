@@ -84,6 +84,9 @@ const SLEEP_SCHEDULE_OPTIONS = ["Flexible", "Early Bird", "Night Owl"];
 
 const FLATMATE_DRAFT_KEY = "awasio.flatmateDraft.v1";
 
+/** Intent -> Location & budget -> Room & lifestyle -> Preview & publish. */
+const LAST_STEP = 4;
+
 export function FlatmateListingWizard({
   onSaved,
 }: {
@@ -270,7 +273,8 @@ export function FlatmateListingWizard({
   const { save: saveDraft, clear: clearDraft } = useBrowserDraft(
     FLATMATE_DRAFT_KEY,
     { ...draft, step },
-    { ...draftSetters, step: setStep },
+    // Drafts from the old 5-step flow: never restore past the last step.
+    { ...draftSetters, step: (v: number) => setStep(Math.min(Math.max(1, Number(v) || 1), LAST_STEP)) },
     !onSaved, // staff-assisted mode: no browser draft
   );
 
@@ -386,7 +390,7 @@ export function FlatmateListingWizard({
         return;
       }
     }
-    setStep((s) => Math.min(s + 1, 5));
+    setStep((s) => Math.min(s + 1, LAST_STEP));
   };
 
   const handleSubmit = async () => {
@@ -499,9 +503,9 @@ export function FlatmateListingWizard({
 
   return (
     <div className="mx-auto max-w-4xl py-1 sm:py-6">
-      {/* Step Indicator: compact "Step x of 5" + bar on mobile, full stepper from sm */}
+      {/* Step Indicator: compact "Step x of 4" + bar on mobile, full stepper from sm */}
       {(() => {
-        const STEP_LABELS = ["Intent", "Location & Budget", "Room Details", "Lifestyle", "Preview & Publish"];
+        const STEP_LABELS = ["Intent", "Location & Budget", "Room & Lifestyle", "Preview & Publish"];
         return (
           <div className="mb-5 rounded-2xl sm:mb-8 border border-slate-200/80 bg-white/80 p-4 shadow-sm backdrop-blur dark:border-slate-800 dark:bg-slate-900/80">
             <div className="sm:hidden">
@@ -520,11 +524,11 @@ export function FlatmateListingWizard({
                 )}
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-bold text-slate-900 dark:text-white">{STEP_LABELS[step - 1]}</p>
-                  <p className="text-[11px] font-semibold text-rose-600 dark:text-rose-400">Step {step} of 5</p>
+                  <p className="text-[11px] font-semibold text-rose-600 dark:text-rose-400">Step {step} of {STEP_LABELS.length}</p>
                 </div>
               </div>
               <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-                <div className="h-full rounded-full bg-gradient-to-r from-rose-500 to-orange-400 transition-all duration-500" style={{ width: `${(step / 5) * 100}%` }} />
+                <div className="h-full rounded-full bg-gradient-to-r from-rose-500 to-orange-400 transition-all duration-500" style={{ width: `${(step / STEP_LABELS.length) * 100}%` }} />
               </div>
             </div>
             <div className="hidden items-center justify-between sm:flex">
@@ -550,7 +554,7 @@ export function FlatmateListingWizard({
                         {label}
                       </span>
                     </div>
-                    {num < 5 && <div className={`mx-2 mb-5 h-1 flex-1 rounded-full ${step > num ? "bg-emerald-500" : "bg-slate-200 dark:bg-slate-800"}`} />}
+                    {num < STEP_LABELS.length && <div className={`mx-2 mb-5 h-1 flex-1 rounded-full ${step > num ? "bg-emerald-500" : "bg-slate-200 dark:bg-slate-800"}`} />}
                   </div>
                 );
               })}
@@ -966,8 +970,8 @@ export function FlatmateListingWizard({
         </div>
       )}
 
-      {/* STEP 4: Lifestyle & Roomie Compatibility */}
-      {step === 4 && (
+      {/* Lifestyle & roomie compatibility: on the same step as room details (4 steps in all). */}
+      {step === 3 && (
         <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300 rounded-3xl border border-slate-200/90 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
           <div className="space-y-1">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 text-xs font-semibold w-fit">
@@ -1184,7 +1188,7 @@ export function FlatmateListingWizard({
       )}
 
       {/* STEP 5: Photos & Preview & Publish */}
-      {step === 5 && (
+      {step === 4 && (
         <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
           <div className="rounded-3xl border border-slate-200/90 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900 space-y-5">
             <div className="space-y-1">
@@ -1650,7 +1654,7 @@ export function FlatmateListingWizard({
             <div className="hidden sm:block" />
           )}
 
-          {step < 5 ? (
+          {step < LAST_STEP ? (
             <Button
               type="button"
               onClick={handleNextStep}

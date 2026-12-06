@@ -101,6 +101,8 @@ export type SectionConfig = {
   visibleWhen?: Condition;
   collapsible?: boolean;
   defaultCollapsed?: boolean;
+  /** "more": optional extras, shown collapsed under a "More details (optional)" heading; nothing in it is required. */
+  group?: "more";
   fields: FieldConfig[];
 };
 
@@ -113,6 +115,7 @@ export type StepConfig = {
   description?: string;
   /** "config" renders `sections`; "custom" delegates to a bespoke component. */
   kind?: "config" | "custom";
+  /** Bespoke block: the whole body for "custom" steps, or shown after the sections of a "config" step. */
   component?: "location";
   sections?: SectionConfig[];
 };

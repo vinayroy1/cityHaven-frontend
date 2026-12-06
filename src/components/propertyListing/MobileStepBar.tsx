@@ -10,12 +10,14 @@ export function MobileStepBar({
   current,
   maxVisited,
   score,
+  minutesLeft,
   onNavigate,
 }: {
   steps: StepConfig[];
   current: number;
   maxVisited: number;
   score: number;
+  minutesLeft?: number;
   onNavigate: (index: number) => void;
 }) {
   const step = steps[current];
@@ -30,6 +32,11 @@ export function MobileStepBar({
         <div className="min-w-0 flex-1">
           <p className="text-[11px] font-semibold uppercase tracking-wide text-rose-500">
             Step {current + 1} of {steps.length}
+            {minutesLeft != null && (
+              <span className="font-medium normal-case tracking-normal text-slate-500">
+                {" "}· About {minutesLeft} min left · 0% commission
+              </span>
+            )}
           </p>
           <p className="truncate text-sm font-semibold text-slate-900">{step.title ?? step.label}</p>
         </div>

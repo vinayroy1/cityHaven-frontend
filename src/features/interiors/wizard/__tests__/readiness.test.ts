@@ -135,7 +135,9 @@ describe("quick setup", () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { interiorSetupSteps, interiorSteps } = require("../steps") as typeof import("../steps");
   it("asks only the essentials and never shows an empty step", () => {
-    expect(interiorSetupSteps.map((s) => s.id)).toEqual(["identity", "location", "services", "pricing", "portfolio", "contact"]);
+    // 4 steps; location and pricing are merged into the steps before them.
+    expect(interiorSetupSteps.map((s) => s.id)).toEqual(["identity", "services", "portfolio", "contact"]);
+    expect(interiorSetupSteps.flatMap((s) => [s.id, ...(s.aliases ?? [])])).toEqual(["identity", "location", "services", "pricing", "portfolio", "contact"]);
     for (const s of interiorSetupSteps) expect((s.sections ?? []).length).toBeGreaterThan(0);
     // The dashboard keeps every section editable.
     expect(interiorSteps.map((s) => s.id)).toContain("warranty");

@@ -28,6 +28,8 @@ function summarise(state: SearchState, key: string): string | null {
       return state.refine.areaMin != null || state.refine.areaMax != null ? "Area" : null;
     case "subType":
       return state.refine.subType.length ? `Type · ${state.refine.subType.length}` : null;
+    case "transaction":
+      return state.transaction === "SELL" ? "Buy" : state.transaction === "RENT" ? "Rent / Lease" : null;
     case "furnishing":
       return state.refine.furnishing.length ? `Furnishing · ${state.refine.furnishing.length}` : null;
     case "postedAs":
@@ -78,6 +80,7 @@ const DEFAULT_LABELS: Record<string, string> = {
   subType: "Property type",
   food: "Food & Mess",
   furnishing: "Furnishing",
+  transaction: "Buy / Rent",
   postedAs: "Posted by",
   possessionStatus: "Possession",
   saleType: "Resale / New",

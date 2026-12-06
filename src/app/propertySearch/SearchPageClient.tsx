@@ -3,25 +3,22 @@
 import React from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, Heart, Search, SlidersHorizontal, Loader2 } from "lucide-react";
+import { Heart, SlidersHorizontal } from "lucide-react";
 import { HeaderNav } from "../homePage/components/HeaderNav";
 import { FooterLinks } from "../homePage/components/FooterLinks";
 import { BrandLogo } from "@/components/common/BrandLogo";
 import { BackButton } from "@/components/common/BackButton";
 import { ResultsList } from "./components/ResultsList";
 import dynamic from "next/dynamic";
-import { SearchBar, SearchEditor } from "@/components/search/SearchBar";
+import { SearchBar } from "@/components/search/SearchBar";
 import { QuickFilterChips } from "@/components/search/QuickFilterChips";
 import { AppliedChips } from "@/components/search/AppliedChips";
+import { MobileSearchControls } from "@/components/search/MobileSearchControls";
 import { SortMenu } from "@/components/search/SortMenu";
 import { FilterRail } from "@/components/search/FilterSheet";
 
 const FilterSheet = dynamic(
   () => import("@/components/search/FilterSheet").then((mod) => mod.FilterSheet),
-  { ssr: false }
-);
-const MobileSearchFlow = dynamic(
-  () => import("@/components/search/MobileSearchFlow").then((mod) => mod.MobileSearchFlow),
   { ssr: false }
 );
 import { useSearchResults } from "@/components/search/useSearchResults";
@@ -138,7 +135,6 @@ function SearchPageView({
   }, [state, router, routeIntent, routeState]);
 
   const [sheetOpen, setSheetOpen] = React.useState(false);
-  const [mobileSearchOpen, setMobileSearchOpen] = React.useState(false);
   const [sheetFocus, setSheetFocus] = React.useState<string | null>(null);
   const [isScrolledDown, setIsScrolledDown] = React.useState(false);
 
@@ -235,22 +231,12 @@ function SearchPageView({
   const settledCount = results.isLoading ? undefined : resultCount;
   const activeCount = countActiveFilters(state);
 
+  const [sheetShowsIntent, setSheetShowsIntent] = React.useState(false);
   const openFilters = (focusKey?: string) => {
-    if (typeof window !== "undefined" && window.innerWidth < 640) {
-      setMobileSearchOpen(true);
-      return;
-    }
+    // Phones: the filter sheet itself (with Buy / Rent / PG at the top); city and area have their own pickers.
+    setSheetShowsIntent(typeof window !== "undefined" && window.innerWidth < 640);
     setSheetFocus(focusKey ?? null);
     setSheetOpen(true);
-  };
-
-  const [isMobileSearching, setIsMobileSearching] = React.useState(false);
-
-  const handleMobileHeaderSubmit = () => {
-    if (isMobileSearching || results.isLoading) return;
-    setIsMobileSearching(true);
-    commit(state);
-    setTimeout(() => setIsMobileSearching(false), 2000);
   };
 
   const breadcrumbItems = React.useMemo(() => {
@@ -310,11 +296,12 @@ function SearchPageView({
     <main className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-150">
       <HeaderNav isMobileHidden={isScrolledDown} hideOnPhone />
 
-      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 px-2 pb-2 shadow-xs backdrop-blur-xl sm:hidden dark:border-slate-800 dark:bg-slate-950/95">
-        <div className="grid h-12 grid-cols-[2.75rem_1fr_2.75rem] items-center">
+      {/* Mobile: brand bar (same logo as the home header), then the search controls as their own band. */}
+      <header className="sticky top-0 z-30 shadow-xs sm:hidden">
+        <div className="grid h-14 grid-cols-[2.75rem_1fr_2.75rem] items-center border-b border-slate-200/80 bg-white px-2 dark:border-slate-800 dark:bg-slate-950">
           <BackButton fallbackHref="/" variant="ghost" size="md" ariaLabel="Back to Home" />
           <div className="flex justify-center">
-            <BrandLogo size="sm" />
+            <BrandLogo size="md" href="/" />
           </div>
           <Link
             href="/favorites"
@@ -324,43 +311,11 @@ function SearchPageView({
             <Heart size={20} />
           </Link>
         </div>
-        <div className="flex h-12 w-full items-center gap-2 rounded-xl border border-slate-200 bg-white pl-3 pr-1.5 text-left shadow-xs transition hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900">
-          <button
-            type="button"
-            onClick={() => setMobileSearchOpen(true)}
-            aria-label="Open search filters"
-            className="flex min-w-0 flex-1 items-center gap-2 text-left focus:outline-none"
-          >
-            <Search size={18} className="shrink-0 text-slate-500 dark:text-slate-400" />
-            <span className="min-w-0 flex-1 truncate text-sm font-medium text-slate-700 dark:text-slate-200">
-              {[state.cityName, ...state.localities.map((locality) => locality.label), state.q]
-                .filter(Boolean)
-                .join(" • ") || (
-                <>
-                  <span className="sm:hidden">Search locality or project</span>
-                  <span className="hidden sm:inline">Search by locality, project or landmark</span>
-                </>
-              )}
-            </span>
-          </button>
-          <button
-            type="button"
-            disabled={isMobileSearching || results.isLoading}
-            onClick={handleMobileHeaderSubmit}
-            aria-label="Search properties"
-            className={`flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-rose-600 px-3.5 text-xs font-bold text-white shadow-xs transition hover:bg-rose-700 active:scale-[0.98] ${
-              isMobileSearching || results.isLoading ? "opacity-80 cursor-not-allowed" : ""
-            }`}
-          >
-            {isMobileSearching || results.isLoading ? (
-              <>
-                <Loader2 size={13.5} className="animate-spin" />
-                <span>Searching...</span>
-              </>
-            ) : (
-              <span>Search</span>
-            )}
-          </button>
+        <div className="border-b border-slate-200 bg-slate-50/95 px-3 py-2.5 backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/95">
+          <MobileSearchControls state={state} onChange={commit} onOpenFilters={() => openFilters()} />
+          <div className="no-scrollbar -mx-3 mt-2 overflow-x-auto px-3 empty:hidden [&>div]:flex-nowrap [&>div]:whitespace-nowrap">
+            <AppliedChips state={state} onChange={commit} />
+          </div>
         </div>
       </header>
 
@@ -450,21 +405,7 @@ function SearchPageView({
           onApply={commit}
           focusKey={sheetFocus}
           resultCount={settledCount}
-        />
-      )}
-
-      {mobileSearchOpen && (
-        <MobileSearchFlow
-          open={mobileSearchOpen}
-          onClose={() => setMobileSearchOpen(false)}
-          value={state}
-          resultCount={settledCount}
-          renderSearchEditor={(draft, setDraft) => (
-            <SearchEditor variant="hero" value={draft} onSubmit={setDraft} onContextChange={setDraft} showSubmit={false} liveChanges />
-          )}
-          onSubmit={(next) => {
-            commit(next);
-          }}
+          showIntent={sheetShowsIntent}
         />
       )}
 

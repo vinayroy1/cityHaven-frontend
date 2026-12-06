@@ -1,7 +1,7 @@
 "use client";
 /** Shown after an owner publishes a new listing: view it, share it on WhatsApp, boost it. */
 import Link from "next/link";
-import { CheckCircle2, Clock, Eye, LayoutDashboard, Share2 } from "lucide-react";
+import { CheckCircle2, Clock, Eye, LayoutDashboard, PencilLine, Share2 } from "lucide-react";
 import { CreditBoostButton } from "@/components/billing/CreditBoostButton";
 import { cn } from "@/components/ui/utils";
 import { panel } from "./theme";
@@ -17,7 +17,16 @@ export type PublishedListing = {
   imageUrl?: string | null;
 };
 
-export function PublishSuccess({ listing, onPostAnother }: { listing: PublishedListing; onPostAnother: () => void }) {
+export function PublishSuccess({
+  listing,
+  onPostAnother,
+  completeness,
+}: {
+  listing: PublishedListing;
+  onPostAnother: () => void;
+  /** Listing score 0-100: below 80 we nudge to fill the optional details skipped while posting. */
+  completeness?: number;
+}) {
   const live = listing.status === "ACTIVE";
   const path = `/properties/${listing.slug || listing.id}`;
   const url = typeof window !== "undefined" ? `${window.location.origin}${path}` : `https://awasio.com${path}`;
@@ -41,6 +50,26 @@ export function PublishSuccess({ listing, onPostAnother }: { listing: PublishedL
           ? "Tenants and buyers can now find it. Share it to get your first enquiries faster."
           : "Our team will check it shortly. It goes live as soon as it's approved – we'll notify you."}
       </p>
+
+      {completeness != null && completeness < 80 && (
+        <Link
+          href={`/post-property-free?id=${listing.id}`}
+          className="mt-5 block rounded-xl border border-rose-100 bg-rose-50/60 p-3.5 text-left transition hover:border-rose-200 dark:border-rose-900/50 dark:bg-rose-950/20"
+        >
+          <span className="flex items-center justify-between gap-3">
+            <span className="text-sm font-semibold text-slate-900 dark:text-white">Your listing is {completeness}% complete</span>
+            <span className="inline-flex items-center gap-1 text-xs font-bold text-rose-600 dark:text-rose-400">
+              <PencilLine className="h-3.5 w-3.5" /> Complete now
+            </span>
+          </span>
+          <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-rose-100 dark:bg-rose-950/50">
+            <span className="block h-full rounded-full bg-rose-500" style={{ width: `${completeness}%` }} />
+          </span>
+          <span className="mt-1.5 block text-xs text-slate-500 dark:text-slate-400">
+            Add floor, amenities and more photos. Complete listings get more enquiries.
+          </span>
+        </Link>
+      )}
 
       <div className="mt-6 grid gap-2.5">
         {live && (

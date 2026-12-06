@@ -109,8 +109,10 @@ describe("toApiParams — backend allow-list only", () => {
     expect(Object.keys(api).some((k) => k.startsWith("r."))).toBe(false);
   });
 
-  it("clamps Commercial / Plot intents to SELL", () => {
-    expect(toApiParams(state({ intent: "COMMERCIAL" }), 12).listingType).toBe("SELL");
+  it("sends both sale and rent for Commercial unless one is picked; Plot is SELL", () => {
+    expect(toApiParams(state({ intent: "COMMERCIAL" }), 12).listingType).toBeUndefined();
+    expect(toApiParams(state({ intent: "COMMERCIAL", transaction: "SELL" }), 12).listingType).toBe("SELL");
+    expect(toApiParams(state({ intent: "COMMERCIAL", transaction: "RENT" }), 12).listingType).toBe("RENT");
     expect(toApiParams(state({ intent: "PLOT" }), 12).listingType).toBe("SELL");
     expect(toApiParams(state({ intent: "PG" }), 12).listingType).toBe("PG");
     expect(toApiParams(state({ intent: "FLATMATE" }), 12).listingType).toBe("PG");

@@ -38,7 +38,20 @@ export const locationsApi = createApi({
       transformResponse: (response: CitiesApiResponse) => response.data || [],
       providesTags: ["Cities"],
     }),
+    /** Every locality of a city (the list search pages are built on), A-Z. */
+    getCityLocalities: builder.query<CityLocality[], number>({
+      query: (cityId) => API_ENDPOINTS.locations.localities(cityId),
+      transformResponse: (response: { data?: CityLocality[] }) =>
+        (response.data || []).slice().sort((a, b) => a.name.localeCompare(b.name)),
+    }),
   }),
 });
 
-export const { useGetCitiesQuery, useLazyGetCitiesQuery } = locationsApi;
+export interface CityLocality {
+  id: number;
+  name: string;
+  slug: string;
+  cityId: number;
+}
+
+export const { useGetCitiesQuery, useLazyGetCitiesQuery, useGetCityLocalitiesQuery } = locationsApi;

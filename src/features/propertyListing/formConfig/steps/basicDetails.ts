@@ -28,10 +28,11 @@ const locatedInsideOptions: Option[] = LOCATED_INSIDE_OPTIONS.filter((o) => {
 
 export const basicDetailsStep: StepConfig = {
   id: "basic",
-  label: "Basic Details",
-  title: "Tell us what you're listing",
-  caption: "Listing type & classification",
+  label: "Basics",
+  title: "What are you listing, and where?",
+  caption: "Type & location",
   kind: "config",
+  component: "location",
   sections: [
     {
       id: "intent",

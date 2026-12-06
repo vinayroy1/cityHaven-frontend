@@ -181,7 +181,7 @@ export function generateIntentSuggestions(
         type: "intent",
         id: `com-shop-${primaryCity}`,
         title: `Commercial Shops in ${primaryCity}`,
-        params: { cityName: primaryCity, intent: "COMMERCIAL", transaction: "SELL", subType: "shop" },
+        params: { cityName: primaryCity, intent: "COMMERCIAL", subType: "shop" },
       });
       suggestions.push({
         type: "intent",
@@ -200,7 +200,7 @@ export function generateIntentSuggestions(
         type: "intent",
         id: `com-office-ready-${primaryCity}`,
         title: `Ready-to-move Office in ${primaryCity}`,
-        params: { cityName: primaryCity, intent: "COMMERCIAL", transaction: "SELL", subType: "office" },
+        params: { cityName: primaryCity, intent: "COMMERCIAL", subType: "office" },
       });
       suggestions.push({
         type: "intent",

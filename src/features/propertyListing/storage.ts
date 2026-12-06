@@ -1,11 +1,14 @@
 import { dropDeadStagedUrls } from "@/lib/deferredUpload";
 import type { PropertyListingFormValues } from "@/types/propertyListing.types";
+import { listingSteps, migrateStepIndex } from "./formConfig/steps";
 
 const STORAGE_KEY = "propertyListingLocalDraft";
 
 export type PersistedListingDraft = {
   form: PropertyListingFormValues;
   step?: number;
+  /** How many steps the form had when saved (missing = the old 6-step flow). */
+  stepCount?: number;
 };
 
 export const loadPersistedDraft = (key: string = STORAGE_KEY): PersistedListingDraft | null => {
@@ -37,6 +40,8 @@ export const loadPersistedDraft = (key: string = STORAGE_KEY): PersistedListingD
         const stripped = locatedInside.replace(/-(office|retail|commercial)$/, "");
         parsed.form.context.locatedInsideSlug = stripped === "retail-complex-building" ? "retail-complex" : stripped;
       }
+      if (typeof parsed.step === "number") parsed.step = migrateStepIndex(parsed.step, parsed.stepCount);
+      parsed.stepCount = listingSteps.length;
       return parsed;
     }
   } catch {
@@ -48,7 +53,7 @@ export const loadPersistedDraft = (key: string = STORAGE_KEY): PersistedListingD
 export const persistDraft = (data: PersistedListingDraft, key: string = STORAGE_KEY) => {
   if (typeof window === "undefined") return;
   try {
-    window.sessionStorage.setItem(key, JSON.stringify(data));
+    window.sessionStorage.setItem(key, JSON.stringify({ ...data, stepCount: listingSteps.length }));
   } catch {
     // ignore
   }

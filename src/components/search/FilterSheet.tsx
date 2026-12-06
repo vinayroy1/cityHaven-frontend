@@ -7,6 +7,8 @@ import { Chip } from "./Chip";
 import {
   clearAllFilters,
   countActiveFilters,
+  INTENT_CONFIG,
+  INTENT_KEYS,
   type SearchState,
 } from "./searchQuery";
 import {
@@ -44,6 +46,8 @@ function sectionActiveCount(section: FilterSection, s: SearchState): number {
       return s.refine.areaMin != null || s.refine.areaMax != null ? 1 : 0;
     case "bathrooms":
       return s.refine.bathroomsMin != null ? 1 : 0;
+    case "transaction":
+      return s.transaction ? 1 : 0;
     default:
       return ((s.refine[section.key] as string[]) || []).length;
   }
@@ -165,6 +169,26 @@ function SectionBody({
         hi={hi}
         onChange={(next) => setDraft(writeRange(draft, budget, next))}
       />
+    );
+  }
+
+  if (section.kind === "transaction") {
+    return (
+      <div className="flex flex-wrap gap-2">
+        {section.options.map((o) => (
+          <Chip
+            key={o.value}
+            size="sm"
+            selected={draft.transaction === o.value}
+            onClick={() =>
+              // Tap again to go back to both. Budget scale differs (sale vs monthly rent), so reset it.
+              setDraft({ ...draft, transaction: draft.transaction === o.value ? undefined : o.value, priceMin: undefined, priceMax: undefined })
+            }
+          >
+            {o.label}
+          </Chip>
+        ))}
+      </div>
     );
   }
 
@@ -332,7 +356,10 @@ export function FilterSheet({
   singleSelectKeys,
   focusKey,
   resultCount,
+  showIntent = false,
 }: {
+  /** Mobile results page: pick Buy / Rent / PG ... at the top of the sheet. */
+  showIntent?: boolean;
   open: boolean;
   onClose: () => void;
   state: SearchState;
@@ -455,6 +482,24 @@ export function FilterSheet({
 
         {/* Scrollable Body: internal scrolling without resizing or pushing bottom sheet container */}
         <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 py-2">
+          {showIntent && (
+            <section data-section="intent" className="border-b border-slate-100 py-4 dark:border-slate-800">
+              <p className="mb-3 text-sm font-bold text-slate-900 dark:text-white">Looking for</p>
+              <div className="flex flex-wrap gap-2">
+                {INTENT_KEYS.map((intent) => (
+                  <Chip
+                    key={intent}
+                    size="sm"
+                    showCheck={false}
+                    selected={draft.intent === intent}
+                    onClick={() => intent !== draft.intent && setDraft(clearAllFilters({ ...draft, intent }))}
+                  >
+                    {INTENT_CONFIG[intent].label}
+                  </Chip>
+                ))}
+              </div>
+            </section>
+          )}
           <FilterSectionsEditor draft={draft} setDraft={setDraft} singleSelectKeys={singleSelectKeys} />
         </div>
 

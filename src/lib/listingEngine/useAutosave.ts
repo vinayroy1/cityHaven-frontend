@@ -15,6 +15,8 @@ export type UseAutosaveOptions<V extends FieldValues> = {
   /** section that edits are attributed to (usually the current step id). */
   sectionKey: string;
   save: (sectionKey: string, values: V) => Promise<void>;
+  /** Section an edited field belongs to (merged steps hold several); falls back to `sectionKey`. */
+  sectionOf?: (fieldName: string) => string | undefined;
   debounceMs?: number;
   /** false pauses autosave (e.g. while server data is loading or a draft is being restored). */
   enabled?: boolean;
@@ -43,6 +45,7 @@ export function useAutosave<V extends FieldValues>({
   debounceMs = 1200,
   enabled = true,
   onChange,
+  sectionOf,
 }: UseAutosaveOptions<V>): UseAutosaveResult {
   const [status, setStatus] = useState<AutosaveStatus>("idle");
   const [lastSavedAt, setLastSavedAt] = useState<Date | null>(null);
@@ -55,6 +58,10 @@ export function useAutosave<V extends FieldValues>({
   const sectionRef = useRef(sectionKey);
   const saveRef = useRef(save);
   const onChangeRef = useRef(onChange);
+  const sectionOfRef = useRef(sectionOf);
+  useEffect(() => {
+    sectionOfRef.current = sectionOf;
+  }, [sectionOf]);
   const enabledRef = useRef(enabled);
   sectionRef.current = sectionKey;
   saveRef.current = save;
@@ -136,7 +143,7 @@ export function useAutosave<V extends FieldValues>({
       if (!info?.name) return; // reset() / programmatic bulk loads
       // while paused (e.g. resume banner open) still record the edit; it saves once enabled
       if (enabledRef.current) onChangeRef.current?.(values as V);
-      markDirty();
+      markDirty(sectionOfRef.current?.(info.name));
     });
     return () => sub.unsubscribe();
   }, [form, markDirty]);

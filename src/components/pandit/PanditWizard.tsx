@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { PropertyListingCitySelector } from "@/components/propertyListing/PropertyListingCitySelector";
 import { PropertyListingLocalitySelector } from "@/components/propertyListing/PropertyListingLocalitySelector";
 import { ChipMulti, Field, PhotoUploader, TagInput, inputCls, primaryBtn, textareaCls, toInt } from "@/components/construction/ui";
+import { groupWizardSections, PROVIDER_PAGE_GROUPS, WizardPartHeading } from "@/components/common/wizardPages";
 import { cn } from "@/components/ui/utils";
 import { getStoredUserContact } from "@/lib/auth/storedUser";
 import { useSaveMyPanditMutation, useSubmitMyPanditMutation } from "@/features/pandit/api";
@@ -98,8 +99,11 @@ export function PanditWizard({ data, onDone, onCreated, mode = "setup" }: { data
   const [save, { isLoading: saving }] = useSaveMyPanditMutation();
   const [submit, { isLoading: submitting }] = useSubmitMyPanditMutation();
   const vastu = form.segment === "VASTU";
-  const STEPS = steps(vastu);
+  // 6 sections on 4 pages: About you + Location, Services + Pricing, Photos, Contact.
+  const sections = steps(vastu);
+  const STEPS = groupWizardSections(sections, PROVIDER_PAGE_GROUPS, { basics: sections[0].label });
   const step = STEPS[stepIdx];
+  const has = (id: StepId) => step.parts.includes(id);
   const set = <K extends keyof PanditSave>(k: K, v: PanditSave[K]) => {
     setForm((x) => ({ ...x, [k]: v }));
     setErrors((e) => {
@@ -157,7 +161,7 @@ export function PanditWizard({ data, onDone, onCreated, mode = "setup" }: { data
   };
 
   const next = async () => {
-    const e = stepErrors(step.id, form);
+    const e = Object.assign({}, ...step.parts.map((p) => stepErrors(p, form)));
     if (Object.keys(e).length) {
       setErrors(e);
       return;
@@ -182,7 +186,7 @@ export function PanditWizard({ data, onDone, onCreated, mode = "setup" }: { data
     if (!saved.readiness.canSubmit) {
       const missing = saved.readiness.items.filter((i) => i.required && !i.done);
       toast.error(`Please add: ${missing.map((i) => i.label).join(", ")}`);
-      const idx = STEPS.findIndex((s) => s.id === missing[0]?.step);
+      const idx = STEPS.findIndex((s) => s.parts.includes(missing[0]?.step as StepId));
       if (idx >= 0) go(idx);
       return;
     }
@@ -213,7 +217,7 @@ export function PanditWizard({ data, onDone, onCreated, mode = "setup" }: { data
 
   return (
     <div ref={top} className="scroll-mt-24">
-      <ol className="mb-5 grid grid-cols-6 gap-1.5" aria-label="Steps">
+      <ol className="mb-5 grid grid-cols-4 gap-1.5" aria-label="Steps">
         {STEPS.map((s, i) => (
           <li key={s.id}>
             <button type="button" onClick={() => i < stepIdx && go(i)} disabled={i > stepIdx} aria-current={i === stepIdx ? "step" : undefined} className="group w-full text-left disabled:cursor-default">
@@ -230,7 +234,7 @@ export function PanditWizard({ data, onDone, onCreated, mode = "setup" }: { data
         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{step.id === "contact" ? copy.sub : step.sub}</p>
 
         <div className="mt-6 space-y-5">
-          {step.id === "basics" && (
+          {has("basics") && (
             <>
               <div>
                 <p className="mb-2 text-sm font-semibold text-slate-800 dark:text-slate-200">What do you offer?</p>
@@ -308,7 +312,8 @@ export function PanditWizard({ data, onDone, onCreated, mode = "setup" }: { data
             </>
           )}
 
-          {step.id === "location" && (
+          <WizardPartHeading page={step} part="location" sections={sections} />
+          {has("location") && (
             <>
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="Country" htmlFor="p-country">
@@ -405,7 +410,7 @@ export function PanditWizard({ data, onDone, onCreated, mode = "setup" }: { data
             </>
           )}
 
-          {step.id === "services" && (
+          {has("services") && (
             <>
               <Field label={vastu ? "Consultations" : "Pujas & services"} required error={errors.services}>
                 <div className="space-y-4">
@@ -469,7 +474,8 @@ export function PanditWizard({ data, onDone, onCreated, mode = "setup" }: { data
             </>
           )}
 
-          {step.id === "pricing" && (
+          <WizardPartHeading page={step} part="pricing" sections={sections} />
+          {has("pricing") && (
             <>
               {(form.services ?? []).length === 0 ? (
                 <p className="text-sm text-slate-500">Pick your services in the previous step first.</p>
@@ -506,7 +512,7 @@ export function PanditWizard({ data, onDone, onCreated, mode = "setup" }: { data
             </>
           )}
 
-          {step.id === "photos" && (
+          {has("photos") && (
             <>
               <Field label="Photos" hint="Up to 30. Pujas, havans, weddings, your mandir, or sites you've checked.">
                 <PhotoUploader value={form.gallery ?? []} onChange={(v) => set("gallery", v)} entityId={entityId} folder="gallery" max={30} />
@@ -517,7 +523,7 @@ export function PanditWizard({ data, onDone, onCreated, mode = "setup" }: { data
             </>
           )}
 
-          {step.id === "contact" && (
+          {has("contact") && (
             <>
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="Mobile number" required htmlFor="p-phone" error={errors.phone}>
@@ -568,7 +574,7 @@ export function PanditWizard({ data, onDone, onCreated, mode = "setup" }: { data
         {stepIdx < STEPS.length - 1 ? (
           <button type="button" className={cn(primaryBtn, "flex-1 sm:flex-none")} onClick={() => void next()} disabled={busy}>
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            {(step.id === "photos" && !(form.gallery ?? []).length) || (step.id === "pricing" && !(form.rateCard ?? []).some((r) => r.priceFrom > 0)) ? "Skip for now" : "Save & continue"} <ArrowRight className="h-4 w-4" />
+            {step.id === "photos" && !(form.gallery ?? []).length ? "Skip for now" : "Save & continue"} <ArrowRight className="h-4 w-4" />
           </button>
         ) : (
           <button type="button" className={cn(primaryBtn, "flex-1 sm:flex-none")} onClick={() => void finish()} disabled={busy}>
