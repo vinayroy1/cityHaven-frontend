@@ -1,10 +1,11 @@
 import { SignupCreditCard } from "@/components/marketing/SignupCreditCard";
-import { RateAreaPromo } from "@/components/localityReview/RateAreaPromo";
+import { LOCALITY_REVIEWS_LIVE, REVIEW_CREDITS, rateAreaHref } from "@/components/localityReview/config";
+import { getListingCity } from "@/constants/listingCities";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { cache } from "react";
-import { ArrowRight, Building2, ChevronRight, Home, MapPin, Users } from "lucide-react";
+import { ArrowRight, Building2, ChevronRight, Home, MapPin, Plus, Star, Users } from "lucide-react";
 import { HeaderNav } from "@/app/homePage/components/HeaderNav";
 import { fetchNearbyData } from "@/components/nearby/NearbyPlaces";
 import { HighlightTiles, ScoreRing, connectivityScore, flattenGroups } from "@/components/nearby/LocalityGuide";
@@ -66,6 +67,9 @@ export async function LocalityView({ ck, lk }: { ck: string; lk: string }) {
   const faqs = localityFaqs(seo);
   const jsonLd = localityJsonLd(seo, faqs, `/nearby/${cityKey}`);
   const score = items.length ? connectivityScore(items) : null;
+  // Locals land here from search: give them the two things they can do as residents, above the fold.
+  const listHref = citySlug && getListingCity(citySlug) ? `/post-property-free/${citySlug}` : "/post-property-free";
+  const rateHref = LOCALITY_REVIEWS_LIVE ? rateAreaHref({ locality: name, city: city || null, source: "locality_hero" }) : null;
 
   const homeLinks = citySlug
     ? [
@@ -121,6 +125,22 @@ export async function LocalityView({ ck, lk }: { ck: string; lk: string }) {
                 Everything you&apos;d live close to — metro, hospitals, schools, colleges, malls and more, with walking and
                 driving time.
               </p>
+              <div className="mt-3 flex flex-wrap gap-2 sm:mt-4">
+                <Link
+                  href={listHref}
+                  className="inline-flex h-10 items-center gap-1.5 rounded-full bg-rose-600 px-4 text-sm font-bold text-white shadow-sm shadow-rose-200 transition hover:bg-rose-700 dark:shadow-none"
+                >
+                  <Plus className="h-4 w-4" /> List your property in {name} free
+                </Link>
+                {rateHref && (
+                  <Link
+                    href={rateHref}
+                    className="inline-flex h-10 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 text-sm font-bold text-slate-800 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                  >
+                    <Star className="h-4 w-4 text-amber-500" /> Rate {name} · +{REVIEW_CREDITS} credits
+                  </Link>
+                )}
+              </div>
             </div>
 
             {score && (
@@ -146,7 +166,6 @@ export async function LocalityView({ ck, lk }: { ck: string; lk: string }) {
       <div className="mx-auto grid max-w-6xl gap-6 px-4 pt-6 sm:px-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
         <div className="min-w-0">
           <SignupCreditCard className="mb-6" benefit="unlock owner contacts for homes around here" />
-          <RateAreaPromo variant="compact" source="locality_guide" locality={name} city={city || null} className="mb-6" />
           {items.length ? (
             <>
               <h2 className="mb-3 text-lg font-bold text-slate-900 dark:text-white">Explore around {name}</h2>
