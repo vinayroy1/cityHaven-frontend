@@ -40,7 +40,8 @@ type Props = {
 };
 
 /**
- * Tab order: Buy, New Projects, Rent, PG, Flatmate, Hotels, Commercial, Plot. New Projects is a link
+ * Tab order: Buy, New Projects, Rent, PG, Flatmate, Hotels, Commercial, Plot (on the search results
+ * page, which is for listings, Flatmate and New Projects go last). New Projects is a link
  * to its own pages (keeping the picked city / area); Hotels is the home page's extra tab.
  */
 const tabOrder = (intent: (typeof INTENT_KEYS)[number]) => {
@@ -94,7 +95,7 @@ export function SearchEditor({ variant, value, onSubmit, onContextChange, showSu
               extraTab?.onLeave();
               changeContext(intent === draft.intent ? draft : clearAllFilters({ ...draft, intent }));
             }}
-            style={{ order: tabOrder(intent) }}
+            style={{ order: variant === "results" && intent === "FLATMATE" ? 98 : tabOrder(intent) }}
             className={`shrink-0 border-b-2 pb-3 text-sm font-bold transition ${
               !extraTab?.active && draft.intent === intent
                 ? "border-rose-600 text-rose-600 dark:text-rose-400 dark:border-rose-400"
@@ -107,7 +108,7 @@ export function SearchEditor({ variant, value, onSubmit, onContextChange, showSu
         <Link
           href={projectsHref(draft)}
           prefetch={false}
-          style={{ order: 1 }}
+          style={{ order: variant === "results" ? 99 : 1 }}
           className="shrink-0 border-b-2 border-transparent pb-3 text-sm font-bold text-zinc-500 transition hover:text-zinc-900 dark:text-slate-400 dark:hover:text-white"
         >
           New Projects
