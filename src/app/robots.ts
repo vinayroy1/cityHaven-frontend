@@ -2,6 +2,7 @@ import { COUNTRY_PREFIXES } from "@/app/nearby/_views/prefix";
 import { PROPERTY_CATEGORY_ORDER, PROPERTY_CATEGORY_PAGES } from "@/constants/propertyListingPages";
 import type { MetadataRoute } from "next";
 import { SITE_URL } from "@/constants/seo";
+import { LISTING_SITEMAP_FILE } from "@/lib/seo/listingSitemap";
 
 export default function robots(): MetadataRoute.Robots {
   return {
@@ -65,6 +66,8 @@ export default function robots(): MetadataRoute.Robots {
     ],
     sitemap: [
       `${SITE_URL}/sitemap.xml`,
+      // List / post landing pages and their city versions.
+      `${SITE_URL}/sitemaps/${LISTING_SITEMAP_FILE}`,
       `${SITE_URL}/nearby/sitemap.xml`,
       // Other countries: one file each, kept apart from the Indian guide sitemap.
       ...COUNTRY_PREFIXES.map((p) => `${SITE_URL}/nearby/sitemaps/${p}.xml`),

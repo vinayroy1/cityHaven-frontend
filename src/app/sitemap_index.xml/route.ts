@@ -1,8 +1,10 @@
 export const dynamic = "force-dynamic";
 import { PROJECT_SITEMAP_FILES } from "@/lib/seo/projectSitemaps";
+import { LISTING_SITEMAP_FILE } from "@/lib/seo/listingSitemap";
 
 const SITEMAPS = [
   "https://awasio.com/sitemap.xml",
+  `https://awasio.com/sitemaps/${LISTING_SITEMAP_FILE}`,
   "https://awasio.com/nearby/sitemap.xml",
   "https://awasio.com/nearby/sitemaps/uk.xml",
   "https://awasio.com/nearby/sitemaps/my.xml",

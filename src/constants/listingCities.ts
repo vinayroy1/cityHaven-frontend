@@ -42,6 +42,14 @@ export const LISTING_CITIES: readonly ListingCity[] = [
   { slug: "coimbatore", city: "Coimbatore", state: "Tamil Nadu", country: "India" },
   { slug: "bhubaneswar", city: "Bhubaneswar", state: "Odisha", country: "India" },
 
+  // Jharkhand
+  { slug: "ranchi", city: "Ranchi", state: "Jharkhand", country: "India" },
+  { slug: "jamshedpur", city: "Jamshedpur", state: "Jharkhand", country: "India" },
+  { slug: "dhanbad", city: "Dhanbad", state: "Jharkhand", country: "India" },
+  { slug: "bokaro", city: "Bokaro Steel City", state: "Jharkhand", country: "India" },
+  { slug: "deoghar", city: "Deoghar", state: "Jharkhand", country: "India" },
+  { slug: "hazaribagh", city: "Hazaribagh", state: "Jharkhand", country: "India" },
+
   // Nepal
   { slug: "kathmandu", city: "Kathmandu", state: "Bagmati", country: "Nepal" },
   { slug: "pokhara", city: "Pokhara", state: "Gandaki", country: "Nepal" },

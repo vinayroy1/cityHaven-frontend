@@ -1,6 +1,4 @@
 import type { MetadataRoute } from "next";
-import { PROPERTY_CATEGORY_ORDER, PROPERTY_CATEGORY_PAGES } from "@/constants/propertyListingPages";
-import { LISTING_CITIES, TOP_LISTING_CITY_PATHS } from "@/constants/listingCities";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 3600;
@@ -163,44 +161,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "daily",
       priority: 0.85,
     },
-    {
-      url: `${SITE_URL}/post-property-free`,
-      lastModified: now,
-      changeFrequency: "daily",
-      priority: 0.95,
-    },
-    // Post-property category pages (/rent-out-flat, /list-plot-for-sale, …).
-    ...PROPERTY_CATEGORY_ORDER.map((k) => ({
-      url: `${SITE_URL}${PROPERTY_CATEGORY_PAGES[k].path}`,
-      lastModified: now,
-      changeFrequency: "weekly" as const,
-      priority: 0.85,
-    })),
-    // City-specific listing pages (top 10 slugs × 42 cities across India, Nepal, Bangladesh, Sri Lanka, UAE).
-    ...TOP_LISTING_CITY_PATHS.flatMap((path) =>
-      LISTING_CITIES.map((c) => ({
-        url: `${SITE_URL}${path}/${c.slug}`,
-        lastModified: now,
-        changeFrequency: "weekly" as const,
-        priority: 0.8,
-      }))
-    ),
-    {
-      url: `${SITE_URL}/post-project`,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.85,
-    },
-    {
-      url: `${SITE_URL}/flatmates/post`,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.85,
-    },
-    // Listing landing pages and their public posting forms (interiors, stays, construction, architect, pandit, agents).
-    ...(["/list-interior-business", "/list-your-hotel", "/list-construction-company", "/list-architect-naksha-business", "/list-pandit-services", "/become-property-advisor"] as const).map(
-      (path) => ({ url: `${SITE_URL}${path}`, lastModified: now, changeFrequency: "weekly" as const, priority: 0.85 }),
-    ),
+    // List / post landing pages (and their city versions) live in /sitemaps/listing-pages.xml.
     {
       url: `${SITE_URL}/new-projects`,
       lastModified: now,

@@ -7,6 +7,7 @@ import { SITE_URL } from "@/constants/seo";
 import { getGuideCities, getGuideCityPage, guideCityKey } from "@/components/nearby/guideData";
 import { PREFIX_TO_COUNTRY } from "@/app/nearby/_views/prefix";
 import { getAllProjectsForSitemap, projectsForSitemap } from "@/lib/seo/projectSitemaps";
+import { LISTING_SITEMAP_FILE, listingSitemapXml } from "@/lib/seo/listingSitemap";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +17,11 @@ export async function GET(_req: Request, { params }: { params: Promise<{ file: s
   const { file } = await params;
   const prefix = file.replace(/\.xml$/, "").toLowerCase();
   if (file.endsWith(".xml") && prefix.startsWith("projects-")) return projectSitemap(prefix.slice("projects-".length));
+  if (file.toLowerCase() === LISTING_SITEMAP_FILE) {
+    return new Response(listingSitemapXml(), {
+      headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=3600, s-maxage=86400" },
+    });
+  }
   const cc = Object.hasOwn(PREFIX_TO_COUNTRY, prefix) ? PREFIX_TO_COUNTRY[prefix] : undefined;
   if (!file.endsWith(".xml") || !cc) return new Response("Not found", { status: 404 });
 
