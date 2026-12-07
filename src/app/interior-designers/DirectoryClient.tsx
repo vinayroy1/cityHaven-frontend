@@ -39,6 +39,7 @@ import { getCountry } from "@/config/countries";
 import { listingPath } from "@/lib/seo/countryPath";
 import { CountryResultsBanner, useUrlCountry } from "@/components/country/CountryResultsBanner";
 import { NameSearchInput } from "@/components/common/NameSearchInput";
+import { HeaderNav } from "@/app/homePage/components/HeaderNav";
 
 // The enquiry form only loads once someone asks for a quote.
 const BUDGET_LABELS: Record<string, string> = {
@@ -244,6 +245,7 @@ export function DirectoryClient({ initialCity, initialState, initialData, initia
 
   return (
     <div className="min-h-screen bg-slate-50/70 dark:bg-slate-950">
+      <HeaderNav />
       {/* Compact header */}
       <section className="border-b border-slate-200/80 bg-white dark:border-slate-800 dark:bg-slate-900">
         <div className="mx-auto max-w-7xl px-4 pt-3 pb-4 sm:px-6 sm:pt-4 sm:pb-6 lg:px-8">

@@ -6,6 +6,7 @@ import { listingPath } from "@/lib/seo/countryPath";
 import { profileName } from "../components/profile/utils";
 import { ProfilePageClient } from "./ProfilePageClient";
 import { interiorProfilePath } from "@/lib/interiors/profileUrl";
+import { HeaderNav } from "@/app/homePage/components/HeaderNav";
 
 const profilePath = (p: InteriorProfile, citySlug: string) => interiorProfilePath({ primaryCity: p.primaryCity || citySlug, slug: p.slug });
 
@@ -77,6 +78,7 @@ export function InteriorProfileView({ profile, city, slug }: { profile: Interior
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
       />
+      <HeaderNav />
       <ProfilePageClient slug={slug} citySlug={city} initialProfile={profile} />
     </>
   );
