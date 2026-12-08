@@ -149,7 +149,24 @@ export function PropertyListingLanding({
           </div>
 
           {/* Form Wizard Flow */}
-          <Suspense fallback={<div className="py-20 text-center text-sm text-slate-500 dark:text-slate-400">Loading property editor…</div>}>
+          <Suspense
+            fallback={
+              <div className="rounded-3xl border border-slate-200/80 bg-white/90 p-6 sm:p-8 shadow-sm dark:border-slate-800 dark:bg-slate-900/80">
+                <p className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
+                  Post Free Property Ads for Rent or Sale Online
+                </p>
+                <p className="mt-1 text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+                  Rent or Sell Your Property Without a Broker — choose Sell, Rent, or PG/Hostel, add your locality, price, and photos.
+                </p>
+                <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-3 animate-pulse">
+                  <div className="h-11 rounded-xl bg-slate-100 dark:bg-slate-800" />
+                  <div className="h-11 rounded-xl bg-slate-100 dark:bg-slate-800" />
+                  <div className="h-11 rounded-xl bg-slate-100 dark:bg-slate-800" />
+                  <div className="h-11 rounded-xl bg-slate-100 dark:bg-slate-800" />
+                </div>
+              </div>
+            }
+          >
             <PropertyListingFlow preset={s.preset} cityContext={cityContext} />
           </Suspense>
         </div>

@@ -9,10 +9,12 @@ import { LISTING_SEO, LISTING_SEO_ORDER, listingCities, type ListingSeo, type Li
 import type { ListingCity } from "@/constants/listingCities";
 import { PROPERTY_CATEGORY_ORDER } from "@/constants/propertyListingPages";
 
+const cityHeading = (base: string, template: string | undefined, city: string) =>
+  template ? template.replace("{city}", city) : `${base} in ${city}`;
+
 export function listingMetadata(key: ListingSeoKey, cityContext?: ListingCity): Metadata {
   const s = LISTING_SEO[key];
-  const citySuffix = cityContext ? ` in ${cityContext.city}` : "";
-  const fullTitle = `${s.title}${citySuffix} | Awasio`;
+  const fullTitle = `${cityContext ? cityHeading(s.title, s.cityTitle, cityContext.city) : s.title} | Awasio`;
   const description = cityContext
     ? `${s.description} Available in ${cityContext.city}, ${cityContext.state}, ${cityContext.country}.`
     : s.description;
@@ -40,7 +42,7 @@ export function listingMetadata(key: ListingSeoKey, cityContext?: ListingCity): 
 /** Below a listing form: H2 + intro, then the full SEO copy (steps, FAQs, guides, cities). */
 export function ListingPostSeo({ seoKey, cityContext }: { seoKey: ListingSeoKey; cityContext?: ListingCity }) {
   const s = LISTING_SEO[seoKey];
-  const heading = cityContext ? `${s.h1} in ${cityContext.city}` : s.h1;
+  const heading = cityContext ? cityHeading(s.h1, s.cityH1, cityContext.city) : s.h1;
   return (
     <div className="border-t border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950">
       <div className="mx-auto w-full max-w-6xl px-4 pt-10 sm:px-6 lg:px-8">
@@ -65,7 +67,7 @@ export function ListingSeoHero({
   cityContext?: ListingCity;
 }) {
   const s = LISTING_SEO[seoKey];
-  const heading = cityContext ? `${s.h1} in ${cityContext.city}` : s.h1;
+  const heading = cityContext ? cityHeading(s.h1, s.cityH1, cityContext.city) : s.h1;
   return (
     <div className={compact ? "mb-3 sm:mb-4" : "py-8 sm:py-12"}>
       <h1
@@ -124,7 +126,7 @@ export function ListingSeoDetails({ seoKey, showCta = true }: { seoKey: ListingS
 
       <div id="how-it-works" className="scroll-mt-24">
         <p className={eyebrow}>Simple 3-step process</p>
-        <h2 className={`mt-1 ${h2}`}>How it works</h2>
+        <h2 className={`mt-1 ${h2}`}>{s.stepsHeading ?? "How it works"}</h2>
         <ol className="relative mt-8 grid gap-4 sm:grid-cols-3 sm:gap-6">
           <div className="pointer-events-none absolute left-[16%] right-[16%] top-6 hidden border-t-2 border-dashed border-rose-200 sm:block dark:border-rose-900/50" aria-hidden />
           {s.steps.map((st, i) => (
@@ -141,7 +143,7 @@ export function ListingSeoDetails({ seoKey, showCta = true }: { seoKey: ListingS
 
       <div>
         <p className={eyebrow}>Benefits</p>
-        <h2 className={`mt-1 ${h2}`}>Why list on Awasio</h2>
+        <h2 className={`mt-1 ${h2}`}>{s.benefitsHeading ?? "Why list on Awasio"}</h2>
         <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {s.benefits.map((b, i) => {
             const BI = BENEFIT_ICONS[i % BENEFIT_ICONS.length];

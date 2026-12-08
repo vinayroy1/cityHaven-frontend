@@ -36,6 +36,12 @@ export interface ListingSeo {
   /** Short name used in the cross-links ("List your hotel"). */
   navLabel: string;
   title: string;
+  /** City page title/H1 with "{city}" in place; without it " in <City>" is appended to title/h1. */
+  cityTitle?: string;
+  cityH1?: string;
+  /** H2s for the "How it works" and "Why list on Awasio" sections (defaults to those words). */
+  stepsHeading?: string;
+  benefitsHeading?: string;
   description: string;
   keywords: string[];
   h1: string;
@@ -71,7 +77,8 @@ export const LISTING_SEO: Record<ListingSeoKey, ListingSeo> = {
     ctaHref: "/post-property-free",
     ctaLabel: "Post property free",
     navLabel: "Post property free",
-    title: "Free Property Listing: Post Flat, House & Apartment for Rent or Sale",
+    title: "Post Property Free: Sell or Rent Without Broker",
+    cityTitle: "Post Property Free in {city}: Sell or Rent, No Broker",
     description:
       "Free property listing: post your flat, house, plot, shop, office or PG for rent or sale in minutes. No brokerage, 0% commission. मुफ्त प्रॉपर्टी लिस्टिंग।",
     keywords: [
@@ -92,7 +99,10 @@ export const LISTING_SEO: Record<ListingSeoKey, ListingSeo> = {
       "प्रॉपर्टी लिस्टिंग", "फ्री प्रॉपर्टी लिस्टिंग", "मकान किराये पर दें", "फ्लैट किराये पर दें", "प्रॉपर्टी बेचें",
       "मकान बेचना है", "किराये के लिए मकान पोस्ट करें", "बिना ब्रोकर के प्रॉपर्टी", "makan kiraye par dena hai", "property bechni hai",
     ],
-    h1: "Free Property Listing: Post Your Flat, Apartment or House for Rent or Sale",
+    h1: "Post Free Property Ads Online: Sell or Rent Without Broker",
+    cityH1: "Post Free Property Ads in {city}: Sell or Rent Without Broker",
+    stepsHeading: "Post Free Property Ads for Rent or Sale Online",
+    benefitsHeading: "Rent or Sell Your Property Without a Broker",
     intro:
       "Awasio is a free property listing site for owners and brokers. Post a flat listing, apartment listing, house, villa, PG, plot, shop or office as a rental listing or a sell listing, and reach verified tenants and buyers directly, with no listing fee and 0% commission to Awasio.",
     steps: [
@@ -106,7 +116,7 @@ export const LISTING_SEO: Record<ListingSeoKey, ListingSeo> = {
       { title: "Verified enquiries", text: "Every enquiry comes from a phone-verified user, so fewer time-wasters." },
       { title: "All property types", text: "Flats, houses, villas, builder floors, PG, plots and land, shops, offices, co-working spaces and warehouses." },
     ],
-    audience: "Property owners, landlords, brokers and agents listing residential or commercial property anywhere in India.",
+    audience: "Property owners, landlords, brokers and agents listing residential or commercial property in any city or country.",
     faqs: [
       { q: "Is property listing free on Awasio?", a: "Yes. Posting a property for rent or sale on Awasio is free, and Awasio charges 0% commission on the deal." },
       { q: "How do I list my property online?", a: "Open Post Property, choose rent or sale, fill in the location, price and details, upload photos and submit. Most listings go live after a short quality check." },

@@ -2,6 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ArrowRight, BadgeCheck, BedDouble, Building2, ChevronRight, PencilRuler, Flame, HardHat, Home, IndianRupee, MessageCircle, Paintbrush, Sparkles, UserCheck, Users, type LucideIcon } from "lucide-react";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/components/ui/utils";
@@ -109,6 +110,13 @@ const PERKS: [LucideIcon, string][] = [
  */
 export function ListOnAwasioSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
   const close = () => onOpenChange(false);
+  const router = useRouter();
+  // Start loading the most-picked forms while the user is still choosing, so the page opens ready
+  // instead of on an empty "loading" box (the forms are large client bundles).
+  React.useEffect(() => {
+    if (!open) return;
+    for (const t of LISTING_TYPES) if (t.popular) router.prefetch(t.href);
+  }, [open, router]);
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
