@@ -22,6 +22,7 @@ import {
   BadgePercent,
   Clock,
   LucideIcon,
+  Plus,
 } from "lucide-react";
 import { HeaderNav } from "@/app/homePage/components/HeaderNav";
 import { FooterLinks } from "@/app/homePage/components/FooterLinks";
@@ -650,12 +651,14 @@ export function PricingClient() {
                       </div>
 
                       {services.length > 0 ? (
-                        creditsAmount > 0 && (
+                        (
                           <div className="mt-5 space-y-2 border-t border-slate-100 pt-4 text-xs text-slate-600 dark:border-slate-800 dark:text-slate-400">
-                            <div className="flex items-start gap-2">
-                              <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
-                              <span>Includes {creditsAmount.toLocaleString("en-IN")} Awasio credits: unlock owner contacts (5 each), post listings (10 each) or boost a listing (50 per 7 days)</span>
-                            </div>
+                            {creditsAmount > 0 && (
+                              <div className="flex items-start gap-2 text-sm font-bold text-amber-700 dark:text-amber-400">
+                                <Plus className="mt-0.5 h-4 w-4 shrink-0" />
+                                <span>{creditsAmount.toLocaleString("en-IN")} Awasio credits for owner contacts, listings and boosts</span>
+                              </div>
+                            )}
                             <div className="flex items-start gap-2">
                               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
                               <span>0% brokerage &bull; Our team calls you within 24 hours of purchase to schedule the services</span>
