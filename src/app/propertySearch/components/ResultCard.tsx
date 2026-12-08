@@ -1,4 +1,6 @@
 import { useEnquiryActionsEnabled } from "@/lib/featureFlags";
+import { planHeadline, sellableInThisClient } from "@/lib/appStorePlans";
+import { isExpoWebView } from "@/lib/navigation/backNavigation";
 import { useRouter } from "next/navigation";
 import { signupRedirectPath } from "@/lib/signupRedirect";
 import { parseVerifyRequired, requestQuickSignup } from "@/lib/quickSignup";
@@ -148,7 +150,7 @@ export function ResultCard({
             (!p.category && (p.contactCredits || (p.features as any)?.creditsIncluded))) &&
           p.price > 0
       );
-      const targetList = buyerPlans.length > 0 ? buyerPlans : plansResponse.data.filter((p) => p.price > 0);
+      const targetList = (buyerPlans.length > 0 ? buyerPlans : plansResponse.data.filter((p) => p.price > 0)).filter(sellableInThisClient);
       return targetList.map((plan) => {
         const features = (plan.features ?? {}) as any;
         const credits = plan.contactCredits || features.creditsIncluded || 1;
@@ -156,7 +158,7 @@ export function ResultCard({
           dbId: plan.id,
           id: plan.code || features.code || String(plan.id),
           name: plan.name,
-          contacts: features.contactsLabel || `${credits} verified contact${credits === 1 ? "" : "s"}`,
+          contacts: features.serviceBundle ? planHeadline(plan, credits) : features.contactsLabel || `${credits} verified contact${credits === 1 ? "" : "s"}`,
           credits,
           description: plan.tagline || plan.description || "",
           price: `₹${plan.price.toLocaleString("en-IN")}`,
@@ -164,6 +166,7 @@ export function ResultCard({
         };
       });
     }
+    if (isExpoWebView()) return [];
     return CONTACT_PLANS.map((plan) => ({ ...plan, dbId: undefined, credits: 1 }));
   }, [plansResponse]);
 

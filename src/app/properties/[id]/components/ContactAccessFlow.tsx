@@ -9,6 +9,7 @@ import { APP_CONFIG } from "@/constants/app-config";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { planHeadline, sellableInThisClient } from "@/lib/appStorePlans";
 import { PlanSelectionStep } from "@/app/propertySearch/components/ContactUnlockDialog";
 import { useMeQuery } from "@/features/auth/api";
 import { useMyOrganizationsQuery } from "@/features/organizations/api";
@@ -80,7 +81,7 @@ export function ContactAccessFlow({
 
   const plansQuery = useGetPlansQuery(undefined, { skip: !open || step !== "plans" });
   const plans = (plansQuery.data?.data ?? [])
-    .filter((p) => (Number(p.contactCredits) > 0 || Number(p.features?.creditsIncluded) > 0) && p.price > 0 && p.isActive !== false)
+    .filter((p) => (Number(p.contactCredits) > 0 || Number(p.features?.creditsIncluded) > 0) && p.price > 0 && p.isActive !== false && sellableInThisClient(p))
     .map((p) => {
       const credits = p.contactCredits ?? Number(p.features?.creditsIncluded) ?? 1;
       return {
@@ -89,7 +90,7 @@ export function ContactAccessFlow({
         name: p.name,
         description: p.tagline || p.description || "",
         credits,
-        contacts: `${credits} verified owner contact${credits === 1 ? "" : "s"}`,
+        contacts: planHeadline(p, credits),
         price: new Intl.NumberFormat("en-IN", {
           style: "currency",
           currency: p.currencyCode || "INR",

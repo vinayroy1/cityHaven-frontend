@@ -107,6 +107,10 @@ export interface Plan {
     maxSeats?: number;
     featuredBoosts?: number;
     verificationAssistance?: boolean;
+    /** Service package: real-world services delivered by our team; credits are a bonus. Only these are sold in the iOS app. */
+    serviceBundle?: boolean;
+    /** What the team delivers, shown first on the card, e.g. "2 accompanied site visits". */
+    services?: string[];
     [key: string]: any;
   } | null;
 }

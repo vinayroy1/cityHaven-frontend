@@ -39,6 +39,8 @@ import {
   useRedeemCreditCouponMutation,
 } from "@/features/contactVerify/api";
 import { launchCashfreeCheckout } from "@/lib/cashfree/cashfreeCheckout";
+import { isExpoWebView } from "@/lib/navigation/backNavigation";
+import { sellableInThisClient } from "@/lib/appStorePlans";
 import { toast } from "sonner";
 import {
   PaymentProcessingModal,
@@ -79,6 +81,8 @@ const CATEGORY_CONFIG: Record<PlanCategory | string, CategoryMeta> = {
     icon: Building2,
   },
 };
+
+const noopSubscribe = () => () => {};
 
 export function PricingClient() {
   const router = useRouter();
@@ -155,16 +159,20 @@ export function PricingClient() {
   };
 
   // Active plans to display under selected category, sorted by sortOrder and price
+  // In the mobile app only service packages are sold: App Store rules (3.1.1) don't allow selling
+  // digital-only credit packs there outside In-App Purchase; real-world services are fine (3.1.3(e)).
+  const inApp = React.useSyncExternalStore(noopSubscribe, isExpoWebView, () => false);
+
   const plansForCategory = useMemo(() => {
     return plans
-      .filter((p) => (p.contactCredits ?? p.features?.creditsIncluded ?? 0) > 0)
+      .filter((p) => (inApp ? sellableInThisClient(p) : (p.contactCredits ?? p.features?.creditsIncluded ?? 0) > 0 || Boolean(p.features?.serviceBundle)))
       .sort((a, b) => {
         if ((a.sortOrder ?? 0) !== (b.sortOrder ?? 0)) {
           return (a.sortOrder ?? 0) - (b.sortOrder ?? 0);
         }
         return a.price - b.price;
       });
-  }, [plans]);
+  }, [plans, inApp]);
 
   const categoryMeta: CategoryMeta = CATEGORY_CONFIG[activeCategory] || {
     label: activeCategory.replace(/_/g, " "),
@@ -524,6 +532,7 @@ export function PricingClient() {
 
                 // Total universal credits provided
                 const creditsAmount = Number(plan.contactCredits) || Number(plan.features?.creditsIncluded) || 0;
+                const services: string[] = Array.isArray(plan.features?.services) ? plan.features.services : [];
 
                 // Discount calculation
                 const hasDiscount = Boolean(plan.originalPrice && plan.originalPrice > plan.price);
@@ -574,6 +583,21 @@ export function PricingClient() {
                         </h3>
                       </div>
 
+                      {services.length > 0 ? (
+                        <div className="mt-3.5 rounded-2xl border border-rose-200 bg-rose-50/70 p-4 text-left dark:border-rose-900/60 dark:bg-rose-950/20">
+                          <p className="text-[11px] font-black uppercase tracking-wider text-rose-700 dark:text-rose-300">Delivered by the Awasio team</p>
+                          {plan.tagline && <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">{plan.tagline}</p>}
+                          <ul className="mt-2.5 space-y-2 text-sm font-semibold text-slate-900 dark:text-white">
+                            {services.map((item) => (
+                              <li key={item} className="flex items-start gap-2">
+                                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" />
+                                <span>{item}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      ) : (
+                      <>
                       {/* HERO FOCUS: Credit Amount Callout */}
                       <div className="mt-3.5 flex flex-col items-center justify-center rounded-2xl bg-gradient-to-b from-amber-50 via-amber-50/70 to-amber-100/50 p-5 border border-amber-200 text-center dark:from-amber-950/40 dark:via-amber-950/20 dark:to-amber-900/10 dark:border-amber-900/60 shadow-xs">
                         <div className="flex items-center justify-center gap-2">
@@ -596,6 +620,9 @@ export function PricingClient() {
                           </span>
                         )}
                       </div>
+
+                      </>
+                      )}
 
                       {/* Price Block */}
                       <div className="mt-4 flex flex-col items-center text-center">
@@ -622,6 +649,21 @@ export function PricingClient() {
                         </span>
                       </div>
 
+                      {services.length > 0 ? (
+                        creditsAmount > 0 && (
+                          <div className="mt-5 space-y-2 border-t border-slate-100 pt-4 text-xs text-slate-600 dark:border-slate-800 dark:text-slate-400">
+                            <div className="flex items-start gap-2">
+                              <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
+                              <span>Includes {creditsAmount.toLocaleString("en-IN")} Awasio credits: unlock owner contacts (5 each), post listings (10 each) or boost a listing (50 per 7 days)</span>
+                            </div>
+                            <div className="flex items-start gap-2">
+                              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                              <span>0% brokerage &bull; Our team calls you within 24 hours of purchase to schedule the services</span>
+                            </div>
+                          </div>
+                        )
+                      ) : (
+                      <>
                       {/* Credit Utility Checklist */}
                       <div className="mt-5 space-y-2.5 border-t border-slate-100 pt-4 text-xs text-slate-700 dark:border-slate-800 dark:text-slate-300">
                         <div className="flex items-start gap-2 font-bold text-slate-950 dark:text-white">
@@ -657,6 +699,8 @@ export function PricingClient() {
                           <span>0% brokerage &bull; Credits never expire</span>
                         </div>
                       </div>
+                      </>
+                      )}
                     </div>
 
                     {/* Action Button */}

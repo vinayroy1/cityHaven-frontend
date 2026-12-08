@@ -427,6 +427,15 @@ export function PlanSelectionStep(props: {
     onOpenWallet,
   } = props;
 
+  // In the app only service packages are sold; with none set up there is nothing to buy here.
+  if (!plansList.length || !currentPlan) {
+    return (
+      <p className="rounded-2xl border border-zinc-200 bg-zinc-50 p-4 text-sm text-zinc-700">
+        You need {contactCost} credits to view this contact. Your balance is {userCredits} credits.
+      </p>
+    );
+  }
+
   return (
     <div className="space-y-4">
       {/* Insufficient Credit Alert Banner */}
