@@ -50,7 +50,6 @@ import { Stepper } from "./Stepper";
 import { MobileStepBar } from "./MobileStepBar";
 import { PropertyScore } from "./PropertyScore";
 import { SectionRenderer } from "./SectionRenderer";
-import { WorkspacePicker } from "./WorkspacePicker";
 import { MandatoryFieldsTracker } from "./MandatoryFieldsTracker";
 import type { PublishedListing } from "./PublishSuccess";
 
@@ -68,8 +67,17 @@ import { useMyOrganizationsQuery } from "@/features/organizations/api";
 import { panel } from "./theme";
 import { registerBackHandler } from "@/lib/navigation/backNavigation";
 
-import { AdminOwnerSourcingCard } from "./AdminOwnerSourcingCard";
-import { AdminDeduplicationAlert } from "./AdminDeduplicationAlert";
+// Not needed on first view: the workspace card only shows for users in an organization, and the
+// admin cards only in admin mode. Loading them on demand keeps them out of the public page's bundle.
+const WorkspacePicker = dynamic(() => import("./WorkspacePicker").then((m) => m.WorkspacePicker), { ssr: false });
+const AdminOwnerSourcingCard = dynamic(
+  () => import("./AdminOwnerSourcingCard").then((m) => m.AdminOwnerSourcingCard),
+  { ssr: false },
+);
+const AdminDeduplicationAlert = dynamic(
+  () => import("./AdminDeduplicationAlert").then((m) => m.AdminDeduplicationAlert),
+  { ssr: false },
+);
 import { getSelectedCountry } from "@/lib/country/countryStore";
 
 const PG_SUBTYPES = ["pg-private-room", "pg-shared-room", "pg-bed"];

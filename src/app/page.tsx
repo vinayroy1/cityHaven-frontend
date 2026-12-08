@@ -2,7 +2,7 @@ import { cdnImageUrl } from "@/config/cdn";
 import React from "react";
 import type { Metadata } from "next";
 import { HeaderNav } from "./homePage/components/HeaderNav";
-import { HomeExperience } from "./homePage/components/HomeExperience";
+import { HomeExperience } from "./homePage/components/HomeExperienceLazy";
 import { FooterLinks } from "./homePage/components/FooterLinks";
 import { SITE_URL, buildCanonical, SOCIAL_LINKS, SOCIAL_SAME_AS, OG_IMAGE_URL } from "@/constants/seo";
 import { toInternalApiUrl } from "@/lib/api/internalApi";

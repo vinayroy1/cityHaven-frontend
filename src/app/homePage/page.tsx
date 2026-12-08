@@ -1,7 +1,7 @@
 import React from "react";
 import type { Metadata } from "next";
 import { HeaderNav } from "./components/HeaderNav";
-import { HomeExperience } from "./components/HomeExperience";
+import { HomeExperience } from "./components/HomeExperienceLazy";
 import { FooterLinks } from "./components/FooterLinks";
 import { seoDefaults, buildCanonical, OG_IMAGE_URL } from "@/constants/seo";
 
