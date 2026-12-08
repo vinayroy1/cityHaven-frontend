@@ -116,7 +116,7 @@ export function LeadsPanel({ profileId }: { profileId: number }) {
           <h2 className="text-lg font-bold text-slate-900 dark:text-white">Enquiries</h2>
           <p className="text-sm text-slate-500">Unlock a lead to see the customer&apos;s number and call them.</p>
         </div>
-        <Link href="/pricing" className="text-sm font-semibold text-rose-600 hover:underline">Buy credits</Link>
+        <Link href="/pricing" className="text-sm font-semibold text-rose-600 hover:underline">View plans</Link>
       </div>
       {items.length === 0 ? (
         <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-8 text-center dark:border-slate-700 dark:bg-slate-900">

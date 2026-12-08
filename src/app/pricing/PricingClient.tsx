@@ -744,7 +744,7 @@ export function PricingClient() {
                 The Awasio Advantage
               </span>
               <h2 className="mt-2 text-2xl sm:text-3xl font-black text-slate-950 dark:text-white">
-                Why Pay ₹25,000 Brokerage When You Can Pay ₹29?
+                Why Pay ₹25,000 Brokerage When You Can Pay ₹49?
               </h2>
               <p className="mt-2 text-xs sm:text-sm text-slate-600 dark:text-slate-400">
                 See how Awasio eliminates traditional rental brokerage and inflated portal subscription fees.
@@ -777,8 +777,8 @@ export function PricingClient() {
               </div>
 
               <div className="rounded-2xl border-2 border-rose-500 bg-rose-50/50 p-6 dark:bg-rose-950/20 shadow-lg shadow-rose-100 dark:shadow-rose-950/50">
-                <p className="font-bold text-rose-600 uppercase tracking-wider text-[11px]">Awasio Micro-Packs</p>
-                <p className="text-xl font-black text-slate-950 dark:text-white mt-1">From ₹29</p>
+                <p className="font-bold text-rose-600 uppercase tracking-wider text-[11px]">Awasio Packages</p>
+                <p className="text-xl font-black text-slate-950 dark:text-white mt-1">From ₹49</p>
                 <p className="text-xs text-emerald-600 font-bold mt-0.5">Lifetime Validity &bull; 0% Commission</p>
                 <ul className="mt-4 space-y-2 text-slate-700 dark:text-slate-300 text-xs font-medium">
                   <li className="flex items-center gap-1.5">
@@ -814,7 +814,7 @@ export function PricingClient() {
                   How do universal credits and contact unlocks work?
                 </p>
                 <p>
-                  Each pack adds transparent credits directly to your wallet balance. Unlocking a verified owner or flatmate contact charges 10 credits once per listing. Once unlocked, you have permanent access to that contact in your dashboard without ever paying again. Your credits never expire and can also be used for property listings (30 credits), flatmate posts (20 credits), and visibility boosts (50 credits).
+                  Each pack adds transparent credits directly to your wallet balance. Unlocking a verified owner or flatmate contact charges 5 credits once per listing. Once unlocked, you have permanent access to that contact in your dashboard without ever paying again. Your credits never expire and can also be used for property listings (10 credits), flatmate posts (10 credits) and 7-day visibility boosts (50 credits).
                 </p>
               </div>
 
@@ -824,7 +824,7 @@ export function PricingClient() {
                   Is property listing really 100% free for owners?
                 </p>
                 <p>
-                  Yes! Genuine property owners can list their property for ₹0, and Awasio takes no commission. If you want faster occupancy, you can opt for an optional Locality Spotlight Boost (₹149) or Owner Complete Pack with KYC and digital rental agreement templates (₹399).
+                  Yes! Genuine property owners can list their property for ₹0, and Awasio takes no commission. If you want faster occupancy, you can boost your listing to the top of its locality for 7 days (50 credits), or choose the Owner Assist package for an on-site verification visit, a property photo shoot and a document check by our team.
                 </p>
               </div>
 
@@ -834,7 +834,7 @@ export function PricingClient() {
                   How do flatmate connects and spotlights work?
                 </p>
                 <p>
-                  Room seekers can use universal credits (10 credits per verified connect) or grab the Roomie Connect Pass (+30 Credits for ₹49) to connect with verified room posters directly. Room posters with an urgent vacancy can spotlight their listing at the top of their locality for 7 days (50 credits) to find a compatible roommate quickly.
+                  Room seekers can use their credits (5 credits per verified connect) to contact verified room posters directly. Room posters with an urgent vacancy can spotlight their listing at the top of their locality for 7 days (50 credits) to find a compatible roommate quickly.
                 </p>
               </div>
 
@@ -844,7 +844,17 @@ export function PricingClient() {
                   How do multi-property plans and team workspaces work?
                 </p>
                 <p>
-                  Any user or organization managing multiple properties can subscribe to monthly plans starting at ₹299/mo. Team workspaces include 2 free team members and shared credit pools. Additional team members can be added anytime for just 10 credits/month deducted from your organization wallet.
+                  Any user managing multiple properties can create an organization workspace with a shared credit wallet, topped up with any package. Additional team members can be added anytime for just 10 credits/month deducted from your organization wallet.
+                </p>
+              </div>
+
+              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+                <p className="font-bold text-slate-900 dark:text-white text-sm flex items-center gap-2 mb-1.5">
+                  <CheckCircle2 className="h-4 w-4 text-rose-600 dark:text-rose-400" />
+                  How are the package services delivered?
+                </p>
+                <p>
+                  Within 24 hours of purchase our team calls you to schedule the services in your package: home shortlisting by your relationship manager, site visits with owners, on-site property verification, photo shoots and document or agreement review. The credits included in the package are added to your wallet straight away.
                 </p>
               </div>
 

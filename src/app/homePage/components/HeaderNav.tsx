@@ -310,7 +310,7 @@ export function HeaderNav({ isMobileHidden = false, hideOnPhone = false }: Heade
       title: "Account",
       items: [
         purchaseEnabled
-          ? { label: "Owner Connect Plans", href: "/pricing", icon: CreditCard, badge: "PRO" }
+          ? { label: "Pricing & Plans", href: "/pricing", icon: CreditCard, badge: "PRO" }
           : { label: `Credits Wallet (${creditBalance})`, href: "#credits", icon: Zap, badge: "⚡ Free", onClick: () => setCreditModalOpen(true) },
         { label: "My Profile", href: "/dashboard/profile", icon: User, badge: null },
         { label: "Settings", href: "/dashboard/settings", icon: Settings, badge: null },

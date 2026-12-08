@@ -232,7 +232,7 @@ export function CreditWalletModal({ isOpen, onClose, userProfile }: CreditWallet
                   onClick={onClose}
                   className="rounded-xl bg-white px-3 py-1.5 text-xs font-bold text-slate-900 shadow hover:bg-rose-50 transition"
                 >
-                  Buy More
+                  View Plans
                 </Link>
               )}
             </div>

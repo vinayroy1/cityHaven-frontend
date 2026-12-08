@@ -105,7 +105,7 @@ export function PanditLeadsPanel({ profileId }: { profileId: number }) {
           <h2 className="text-lg font-bold text-slate-900 dark:text-white">Enquiries</h2>
           <p className="text-sm text-slate-500">Unlock an enquiry to see the number and confirm the date.</p>
         </div>
-        <Link href="/pricing" className="text-sm font-semibold text-rose-600 hover:underline">Buy credits</Link>
+        <Link href="/pricing" className="text-sm font-semibold text-rose-600 hover:underline">View plans</Link>
       </div>
       {all.length > 0 && (
         <div className="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:px-0">

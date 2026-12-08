@@ -80,7 +80,7 @@ function StatusCard({ data }: { data: MyPandit }) {
       body: data.billing?.pausedForPayment ? `Your listing is approved. Add ${data.billing.monthlyCredits} credits to go live for ${data.billing.periodDays} days.` : "People can't see your listing while it's paused.",
       action: (
         <div className="flex flex-wrap gap-2">
-          {data.billing?.pausedForPayment && <Link href="/pricing" className={secondaryBtn}>Buy credits</Link>}
+          {data.billing?.pausedForPayment && <Link href="/pricing" className={secondaryBtn}>View plans</Link>}
           <button type="button" className={primaryBtn} disabled={changing} onClick={resume}>
             {changing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />} Go live
           </button>

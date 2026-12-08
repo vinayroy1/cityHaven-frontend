@@ -27,7 +27,7 @@ export function SubmissionStatus({ status, submittedAt, reviewNotes, name }: { s
         <h2 className="text-2xl font-semibold tracking-tight">Approved! One step to go live</h2>
         <p className="text-sm text-slate-600 dark:text-slate-300">Add credits for the monthly listing fee, then press Publish in your dashboard.</p>
         <div className="flex flex-wrap justify-center gap-2">
-          <Link href="/pricing" className="inline-flex h-11 items-center rounded-xl bg-slate-900 px-5 text-sm font-semibold text-white dark:bg-white dark:text-slate-900">Buy credits</Link>
+          <Link href="/pricing" className="inline-flex h-11 items-center rounded-xl bg-slate-900 px-5 text-sm font-semibold text-white dark:bg-white dark:text-slate-900">View plans</Link>
           <Link href="/dashboard/interior-profile/manage" className="inline-flex h-11 items-center rounded-xl border border-slate-300 px-5 text-sm font-semibold dark:border-slate-700">Go to my dashboard</Link>
         </div>
       </div>
