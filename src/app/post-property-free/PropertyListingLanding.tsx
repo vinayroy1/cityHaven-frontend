@@ -151,8 +151,8 @@ export function PropertyListingLanding({
           {/* Form Wizard Flow */}
           <Suspense
             fallback={
-              <div className="rounded-3xl border border-slate-200/80 bg-white/90 p-6 sm:p-8 shadow-sm dark:border-slate-800 dark:bg-slate-900/80">
-                <p className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
+              <div className="min-h-[100svh] rounded-3xl border border-slate-200/80 bg-white/90 p-6 sm:p-8 shadow-sm dark:border-slate-800 dark:bg-slate-900/80">
+                <p className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
                   Post Free Property Ads for Rent or Sale Online
                 </p>
                 <p className="mt-1 text-xs sm:text-sm text-slate-600 dark:text-slate-400">

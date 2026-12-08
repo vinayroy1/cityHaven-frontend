@@ -34,7 +34,7 @@ export default async function CityInteriorListingPage({
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950">
       <HeaderNav />
-      <Suspense fallback={<InteriorWizardSkeleton />}>
+      <Suspense fallback={<InteriorWizardSkeleton title="List your interior design business free" subtitle="Get enquiries from homeowners directly, with 0% commission. Add your studio, services, past projects and prices, and start receiving leads from people planning their home interiors." />}>
         <InteriorWizard startNew cityContext={cityContext} />
       </Suspense>
       <ListingPostSeo seoKey="interior" cityContext={cityContext} />

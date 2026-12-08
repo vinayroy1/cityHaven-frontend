@@ -34,6 +34,10 @@ export function WorkspacePicker({ selectedOrgId, onSelectPersonal, onSelectOrg }
   const activeOrg = organizations.find((o) => String(o.id) === String(selectedOrgId));
   const isViewer = activeOrg?.role?.name === "VIEWER";
 
+  // Only "My Account" to choose from (guests, users without an organization): nothing to pick,
+  // so don't show the card. The listing is managed personally, which is the default.
+  if (!isLoading && organizations.length === 0) return null;
+
   return (
     <div className="rounded-2xl border border-slate-200 bg-white/90 p-4 sm:p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900/90 space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">

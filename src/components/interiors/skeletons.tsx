@@ -95,7 +95,11 @@ export function InteriorListingsPageSkeleton() {
 
 /* ---------------- Wizard ---------------- */
 
-export function InteriorWizardSkeleton() {
+/**
+ * `title` / `subtitle`: real text in the top bar instead of bones. On public pages this gives the
+ * server HTML a visible heading, so the largest paint doesn't wait for the wizard's JavaScript.
+ */
+export function InteriorWizardSkeleton({ title, subtitle }: { title?: string; subtitle?: string } = {}) {
   return (
     <Status
       label="Loading your listing…"
@@ -105,10 +109,17 @@ export function InteriorWizardSkeleton() {
         {/* Top bar */}
         <div className="border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
           <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
-            <div className="min-w-0 flex-1 space-y-1.5">
-              <Skeleton className={cn("h-5 w-56 max-w-full", bone)} />
-              <Skeleton className={cn("h-3.5 w-72 max-w-full", boneSoft)} />
-            </div>
+            {title ? (
+              <div className="min-w-0 flex-1">
+                <p className="text-lg font-bold text-slate-900 sm:text-xl dark:text-white">{title}</p>
+                {subtitle && <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">{subtitle}</p>}
+              </div>
+            ) : (
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <Skeleton className={cn("h-5 w-56 max-w-full", bone)} />
+                <Skeleton className={cn("h-3.5 w-72 max-w-full", boneSoft)} />
+              </div>
+            )}
             <Skeleton className={cn("h-8 w-20 shrink-0 rounded-full", boneSoft)} />
           </div>
           {/* Mobile segment bar */}

@@ -26,9 +26,14 @@ import { chip as chipCls, errorText, fieldLabel, helpText as helpCls } from "../
 import { amountToWords } from "./numberToWords";
 import { getCountry } from "@/config/countries";
 import { formatMoney } from "@/lib/money";
-import { MediaField } from "./MediaField";
-import { BrokerageField } from "./BrokerageField";
-import { CoworkingPlansField } from "./CoworkingPlansField";
+import dynamic from "next/dynamic";
+
+// Fields that only appear on later steps (photos, brokerage, co-working plans): their code loads
+// when the step opens, not with the first screen of the form.
+const fieldLoading = () => <div className="h-24 animate-pulse rounded-xl bg-slate-100 dark:bg-slate-800" />;
+const MediaField = dynamic(() => import("./MediaField").then((m) => m.MediaField), { ssr: false, loading: fieldLoading });
+const BrokerageField = dynamic(() => import("./BrokerageField").then((m) => m.BrokerageField), { ssr: false, loading: fieldLoading });
+const CoworkingPlansField = dynamic(() => import("./CoworkingPlansField").then((m) => m.CoworkingPlansField), { ssr: false, loading: fieldLoading });
 
 type Props = { field: FieldConfig; values: FormValues };
 

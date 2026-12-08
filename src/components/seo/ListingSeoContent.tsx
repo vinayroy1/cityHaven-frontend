@@ -73,7 +73,7 @@ export function ListingSeoHero({
       <h1
         className={
           compact
-            ? "text-lg font-extrabold tracking-tight text-slate-900 sm:text-2xl dark:text-white"
+            ? "text-xl font-extrabold leading-snug tracking-tight text-slate-900 sm:text-2xl dark:text-white"
             : "max-w-3xl text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl dark:text-white"
         }
       >

@@ -45,15 +45,25 @@ import { suggestTitle, suggestDescription } from "@/features/propertyListing/for
 import { APP_CONFIG } from "@/constants/app-config";
 import type { PropertyListingFormValues } from "@/types/propertyListing.types";
 import type { FieldPath } from "react-hook-form";
+import dynamic from "next/dynamic";
 import { Stepper } from "./Stepper";
 import { MobileStepBar } from "./MobileStepBar";
 import { PropertyScore } from "./PropertyScore";
 import { SectionRenderer } from "./SectionRenderer";
-import { LocationStep } from "./LocationStep";
-import { ReviewSummary } from "./ReviewSummary";
 import { WorkspacePicker } from "./WorkspacePicker";
 import { MandatoryFieldsTracker } from "./MandatoryFieldsTracker";
-import { PublishSuccess, type PublishedListing } from "./PublishSuccess";
+import type { PublishedListing } from "./PublishSuccess";
+
+const LocationStep = dynamic(() => import("./LocationStep").then((m) => m.LocationStep), {
+  ssr: false,
+  loading: () => <div className="py-12 text-center text-sm text-slate-500">Loading location picker…</div>,
+});
+const ReviewSummary = dynamic(() => import("./ReviewSummary").then((m) => m.ReviewSummary), {
+  ssr: false,
+});
+const PublishSuccess = dynamic(() => import("./PublishSuccess").then((m) => m.PublishSuccess), {
+  ssr: false,
+});
 import { useMyOrganizationsQuery } from "@/features/organizations/api";
 import { panel } from "./theme";
 import { registerBackHandler } from "@/lib/navigation/backNavigation";
