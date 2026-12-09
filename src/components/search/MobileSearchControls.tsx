@@ -5,11 +5,12 @@
 // from our own lists, so each search maps to a real listing page.
 
 import React from "react";
-import { Check, ChevronDown, MapPin, Navigation, SlidersHorizontal, X } from "lucide-react";
+import { Check, ChevronDown, MapPin, Navigation, Search, SlidersHorizontal, X } from "lucide-react";
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
 import { cn } from "@/components/ui/utils";
 import { useCountry } from "@/lib/country/countryStore";
-import { useGetCitiesQuery, useGetCityLocalitiesQuery, type CityLocality } from "@/features/locations/api";
+import { useGetCitiesQuery } from "@/features/locations/api";
+import { fetchAwasioSuggestions, type AwasioSuggestion } from "@/lib/awasioSuggestions";
 import { canonicalizeCity, dedupeCities, usePopularCities, type CityItem } from "./CitySelectorDropdown";
 import { countActiveFilters, type LocalityTag, type SearchState } from "./searchQuery";
 import { Chip } from "./Chip";
@@ -185,25 +186,104 @@ function Row({ selected, onClick, children, sub }: { selected: boolean; onClick:
 
 // --- city ----------------------------------------------------------
 
-function CitySheet({ open, onClose, selected, onPick }: { open: boolean; onClose: () => void; selected?: string; onPick: (c: CityItem) => void }) {
+function CitySheet({
+  open,
+  onClose,
+  selected,
+  onPick,
+}: {
+  open: boolean;
+  onClose: () => void;
+  selected?: string;
+  onPick: (c: CityItem) => void;
+}) {
+  const country = useCountry();
   const popular = usePopularCities();
-  const cities = React.useMemo(() => {
+  const [search, setSearch] = React.useState("");
+  const [debounced, setDebounced] = React.useState("");
+  React.useEffect(() => {
+    const t = setTimeout(() => setDebounced(search.trim()), 150);
+    return () => clearTimeout(t);
+  }, [search]);
+  const close = () => {
+    setSearch("");
+    onClose();
+  };
+
+  // Same as the desktop city dropdown: popular cities first, and typing searches every city in the country.
+  const { data: searchData, isFetching } = useGetCitiesQuery(
+    { search: debounced, limit: 20, country: country.code },
+    { skip: !open || !debounced },
+  );
+
+  const popularList = React.useMemo(() => {
     const list = dedupeCities(popular.map(canonicalizeCity));
     // Keep the current city on the list even when it isn't a popular one.
-    if (selected && !list.some((c) => c.name.toLowerCase() === selected.toLowerCase())) {
-      list.unshift({ id: 0, name: selected, slug: selected.toLowerCase().replace(/[^a-z0-9]+/g, "-") });
+    if (
+      selected &&
+      !list.some((c) => c.name.toLowerCase() === selected.toLowerCase())
+    ) {
+      list.unshift({
+        id: 0,
+        name: selected,
+        slug: selected.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+      });
     }
     return list;
   }, [popular, selected]);
+  const searching = Boolean(debounced);
+  const cities = searching ? dedupeCities(searchData ?? []) : popularList;
 
   return (
-    <Sheet open={open} onClose={onClose} title="Choose city" subtitle="Areas and results update for the city you pick">
-      <div role="listbox" aria-label="Cities" className="py-1">
+    <Sheet
+      open={open}
+      onClose={close}
+      title="Choose city"
+      subtitle="Areas and results update for the city you pick"
+    >
+      <div className="sticky top-0 z-10 bg-white px-5 pb-2 pt-3 dark:bg-slate-900">
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search any city"
+            aria-label="Search city"
+            autoComplete="off"
+            className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3 text-base text-slate-900 outline-none placeholder:text-slate-400 focus:border-rose-300 focus:bg-white focus:ring-2 focus:ring-rose-100 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:focus:ring-rose-500/20"
+          />
+        </div>
+        {!searching && (
+          <p className="mt-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+            Popular cities
+          </p>
+        )}
+      </div>
+      <div role="listbox" aria-label="Cities" className="pb-1">
         {cities.map((c) => (
-          <Row key={`${c.id}-${c.name}`} selected={c.name.toLowerCase() === (selected ?? "").toLowerCase()} onClick={() => onPick(c)} sub={c.state}>
+          <Row
+            key={`${c.id}-${c.name}`}
+            selected={c.name.toLowerCase() === (selected ?? "").toLowerCase()}
+            onClick={() => {
+              setSearch("");
+              onPick(c);
+            }}
+            sub={c.state}
+          >
             {c.name}
           </Row>
         ))}
+        {searching && !isFetching && cities.length === 0 && (
+          <p className="px-5 py-8 text-center text-sm text-slate-500 dark:text-slate-400">
+            No city found for &ldquo;{debounced}&rdquo;.
+          </p>
+        )}
+        {searching && isFetching && cities.length === 0 && (
+          <p className="px-5 py-8 text-center text-sm text-slate-500 dark:text-slate-400">
+            Searching…
+          </p>
+        )}
       </div>
     </Sheet>
   );
@@ -211,14 +291,106 @@ function CitySheet({ open, onClose, selected, onPick }: { open: boolean; onClose
 
 // --- locality ------------------------------------------------------
 
-function useCityId(cityName: string): number | undefined {
-  const country = useCountry();
-  const popular = usePopularCities();
-  const fromPopular = popular.find((c) => c.id > 0 && c.name.toLowerCase() === cityName.toLowerCase())?.id;
-  const { data } = useGetCitiesQuery({ search: cityName, limit: 10, country: country.code }, { skip: Boolean(fromPopular) });
-  if (fromPopular) return fromPopular;
-  const exact = data?.find((c) => canonicalizeCity(c).name.toLowerCase() === cityName.toLowerCase() || c.name.toLowerCase() === cityName.toLowerCase());
-  return exact?.id;
+const AREA_PAGE_SIZE = 30;
+type AreaOption = { id: string; label: string; sub?: string };
+type AreaPage = { items: AreaOption[]; hasMore: boolean; nextPage: number };
+// Same source and caching as the desktop locality box (LocationSearchInput): the search-suggestion API.
+const areaCache = new Map<string, AreaPage>();
+
+function toAreaOptions(data: AwasioSuggestion[] | undefined): AreaOption[] {
+  return (data ?? [])
+    .filter((x) => x.type === "LOCALITY")
+    .map((x) => ({
+      id: x.id,
+      label: x.location.locality || x.title || "",
+      sub: x.subtitle,
+    }))
+    .filter((x) => x.label);
+}
+
+function useAreaSuggestions(cityName: string, text: string, open: boolean) {
+  const [debounced, setDebounced] = React.useState("");
+  React.useEffect(() => {
+    const t = setTimeout(() => setDebounced(text.trim()), 150);
+    return () => clearTimeout(t);
+  }, [text]);
+  // Under 2 letters: the city's areas (as the desktop box shows on focus). Otherwise: search within the city.
+  const query = debounced.length >= 2 ? debounced : cityName;
+  const key = `${cityName.toLowerCase()}:${debounced.length >= 2 ? debounced.toLowerCase() : ""}`;
+  // Results live in the module cache; bumping `version` re-renders after a fetch lands.
+  const [, setVersion] = React.useState(0);
+  const [failedKey, setFailedKey] = React.useState<string | null>(null);
+  const page = areaCache.get(key) ?? null;
+
+  React.useEffect(() => {
+    if (!open || !cityName || areaCache.has(key)) return;
+    let cancelled = false;
+    fetchAwasioSuggestions(query, {
+      city: cityName,
+      types: ["LOCALITY"],
+      page: 1,
+      pageSize: AREA_PAGE_SIZE,
+      maxPerGroup: AREA_PAGE_SIZE,
+    })
+      .then((res) => {
+        const items = toAreaOptions(res.data);
+        areaCache.set(key, {
+          items,
+          hasMore:
+            res.pagination?.hasNextPage ?? items.length >= AREA_PAGE_SIZE,
+          nextPage: 2,
+        });
+        if (!cancelled) {
+          setFailedKey(null);
+          setVersion((v) => v + 1);
+        }
+      })
+      .catch(() => !cancelled && setFailedKey(key));
+    return () => {
+      cancelled = true;
+    };
+  }, [open, cityName, key, query]);
+
+  const loadingMoreRef = React.useRef(false);
+  const loadMore = React.useCallback(async () => {
+    const cur = areaCache.get(key);
+    if (!cur?.hasMore || loadingMoreRef.current) return;
+    loadingMoreRef.current = true;
+    try {
+      const res = await fetchAwasioSuggestions(query, {
+        city: cityName,
+        types: ["LOCALITY"],
+        page: cur.nextPage,
+        pageSize: AREA_PAGE_SIZE,
+        maxPerGroup: AREA_PAGE_SIZE,
+      });
+      const merged = new Map(cur.items.map((i) => [i.id, i]));
+      for (const i of toAreaOptions(res.data)) merged.set(i.id, i);
+      const next = {
+        items: Array.from(merged.values()),
+        hasMore:
+          res.pagination?.hasNextPage ??
+          (res.data ?? []).length >= AREA_PAGE_SIZE,
+        nextPage: cur.nextPage + 1,
+      };
+      areaCache.set(key, next);
+      setVersion((v) => v + 1);
+    } catch {
+      areaCache.set(key, { ...cur, hasMore: false });
+    } finally {
+      loadingMoreRef.current = false;
+    }
+  }, [key, query, cityName]);
+
+  const error = failedKey === key;
+  return {
+    items: page?.items ?? [],
+    hasMore: page?.hasMore ?? false,
+    loading: !page && !error,
+    error,
+    searching: debounced.length >= 2,
+    loadMore,
+  };
 }
 
 function LocalitySheet({
@@ -234,35 +406,28 @@ function LocalitySheet({
   selected: LocalityTag[];
   onApply: (next: LocalityTag[]) => void;
 }) {
-  const cityId = useCityId(cityName);
-  const { data: localities, isLoading } = useGetCityLocalitiesQuery(cityId ?? 0, { skip: !open || !cityId });
+  const [search, setSearch] = React.useState("");
+  const { items, hasMore, loading, error, searching, loadMore } =
+    useAreaSuggestions(cityName, search, open);
   // null = untouched since opening: show the applied areas.
   const [draft, setDraft] = React.useState<string[] | null>(null);
   const picked = draft ?? selected.map((l) => l.label);
-  const setPicked = (next: string[] | ((cur: string[]) => string[])) => setDraft(typeof next === "function" ? next(picked) : next);
-  const listRef = React.useRef<HTMLDivElement>(null);
+  const setPicked = (next: string[] | ((cur: string[]) => string[])) =>
+    setDraft(typeof next === "function" ? next(picked) : next);
   const close = () => {
     setDraft(null);
+    setSearch("");
     onClose();
   };
 
-  const groups = React.useMemo(() => {
-    const map = new Map<string, CityLocality[]>();
-    for (const l of localities ?? []) {
-      const ch = l.name[0]?.toUpperCase() ?? "#";
-      const key = /[A-Z]/.test(ch) ? ch : "#";
-      map.set(key, [...(map.get(key) ?? []), l]);
-    }
-    return Array.from(map.entries());
-  }, [localities]);
-
   const toggle = (name: string) =>
     setPicked((cur) =>
-      cur.includes(name) ? cur.filter((n) => n !== name) : cur.length >= MAX_LOCALITIES ? [...cur.slice(1), name] : [...cur, name],
+      cur.includes(name)
+        ? cur.filter((n) => n !== name)
+        : cur.length >= MAX_LOCALITIES
+          ? [...cur.slice(1), name]
+          : [...cur, name],
     );
-
-  const jump = (letter: string) =>
-    listRef.current?.querySelector(`[data-letter="${letter}"]`)?.scrollIntoView({ block: "start", behavior: "smooth" });
 
   return (
     <Sheet
@@ -285,68 +450,116 @@ function LocalitySheet({
             className={cn(primaryButton, "flex-1 rounded-xl py-3")}
             onClick={() => {
               setDraft(null);
+              setSearch("");
               onApply(picked.map((label) => ({ label, city: cityName })));
             }}
           >
-            {picked.length ? `Show ${picked.length === 1 ? picked[0] : `${picked.length} areas`}` : `Show all of ${cityName}`}
+            {picked.length
+              ? `Show ${picked.length === 1 ? picked[0] : `${picked.length} areas`}`
+              : `Show all of ${cityName}`}
           </button>
         </div>
       }
     >
-      {picked.length > 0 && (
-        <div className="sticky top-0 z-10 flex flex-wrap gap-2 border-b border-slate-100 bg-white/95 px-5 py-3 backdrop-blur dark:border-slate-800 dark:bg-slate-900/95">
-          {picked.map((name) => (
-            <Chip key={name} size="sm" selected showCheck={false} onClick={() => toggle(name)}>
-              {name}
-              <X className="h-3.5 w-3.5" />
-            </Chip>
-          ))}
+      <div className="sticky top-0 z-20 border-b border-slate-100 bg-white px-5 pb-3 pt-3 dark:border-slate-800 dark:bg-slate-900">
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder={`Search areas in ${cityName}`}
+            aria-label={`Search areas in ${cityName}`}
+            autoComplete="off"
+            className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3 text-base text-slate-900 outline-none placeholder:text-slate-400 focus:border-rose-300 focus:bg-white focus:ring-2 focus:ring-rose-100 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:focus:ring-rose-500/20"
+          />
         </div>
-      )}
+        {picked.length > 0 && (
+          <div className="mt-3 flex flex-wrap gap-2">
+            {picked.map((name) => (
+              <Chip
+                key={name}
+                size="sm"
+                selected
+                showCheck={false}
+                onClick={() => toggle(name)}
+              >
+                {name}
+                <X className="h-3.5 w-3.5" />
+              </Chip>
+            ))}
+          </div>
+        )}
+      </div>
 
-      {isLoading || (!localities && open) ? (
+      {loading ? (
         <div className="space-y-2 px-5 py-4" aria-busy="true">
           {Array.from({ length: 8 }).map((_, i) => (
-            <div key={i} className="h-10 animate-pulse rounded-xl bg-slate-100 dark:bg-slate-800" />
+            <div
+              key={i}
+              className="h-10 animate-pulse rounded-xl bg-slate-100 dark:bg-slate-800"
+            />
           ))}
         </div>
-      ) : !localities?.length ? (
-        <p className="px-5 py-10 text-center text-sm text-slate-500 dark:text-slate-400">No areas listed for {cityName} yet.</p>
+      ) : error ? (
+        <p className="px-5 py-10 text-center text-sm text-rose-600 dark:text-rose-400">
+          Couldn&rsquo;t load areas. Please try again.
+        </p>
+      ) : !items.length ? (
+        <p className="px-5 py-10 text-center text-sm text-slate-500 dark:text-slate-400">
+          {searching ? (
+            <>
+              No area matching &ldquo;{search.trim()}&rdquo; in {cityName}.
+            </>
+          ) : (
+            <>No areas listed for {cityName} yet.</>
+          )}
+        </p>
       ) : (
-        <div className="relative flex">
-          <div ref={listRef} role="listbox" aria-multiselectable="true" aria-label={`Areas in ${cityName}`} className="min-w-0 flex-1 pb-2">
+        <div
+          role="listbox"
+          aria-multiselectable="true"
+          aria-label={`Areas in ${cityName}`}
+          className="pb-2"
+        >
+          {!searching && (
             <Row selected={picked.length === 0} onClick={() => setPicked([])}>
               All of {cityName}
             </Row>
-            {groups.map(([letter, items]) => (
-              <div key={letter} data-letter={letter} className="scroll-mt-14">
-                <div className="sticky top-0 bg-slate-50 px-5 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:bg-slate-950 dark:text-slate-500">
-                  {letter}
-                </div>
-                {items.map((l) => (
-                  <Row key={l.id} selected={picked.includes(l.name)} onClick={() => toggle(l.name)}>
-                    {l.name}
-                  </Row>
-                ))}
-              </div>
-            ))}
-          </div>
-          {groups.length > 6 && (
-            <nav aria-label="Jump to letter" className="sticky top-0 flex h-fit max-h-[60vh] flex-col items-center py-2 pr-1.5">
-              {groups.map(([letter]) => (
-                <button
-                  key={letter}
-                  type="button"
-                  onClick={() => jump(letter)}
-                  className="w-5 py-[1px] text-[10px] font-bold text-rose-600 dark:text-rose-400"
-                >
-                  {letter}
-                </button>
-              ))}
-            </nav>
           )}
+          {items.map((l) => (
+            <Row
+              key={l.id}
+              selected={picked.includes(l.label)}
+              onClick={() => toggle(l.label)}
+              sub={l.sub}
+            >
+              {l.label}
+            </Row>
+          ))}
+          {hasMore && <LoadMoreSentinel onVisible={loadMore} />}
         </div>
       )}
     </Sheet>
+  );
+}
+
+/** Loads the next page when it scrolls into view (the desktop box loads more near the bottom of its list too). */
+function LoadMoreSentinel({ onVisible }: { onVisible: () => void }) {
+  const ref = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      (entries) => entries[0]?.isIntersecting && onVisible(),
+      { rootMargin: "120px" },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [onVisible]);
+  return (
+    <div ref={ref} className="px-5 py-3 text-center text-xs text-slate-400">
+      Loading more areas…
+    </div>
   );
 }
