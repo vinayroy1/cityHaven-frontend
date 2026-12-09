@@ -10,7 +10,7 @@ import { API_ENDPOINTS } from "@/constants/api-endpoints";
 import { toInternalApiUrl } from "@/lib/api/internalApi";
 import { buildCanonical, SITE_URL, OG_IMAGE_URL } from "@/constants/seo";
 import { AboutHighlights } from "./components/AboutHighlights";
-import { GalleryStrip } from "./components/GalleryStrip";
+import { GalleryStrip } from "@/components/common/GalleryStrip";
 import { isVideoUrl } from "@/lib/media/isVideoUrl";
 import { HeroHeader } from "./components/HeroHeader";
 import { NearbyPlaces } from "@/components/nearby/NearbyPlaces";

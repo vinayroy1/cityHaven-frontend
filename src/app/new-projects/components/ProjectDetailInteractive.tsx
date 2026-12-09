@@ -16,6 +16,7 @@ import type { ProjectConfiguration, ProjectListing } from "@/types/project.types
 import { useCreateProjectInquiryMutation } from "@/features/projects/api";
 import { getStoredUserContact } from "@/lib/auth/storedUser";
 import ClaimProjectCard from "./ClaimProjectCard";
+import { GalleryStrip } from "@/components/common/GalleryStrip";
 
 function formatPrice(value?: number, countryCode?: string | null) {
   if (!value) return "Price on request";
@@ -126,127 +127,101 @@ export function ProjectDetailInteractive({ project }: { project: ProjectListing 
 
   return (
     <div className="space-y-8">
-      {/* Hero Header & Gallery */}
-      <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-        <div className="grid gap-2 p-3 lg:grid-cols-12">
-          {/* Main Large Image */}
-          <div className="relative h-72 sm:h-96 lg:col-span-8 overflow-hidden rounded-2xl bg-slate-100 dark:bg-slate-800">
-            <img
-              src={sizedImageUrl(normalizeR2Url(project.images?.[0] || CDN_ASSETS.placeholderWebp), 1080)}
-              alt={project.name}
-              className="h-full w-full object-cover"
-              fetchPriority="high"
-              decoding="async"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
+      {/* Hero: shared photo gallery, then name + details beside a price card */}
+      <div className="space-y-6">
+        <GalleryStrip
+          images={(project.images?.length ? project.images : [CDN_ASSETS.placeholderWebp]).map((src) => sizedImageUrl(normalizeR2Url(src), 1080))}
+          title={`${project.name} photos`}
+          alt={project.name}
+        />
 
-            <div className="absolute top-4 left-4 flex flex-wrap gap-2">
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
+          <div className="min-w-0 space-y-3">
+            <div className="flex flex-wrap gap-2">
               {project.reraId && (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/95 backdrop-blur-md px-3 py-1 text-xs font-black text-emerald-700 shadow-sm">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-black text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400">
                   <ShieldCheck className="h-4 w-4 text-emerald-600" />
                   <span>RERA Verified: {project.reraId}</span>
                 </span>
               )}
-              <span className="rounded-full bg-slate-950/80 backdrop-blur-md px-3 py-1 text-xs font-bold text-white uppercase tracking-wider">
+              <span className="rounded-full bg-slate-900 px-3 py-1 text-xs font-bold uppercase tracking-wider text-white dark:bg-slate-700">
                 {project.status?.replace(/_/g, " ") || "NEW LAUNCH"}
               </span>
             </div>
-
-            <div className="absolute bottom-4 left-4 right-4 text-white">
-              <div className="text-xs font-bold uppercase tracking-wider text-rose-300">
-                By {project.developerName}
-              </div>
-              <h1 className="text-2xl sm:text-4xl font-black tracking-tight drop-shadow-sm">
-                {project.name}
-              </h1>
-              <div className="mt-1 flex items-center gap-1.5 text-xs sm:text-sm text-slate-200">
-                <MapPin className="h-3.5 w-3.5 shrink-0 text-rose-400" />
-                <span>{project.siteAddress || [project.locality, cityName].filter(Boolean).join(", ")}</span>
-              </div>
+            <div className="text-xs font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400">
+              By {project.developerName}
+            </div>
+            <h1 className="text-3xl font-black tracking-tight text-slate-950 dark:text-white sm:text-4xl lg:text-5xl">
+              {project.name}
+            </h1>
+            <div className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300 sm:text-sm">
+              <MapPin className="h-3.5 w-3.5 shrink-0 text-rose-500" />
+              <span>{project.siteAddress || [project.locality, cityName].filter(Boolean).join(", ")}</span>
             </div>
           </div>
 
-          {/* Secondary Gallery Tiles */}
-          <div className="hidden lg:grid lg:col-span-4 grid-rows-2 gap-2">
-            <div className="h-48 overflow-hidden rounded-2xl bg-slate-100 dark:bg-slate-800">
-              <img
-                src={sizedImageUrl(normalizeR2Url(project.images?.[1] || project.images?.[0] || CDN_ASSETS.placeholderWebp), 640)}
-                alt="Project View 2"
-                className="h-full w-full object-cover"
-                loading="lazy"
-                decoding="async"
-              />
-            </div>
-            <div className="h-48 overflow-hidden rounded-2xl bg-slate-100 dark:bg-slate-800">
-              <img
-                src={sizedImageUrl(normalizeR2Url(project.images?.[2] || project.images?.[0] || CDN_ASSETS.placeholderWebp), 640)}
-                alt="Project View 3"
-                className="h-full w-full object-cover"
-                loading="lazy"
-                decoding="async"
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Headline Price & Quick Actions Bar */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-t border-slate-100 p-5 dark:border-slate-800">
-          <div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              Price Range
-            </span>
-            <div className="text-2xl sm:text-3xl font-black text-slate-950 dark:text-white">
-              {formatPrice(project.priceMin, project.countryCode)} – {formatPrice(project.priceMax, project.countryCode)}
-            </div>
-            {project.pricePerSqFt && (
-              <span className="text-xs font-semibold text-slate-500">
-                Avg. {formatMoney(project.pricePerSqFt, project.countryCode || "IN")} / sq.ft
-              </span>
-            )}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
-            <button
-              onClick={handleShare}
-              aria-label="Share"
-              className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-2 sm:px-3.5 text-xs font-bold text-slate-700 shadow-sm transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-            >
-              <Share2 className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Share</span>
-            </button>
-
-            {projectHasContact(project) && (
-              <button
-                type="button"
-                disabled={contactLoading}
-                onClick={showContact}
-                className={`${CARD_CONTACT_BUTTON.compact} h-9 px-3 sm:px-4`}
-              >
-                <Phone className="h-3.5 w-3.5" />
-                <span>{CARD_CONTACT_LABEL}</span>
-              </button>
-            )}
-
-            {/* Every project: also catches wrong / unanswered builder numbers, so we can connect the buyer. */}
+          {/* Price card */}
+          <div className="relative rounded-3xl border border-slate-200 bg-white p-5 shadow-xl shadow-slate-200/50 dark:border-slate-800 dark:bg-slate-900 dark:shadow-none sm:p-6">
             <button
               type="button"
-              disabled={callbackLoading || callbackDone}
-              onClick={async () => setCallbackDone(await requestCallback(project))}
-              className={`${CARD_CONTACT_BUTTON.compact} h-9 px-3 sm:px-4`}
+              onClick={handleShare}
+              aria-label="Share"
+              className="absolute right-4 top-4 inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
             >
-              <PhoneCall className="h-3.5 w-3.5" />
-              <span className="whitespace-nowrap">{callbackDone ? "Callback requested" : "Get price & callback"}</span>
+              <Share2 className="h-4 w-4" />
             </button>
+            <div>
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                Price Range
+              </span>
+              <div className="text-2xl sm:text-3xl font-black text-slate-950 dark:text-white">
+                {(() => {
+                  const lo = formatPrice(project.priceMin, project.countryCode);
+                  const hi = formatPrice(project.priceMax, project.countryCode);
+                  return lo === hi ? lo : `${lo} – ${hi}`;
+                })()}
+              </div>
+              {project.pricePerSqFt && (
+                <span className="text-xs font-semibold text-slate-500">
+                  Avg. {formatMoney(project.pricePerSqFt, project.countryCode || "IN")} / sq.ft
+                </span>
+              )}
+            </div>
+            <div className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-1">
 
-            {PROJECT_ENQUIRY_ENABLED && (
-            <button
-              onClick={() => handleOpenInquiry()}
-              className="inline-flex items-center gap-2 rounded-full bg-rose-600 px-5 py-2 text-xs font-bold text-white shadow-md shadow-rose-200 transition hover:bg-rose-700 active:scale-95 dark:shadow-none"
-            >
-              <PhoneCall className="h-3.5 w-3.5" />
-              <span>Book Site Visit / Inquire</span>
-            </button>
-            )}
+              {projectHasContact(project) && (
+                <button
+                  type="button"
+                  disabled={contactLoading}
+                  onClick={showContact}
+                  className={`${CARD_CONTACT_BUTTON.compact} h-11 w-full justify-center px-4 text-sm`}
+                >
+                  <Phone className="h-3.5 w-3.5" />
+                  <span>{CARD_CONTACT_LABEL}</span>
+                </button>
+              )}
+
+              {/* Every project: also catches wrong / unanswered builder numbers, so we can connect the buyer. */}
+              <button
+                type="button"
+                disabled={callbackLoading || callbackDone}
+                onClick={async () => setCallbackDone(await requestCallback(project))}
+                className={`${CARD_CONTACT_BUTTON.compact} h-11 w-full justify-center px-4 text-sm`}
+              >
+                <PhoneCall className="h-3.5 w-3.5" />
+                <span className="whitespace-nowrap">{callbackDone ? "Callback requested" : "Get price & callback"}</span>
+              </button>
+
+              {PROJECT_ENQUIRY_ENABLED && (
+              <button
+                onClick={() => handleOpenInquiry()}
+                className="inline-flex items-center gap-2 rounded-full bg-rose-600 px-5 py-2 text-xs font-bold text-white shadow-md shadow-rose-200 transition hover:bg-rose-700 active:scale-95 dark:shadow-none"
+              >
+                <PhoneCall className="h-3.5 w-3.5" />
+                <span>Book Site Visit / Inquire</span>
+              </button>
+              )}
+            </div>
           </div>
         </div>
       </div>

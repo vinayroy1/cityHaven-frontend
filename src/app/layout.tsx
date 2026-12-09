@@ -1,10 +1,19 @@
 import type { Metadata, Viewport } from "next";
+import { Geist } from "next/font/google";
 import { GoogleAdsenseDeferred } from "@/components/common/GoogleAdsenseDeferred";
 import "../styles/globals.css";
 import { Providers } from "./providers";
 import { MobileBottomNav } from "@/components/common/MobileBottomNav";
 import { NavigationProgress } from "@/components/common/NavigationProgress";
 import { SITE_URL, SOCIAL_LINKS, OG_IMAGE_URL } from "@/constants/seo";
+
+// Self-hosted at build time by next/font (no Google request at runtime, no layout shift).
+// latin-ext carries the ₹ glyph; browsers fetch it only when a page shows ₹.
+const geist = Geist({
+  subsets: ["latin", "latin-ext"],
+  display: "swap",
+  variable: "--font-geist",
+});
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -91,7 +100,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" className={geist.variable} suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://pub-47ad872a9b3848e190cdf10b7ad7a298.r2.dev" crossOrigin="anonymous" />
         <link rel="icon" href="/icon-192.png" sizes="192x192" type="image/png" />

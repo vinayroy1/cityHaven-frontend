@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo, useState, useRef, useEffect } from "react";
-import { ChevronLeft, ChevronRight, Maximize, Play, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, LayoutGrid, Play, X } from "lucide-react";
 import { useModalBackHandler } from "@/lib/navigation/useModalBackHandler";
 import { useCardImageSwipe } from "@/components/common/useCardImageSwipe";
 import { isVideoUrl } from "@/lib/media/isVideoUrl";
@@ -10,9 +10,42 @@ type GalleryStripProps = {
   images: string[];
   title?: string;
   subtitle?: string;
+  /** Alt text for the photos ("<alt> photo <n>"). */
+  alt?: string;
 };
 
-export function GalleryStrip({ images, title = "Property gallery", subtitle = "Curated by owner • High resolution" }: GalleryStripProps) {
+/** Desktop mosaic shape by number of tiles shown: big first photo, the rest in a grid. */
+const MOSAIC: Record<number, { grid: string; first: string }> = {
+  1: { grid: "grid-cols-1 grid-rows-1", first: "" },
+  2: { grid: "grid-cols-2 grid-rows-1", first: "" },
+  3: { grid: "grid-cols-3 grid-rows-2", first: "col-span-2 row-span-2" },
+  5: { grid: "grid-cols-4 grid-rows-2", first: "col-span-2 row-span-2" },
+};
+
+function GalleryMedia({ src, alt, eager = false }: { src: string; alt: string; eager?: boolean }) {
+  if (isVideoUrl(src)) {
+    return (
+      <>
+        <video src={`${src}#t=0.1`} muted playsInline preload="metadata" className="h-full w-full bg-black object-cover" />
+        <span className="pointer-events-none absolute inset-0 flex items-center justify-center">
+          <Play className="h-10 w-10 fill-white text-white drop-shadow-lg" />
+        </span>
+      </>
+    );
+  }
+  return (
+    <img
+      src={src}
+      alt={alt}
+      loading={eager ? "eager" : "lazy"}
+      fetchPriority={eager ? "high" : undefined}
+      decoding="async"
+      className="pointer-events-none h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
+    />
+  );
+}
+
+export function GalleryStrip({ images, title = "Property gallery", alt = "Property" }: GalleryStripProps) {
   const [open, setOpen] = useState(false);
 
   useModalBackHandler({
@@ -88,15 +121,20 @@ export function GalleryStrip({ images, title = "Property gallery", subtitle = "C
 
   if (!orderedImages.length) return null;
 
+  const count = orderedImages.length;
+  const tileCount = count >= 5 ? 5 : count >= 3 ? 3 : count;
+  const mosaic = MOSAIC[tileCount];
+
   return (
     <>
-      <div className="overflow-hidden rounded-lg bg-zinc-100 dark:bg-slate-900 border border-transparent dark:border-slate-800">
+      <section aria-label={title} className="relative">
+        {/* Mobile / tablet: full-width swipe carousel */}
         <div
           ref={containerRef}
           onClickCapture={handleClickCapture}
           onMouseEnter={handleMouseEnter}
           onClick={handleHeroClick}
-          className="relative aspect-[4/3] sm:aspect-[16/10] select-none touch-pan-y cursor-pointer"
+          className="group relative aspect-[4/3] cursor-pointer select-none overflow-hidden rounded-2xl bg-slate-100 touch-pan-y dark:bg-slate-800 md:hidden"
         >
           {isVideoUrl(activeImage) ? (
             <video
@@ -111,102 +149,62 @@ export function GalleryStrip({ images, title = "Property gallery", subtitle = "C
           ) : (
             <img
               src={activeImage}
-              alt="Property cover"
+              alt={`${alt} photo ${activeIndex + 1}`}
               fetchPriority="high"
               decoding="async"
-              className="h-full w-full object-cover pointer-events-none"
+              className="pointer-events-none h-full w-full object-cover"
             />
           )}
-          <div className={`absolute inset-x-0 ${isVideoUrl(activeImage) ? "top-0 bg-gradient-to-b" : "bottom-0 bg-gradient-to-t"} flex items-center justify-between from-black/60 via-black/20 to-transparent px-4 py-3 text-white pointer-events-none`}>
-            <div>
-              <p className="text-sm font-semibold">{title}</p>
-              <p className="text-xs text-white/70">{subtitle}</p>
-            </div>
-            {hasMultipleImages && (
-              <div className="flex items-center gap-2 pointer-events-auto">
-                <button
-                  type="button"
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/20 text-white backdrop-blur transition hover:bg-white/30"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    prev();
-                  }}
-                  aria-label="Previous image"
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                </button>
-                <button
-                  type="button"
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/20 text-white backdrop-blur transition hover:bg-white/30"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    next();
-                  }}
-                  aria-label="Next image"
-                >
-                  <ChevronRight className="h-4 w-4" />
-                </button>
+          {hasMultipleImages && (
+            <>
+              <span className="absolute bottom-3 right-3 rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-semibold tabular-nums text-white backdrop-blur">
+                {activeIndex + 1} / {count}
+              </span>
+              <div className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center gap-1.5">
+                {orderedImages.slice(0, 7).map((src, idx) => (
+                  <span
+                    key={src + idx}
+                    className={`h-1.5 rounded-full bg-white shadow transition-all ${idx === Math.min(activeIndex, 6) ? "w-4" : "w-1.5 opacity-60"}`}
+                  />
+                ))}
               </div>
-            )}
-          </div>
-          <button
-            type="button"
-            className="absolute right-3 top-3 inline-flex items-center gap-2 rounded-full bg-slate-900/70 px-3 py-1 text-xs font-semibold text-white backdrop-blur transition hover:bg-slate-900/90 pointer-events-auto"
-            onClick={(e) => {
-              e.stopPropagation();
-              setOpen(true);
-            }}
-          >
-            <Maximize className="h-4 w-4" /> View full
-          </button>
+            </>
+          )}
         </div>
 
-        {hasMultipleImages && (
-          <div className="grid grid-cols-3 gap-2 p-3 sm:grid-cols-4">
-            {orderedImages.map((src, idx) => (
-              <button
-                type="button"
-                key={src + idx}
-                onClick={() => openAt(idx)}
-                aria-label={`View photo ${idx + 1}`}
-                className={`relative h-20 overflow-hidden rounded-md border ${
-                  idx === activeIndex
-                    ? "border-emerald-500 ring-2 ring-emerald-100 dark:ring-emerald-950"
-                    : "border-slate-100 dark:border-slate-800"
-                } transition`}
-              >
-                {isVideoUrl(src) ? (
-                  <>
-                    <video src={`${src}#t=0.1`} muted playsInline preload="metadata" className="h-full w-full bg-black object-cover" />
-                    <span className="absolute inset-0 flex items-center justify-center">
-                      <Play className="h-6 w-6 fill-white text-white drop-shadow" />
-                    </span>
-                  </>
-                ) : (
-                  <img
-                    src={src}
-                    alt={`Property image ${idx + 1}`}
-                    loading={hasInteracted ? "eager" : "lazy"}
-                    decoding="async"
-                    className="h-full w-full object-cover"
-                  />
-                )}
-                {idx === orderedImages.length - 1 && (
-                  <div className="absolute inset-0 flex items-center justify-center bg-slate-900/60 text-sm font-semibold text-white">
-                    View all
-                  </div>
-                )}
-              </button>
-            ))}
-          </div>
+        {/* Desktop: photo mosaic, every tile opens the full-screen viewer */}
+        <div className={`hidden h-[420px] gap-2 overflow-hidden rounded-2xl md:grid lg:h-[460px] ${mosaic.grid}`}>
+          {orderedImages.slice(0, tileCount).map((src, idx) => (
+            <button
+              type="button"
+              key={src + idx}
+              onClick={() => openAt(idx)}
+              aria-label={`Open photo ${idx + 1} of ${count}`}
+              className={`group relative overflow-hidden bg-slate-100 dark:bg-slate-800 ${idx === 0 ? mosaic.first : ""}`}
+            >
+              <GalleryMedia src={src} alt={`${alt} photo ${idx + 1}`} eager={idx === 0 || hasInteracted} />
+              <span className="pointer-events-none absolute inset-0 bg-black/0 transition group-hover:bg-black/10" />
+            </button>
+          ))}
+        </div>
+
+        {count > 1 && (
+          <button
+            type="button"
+            onClick={() => openAt(0)}
+            className="absolute bottom-4 right-4 hidden items-center gap-2 rounded-xl border border-slate-900/10 bg-white px-3.5 py-2 text-xs font-bold text-slate-900 shadow-lg transition hover:bg-slate-50 md:inline-flex"
+          >
+            <LayoutGrid className="h-4 w-4" />
+            Show all {count} photos
+          </button>
         )}
-      </div>
+      </section>
 
       {open && (
         <div
           onTouchStart={handleLightboxTouchStart}
           onTouchEnd={handleLightboxTouchEnd}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 px-4 py-6 select-none touch-pan-y"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/95 px-4 py-6 select-none touch-pan-y"
         >
           <button
             type="button"
@@ -216,6 +214,9 @@ export function GalleryStrip({ images, title = "Property gallery", subtitle = "C
           >
             <X className="h-5 w-5" />
           </button>
+          <span className="absolute left-4 top-6 text-sm font-semibold tabular-nums text-white/80">
+            {activeIndex + 1} / {count}
+          </span>
 
           {hasMultipleImages && (
             <button
@@ -239,7 +240,7 @@ export function GalleryStrip({ images, title = "Property gallery", subtitle = "C
           ) : (
             <img
               src={activeImage}
-              alt="Active property view"
+              alt={`${alt} photo ${activeIndex + 1}`}
               fetchPriority="high"
               decoding="async"
               className="max-h-[80vh] max-w-full rounded-lg object-contain shadow-2xl pointer-events-none"
