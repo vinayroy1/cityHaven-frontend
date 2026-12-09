@@ -78,7 +78,7 @@ export const LISTING_SEO: Record<ListingSeoKey, ListingSeo> = {
     ctaLabel: "Post property free",
     navLabel: "Post property free",
     title: "Post Property Free: Sell or Rent Without Broker",
-    cityTitle: "Free Property Listing in {city}: Post Property Ads for Rent or Sale",
+    cityTitle: "Free Property Listing in {city}: Post Ads for Rent or Sale",
     description:
       "Free property listing: post your flat, house, plot, shop, office or PG for rent or sale in minutes. No brokerage, 0% commission. मुफ्त प्रॉपर्टी लिस्टिंग।",
     keywords: [
@@ -100,7 +100,7 @@ export const LISTING_SEO: Record<ListingSeoKey, ListingSeo> = {
       "मकान बेचना है", "किराये के लिए मकान पोस्ट करें", "बिना ब्रोकर के प्रॉपर्टी", "makan kiraye par dena hai", "property bechni hai",
     ],
     h1: "Post Free Property Ads Online: Sell or Rent Without Broker",
-    cityH1: "Free Property Listing in {city}: Post Property Ads for Rent or Sale",
+    cityH1: "Free Property Listing in {city}: Post Ads for Rent or Sale",
     stepsHeading: "Post Free Property Ads for Rent or Sale Online",
     benefitsHeading: "Rent or Sell Your Property Without a Broker",
     intro:

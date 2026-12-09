@@ -233,8 +233,8 @@ export const PROPERTY_CATEGORY_PAGES: Record<PropertyCategoryKey, ListingSeo> = 
     navLabel: "Commercial property",
     preset: { listingType: "RENT", resCom: "COMMERCIAL" },
     title: "Free Commercial Property Listing: Office, Shop & Warehouse",
-    cityTitle: "Free Commercial Listing in {city}: Post Office, Shop for Rent or Sale",
-    cityH1: "Free Commercial Listing in {city}: Post Office, Shop for Rent or Sale",
+    cityTitle: "Free Commercial Listing in {city}: Office & Shop for Rent",
+    cityH1: "Free Commercial Listing in {city}: Office & Shop for Rent",
     description:
       "List office space, shops, showrooms, warehouses or commercial plots free, for rent, lease or sale. Businesses contact you directly. दुकान, ऑफिस किराये पर दें।",
     keywords: [
@@ -469,8 +469,8 @@ export const PROPERTY_CATEGORY_PAGES: Record<PropertyCategoryKey, ListingSeo> = 
     navLabel: "Office space",
     preset: { listingType: "RENT", resCom: "COMMERCIAL", propertySubTypeSlug: "office" },
     title: "List Office Space Free: Office for Rent, Lease or Sale",
-    cityTitle: "Free Office Space Listing in {city}: Post Office for Rent or Sale",
-    cityH1: "Free Office Space Listing in {city}: Post Office for Rent or Sale",
+    cityTitle: "Free Office Space Listing in {city}: Office for Rent or Sale",
+    cityH1: "Free Office Space Listing in {city}: Office for Rent or Sale",
     description:
       "List office space free: ready-to-move, furnished, bare-shell or co-working, for rent, lease or sale. Companies contact you directly. ऑफिस किराये पर दें।",
     keywords: [
@@ -527,8 +527,8 @@ export const PROPERTY_CATEGORY_PAGES: Record<PropertyCategoryKey, ListingSeo> = 
     navLabel: "Shop / showroom",
     preset: { listingType: "RENT", resCom: "COMMERCIAL", propertySubTypeSlug: "retail", propertySubCategorySlug: "commercial-shops" },
     title: "List Your Shop or Showroom Free: Shop for Rent or Sale",
-    cityTitle: "Free Shop Listing in {city}: Post Shop or Showroom for Rent or Sale",
-    cityH1: "Free Shop Listing in {city}: Post Shop or Showroom for Rent or Sale",
+    cityTitle: "Free Shop Listing in {city}: Shop & Showroom for Rent or Sale",
+    cityH1: "Free Shop Listing in {city}: Shop & Showroom for Rent or Sale",
     description:
       "List your shop or showroom for rent or sale free. Add frontage, area and rent; retailers and brands contact you directly. दुकान किराये पर दें।",
     keywords: [
@@ -585,8 +585,8 @@ export const PROPERTY_CATEGORY_PAGES: Record<PropertyCategoryKey, ListingSeo> = 
     navLabel: "Warehouse / godown",
     preset: { listingType: "RENT", resCom: "COMMERCIAL", propertySubTypeSlug: "storage" },
     title: "List Warehouse or Godown for Rent Free: Storage Space Listing",
-    cityTitle: "Free Warehouse Listing in {city}: Post Godown for Rent or Lease",
-    cityH1: "Free Warehouse Listing in {city}: Post Godown for Rent or Lease",
+    cityTitle: "Free Warehouse Listing in {city}: Godown for Rent or Lease",
+    cityH1: "Free Warehouse Listing in {city}: Godown for Rent or Lease",
     description:
       "List your warehouse, godown or storage space for rent or lease free. Add area, height and truck access; businesses call you directly. गोदाम किराये पर दें।",
     keywords: [
@@ -699,8 +699,8 @@ export const PROPERTY_CATEGORY_PAGES: Record<PropertyCategoryKey, ListingSeo> = 
     navLabel: "Farmhouse",
     preset: { listingType: "SELL", resCom: "RESIDENTIAL", propertySubTypeSlug: "farmhouse" },
     title: "List Your Farmhouse Free: Farmhouse for Sale or Rent",
-    cityTitle: "Free Farmhouse Listing in {city}: Post Farmhouse for Sale or Rent",
-    cityH1: "Free Farmhouse Listing in {city}: Post Farmhouse for Sale or Rent",
+    cityTitle: "Free Farmhouse Listing in {city}: Post for Sale or Rent",
+    cityH1: "Free Farmhouse Listing in {city}: Post for Sale or Rent",
     description:
       "List your farmhouse for sale or rent free. Add land area, built-up area, lawns and access road; buyers contact you directly. फार्महाउस बेचें।",
     keywords: [
@@ -811,8 +811,8 @@ export const PROPERTY_CATEGORY_PAGES: Record<PropertyCategoryKey, ListingSeo> = 
     navLabel: "Industrial / factory",
     preset: { listingType: "RENT", resCom: "COMMERCIAL", propertySubTypeSlug: "industry" },
     title: "List Industrial Property Free: Factory & Shed for Rent or Sale",
-    cityTitle: "Free Industrial Property Listing in {city}: Post Factory & Shed Ads",
-    cityH1: "Free Industrial Property Listing in {city}: Post Factory & Shed Ads",
+    cityTitle: "Free Industrial Listing in {city}: Factory & Shed for Rent",
+    cityH1: "Free Industrial Listing in {city}: Factory & Shed for Rent",
     description:
       "List your factory or industrial shed for rent, lease or sale free. Add area, power load and approvals; manufacturers call you directly. फैक्ट्री किराये पर दें।",
     keywords: [
