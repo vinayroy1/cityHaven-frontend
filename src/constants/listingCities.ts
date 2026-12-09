@@ -166,4 +166,11 @@ export const TOP_LISTING_CITY_PATHS = [
   "/list-coworking-space",
   "/list-interior-business",
   "/list-architect-naksha-business",
+  "/list-plot-for-sale",
+  "/list-shop-for-rent",
+  "/list-warehouse-godown",
+  "/list-builder-floor",
+  "/list-farmhouse",
+  "/list-1rk-studio",
+  "/list-industrial-property",
 ] as const;
