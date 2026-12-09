@@ -3,6 +3,7 @@ import { GoogleAdsenseDeferred } from "@/components/common/GoogleAdsenseDeferred
 import "../styles/globals.css";
 import { Providers } from "./providers";
 import { MobileBottomNav } from "@/components/common/MobileBottomNav";
+import { NavigationProgress } from "@/components/common/NavigationProgress";
 import { SITE_URL, SOCIAL_LINKS, OG_IMAGE_URL } from "@/constants/seo";
 
 export const viewport: Viewport = {
@@ -104,6 +105,7 @@ export default function RootLayout({
         suppressHydrationWarning
       >
         <Providers>
+          <NavigationProgress />
           {children}
           <MobileBottomNav />
         </Providers>

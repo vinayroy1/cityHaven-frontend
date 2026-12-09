@@ -6,6 +6,7 @@ import { clearListingDrafts } from "@/lib/auth/listingDrafts";
 import React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { usePendingPath } from "@/components/common/NavigationProgress";
 import { Ruler,
   Building2,
   Calculator,
@@ -132,6 +133,7 @@ interface HeaderNavProps {
 
 export function HeaderNav({ isMobileHidden = false, hideOnPhone = false }: HeaderNavProps = {}) {
   const pathname = usePathname();
+  const pendingPath = usePendingPath();
   const router = useRouter();
   const [listSheetOpen, setListSheetOpen] = React.useState(false);
   const [isAuthed, setIsAuthed] = React.useState(false);
@@ -276,7 +278,9 @@ export function HeaderNav({ isMobileHidden = false, hideOnPhone = false }: Heade
       }
       return pathname === path && currentSearch.includes(query);
     }
-    return pathname === href || (href !== "/" && pathname.startsWith(href));
+    // Highlight the clicked link immediately, before the new route has rendered.
+    const activePath = pendingPath ?? pathname;
+    return activePath === href || (href !== "/" && activePath.startsWith(href));
   };
 
   type AccountItem = { label: string; href: string; icon: React.ComponentType<{ className?: string }>; badge: string | null; onClick?: () => void };

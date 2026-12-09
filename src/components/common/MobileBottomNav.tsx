@@ -54,6 +54,8 @@ import { formatCredits, useSignupBonus } from "@/features/contactVerify/useSignu
 import { useGetLeadInboxSummaryQuery } from "@/features/leads/api";
 import dynamic from "next/dynamic";
 import { LISTING_FORM_ROUTES } from "@/constants/listingFormRoutes";
+import { usePendingPath } from "./NavigationProgress";
+import { Loader2 } from "lucide-react";
 
 const CreditWalletModal = dynamic(
   () => import("@/components/billing/CreditWalletModal").then((m) => m.CreditWalletModal),
@@ -111,13 +113,15 @@ const companyAndSupportLinks = [
   { label: "Safety information", href: "/policies", icon: Shield },
   { label: "Privacy policy", href: "/privacy", icon: ShieldCheck },
   { label: "Terms & conditions", href: "/terms", icon: FileText },
-  { label: "Search properties", href: "/propertySearch", icon: Search },
+  { label: "Search properties", href: "/buy", icon: Search },
   { label: "Saved properties", href: "/favorites", icon: Heart },
   { label: "Email support", href: "mailto:contact@awasio.com", icon: Mail },
 ];
 
 export function MobileBottomNav() {
   const pathname = usePathname();
+  // Highlight the tapped tab immediately, before the new route has rendered.
+  const pendingPath = usePendingPath();
   const [postSheetOpen, setPostSheetOpen] = React.useState(false);
   const router = useRouter();
   const [drawerOpen, setDrawerOpen] = React.useState(false);
@@ -226,9 +230,11 @@ export function MobileBottomNav() {
   const shouldHide = HIDDEN_ROUTES.some((route) => pathname?.startsWith(route));
   if (shouldHide) return null;
 
-  const isHomeActive = pathname === "/";
-  const isSearchActive = pathname?.startsWith("/propertySearch") || pathname?.startsWith("/search/") || ["/buy", "/rent", "/pg", "/flatmate", "/commercial", "/plot"].some((route) => pathname === route || pathname?.startsWith(`${route}/`));
-  const isSavedActive = pathname === "/favorites";
+  const activePath = pendingPath ?? pathname;
+  const navigating = pendingPath !== null;
+  const isHomeActive = activePath === "/";
+  const isSearchActive = activePath?.startsWith("/propertySearch") || activePath?.startsWith("/search/") || ["/buy", "/rent", "/pg", "/flatmate", "/commercial", "/plot"].some((route) => activePath === route || activePath?.startsWith(`${route}/`));
+  const isSavedActive = activePath === "/favorites";
 
   // Post opens a chooser of every listing type (property, hotel, flatmate, interiors, …).
   // Each landing page handles sign-in itself.
@@ -277,18 +283,22 @@ export function MobileBottomNav() {
           <Link
             href="/"
             prefetch={false}
-            className={`flex flex-col items-center justify-center py-1 transition-colors group ${
+            className={`flex flex-col items-center justify-center py-1 transition-[color,transform] duration-100 active:scale-90 group ${
               isHomeActive
                 ? "text-rose-600 dark:text-rose-400 font-bold"
                 : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-slate-100 font-medium"
             }`}
           >
             <div className="relative">
-              <Home
-                className={`h-5 w-5 transition-transform duration-200 ${
-                  isHomeActive ? "scale-110 stroke-[2.4]" : "group-hover:scale-105"
-                }`}
-              />
+              {navigating && isHomeActive ? (
+                <Loader2 aria-hidden className="h-5 w-5 animate-spin stroke-[2.4]" />
+              ) : (
+                <Home
+                  className={`h-5 w-5 transition-transform duration-200 ${
+                    isHomeActive ? "scale-110 stroke-[2.4]" : "group-hover:scale-105"
+                  }`}
+                />
+              )}
               {isHomeActive && (
                 <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 h-1 w-1 rounded-full bg-rose-600 dark:bg-rose-400" />
               )}
@@ -298,20 +308,24 @@ export function MobileBottomNav() {
 
           {/* TAB 2: SEARCH */}
           <Link
-            href="/propertySearch"
+            href="/buy"
             prefetch={false}
-            className={`flex flex-col items-center justify-center py-1 transition-colors group ${
+            className={`flex flex-col items-center justify-center py-1 transition-[color,transform] duration-100 active:scale-90 group ${
               isSearchActive
                 ? "text-rose-600 dark:text-rose-400 font-bold"
                 : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-slate-100 font-medium"
             }`}
           >
             <div className="relative">
-              <Search
-                className={`h-5 w-5 transition-transform duration-200 ${
-                  isSearchActive ? "scale-110 stroke-[2.4]" : "group-hover:scale-105"
-                }`}
-              />
+              {navigating && isSearchActive ? (
+                <Loader2 aria-hidden className="h-5 w-5 animate-spin stroke-[2.4]" />
+              ) : (
+                <Search
+                  className={`h-5 w-5 transition-transform duration-200 ${
+                    isSearchActive ? "scale-110 stroke-[2.4]" : "group-hover:scale-105"
+                  }`}
+                />
+              )}
               {isSearchActive && (
                 <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 h-1 w-1 rounded-full bg-rose-600 dark:bg-rose-400" />
               )}
@@ -341,18 +355,22 @@ export function MobileBottomNav() {
           <Link
             href="/favorites"
             prefetch={false}
-            className={`flex flex-col items-center justify-center py-1 transition-colors group ${
+            className={`flex flex-col items-center justify-center py-1 transition-[color,transform] duration-100 active:scale-90 group ${
               isSavedActive
                 ? "text-rose-600 dark:text-rose-400 font-bold"
                 : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-slate-100 font-medium"
             }`}
           >
             <div className="relative">
-              <Heart
-                className={`h-5 w-5 transition-transform duration-200 ${
-                  isSavedActive ? "scale-110 stroke-[2.4] fill-rose-600/20 dark:fill-rose-400/20" : "group-hover:scale-105"
-                }`}
-              />
+              {navigating && isSavedActive ? (
+                <Loader2 aria-hidden className="h-5 w-5 animate-spin stroke-[2.4]" />
+              ) : (
+                <Heart
+                  className={`h-5 w-5 transition-transform duration-200 ${
+                    isSavedActive ? "scale-110 stroke-[2.4] fill-rose-600/20 dark:fill-rose-400/20" : "group-hover:scale-105"
+                  }`}
+                />
+              )}
               {isSavedActive && (
                 <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 h-1 w-1 rounded-full bg-rose-600 dark:bg-rose-400" />
               )}
@@ -365,7 +383,7 @@ export function MobileBottomNav() {
             type="button"
             onClick={() => setDrawerOpen(true)}
             aria-label="Open navigation menu"
-            className={`flex flex-col items-center justify-center py-1 transition-colors group ${
+            className={`flex flex-col items-center justify-center py-1 transition-[color,transform] duration-100 active:scale-90 group ${
               drawerOpen
                 ? "text-rose-600 dark:text-rose-400 font-bold"
                 : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-slate-100 font-medium"

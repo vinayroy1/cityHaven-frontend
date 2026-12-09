@@ -47,6 +47,7 @@ import { useSearchProjectsQuery } from "@/features/projects/api";
 import { PROJECT_STATUS_LABEL, PROJECT_STATUS_SLUGS, projectDetailPath, projectSearchPath, projectStatusPath, type ProjectStatusValue } from "../lib/projectUrls";
 import { useCountryCode } from "@/lib/country/useCountry";
 import { getSelectedCountry } from "@/lib/country/countryStore";
+import { hintNavigation } from "@/components/common/NavigationProgress";
 import { CountryResultsBanner, useUrlCountry } from "@/components/country/CountryResultsBanner";
 import { getCountry } from "@/config/countries";
 import type { ProjectListing, ProjectStatus } from "@/types/project.types";
@@ -379,7 +380,9 @@ export function NewProjectsClient({
       // eslint-disable-next-line react-hooks/set-state-in-effect -- saved city lives in localStorage (browser-only)
       setCityDraft(preferred.trim());
       setAppliedCity(preferred.trim());
-      router.replace(buildProjectSearchHref(preferred.trim()), { scroll: false });
+      const href = buildProjectSearchHref(preferred.trim());
+      hintNavigation(href, "search");
+      router.replace(href, { scroll: false });
       return;
     }
 
@@ -387,7 +390,9 @@ export function NewProjectsClient({
       if (!cancelled && loc?.city) {
         setCityDraft(loc.city.trim());
         setAppliedCity(loc.city.trim());
-        router.replace(buildProjectSearchHref(loc.city.trim()), { scroll: false });
+        const href = buildProjectSearchHref(loc.city.trim());
+        hintNavigation(href, "search");
+        router.replace(href, { scroll: false });
       }
     });
 
