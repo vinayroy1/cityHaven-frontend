@@ -472,48 +472,6 @@ export function PricingClient() {
             </form>
           )}
 
-          {/* Transparent Credit Value Guide */}
-          <div className="mb-8 rounded-3xl border border-amber-200/80 bg-gradient-to-r from-amber-50 via-rose-50/40 to-slate-50 p-5 shadow-xs dark:border-amber-950/60 dark:from-amber-950/20 dark:via-rose-950/10 dark:to-slate-900">
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-              <div>
-                <div className="flex items-center gap-2">
-                  <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-amber-500 text-white font-black text-xs shadow-xs">
-                    🪙
-                  </div>
-                  <h4 className="text-xs sm:text-sm font-black uppercase tracking-wider text-slate-950 dark:text-white">
-                    One Universal Credit Wallet Powers Every Action
-                  </h4>
-                  <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-black uppercase text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
-                    Transparent
-                  </span>
-                </div>
-                <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-                  Every pack deposits credits directly into your wallet. Use them interchangeably for verified owner reveals, listing posts, renewals, and top-rank locality boosts. Credits never expire.
-                </p>
-              </div>
-
-              {/* Action cost cheat sheet */}
-              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 text-xs">
-                <div className="flex items-center gap-1.5 rounded-xl bg-white px-3 py-1.5 font-bold shadow-xs border border-slate-200 dark:bg-slate-900 dark:border-slate-800 text-slate-800 dark:text-slate-200">
-                  <PhoneCall className="h-3.5 w-3.5 text-rose-500" />
-                  <span>5 cr / Contact Unlock</span>
-                </div>
-                <div className="flex items-center gap-1.5 rounded-xl bg-white px-3 py-1.5 font-bold shadow-xs border border-slate-200 dark:bg-slate-900 dark:border-slate-800 text-slate-800 dark:text-slate-200">
-                  <Home className="h-3.5 w-3.5 text-blue-500" />
-                  <span>10 cr / Property Post</span>
-                </div>
-                <div className="flex items-center gap-1.5 rounded-xl bg-white px-3 py-1.5 font-bold shadow-xs border border-slate-200 dark:bg-slate-900 dark:border-slate-800 text-slate-800 dark:text-slate-200">
-                  <Users className="h-3.5 w-3.5 text-purple-500" />
-                  <span>10 cr / Flatmate Post</span>
-                </div>
-                <div className="flex items-center gap-1.5 rounded-xl bg-white px-3 py-1.5 font-bold shadow-xs border border-slate-200 dark:bg-slate-900 dark:border-slate-800 text-slate-800 dark:text-slate-200">
-                  <Flame className="h-3.5 w-3.5 text-amber-500" />
-                  <span>50 cr / 7-Day Boost</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
           {/* Pricing Cards Grid - 100% Dynamic from Backend DB */}
           {isPlansLoading ? (
             <div className="flex flex-col items-center justify-center py-20">
