@@ -9,8 +9,8 @@ import { Check, ChevronDown, MapPin, Navigation, Search, SlidersHorizontal, X } 
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
 import { cn } from "@/components/ui/utils";
 import { useCountry } from "@/lib/country/countryStore";
-import { useGetCitiesQuery } from "@/features/locations/api";
 import { fetchAwasioSuggestions, type AwasioSuggestion } from "@/lib/awasioSuggestions";
+import { API_ENDPOINTS } from "@/constants/api-endpoints";
 import { canonicalizeCity, dedupeCities, usePopularCities, type CityItem } from "./CitySelectorDropdown";
 import { countActiveFilters, type LocalityTag, type SearchState } from "./searchQuery";
 import { Chip } from "./Chip";
@@ -186,17 +186,78 @@ function Row({ selected, onClick, children, sub }: { selected: boolean; onClick:
 
 // --- city ----------------------------------------------------------
 
-function CitySheet({
-  open,
-  onClose,
-  selected,
-  onPick,
-}: {
-  open: boolean;
-  onClose: () => void;
-  selected?: string;
-  onPick: (c: CityItem) => void;
-}) {
+const CITY_PAGE_SIZE = 12;
+type CityPage = { items: CityItem[]; hasMore: boolean; next: number };
+const cityPageCache = new Map<string, CityPage>();
+
+/** Typing: the search-suggestion API, paged like the Area sheet. Empty box: every city A–Z from the cities API (offset paging). */
+async function fetchCityPage(country: string, query: string, pageNo: number): Promise<{ items: CityItem[]; hasMore: boolean }> {
+  if (query) {
+    const res = await fetchAwasioSuggestions(query, { types: ["CITY"], page: pageNo, pageSize: CITY_PAGE_SIZE, maxPerGroup: CITY_PAGE_SIZE });
+    const items = (res.data ?? [])
+      .filter((x) => x.type === "CITY")
+      .map((x) => ({
+        id: Number(String(x.id).match(/(\d+)$/)?.[1] ?? 0),
+        name: x.location.city || x.title,
+        slug: (x.location.city || x.title).toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+        state: x.location.state || undefined,
+      }));
+    return { items, hasMore: res.pagination?.hasNextPage ?? items.length >= CITY_PAGE_SIZE };
+  }
+  const params = new URLSearchParams({ limit: String(CITY_PAGE_SIZE), offset: String((pageNo - 1) * CITY_PAGE_SIZE), country });
+  const res = await fetch(`${API_ENDPOINTS.locations.cities}?${params}`);
+  if (!res.ok) throw new Error(String(res.status));
+  const items = ((await res.json()).data ?? []) as CityItem[];
+  return { items, hasMore: items.length >= CITY_PAGE_SIZE };
+}
+
+function usePagedCities(country: string, query: string, open: boolean) {
+  const key = `${country}:${query.toLowerCase()}`;
+  const [, setVersion] = React.useState(0);
+  const [failedKey, setFailedKey] = React.useState<string | null>(null);
+  const page = cityPageCache.get(key) ?? null;
+
+  React.useEffect(() => {
+    if (!open || cityPageCache.has(key)) return;
+    let cancelled = false;
+    fetchCityPage(country, query, 1)
+      .then(({ items, hasMore }) => {
+        cityPageCache.set(key, { items: dedupeCities(items.map(canonicalizeCity)), hasMore, next: 2 });
+        if (!cancelled) {
+          setFailedKey(null);
+          setVersion((v) => v + 1);
+        }
+      })
+      .catch(() => !cancelled && setFailedKey(key));
+    return () => {
+      cancelled = true;
+    };
+  }, [open, key, country, query]);
+
+  const busy = React.useRef(false);
+  const loadMore = React.useCallback(async () => {
+    const cur = cityPageCache.get(key);
+    if (!cur?.hasMore || busy.current) return;
+    busy.current = true;
+    try {
+      const { items, hasMore } = await fetchCityPage(country, query, cur.next);
+      const merged = dedupeCities([...cur.items, ...items.map(canonicalizeCity)]);
+      // Stop when a page adds nothing new (e.g. an API that ignores the offset).
+      cityPageCache.set(key, { items: merged, hasMore: hasMore && merged.length > cur.items.length, next: cur.next + 1 });
+      setVersion((v) => v + 1);
+    } catch {
+      cityPageCache.set(key, { ...cur, hasMore: false });
+      setVersion((v) => v + 1);
+    } finally {
+      busy.current = false;
+    }
+  }, [key, country, query]);
+
+  const error = failedKey === key;
+  return { items: page?.items ?? [], hasMore: page?.hasMore ?? false, loading: !page && !error, error, loadMore };
+}
+
+function CitySheet({ open, onClose, selected, onPick }: { open: boolean; onClose: () => void; selected?: string; onPick: (c: CityItem) => void }) {
   const country = useCountry();
   const popular = usePopularCities();
   const [search, setSearch] = React.useState("");
@@ -209,39 +270,35 @@ function CitySheet({
     setSearch("");
     onClose();
   };
+  const pick = (c: CityItem) => {
+    setSearch("");
+    onPick(c);
+  };
 
-  // Same as the desktop city dropdown: popular cities first, and typing searches every city in the country.
-  const { data: searchData, isFetching } = useGetCitiesQuery(
-    { search: debounced, limit: 20, country: country.code },
-    { skip: !open || !debounced },
-  );
+  const searching = debounced.length > 0;
+  const { items, hasMore, loading, error, loadMore } = usePagedCities(country.code, debounced, open);
 
   const popularList = React.useMemo(() => {
     const list = dedupeCities(popular.map(canonicalizeCity));
     // Keep the current city on the list even when it isn't a popular one.
-    if (
-      selected &&
-      !list.some((c) => c.name.toLowerCase() === selected.toLowerCase())
-    ) {
-      list.unshift({
-        id: 0,
-        name: selected,
-        slug: selected.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
-      });
+    if (selected && !list.some((c) => c.name.toLowerCase() === selected.toLowerCase())) {
+      list.unshift({ id: 0, name: selected, slug: selected.toLowerCase().replace(/[^a-z0-9]+/g, "-") });
     }
     return list;
   }, [popular, selected]);
-  const searching = Boolean(debounced);
-  const cities = searching ? dedupeCities(searchData ?? []) : popularList;
+  // "All cities" below the popular ones, without repeating them.
+  const others = React.useMemo(() => {
+    if (searching) return items;
+    const seen = new Set(popularList.map((c) => c.name.toLowerCase()));
+    return items.filter((c) => !seen.has(c.name.toLowerCase()));
+  }, [items, popularList, searching]);
+
+  const isSelected = (c: CityItem) => c.name.toLowerCase() === (selected ?? "").toLowerCase();
+  const heading = "px-5 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400";
 
   return (
-    <Sheet
-      open={open}
-      onClose={close}
-      title="Choose city"
-      subtitle="Areas and results update for the city you pick"
-    >
-      <div className="sticky top-0 z-10 bg-white px-5 pb-2 pt-3 dark:bg-slate-900">
+    <Sheet open={open} onClose={close} title="Choose city" subtitle="Areas and results update for the city you pick">
+      <div className="sticky top-0 z-10 border-b border-slate-100 bg-white px-5 pb-3 pt-3 dark:border-slate-800 dark:bg-slate-900">
         <div className="relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
@@ -254,36 +311,30 @@ function CitySheet({
             className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3 text-base text-slate-900 outline-none placeholder:text-slate-400 focus:border-rose-300 focus:bg-white focus:ring-2 focus:ring-rose-100 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:focus:ring-rose-500/20"
           />
         </div>
-        {!searching && (
-          <p className="mt-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-            Popular cities
-          </p>
-        )}
       </div>
       <div role="listbox" aria-label="Cities" className="pb-1">
-        {cities.map((c) => (
-          <Row
-            key={`${c.id}-${c.name}`}
-            selected={c.name.toLowerCase() === (selected ?? "").toLowerCase()}
-            onClick={() => {
-              setSearch("");
-              onPick(c);
-            }}
-            sub={c.state}
-          >
+        {!searching && (
+          <>
+            <p className={heading}>Popular cities</p>
+            {popularList.map((c) => (
+              <Row key={`p-${c.id}-${c.name}`} selected={isSelected(c)} onClick={() => pick(c)} sub={c.state}>
+                {c.name}
+              </Row>
+            ))}
+            {others.length > 0 && <p className={heading}>All cities</p>}
+          </>
+        )}
+        {others.map((c) => (
+          <Row key={`${c.id}-${c.name}`} selected={isSelected(c)} onClick={() => pick(c)} sub={c.state}>
             {c.name}
           </Row>
         ))}
-        {searching && !isFetching && cities.length === 0 && (
-          <p className="px-5 py-8 text-center text-sm text-slate-500 dark:text-slate-400">
-            No city found for &ldquo;{debounced}&rdquo;.
-          </p>
+        {loading && <p className="px-5 py-6 text-center text-sm text-slate-500 dark:text-slate-400">{searching ? "Searching…" : "Loading cities…"}</p>}
+        {error && <p className="px-5 py-6 text-center text-sm text-rose-600 dark:text-rose-400">Couldn&rsquo;t load cities. Please try again.</p>}
+        {searching && !loading && !error && items.length === 0 && (
+          <p className="px-5 py-8 text-center text-sm text-slate-500 dark:text-slate-400">No city found for &ldquo;{debounced}&rdquo;.</p>
         )}
-        {searching && isFetching && cities.length === 0 && (
-          <p className="px-5 py-8 text-center text-sm text-slate-500 dark:text-slate-400">
-            Searching…
-          </p>
-        )}
+        {hasMore && <LoadMoreSentinel key={items.length} onVisible={loadMore} label="Loading more cities…" />}
       </div>
     </Sheet>
   );
@@ -537,15 +588,19 @@ function LocalitySheet({
               {l.label}
             </Row>
           ))}
-          {hasMore && <LoadMoreSentinel onVisible={loadMore} />}
+          {hasMore && <LoadMoreSentinel key={items.length} onVisible={loadMore} />}
         </div>
       )}
     </Sheet>
   );
 }
 
-/** Loads the next page when it scrolls into view (the desktop box loads more near the bottom of its list too). */
-function LoadMoreSentinel({ onVisible }: { onVisible: () => void }) {
+/**
+ * Loads the next page when it scrolls into view (the desktop box loads more near the bottom of its list too).
+ * Callers key it by the item count: remounting after each page re-checks visibility, so a short page that
+ * leaves the marker on screen still loads the next one.
+ */
+function LoadMoreSentinel({ onVisible, label = "Loading more areas…" }: { onVisible: () => void; label?: string }) {
   const ref = React.useRef<HTMLDivElement>(null);
   React.useEffect(() => {
     const el = ref.current;
@@ -559,7 +614,7 @@ function LoadMoreSentinel({ onVisible }: { onVisible: () => void }) {
   }, [onVisible]);
   return (
     <div ref={ref} className="px-5 py-3 text-center text-xs text-slate-400">
-      Loading more areas…
+      {label}
     </div>
   );
 }
