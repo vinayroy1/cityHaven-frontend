@@ -1,11 +1,11 @@
 export const dynamic = "force-dynamic";
 import { PROJECT_SITEMAP_FILES } from "@/lib/seo/projectSitemaps";
-import { LISTING_SITEMAP_FILE, LOCALITY_SITEMAP_FILES } from "@/lib/seo/listingSitemap";
+import { LISTING_SITEMAP_FILES } from "@/lib/seo/listingSitemap";
 
 const SITEMAPS = [
   "https://awasio.com/sitemap.xml",
-  `https://awasio.com/sitemaps/${LISTING_SITEMAP_FILE}`,
-  ...LOCALITY_SITEMAP_FILES.map((f) => `https://awasio.com/sitemaps/${f}`),
+  // Listing pages: main pages, city pages per country, locality pages per country and type.
+  ...LISTING_SITEMAP_FILES.map((f) => `https://awasio.com/sitemaps/${f}`),
   "https://awasio.com/nearby/sitemap.xml",
   "https://awasio.com/nearby/sitemaps/uk.xml",
   "https://awasio.com/nearby/sitemaps/my.xml",
