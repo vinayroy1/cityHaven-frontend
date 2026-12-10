@@ -51,6 +51,7 @@ import {
   useActivateCreditPromotionMutation,
 } from "@/features/contactVerify/api";
 import { CreditWalletModal } from "@/components/billing/CreditWalletModal";
+import { chip, fieldLabel, helpText, inputBase, panel, sectionCard } from "@/components/propertyListing/theme";
 
 const CITIES = ["Delhi", "Gurugram", "Noida", "Mumbai", "Bengaluru", "Pune", "Hyderabad"];
 
@@ -366,685 +367,541 @@ export function AdvisorProfileEditor({ embedded = false }: { embedded?: boolean 
     showToast("Cleared operating localities");
   };
 
+
   const localitiesList = profile.area ? profile.area.split(" & ").filter(Boolean) : [];
 
+  // Profile strength: the fields buyers see first on the public profile.
+  const checklist: Array<{ label: string; done: boolean }> = [
+    { label: "Name & role", done: !!profile.name?.trim() && !!profile.role?.trim() },
+    { label: "Agency", done: !!profile.agency?.trim() },
+    { label: "Phone", done: !!profile.phone?.trim() },
+    { label: "Photo", done: !!profile.avatar },
+    { label: "City & localities", done: !!profile.city && localitiesList.length > 0 },
+    { label: "Services", done: (profile.services?.length ?? 0) > 0 },
+    { label: "Bio", done: (profile.bio?.trim().length ?? 0) >= 40 },
+  ];
+  const completeness = Math.round((checklist.filter((c) => c.done).length / checklist.length) * 100);
+
+  const statusPill =
+    profile.status === "VERIFIED"
+      ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
+      : profile.status === "PENDING_VERIFICATION"
+      ? "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-300"
+      : "border-slate-200 bg-slate-100 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300";
+  const statusText =
+    profile.status === "VERIFIED" ? "RERA verified" : profile.status === "PENDING_VERIFICATION" ? "Verification pending" : "Draft";
+
+  const liveHref = agentPath({ id: serverAdvisor?.id ?? profile.id, slug: serverAdvisor?.slug, countryCode: serverAdvisor?.countryCode });
+
   return (
-    <main className={`${embedded ? "" : "min-h-screen bg-gradient-to-b from-rose-50/50 via-white to-amber-50/40 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950"} w-full overflow-x-hidden text-slate-900 dark:text-slate-100 transition-colors duration-150`}>
+    <main className={`${embedded ? "" : "min-h-screen bg-gradient-to-b from-rose-50/50 via-white to-amber-50/40 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950"} w-full overflow-x-hidden text-slate-900 transition-colors duration-150 dark:text-slate-100`}>
       {!embedded && <HeaderNav />}
 
-      {/* Floating Toast Notification */}
       {toastMessage && (
-        <div className="fixed bottom-20 sm:bottom-6 right-4 sm:right-6 z-50 flex items-center gap-2 rounded-2xl border border-slate-800 bg-slate-950/95 px-4 py-2.5 text-xs font-semibold text-white shadow-2xl backdrop-blur-md animate-in fade-in slide-in-from-bottom-3 duration-200 max-w-[90vw]">
-          <Sparkles className="h-4 w-4 text-amber-400 shrink-0" />
+        <div className="fixed bottom-24 right-4 z-50 flex max-w-[90vw] items-center gap-2 rounded-2xl border border-slate-800 bg-slate-950/95 px-4 py-3 text-sm font-medium text-white shadow-2xl backdrop-blur-md animate-in fade-in slide-in-from-bottom-3 duration-200 sm:bottom-6 sm:right-6">
+          <Sparkles className="h-4 w-4 shrink-0 text-amber-400" />
           <span className="truncate">{toastMessage}</span>
         </div>
       )}
 
-      <div className="w-full max-w-5xl mx-auto flex flex-col gap-3 sm:gap-5 px-3 sm:px-6 pt-2.5 sm:pt-6 pb-28 sm:pb-12 min-w-0">
-        
-        {/* =========================================================================
-            UNIFIED COMPACT HEADER CARD (Replaces previous 4 bloated top banners)
-            Takes only ~75px on mobile, giving immediate access to profile form
-           ========================================================================= */}
-        <section className="w-full rounded-2xl border border-slate-200/90 bg-white/95 p-3 sm:p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900/95 space-y-2.5">
-          {/* Top Row: Back Link + Quick Actions */}
-          <div className="flex items-center justify-between gap-2">
-            {!embedded && <BackButton fallbackHref="/dashboard" label="Back to Dashboard" variant="ghost" size="sm" />}
-
-            <div className="flex items-center gap-1.5 shrink-0">
-              {/* RERA Status Pill */}
-              <span
-                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                  profile.status === "VERIFIED"
-                    ? "bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800"
-                    : profile.status === "PENDING_VERIFICATION"
-                    ? "bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800"
-                    : "bg-slate-100 text-slate-700 border border-slate-200 dark:bg-slate-800 dark:text-slate-300"
-                }`}
-              >
-                <ShieldCheck className="h-3 w-3 shrink-0" />
-                <span>{profile.status === "VERIFIED" ? "RERA Verified" : profile.status.replace("_", " ")}</span>
-              </span>
-
-              {/* View Live Profile Link */}
+      <div className="mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-5 px-4 pb-28 pt-4 sm:px-6 sm:pt-6 lg:pb-12">
+        {/* Page header */}
+        <header className="flex flex-col gap-4">
+          {!embedded && (
+            <div>
+              <BackButton fallbackHref="/dashboard" label="Back to Dashboard" variant="ghost" size="sm" />
+            </div>
+          )}
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl dark:text-white">Advisor profile</h1>
+                <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${statusPill}`}>
+                  <ShieldCheck className="h-3.5 w-3.5" />
+                  {statusText}
+                </span>
+              </div>
+              <p className="mt-1 text-sm text-slate-600 sm:text-base dark:text-slate-400">
+                This is what buyers see on your public advisor page. Complete it and submit for RERA verification.
+              </p>
+            </div>
+            <div className="hidden shrink-0 items-center gap-2 sm:flex">
               <Link
-                href={agentPath({ id: serverAdvisor?.id ?? profile.id, slug: serverAdvisor?.slug, countryCode: serverAdvisor?.countryCode })}
+                href={liveHref}
                 target="_blank"
-                className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
               >
-                <span>Live</span>
-                <ArrowRight className="h-3 w-3" />
+                View live profile
+                <ArrowRight className="h-4 w-4" />
               </Link>
-
-              {/* Quick Save Draft Button */}
               <button
                 type="button"
                 onClick={handleSave}
-                    disabled={isSavingRemote}
-                className="inline-flex items-center gap-1 rounded-full bg-rose-600 px-3 py-1 text-[11px] font-bold text-white shadow-xs hover:bg-rose-700 active:scale-95 transition"
+                disabled={isSavingRemote}
+                className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-rose-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-rose-700 disabled:opacity-60"
               >
-                <Save className="h-3 w-3" />
-                <span>Save</span>
+                {isSavingRemote ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                Save
               </button>
             </div>
           </div>
 
-          {/* Bottom Row: Page Title + Minimal Segmented Switcher */}
-          <div className="flex items-center justify-between border-t border-slate-100 pt-2 dark:border-slate-800">
-            <div className="min-w-0 pr-2">
-              <h1 className="text-sm sm:text-lg font-bold text-slate-950 dark:text-white truncate">
-                Advisor Profile & RERA
-              </h1>
-            </div>
-
-            {/* Segmented View Switcher */}
-            <div className="inline-flex items-center rounded-xl bg-slate-100 p-0.5 dark:bg-slate-800 shrink-0">
-              <button
-                type="button"
-                onClick={() => setActiveTab("profile")}
-                className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
-                  activeTab === "profile"
-                    ? "bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-white"
-                    : "text-slate-500 hover:text-slate-800 dark:text-slate-400"
-                }`}
-              >
-                Profile Form
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab("boost")}
-                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
-                  activeTab === "boost"
-                    ? "bg-white text-rose-600 shadow-xs dark:bg-slate-900 dark:text-rose-400"
-                    : "text-slate-500 hover:text-slate-800 dark:text-slate-400"
-                }`}
-              >
-                <Sparkles className="h-3 w-3 text-amber-500" />
-                <span>Spotlight &amp; Boost</span>
-                {activeAdvisorPromotion ? (
-                  <span className="rounded-full bg-emerald-100 px-1.5 py-0.2 text-[9px] font-black text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
-                    ⚡ Spotlight Active
-                  </span>
-                ) : (
-                  <span className="rounded-full bg-amber-100 px-1 py-0.2 text-[9px] font-black text-amber-800 dark:bg-amber-900/60 dark:text-amber-300">
-                    Boost
-                  </span>
-                )}
-              </button>
-            </div>
+          {/* Tabs */}
+          <div className="grid w-full grid-cols-2 rounded-2xl bg-slate-100 p-1 sm:inline-grid sm:w-auto sm:self-start dark:bg-slate-800">
+            <button
+              type="button"
+              onClick={() => setActiveTab("profile")}
+              className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
+                activeTab === "profile" ? "bg-white text-slate-950 shadow-sm dark:bg-slate-900 dark:text-white" : "text-slate-500 hover:text-slate-800 dark:text-slate-400"
+              }`}
+            >
+              <User className="h-4 w-4" />
+              Profile
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("boost")}
+              className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
+                activeTab === "boost" ? "bg-white text-rose-600 shadow-sm dark:bg-slate-900 dark:text-rose-400" : "text-slate-500 hover:text-slate-800 dark:text-slate-400"
+              }`}
+            >
+              <Sparkles className="h-4 w-4 text-amber-500" />
+              Spotlight
+              {activeAdvisorPromotion && <span className="h-2 w-2 rounded-full bg-emerald-500" aria-label="Spotlight active" />}
+            </button>
           </div>
-        </section>
+        </header>
 
-        {/* =========================================================================
-            TAB 1: ADVISOR PROFILE FORM (Immediate Access, No Overhead)
-           ========================================================================= */}
         {activeTab === "profile" && (
-          <div className="space-y-3 sm:space-y-5">
-            <form onSubmit={handleSubmitVerification} className="space-y-3 sm:space-y-5">
-              
-              {/* Section 1: Identity & Brokerage Firm */}
-              <div className="rounded-2xl border border-slate-200/90 bg-white/95 p-3.5 sm:p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900/95 space-y-3">
-                <div className="flex items-center gap-2 border-b border-slate-100 pb-2.5 dark:border-slate-800">
-                  <span className="flex h-6 w-6 sm:h-7 sm:w-7 items-center justify-center rounded-lg bg-rose-50 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400 shrink-0">
-                    <User className="h-3.5 w-3.5" />
-                  </span>
-                  <div>
-                    <h2 className="text-xs sm:text-sm font-bold text-slate-950 dark:text-white">1. Identity & Brokerage Firm</h2>
-                    <p className="text-[10px] sm:text-[11px] text-slate-500">Public identity displayed to property buyers and investors.</p>
-                  </div>
-                </div>
+          <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
+            <form id="advisor-profile-form" onSubmit={handleSubmitVerification} className="order-2 min-w-0 space-y-5 lg:order-1">
+              {/* Section 1 */}
+              <section className={sectionCard + " space-y-5"}>
+                <SectionHeader
+                  icon={<User className="h-5 w-5" />}
+                  tone="bg-rose-50 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400"
+                  step={1}
+                  title="Identity & agency"
+                  desc="Your name, role and contact as shown to buyers."
+                />
 
-                <div className="grid gap-2.5 sm:gap-3 sm:grid-cols-2">
-                  <div>
-                    <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">Full Name *</label>
-                    <input
-                      type="text"
-                      required
-                      value={profile.name}
-                      onChange={(e) => handleFieldChange("name", e.target.value)}
-                      className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-rose-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                      placeholder="e.g. Aarav Kapoor"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">Designation / Role *</label>
-                    <input
-                      type="text"
-                      required
-                      value={profile.role}
-                      onChange={(e) => handleFieldChange("role", e.target.value)}
-                      className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-rose-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                      placeholder="e.g. Senior Property Advisor"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">Agency / Brokerage Firm *</label>
-                    <div className="relative mt-1">
-                      <Building2 className="absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-400" />
-                      <input
-                        type="text"
-                        required
-                        value={profile.agency}
-                        onChange={(e) => handleFieldChange("agency", e.target.value)}
-                        className="w-full rounded-xl border border-slate-200 bg-white pl-8 pr-3 py-2 text-xs text-slate-900 focus:border-rose-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                        placeholder="e.g. Urban Nest Realty"
-                      />
+                {/* Photo */}
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+                  <div className="relative shrink-0 self-start">
+                    <div className="flex h-24 w-24 items-center justify-center overflow-hidden rounded-full bg-slate-100 shadow-sm ring-4 ring-rose-100 dark:bg-slate-800 dark:ring-slate-700">
+                      {profile.avatar ? (
+                        <img src={profile.avatar} alt={profile.name || "Advisor"} className="h-full w-full object-cover" />
+                      ) : (
+                        <User className="h-10 w-10 text-slate-400" />
+                      )}
                     </div>
-                  </div>
-
-                  <div>
-                    <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">Direct Phone (Site Visit WhatsApp) *</label>
-                    <div className="relative mt-1">
-                      <Phone className="absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-400" />
-                      <input
-                        type="tel"
-                        required
-                        value={profile.phone}
-                        onChange={(e) => handleFieldChange("phone", e.target.value)}
-                        className="w-full rounded-xl border border-slate-200 bg-white pl-8 pr-3 py-2 text-xs text-slate-900 focus:border-rose-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                        placeholder="+91 98101 24590"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="sm:col-span-2">
-                    <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
-                      Profile Headshot Photo
-                    </label>
-
-                    {/* Hidden Native File Inputs */}
-                    <input
-                      ref={libraryInputRef}
-                      type="file"
-                      accept="image/*"
-                      onChange={handleImageFileChange}
-                      className="hidden"
-                    />
-                    <input
-                      ref={cameraInputRef}
-                      type="file"
-                      accept="image/*"
-                      capture="user"
-                      onChange={handleImageFileChange}
-                      className="hidden"
-                    />
-
-                    <div className="mt-2 flex flex-col xs:flex-row items-start xs:items-center gap-3 sm:gap-4">
-                      {/* Avatar preview with upload overlay / status */}
-                      <div className="relative group shrink-0">
-                        <div className="h-16 w-16 sm:h-20 sm:w-20 rounded-full overflow-hidden ring-2 ring-rose-200 dark:ring-slate-700 bg-slate-100 dark:bg-slate-800 shadow-sm flex items-center justify-center">
-                          {profile.avatar ? (
-                            <img
-                              src={profile.avatar}
-                              alt={profile.name || "Advisor"}
-                              className="h-full w-full object-cover"
-                            />
-                          ) : (
-                            <User className="h-8 w-8 text-slate-400" />
-                          )}
-                        </div>
-
-                        {isProcessingPhoto && (
-                          <div className="absolute inset-0 rounded-full bg-black/60 flex items-center justify-center backdrop-blur-xs">
-                            <Loader2 className="h-6 w-6 text-white animate-spin" />
-                          </div>
-                        )}
-
-                        <span className="absolute bottom-0 right-0 flex h-6 w-6 items-center justify-center rounded-full bg-rose-600 text-white shadow-md border-2 border-white dark:border-slate-900">
-                          <Camera className="h-3 w-3" />
-                        </span>
+                    {isProcessingPhoto && (
+                      <div className="absolute inset-0 flex items-center justify-center rounded-full bg-black/60">
+                        <Loader2 className="h-6 w-6 animate-spin text-white" />
                       </div>
-
-                      {/* Upload Action Buttons */}
-                      <div className="flex-1 space-y-2">
-                        <div className="flex flex-wrap items-center gap-2">
-                          {/* Library Upload Button */}
-                          <button
-                            type="button"
-                            onClick={() => libraryInputRef.current?.click()}
-                            disabled={isProcessingPhoto}
-                            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 shadow-xs hover:border-rose-400 hover:bg-rose-50/50 hover:text-rose-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-rose-500 dark:hover:text-rose-400 active:scale-95 transition"
-                          >
-                            <UploadCloud className="h-4 w-4 text-rose-500 shrink-0" />
-                            <span>Upload from Library</span>
-                          </button>
-
-                          {/* Camera Upload Button */}
-                          <button
-                            type="button"
-                            onClick={() => cameraInputRef.current?.click()}
-                            disabled={isProcessingPhoto}
-                            className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50/80 px-3 py-2 text-xs font-semibold text-rose-700 shadow-xs hover:bg-rose-100 hover:border-rose-300 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-900/60 active:scale-95 transition"
-                          >
-                            <Camera className="h-4 w-4 text-rose-600 shrink-0" />
-                            <span>Take Photo</span>
-                          </button>
-                        </div>
-
-                        {/* Quick Presets */}
-                        <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
-                          <span className="font-medium text-slate-400">Sample photos:</span>
-                          {SAMPLE_AVATARS.map((s, idx) => (
-                            <button
-                              key={s.label}
-                              type="button"
-                              onClick={() => {
-                                handleFieldChange("avatar", s.url);
-                                showToast(`Selected sample photo #${idx + 1}`);
-                              }}
-                              className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-medium hover:border-rose-300 dark:border-slate-700 dark:bg-slate-800"
-                            >
-                              Sample #{idx + 1}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
+                    )}
                   </div>
-                </div>
-              </div>
-
-              {/* Section 2: Operating Territory & Specialization */}
-              <div className="rounded-2xl border border-slate-200/90 bg-white/95 p-3.5 sm:p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900/95 space-y-3">
-                <div className="flex items-center gap-2 border-b border-slate-100 pb-2.5 dark:border-slate-800">
-                  <span className="flex h-6 w-6 sm:h-7 sm:w-7 items-center justify-center rounded-lg bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400 shrink-0">
-                    <MapPin className="h-3.5 w-3.5" />
-                  </span>
-                  <div>
-                    <h2 className="text-xs sm:text-sm font-bold text-slate-950 dark:text-white">2. Operating Territory & Specialization</h2>
-                    <p className="text-[10px] sm:text-[11px] text-slate-500">Specify neighborhoods where you conduct in-person tours.</p>
-                  </div>
-                </div>
-
-                <div className="space-y-3.5">
-                  <div>
-                    <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">Primary City *</label>
-                    <div className="mt-1">
-                      <CitySelectorDropdown
-                        selectedCityName={profile.city}
-                        onSelectCity={(cityItem) => {
-                          handleFieldChange("city", cityItem.name);
-                          showToast(`Primary city set to ${cityItem.name}`);
-                        }}
-                        className="w-full [&>button]:w-full [&>button]:h-10 [&>button]:justify-between [&>button]:text-xs [&>button]:bg-white dark:[&>button]:bg-slate-800 dark:[&>button]:border-slate-700 [&_span]:max-w-none"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
-                      Key Operating Localities / Neighborhoods *
-                    </label>
-                    <div className="mt-1.5">
-                      <AdvisorLocalitySelector
-                        cityName={profile.city}
-                        selectedLocalities={localitiesList}
-                        onAddLocality={handleAddLocality}
-                        onRemoveLocality={handleRemoveArea}
-                        onClearAll={handleClearAllAreas}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="grid gap-3 sm:grid-cols-2 pt-1 border-t border-slate-100 dark:border-slate-800/80">
+                  <div className="min-w-0 flex-1 space-y-3">
                     <div>
-                      <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">Years of Experience *</label>
-                      <div className="relative mt-1">
-                        <input
-                          type="number"
-                          min={0}
-                          max={60}
-                          required
-                          value={profile.experienceYears || ""}
-                          onChange={(e) => {
-                            const val = e.target.value === "" ? 0 : parseInt(e.target.value, 10);
-                            handleFieldChange("experienceYears", isNaN(val) ? 0 : Math.max(0, val));
+                      <p className={fieldLabel}>Profile photo</p>
+                      <p className={helpText}>A clear headshot gets more enquiries. JPG, PNG or WEBP.</p>
+                    </div>
+                    <input ref={libraryInputRef} type="file" accept="image/*" onChange={handleImageFileChange} className="hidden" />
+                    <input ref={cameraInputRef} type="file" accept="image/*" capture="user" onChange={handleImageFileChange} className="hidden" />
+                    <div className="grid grid-cols-2 gap-2 sm:flex">
+                      <button
+                        type="button"
+                        onClick={() => libraryInputRef.current?.click()}
+                        disabled={isProcessingPhoto}
+                        className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-800 transition hover:border-rose-400 hover:text-rose-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                      >
+                        <UploadCloud className="h-4 w-4 text-rose-500" />
+                        Upload
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => cameraInputRef.current?.click()}
+                        disabled={isProcessingPhoto}
+                        className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 text-sm font-semibold text-rose-700 transition hover:bg-rose-100 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300"
+                      >
+                        <Camera className="h-4 w-4" />
+                        Take photo
+                      </button>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className={helpText}>Or use a sample:</span>
+                      {SAMPLE_AVATARS.map((s, idx) => (
+                        <button
+                          key={s.label}
+                          type="button"
+                          title={s.label}
+                          onClick={() => {
+                            handleFieldChange("avatar", s.url);
+                            showToast(`Selected sample photo #${idx + 1}`);
                           }}
-                          placeholder="e.g. 9"
-                          className="w-full h-10 rounded-xl border border-slate-200 bg-white px-3 pr-14 text-xs font-semibold text-slate-900 focus:border-rose-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                        />
-                        <span className="pointer-events-none absolute right-3 top-2.5 text-xs font-medium text-slate-400">
-                          years
-                        </span>
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">Languages Spoken</label>
-                      <div className="mt-1.5 flex flex-wrap gap-1.5">
-                        {ALL_LANGUAGES.map((lang) => {
-                          const isSelected = (profile.languages || []).includes(lang);
-                          return (
-                            <button
-                              key={lang}
-                              type="button"
-                              onClick={() => toggleLanguage(lang)}
-                              className={`rounded-full px-2.5 py-0.5 text-xs font-medium transition ${
-                                isSelected
-                                  ? "bg-rose-600 text-white"
-                                  : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300"
-                              }`}
-                            >
-                              {lang}
-                            </button>
-                          );
-                        })}
-                      </div>
+                          className={`h-9 w-9 overflow-hidden rounded-full ring-2 transition ${profile.avatar === s.url ? "ring-rose-500" : "ring-transparent hover:ring-rose-300"}`}
+                        >
+                          <img src={s.url.replace("w=600", "w=80")} alt={s.label} className="h-full w-full object-cover" />
+                        </button>
+                      ))}
                     </div>
                   </div>
                 </div>
-              </div>
 
-              {/* Section 3: Services Offered & Bio */}
-              <div className="rounded-2xl border border-slate-200/90 bg-white/95 p-3.5 sm:p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900/95 space-y-3">
-                <div className="flex items-center gap-2 border-b border-slate-100 pb-2.5 dark:border-slate-800">
-                  <span className="flex h-6 w-6 sm:h-7 sm:w-7 items-center justify-center rounded-lg bg-sky-50 text-sky-600 dark:bg-sky-950/60 dark:text-sky-400 shrink-0">
-                    <Globe2 className="h-3.5 w-3.5" />
-                  </span>
-                  <div>
-                    <h2 className="text-xs sm:text-sm font-bold text-slate-950 dark:text-white">3. Services & About You</h2>
-                    <p className="text-[10px] sm:text-[11px] text-slate-500">Highlight on-ground services you provide during site visits.</p>
-                  </div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <label className="block space-y-1.5">
+                    <span className={fieldLabel}>Full name *</span>
+                    <input type="text" required value={profile.name} onChange={(e) => handleFieldChange("name", e.target.value)} className={inputBase} placeholder="e.g. Aarav Kapoor" />
+                  </label>
+                  <label className="block space-y-1.5">
+                    <span className={fieldLabel}>Designation / role *</span>
+                    <input type="text" required value={profile.role} onChange={(e) => handleFieldChange("role", e.target.value)} className={inputBase} placeholder="e.g. Senior Property Advisor" />
+                  </label>
+                  <label className="block space-y-1.5">
+                    <span className={fieldLabel}>Agency / brokerage firm *</span>
+                    <span className="relative block">
+                      <Building2 className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                      <input type="text" required value={profile.agency} onChange={(e) => handleFieldChange("agency", e.target.value)} className={inputBase + " pl-10"} placeholder="e.g. Urban Nest Realty" />
+                    </span>
+                  </label>
+                  <label className="block space-y-1.5">
+                    <span className={fieldLabel}>Phone (WhatsApp for site visits) *</span>
+                    <span className="relative block">
+                      <Phone className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                      <input type="tel" required value={profile.phone} onChange={(e) => handleFieldChange("phone", e.target.value)} className={inputBase + " pl-10"} placeholder="+91 98101 24590" />
+                    </span>
+                  </label>
                 </div>
+              </section>
 
-                <div className="space-y-3">
-                  <div>
-                    <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">Select Services Offered</label>
-                    <div className="mt-1.5 grid gap-2 sm:grid-cols-2">
-                      {AVAILABLE_SERVICES.map((srv) => {
-                        const active = (profile.services || []).includes(srv);
+              {/* Section 2 */}
+              <section className={sectionCard + " space-y-5"}>
+                <SectionHeader
+                  icon={<MapPin className="h-5 w-5" />}
+                  tone="bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400"
+                  step={2}
+                  title="Where you work"
+                  desc="Your city and the localities where you take buyers on site visits."
+                />
+                <div className="space-y-1.5">
+                  <p className={fieldLabel}>Primary city *</p>
+                  <CitySelectorDropdown
+                    selectedCityName={profile.city}
+                    onSelectCity={(cityItem) => {
+                      handleFieldChange("city", cityItem.name);
+                      showToast(`Primary city set to ${cityItem.name}`);
+                    }}
+                    className="w-full [&>button]:h-11 [&>button]:w-full [&>button]:justify-between [&>button]:rounded-xl [&>button]:bg-white [&>button]:text-sm dark:[&>button]:border-slate-700 dark:[&>button]:bg-slate-950 [&_span]:max-w-none"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <p className={fieldLabel}>Localities you cover *</p>
+                  <AdvisorLocalitySelector
+                    cityName={profile.city}
+                    selectedLocalities={localitiesList}
+                    onAddLocality={handleAddLocality}
+                    onRemoveLocality={handleRemoveArea}
+                    onClearAll={handleClearAllAreas}
+                  />
+                </div>
+                <div className="grid gap-5 border-t border-slate-100 pt-5 sm:grid-cols-[200px_minmax(0,1fr)] dark:border-slate-800">
+                  <label className="block space-y-1.5">
+                    <span className={fieldLabel}>Experience *</span>
+                    <span className="relative block">
+                      <input
+                        type="number"
+                        min={0}
+                        max={60}
+                        required
+                        value={profile.experienceYears || ""}
+                        onChange={(e) => {
+                          const val = e.target.value === "" ? 0 : parseInt(e.target.value, 10);
+                          handleFieldChange("experienceYears", isNaN(val) ? 0 : Math.max(0, val));
+                        }}
+                        placeholder="e.g. 9"
+                        className={inputBase + " pr-16"}
+                      />
+                      <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-400">years</span>
+                    </span>
+                  </label>
+                  <div className="space-y-1.5">
+                    <p className={fieldLabel}>Languages you speak</p>
+                    <div className="flex flex-wrap gap-2">
+                      {ALL_LANGUAGES.map((lang) => {
+                        const on = (profile.languages || []).includes(lang);
                         return (
-                          <label
-                            key={srv}
-                            onClick={() => toggleService(srv)}
-                            className={`flex cursor-pointer items-center gap-2 rounded-xl border p-2.5 text-xs font-medium transition ${
-                              active
-                                ? "border-rose-400 bg-rose-50/60 text-rose-950 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-200"
-                                : "border-slate-200 bg-slate-50/50 text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-850 dark:text-slate-300"
-                            }`}
-                          >
-                            <span
-                              className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-md border ${
-                                active
-                                  ? "border-rose-600 bg-rose-600 text-white"
-                                  : "border-slate-300 dark:border-slate-600"
-                              }`}
-                            >
-                              {active && <CheckCircle2 className="h-3.5 w-3.5" />}
-                            </span>
-                            <span className="truncate">{srv}</span>
-                          </label>
+                          <button key={lang} type="button" aria-pressed={on} onClick={() => toggleLanguage(lang)} className={`${chip.base} ${on ? chip.active : chip.idle} px-3.5 py-1.5`}>
+                            {on && <CheckCircle2 className="h-4 w-4" />}
+                            {lang}
+                          </button>
                         );
                       })}
                     </div>
                   </div>
+                </div>
+              </section>
 
-                  <div>
-                    <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
-                      Professional Bio / About *
-                    </label>
-                    <textarea
-                      rows={3}
-                      required
-                      value={profile.bio}
-                      onChange={(e) => handleFieldChange("bio", e.target.value)}
-                      className="mt-1 w-full rounded-xl border border-slate-200 bg-white p-2.5 text-xs leading-relaxed text-slate-900 focus:border-rose-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                      placeholder="Describe your background, deals handled, and in-person walkthrough assistance..."
-                    />
+              {/* Section 3 */}
+              <section className={sectionCard + " space-y-5"}>
+                <SectionHeader
+                  icon={<Globe2 className="h-5 w-5" />}
+                  tone="bg-sky-50 text-sky-600 dark:bg-sky-950/60 dark:text-sky-400"
+                  step={3}
+                  title="Services & about you"
+                  desc="What you help buyers with, and a short introduction."
+                />
+                <div className="space-y-2">
+                  <p className={fieldLabel}>Services you offer</p>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {AVAILABLE_SERVICES.map((srv) => {
+                      const on = (profile.services || []).includes(srv);
+                      return (
+                        <button
+                          key={srv}
+                          type="button"
+                          aria-pressed={on}
+                          onClick={() => toggleService(srv)}
+                          className={`flex min-h-12 items-center gap-3 rounded-xl border px-3.5 py-3 text-left text-sm font-medium transition ${
+                            on
+                              ? "border-rose-400 bg-rose-50/70 text-rose-950 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-100"
+                              : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
+                          }`}
+                        >
+                          <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${on ? "border-rose-600 bg-rose-600 text-white" : "border-slate-300 dark:border-slate-600"}`}>
+                            {on && <CheckCircle2 className="h-4 w-4" />}
+                          </span>
+                          <span>{srv}</span>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
-              </div>
+                <label className="block space-y-1.5">
+                  <span className="flex items-baseline justify-between gap-2">
+                    <span className={fieldLabel}>About you *</span>
+                    <span className={helpText}>{profile.bio?.length ?? 0} characters</span>
+                  </span>
+                  <textarea
+                    rows={5}
+                    required
+                    value={profile.bio}
+                    onChange={(e) => handleFieldChange("bio", e.target.value)}
+                    className={inputBase.replace("h-11", "min-h-32") + " py-3 leading-relaxed"}
+                    placeholder="Your background, the deals you've handled, and how you help on site visits…"
+                  />
+                  <span className={helpText}>Aim for 2–4 sentences. Mention localities and the kind of buyers you help.</span>
+                </label>
+              </section>
 
-              {/* Form Submit Footer - Guaranteed Single Row on Mobile */}
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-2xl border border-slate-200 bg-white/95 p-3.5 sm:p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-                <Link
-                  href="/dashboard"
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
-                >
-                  <ArrowLeft className="h-3.5 w-3.5" />
-                  <span>Back to Dashboard</span>
+              {/* Actions */}
+              <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <Link href="/dashboard" className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white">
+                  <ArrowLeft className="h-4 w-4" />
+                  Back to dashboard
                 </Link>
-
-                <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto">
-                  <button
-                    type="button"
-                    onClick={handleSave}
-                    disabled={isSavingRemote}
-                    className="rounded-full border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 shadow-xs transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 text-center"
-                  >
-                    Save Draft
+                <div className="grid grid-cols-[auto_1fr] gap-2 sm:flex sm:items-center">
+                  <button type="button" onClick={handleSave} disabled={isSavingRemote} className="h-12 sm:h-11 rounded-xl border border-slate-200 bg-white px-5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                    Save draft
                   </button>
-                  <button
-                    type="submit"
-                    className="inline-flex items-center justify-center gap-1 rounded-full bg-rose-600 px-3.5 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-rose-700 text-center"
-                  >
-                    <Send className="h-3 w-3 shrink-0" />
-                    <span className="truncate">Submit Verification</span>
+                  <button type="submit" disabled={isSavingRemote} className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-rose-600 px-5 sm:h-11 text-sm font-semibold text-white shadow-sm transition hover:bg-rose-700 disabled:opacity-60">
+                    <Send className="h-4 w-4" />
+                    Submit for verification
                   </button>
                 </div>
               </div>
             </form>
+
+            {/* Preview + strength: top on mobile, sticky sidebar on desktop */}
+            <aside className="order-1 min-w-0 space-y-4 lg:sticky lg:top-24 lg:order-2">
+              <div className={panel + " p-5"}>
+                <div className="flex items-center gap-4 lg:flex-col lg:text-center">
+                  <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-slate-100 ring-4 ring-rose-100 lg:h-24 lg:w-24 dark:bg-slate-800 dark:ring-slate-700">
+                    {profile.avatar ? <img src={profile.avatar} alt="" className="h-full w-full object-cover" /> : <User className="h-8 w-8 text-slate-400" />}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="truncate text-lg font-bold text-slate-950 dark:text-white">{profile.name || "Your name"}</p>
+                    <p className="truncate text-sm text-slate-600 dark:text-slate-400">{[profile.role, profile.agency].filter(Boolean).join(" · ") || "Role · Agency"}</p>
+                    <p className="mt-1 inline-flex items-center gap-1 text-sm text-slate-500">
+                      <MapPin className="h-4 w-4 shrink-0" />
+                      <span className="truncate">{profile.city || "City"}{localitiesList.length ? ` · ${localitiesList.length} localities` : ""}</span>
+                    </p>
+                  </div>
+                </div>
+                <div className="mt-5">
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="font-semibold text-slate-800 dark:text-slate-200">Profile strength</span>
+                    <span className="font-bold text-rose-600">{completeness}%</span>
+                  </div>
+                  <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                    <div className="h-full rounded-full bg-gradient-to-r from-rose-500 to-amber-400 transition-all" style={{ width: `${completeness}%` }} />
+                  </div>
+                  <ul className="mt-4 hidden space-y-2 lg:block">
+                    {checklist.map((c) => (
+                      <li key={c.label} className={`flex items-center gap-2 text-sm ${c.done ? "text-slate-700 dark:text-slate-300" : "text-slate-400"}`}>
+                        <CheckCircle2 className={`h-4 w-4 shrink-0 ${c.done ? "text-emerald-500" : "text-slate-300 dark:text-slate-600"}`} />
+                        {c.label}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <Link
+                  href={liveHref}
+                  target="_blank"
+                  className="mt-5 inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+                >
+                  View live profile
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+              </div>
+            </aside>
           </div>
         )}
 
-        {/* =========================================================================
-            TAB 2: SPOTLIGHT & VISIBILITY BOOSTS (Unified Credit Platform)
-           ========================================================================= */}
         {activeTab === "boost" && (
-          <div className="space-y-4">
-            {/* Credit Balance Header Card */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-gradient-to-r from-amber-50 via-amber-100/60 to-rose-50/50 p-4 dark:border-amber-900/60 dark:from-amber-950/40 dark:to-rose-950/30">
-              <div className="flex items-center gap-3">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-amber-500 text-white shadow-md">
+          <div className="space-y-5">
+            {/* Credit balance */}
+            <div className="flex flex-col justify-between gap-4 rounded-2xl border border-amber-200 bg-gradient-to-r from-amber-50 via-amber-100/60 to-rose-50/50 p-5 sm:flex-row sm:items-center dark:border-amber-900/60 dark:from-amber-950/40 dark:to-rose-950/30">
+              <div className="flex items-center gap-4">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-amber-500 text-white shadow-md">
                   <Zap className="h-6 w-6 fill-white" />
                 </div>
                 <div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold uppercase tracking-wider text-amber-900 dark:text-amber-200">
-                      Your Credit Balance
-                    </span>
-                    <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-800 dark:text-emerald-300">
-                      Universal Wallet
-                    </span>
-                  </div>
-                  <div className="flex items-baseline gap-1.5 mt-0.5">
-                    <span className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">
-                      {myCredits}
-                    </span>
-                    <span className="text-xs font-bold text-amber-800 dark:text-amber-300">Available Credits</span>
-                  </div>
+                  <p className="text-sm font-semibold text-amber-900 dark:text-amber-200">Your credit balance</p>
+                  <p className="flex items-baseline gap-1.5">
+                    <span className="text-3xl font-black text-slate-900 dark:text-white">{myCredits}</span>
+                    <span className="text-sm font-semibold text-amber-800 dark:text-amber-300">credits</span>
+                  </p>
                 </div>
               </div>
-
-              <button
-                type="button"
-                onClick={() => setCreditModalOpen(true)}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-950 px-4 py-2 text-xs font-bold text-white shadow hover:bg-slate-800 dark:bg-white dark:text-slate-950 dark:hover:bg-slate-100 transition"
-              >
-                <span>+ Add Credits / Redeem Code</span>
+              <button type="button" onClick={() => setCreditModalOpen(true)} className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-slate-950 px-5 text-sm font-semibold text-white shadow transition hover:bg-slate-800 dark:bg-white dark:text-slate-950 dark:hover:bg-slate-100">
+                Add credits / redeem code
               </button>
             </div>
 
-            {/* Active Promotion Status Banner */}
             {activeAdvisorPromotion ? (
-              <div className="rounded-2xl border border-emerald-300 bg-emerald-50 p-4 dark:border-emerald-900/80 dark:bg-emerald-950/40 flex items-start gap-3 shadow-xs">
-                <Crown className="h-5 w-5 text-emerald-600 dark:text-emerald-400 mt-0.5 shrink-0" />
+              <div className="flex items-start gap-3 rounded-2xl border border-emerald-300 bg-emerald-50 p-5 dark:border-emerald-900/80 dark:bg-emerald-950/40">
+                <Crown className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
                 <div>
-                  <p className="font-bold text-sm text-emerald-950 dark:text-emerald-100">
-                    ⚡ City Spotlight Active — {daysRemaining} Day{daysRemaining === 1 ? "" : "s"} Remaining
+                  <p className="text-base font-bold text-emerald-950 dark:text-emerald-100">
+                    City Spotlight active · {daysRemaining} day{daysRemaining === 1 ? "" : "s"} left
                   </p>
-                  <p className="text-xs text-emerald-800 dark:text-emerald-300 mt-0.5">
-                    Your verified advisor profile is currently pinned in the Homepage Carousel and ranked at the top of city searches until{" "}
-                    <strong>
-                      {new Date(activeAdvisorPromotion.endsAt).toLocaleDateString("en-IN", {
-                        day: "numeric",
-                        month: "short",
-                        year: "numeric",
-                      })}
-                    </strong>.
+                  <p className="mt-1 text-sm text-emerald-800 dark:text-emerald-300">
+                    Your profile is featured on the homepage and pinned at the top of city searches until{" "}
+                    <strong>{new Date(activeAdvisorPromotion.endsAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</strong>.
                   </p>
                 </div>
               </div>
             ) : (
-              <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-900/40 flex items-start gap-3">
-                <ShieldCheck className="h-5 w-5 text-slate-500 mt-0.5 shrink-0" />
+              <div className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-white/80 p-5 dark:border-slate-800 dark:bg-slate-900/40">
+                <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-slate-500" />
                 <div>
-                  <p className="font-bold text-xs text-slate-900 dark:text-white">
-                    Standard Directory Status Active
-                  </p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    Your profile is visible in the standard advisor directory (`/agents`). Activate a City Spotlight boost below using credits to be featured on the homepage and get up to 10x more walkthrough inquiries.
+                  <p className="text-base font-bold text-slate-900 dark:text-white">Standard directory listing</p>
+                  <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+                    You appear in the advisor directory. A City Spotlight puts you on the homepage and at the top of your city&apos;s search.
                   </p>
                 </div>
               </div>
             )}
 
-            {/* Boost Tiers Grid */}
-            <div className="rounded-2xl border border-slate-200/90 bg-white/95 p-4 sm:p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900/95 space-y-4">
+            <section className={sectionCard + " space-y-5"}>
               <div>
-                <div className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
-                  <Crown className="h-3.5 w-3.5" />
-                  <span>Homepage &amp; Search Visibility Boosts</span>
-                </div>
-                <h2 className="mt-0.5 text-base font-bold text-slate-950 dark:text-white">
-                  Get Maximum Direct Walkthrough Inquiries
-                </h2>
-                <p className="mt-0.5 text-xs text-slate-500">
-                  Boost your verified profile to top rank in your city and appear in the Homepage Featured Carousel.
+                <p className="inline-flex items-center gap-1.5 text-sm font-semibold text-amber-600 dark:text-amber-400">
+                  <Crown className="h-4 w-4" />
+                  Homepage &amp; search visibility
                 </p>
+                <h2 className="mt-1 text-xl font-bold text-slate-950 dark:text-white">Get more site-visit enquiries</h2>
+                <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">Rank first in your city and appear in the homepage carousel.</p>
               </div>
 
-              <div className="grid gap-3.5 md:grid-cols-3">
-                {/* Standard Free Base Tier */}
-                <div className="rounded-2xl border border-slate-200 bg-slate-50/50 p-4 flex flex-col justify-between dark:border-slate-800 dark:bg-slate-900/50">
+              <div className="grid gap-4 md:grid-cols-3">
+                <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-slate-50/50 p-5 dark:border-slate-800 dark:bg-slate-900/50">
                   <div>
                     <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Free Tier</span>
-                      <span className="rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
-                        Base
-                      </span>
+                      <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Free</span>
+                      <span className="rounded-full bg-slate-200 px-2.5 py-0.5 text-xs font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">Included</span>
                     </div>
-                    <h3 className="mt-1 text-base font-extrabold text-slate-950 dark:text-white">Directory Listing</h3>
-                    <p className="mt-0.5 text-xl font-black text-slate-900 dark:text-white">0 Credits</p>
-                    <p className="text-[11px] text-slate-400">Always free for verified RERA advisors</p>
-
-                    <ul className="mt-3 space-y-1.5 text-xs text-slate-600 dark:text-slate-300">
-                      <li className="flex items-center gap-2">
-                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
-                        <span>Public Profile Page (`/agents/[id]`)</span>
-                      </li>
-                      <li className="flex items-center gap-2">
-                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
-                        <span>Search Directory (`/agents`) listing</span>
-                      </li>
-                      <li className="flex items-center gap-2">
-                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
-                        <span>RERA Verified Seal</span>
-                      </li>
+                    <h3 className="mt-2 text-lg font-bold text-slate-950 dark:text-white">Directory listing</h3>
+                    <p className="mt-1 text-2xl font-black text-slate-900 dark:text-white">0 credits</p>
+                    <ul className="mt-4 space-y-2.5 text-sm text-slate-600 dark:text-slate-300">
+                      {["Public profile page", "Listed in the advisor directory", "RERA verified badge"].map((t) => (
+                        <li key={t} className="flex items-center gap-2">
+                          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" />
+                          {t}
+                        </li>
+                      ))}
                       <li className="flex items-center gap-2 text-slate-400 line-through">
-                        <X className="h-3.5 w-3.5 text-slate-300 shrink-0" />
-                        <span>Homepage Carousel Placement</span>
+                        <X className="h-4 w-4 shrink-0 text-slate-300" />
+                        Homepage carousel
                       </li>
                     </ul>
                   </div>
-
-                  <div className="mt-4 rounded-xl border border-slate-200 bg-white py-2 text-center text-xs font-bold text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
-                    Included by Default ✓
+                  <div className="mt-5 rounded-xl border border-slate-200 bg-white py-2.5 text-center text-sm font-semibold text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                    Active by default
                   </div>
                 </div>
 
-                {/* Dynamic Boost Options from Credit Platform */}
                 {advisorBoostActions.map((action, idx) => {
                   const isPrimary = idx === 0;
                   return (
                     <div
                       key={action.key}
-                      className={`relative rounded-2xl border p-4 flex flex-col justify-between transition ${
-                        isPrimary
-                          ? "border-rose-400 bg-rose-50/30 ring-2 ring-rose-500/10 dark:border-rose-700 dark:bg-rose-950/20"
-                          : "border-amber-400 bg-amber-50/30 ring-2 ring-amber-500/10 dark:border-amber-700 dark:bg-amber-950/20"
+                      className={`relative flex flex-col justify-between rounded-2xl border p-5 transition ${
+                        isPrimary ? "border-rose-400 bg-rose-50/30 ring-2 ring-rose-500/10 dark:border-rose-700 dark:bg-rose-950/20" : "border-amber-400 bg-amber-50/30 ring-2 ring-amber-500/10 dark:border-amber-700 dark:bg-amber-950/20"
                       }`}
                     >
                       <div>
                         <div className="flex items-center justify-between">
-                          <span className="text-[11px] font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400">
-                            {action.durationDays} Days Spotlight
-                          </span>
-                          <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-bold text-rose-700 dark:bg-rose-900/60 dark:text-rose-300">
-                            {isPrimary ? "Most Popular" : "Extended"}
-                          </span>
+                          <span className="text-xs font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400">{action.durationDays} days</span>
+                          <span className="rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-semibold text-rose-700 dark:bg-rose-900/60 dark:text-rose-300">{isPrimary ? "Most popular" : "Best value"}</span>
                         </div>
-                        <h3 className="mt-1 text-base font-extrabold text-slate-950 dark:text-white">
-                          City Spotlight Boost
-                        </h3>
-                        <div className="flex items-baseline gap-1 mt-0.5">
-                          <p className="text-xl font-black text-slate-950 dark:text-white">
-                            {action.creditAmount}
-                          </p>
-                          <span className="text-xs font-bold text-amber-600 dark:text-amber-400">
-                            Credits / {action.durationDays} Days
-                          </span>
-                        </div>
-                        <p className="text-[11px] text-slate-400">Instant activation with your credit balance</p>
-
-                        <ul className="mt-3 space-y-1.5 text-xs text-slate-700 dark:text-slate-200 font-medium">
-                          <li className="flex items-center gap-2">
-                            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
-                            <span><strong>Featured on Homepage</strong> Carousel</span>
-                          </li>
-                          <li className="flex items-center gap-2">
-                            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
-                            <span>Top-Pinned in City Search (`/agents`)</span>
-                          </li>
-                          <li className="flex items-center gap-2">
-                            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
-                            <span>&quot;City Spotlight&quot; Golden Badge</span>
-                          </li>
-                          <li className="flex items-center gap-2">
-                            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
-                            <span>Direct Inquiries &amp; Site Tour Leads</span>
-                          </li>
+                        <h3 className="mt-2 text-lg font-bold text-slate-950 dark:text-white">City Spotlight</h3>
+                        <p className="mt-1 flex items-baseline gap-1.5">
+                          <span className="text-2xl font-black text-slate-950 dark:text-white">{action.creditAmount}</span>
+                          <span className="text-sm font-semibold text-amber-600 dark:text-amber-400">credits</span>
+                        </p>
+                        <ul className="mt-4 space-y-2.5 text-sm text-slate-700 dark:text-slate-200">
+                          {["Featured in the homepage carousel", "Pinned first in city search", "City Spotlight badge", "More site-visit enquiries"].map((t) => (
+                            <li key={t} className="flex items-center gap-2">
+                              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" />
+                              {t}
+                            </li>
+                          ))}
                         </ul>
                       </div>
-
                       <button
                         type="button"
                         disabled={isActivating}
                         onClick={() => handleActivateBoost(action.key, action.creditAmount)}
-                        className={`mt-4 w-full rounded-xl py-2.5 text-xs font-bold transition shadow-xs flex items-center justify-center gap-1.5 ${
-                          isPrimary
-                            ? "bg-rose-600 text-white hover:bg-rose-700 active:scale-95"
-                            : "bg-slate-900 text-white hover:bg-slate-800 dark:bg-rose-600 dark:hover:bg-rose-700 active:scale-95"
-                        } disabled:opacity-60`}
+                        className={`mt-5 flex h-11 w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold transition disabled:opacity-60 ${
+                          isPrimary ? "bg-rose-600 text-white hover:bg-rose-700" : "bg-slate-900 text-white hover:bg-slate-800 dark:bg-rose-600 dark:hover:bg-rose-700"
+                        }`}
                       >
-                        {isActivating ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        ) : (
-                          <Sparkles className="h-3.5 w-3.5" />
-                        )}
-                        <span>
-                          {activeAdvisorPromotion
-                            ? `Extend +${action.durationDays} Days (${action.creditAmount} Credits)`
-                            : `Activate Spotlight (${action.creditAmount} Credits)`}
-                        </span>
+                        {isActivating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+                        {activeAdvisorPromotion ? `Extend ${action.durationDays} days` : `Activate for ${action.creditAmount} credits`}
                       </button>
                     </div>
                   );
                 })}
               </div>
-            </div>
+            </section>
           </div>
         )}
 
-        {/* Credit Wallet Modal for Adding Credits or Redeeming Coupons */}
-        <CreditWalletModal
-          isOpen={creditModalOpen}
-          onClose={() => setCreditModalOpen(false)}
-          userProfile={{ name: profile.name, email: profile.email }}
-        />
+        <CreditWalletModal isOpen={creditModalOpen} onClose={() => setCreditModalOpen(false)} userProfile={{ name: profile.name, email: profile.email }} />
       </div>
     </main>
+  );
+}
+
+function SectionHeader({ icon, tone, step, title, desc }: { icon: React.ReactNode; tone: string; step: number; title: string; desc: string }) {
+  return (
+    <div className="flex items-start gap-3 border-b border-slate-100 pb-4 dark:border-slate-800">
+      <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${tone}`}>{icon}</span>
+      <div className="min-w-0">
+        <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Step {step} of 3</p>
+        <h2 className="text-base font-bold text-slate-950 sm:text-lg dark:text-white">{title}</h2>
+        <p className={helpText + " mt-0.5 sm:text-sm"}>{desc}</p>
+      </div>
+    </div>
   );
 }

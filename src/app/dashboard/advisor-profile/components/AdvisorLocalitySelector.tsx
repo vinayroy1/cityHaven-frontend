@@ -401,7 +401,7 @@ export function AdvisorLocalitySelector({
           setIsOpen(true);
           inputRef.current?.focus();
         }}
-        className={`flex min-h-10 flex-wrap items-center gap-1.5 rounded-xl border bg-white p-1.5 pl-2.5 text-xs transition-colors dark:bg-slate-800 ${
+        className={`flex min-h-11 flex-wrap items-center gap-1.5 rounded-xl border bg-white p-1.5 pl-2.5 text-sm transition-colors dark:bg-slate-800 ${
           !cleanCity
             ? "cursor-not-allowed opacity-60 border-slate-200 dark:border-slate-800"
             : isOpen
@@ -419,7 +419,7 @@ export function AdvisorLocalitySelector({
         {selectedLocalities.map((loc) => (
           <span
             key={loc}
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-800 shadow-2xs transition dark:border-slate-700 dark:bg-slate-700/80 dark:text-slate-200"
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-100 px-2.5 py-1 text-sm font-semibold text-slate-800 shadow-2xs transition dark:border-slate-700 dark:bg-slate-700/80 dark:text-slate-200"
           >
             <span className="max-w-[130px] truncate">{loc}</span>
             <button
@@ -473,7 +473,7 @@ export function AdvisorLocalitySelector({
               ? `Search & select localities in ${cleanCity}...`
               : "Add more localities..."
           }
-          className="min-w-[110px] flex-1 bg-transparent py-0.5 text-xs text-slate-900 outline-none placeholder:text-slate-400 dark:text-white dark:placeholder:text-slate-500 disabled:cursor-not-allowed"
+          className="min-w-[110px] flex-1 bg-transparent py-0.5 text-sm text-slate-900 outline-none placeholder:text-slate-400 dark:text-white dark:placeholder:text-slate-500 disabled:cursor-not-allowed"
         />
 
         <div className="ml-auto flex items-center gap-1 shrink-0">
@@ -520,12 +520,12 @@ export function AdvisorLocalitySelector({
           <div className="absolute left-0 right-0 top-[calc(100%+6px)] z-40 max-h-72 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl transition-all dark:border-slate-700 dark:bg-slate-900 shadow-slate-950/10">
             {/* Header / Subtitle */}
             <div className="flex items-center justify-between px-2.5 py-1.5 border-b border-slate-100 dark:border-slate-800">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
                 {isSearching
                   ? `Search Results in ${cleanCity}`
                   : `Popular Localities in ${cleanCity}`}
               </span>
-              <span className="text-[10px] text-slate-400">
+              <span className="text-xs text-slate-400">
                 {selectedLocalities.length} selected
               </span>
             </div>
@@ -533,14 +533,14 @@ export function AdvisorLocalitySelector({
             {/* Empty State */}
             {!loading && displayList.length === 0 && (
               <div className="px-3 py-4 text-center">
-                <p className="text-xs text-slate-500 dark:text-slate-400">
+                <p className="text-sm text-slate-500 dark:text-slate-400">
                   No localities found matching &quot;{currentQuery}&quot;
                 </p>
                 {currentQuery && (
                   <button
                     type="button"
                     onClick={handleAddCustom}
-                    className="mt-2.5 inline-flex items-center gap-1.5 rounded-xl bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100 dark:bg-rose-950/60 dark:text-rose-300 dark:hover:bg-rose-900/60"
+                    className="mt-2.5 inline-flex items-center gap-1.5 rounded-xl bg-rose-50 px-3 py-1.5 text-sm font-bold text-rose-700 hover:bg-rose-100 dark:bg-rose-950/60 dark:text-rose-300 dark:hover:bg-rose-900/60"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     <span>Add &quot;{currentQuery}&quot; as custom locality</span>
@@ -575,11 +575,11 @@ export function AdvisorLocalitySelector({
                         <MapPin className="h-3 w-3" />
                       </span>
                       <div className="min-w-0">
-                        <p className="truncate text-xs font-semibold">
+                        <p className="truncate text-sm font-semibold">
                           {item.name}
                         </p>
                         {item.subtitle && (
-                          <p className="truncate text-[10px] text-slate-400">
+                          <p className="truncate text-xs text-slate-400">
                             {item.subtitle}
                           </p>
                         )}
@@ -588,12 +588,12 @@ export function AdvisorLocalitySelector({
 
                     <div className="shrink-0">
                       {selected ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-bold text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800">
                           <Check className="h-3 w-3" />
                           <span>Added</span>
                         </span>
                       ) : (
-                        <span className="text-[11px] font-medium text-slate-400 group-hover:text-rose-600 dark:group-hover:text-rose-400">
+                        <span className="text-xs font-medium text-slate-400 group-hover:text-rose-600 dark:group-hover:text-rose-400">
                           + Add
                         </span>
                       )}
@@ -609,7 +609,7 @@ export function AdvisorLocalitySelector({
                 <button
                   type="button"
                   onClick={handleAddCustom}
-                  className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-bold text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/50"
+                  className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-sm font-bold text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/50"
                 >
                   <Plus className="h-3.5 w-3.5 shrink-0" />
                   <span className="truncate">
