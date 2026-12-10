@@ -93,11 +93,29 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
-        // HTML / RSC / API responses: Cloudflare must not cache them. The origin's ISR cache already serves them fast
-        // and is expired on writes (/api/revalidate); an edge copy kept serving stale pages (e.g. a listing built empty
-        // during a deploy, or a new listing) for up to an hour. Cloudflare honours this header over Cache-Control.
-        // Static assets (/_next/static, /_next/image, files with an extension) stay cached at the edge.
+        // Public HTML / RSC: Cloudflare keeps a copy for 5 minutes only, so a first visit (and Googlebot) skips the
+        // ~3s origin render. Short on purpose: an edge copy can't be expired by /api/revalidate, so a stale page (new
+        // or edited listing) lasts at most 5 min; Jenkins purges the whole zone after every deploy.
+        // Needs a Cloudflare Cache Rule marking HTML eligible for cache. Cloudflare honours this header over
+        // Cache-Control. Static assets (/_next/static, /_next/image, files with an extension) are not matched here.
         source: "/((?!_next/static|_next/image|.*\\.[a-zA-Z0-9]{2,5}$).*)",
+        headers: [{ key: "Cloudflare-CDN-Cache-Control", value: "max-age=300" }],
+      },
+      {
+        // "List with Awasio" landing pages (and their city pages): content comes from code (constants/listingSeo,
+        // propertyListingPages), so it only changes on deploy, and Jenkins purges Cloudflare after every deploy.
+        source:
+          "/:page(post-property-free|rent-out-flat|rent-out-house|sell-property-online|post-project|become-property-advisor|list-[a-z0-9-]+)/:city*",
+        headers: [{ key: "Cloudflare-CDN-Cache-Control", value: "max-age=86400" }],
+      },
+      {
+        source: "/flatmates/post",
+        headers: [{ key: "Cloudflare-CDN-Cache-Control", value: "max-age=86400" }],
+      },
+      {
+        // Private, per-user or cookie-dependent routes are never cached at the edge (last matching rule wins).
+        source:
+          "/:section(api|admin|dashboard|auth|login|signup|payment|claim|favorites|nearby|sentry-example-page)/:path*",
         headers: [{ key: "Cloudflare-CDN-Cache-Control", value: "no-store" }],
       },
       {

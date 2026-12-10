@@ -153,6 +153,35 @@ pipeline {
             }
         }
 
+        stage('Purge Cloudflare') {
+            steps {
+                echo "🧽 [Purge] Clearing Cloudflare's edge cache so no page from the previous build is served..."
+                // CLOUDFLARE_ZONE_ID and CLOUDFLARE_PURGE_TOKEN (Zone → Cache Purge) come from /opt/awasio/.env.frontend.
+                // Non-fatal: the deploy is already live, and edge copies expire on their own (5 min; 1 day for the
+                // "list with Awasio" pages, so a failed purge is worth re-running by hand).
+                sh '''
+                    set +x
+                    ENV_FILE=/opt/awasio/.env.frontend
+                    val() { grep -E "^$1=" "$ENV_FILE" 2>/dev/null | tail -1 | cut -d= -f2- | tr -d '"'"'"'\\r'; }
+                    CF_ZONE_ID=$(val CLOUDFLARE_ZONE_ID)
+                    CF_API_TOKEN=$(val CLOUDFLARE_PURGE_TOKEN)
+                    if [ -z "$CF_ZONE_ID" ] || [ -z "$CF_API_TOKEN" ]; then
+                        echo "⚠️ CLOUDFLARE_ZONE_ID / CLOUDFLARE_PURGE_TOKEN missing in $ENV_FILE; skipping purge."
+                        exit 0
+                    fi
+                    RESULT=$(curl -s -X POST "https://api.cloudflare.com/client/v4/zones/${CF_ZONE_ID}/purge_cache" \
+                        -H "Authorization: Bearer ${CF_API_TOKEN}" \
+                        -H "Content-Type: application/json" \
+                        --data '{"purge_everything":true}' || true)
+                    if echo "$RESULT" | grep -q '"success":true'; then
+                        echo "✅ Cloudflare cache purged."
+                    else
+                        echo "⚠️ Cloudflare purge failed: $RESULT"
+                    fi
+                '''
+            }
+        }
+
         stage('Cleanup') {
             steps {
                 echo "🧹 [Cleanup] Removing old frontend images and build cache (keeping :latest and :previous)..."
