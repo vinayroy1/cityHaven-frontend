@@ -118,6 +118,12 @@ const nextConfig: NextConfig = {
           "/:section(api|admin|dashboard|auth|login|signup|payment|claim|favorites|nearby|sentry-example-page)/:path*",
         headers: [{ key: "Cloudflare-CDN-Cache-Control", value: "no-store" }],
       },
+      // Sitemaps: 1 day at Cloudflare. They only change with a deploy (new cities, localities, pages), and
+      // Jenkins purges the whole zone after every deploy. nginx rewrites their Cache-Control (1h for browsers)
+      // but passes this header through. After the no-store rule on purpose: /nearby/sitemap*.xml must win.
+      ...["/:file(sitemap\\.xml|sitemap_index\\.xml)", "/sitemaps/:file*", "/nearby/sitemap.xml", "/nearby/sitemaps/:file*"].map(
+        (source) => ({ source, headers: [{ key: "Cloudflare-CDN-Cache-Control", value: "max-age=86400" }] }),
+      ),
       {
         source: "/:path*",
         headers: [
