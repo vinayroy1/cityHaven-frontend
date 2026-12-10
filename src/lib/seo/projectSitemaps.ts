@@ -28,25 +28,60 @@ export type SitemapProject = { slug: string; cityName?: string | null; stateName
 const PAGE_SIZE = 100; // the search API's maximum
 const MAX_PAGES = 400; // 40k projects (production has ~26k; 200 pages cut the list at 20k)
 
-/** Every live project (slug, city, state, status, updatedAt). Cached for a day; never throws. */
-export async function getAllProjectsForSitemap(): Promise<SitemapProject[]> {
-  const out: SitemapProject[] = [];
-  for (let page = 1; page <= MAX_PAGES; page++) {
-    try {
-      const res = await fetch(toInternalApiUrl(`${API_ENDPOINTS.projects.search}?sortBy=newest&page=${page}&pageSize=${PAGE_SIZE}`), {
-        headers: internalHeaders(),
-        next: { revalidate: 86400 },
-      });
-      if (!res.ok) break;
-      const data = (await res.json())?.data;
-      const items: SitemapProject[] = data?.items ?? [];
-      for (const p of items) if (p?.slug) out.push({ slug: p.slug, cityName: p.cityName, stateName: p.stateName, countryCode: p.countryCode, updatedAt: p.updatedAt, status: p.status });
-      if (items.length < PAGE_SIZE || out.length >= Number(data?.total ?? 0)) break;
-    } catch {
-      break;
-    }
+const PARALLEL = 8; // search pages fetched at once
+const LIST_TTL_MS = 6 * 60 * 60 * 1000;
+
+let cached: { at: number; list: SitemapProject[] } | null = null;
+let inFlight: Promise<SitemapProject[]> | null = null;
+
+async function fetchPage(page: number): Promise<{ items: SitemapProject[]; total: number } | null> {
+  try {
+    const res = await fetch(toInternalApiUrl(`${API_ENDPOINTS.projects.search}?sortBy=newest&page=${page}&pageSize=${PAGE_SIZE}`), {
+      headers: internalHeaders(),
+      next: { revalidate: 86400 },
+    });
+    if (!res.ok) return null;
+    const data = (await res.json())?.data;
+    const items: SitemapProject[] = (data?.items ?? [])
+      .filter((p: SitemapProject) => p?.slug)
+      .map((p: SitemapProject) => ({ slug: p.slug, cityName: p.cityName, stateName: p.stateName, countryCode: p.countryCode, updatedAt: p.updatedAt, status: p.status }));
+    return { items, total: Number(data?.total ?? 0) };
+  } catch {
+    return null;
+  }
+}
+
+async function loadAllProjects(): Promise<SitemapProject[]> {
+  const first = await fetchPage(1);
+  if (!first) return [];
+  const pages = Math.min(MAX_PAGES, Math.ceil(first.total / PAGE_SIZE));
+  const out = [...first.items];
+  for (let start = 2; start <= pages; start += PARALLEL) {
+    const batch = await Promise.all(
+      Array.from({ length: Math.min(PARALLEL, pages - start + 1) }, (_, i) => fetchPage(start + i)),
+    );
+    for (const r of batch) if (r) out.push(...r.items);
+    if (batch.some((r) => !r)) break; // backend trouble: keep what we have
   }
   return out;
+}
+
+/**
+ * Every live project (slug, city, state, status, updatedAt); never throws.
+ * Held in memory for 6 hours and shared by all ~30 state files, so concurrent requests for
+ * different files trigger one load, not one each (a cold sequential load took 60s and 502'd).
+ */
+export async function getAllProjectsForSitemap(): Promise<SitemapProject[]> {
+  if (cached && Date.now() - cached.at < LIST_TTL_MS) return cached.list;
+  inFlight ??= loadAllProjects()
+    .then((list) => {
+      if (list.length) cached = { at: Date.now(), list };
+      return list.length ? list : (cached?.list ?? []);
+    })
+    .finally(() => {
+      inFlight = null;
+    });
+  return inFlight;
 }
 
 /** "projects-bihar" → the projects that belong in that file. */
