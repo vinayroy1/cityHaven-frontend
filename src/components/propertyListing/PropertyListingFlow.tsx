@@ -43,7 +43,7 @@ import {
 } from "@/features/propertyListing/formConfig/validation";
 import { suggestTitle, suggestDescription } from "@/features/propertyListing/formConfig/derive";
 import { APP_CONFIG } from "@/constants/app-config";
-import type { PropertyListingFormValues } from "@/types/propertyListing.types";
+import type { PropertyListingFormValues, PropertyLocationBlock } from "@/types/propertyListing.types";
 import type { FieldPath } from "react-hook-form";
 import dynamic from "next/dynamic";
 import { Stepper } from "./Stepper";
@@ -92,6 +92,35 @@ const COUNTRY_CODE_MAP: Record<string, string> = {
   UAE: "AE",
 };
 
+/**
+ * Location pre-filled from a city / locality landing page. A locality page sets the locality, pincode and map
+ * point too; a city page only the city, and clears a locality from another city left in a saved draft.
+ */
+function placeLocation(
+  location: PropertyLocationBlock,
+  city: ListingCity,
+  locality?: { name: string; pincode?: string; lat?: number; lng?: number },
+): PropertyLocationBlock & { state?: string; country?: string } {
+  const sameCity = String(location?.cityName ?? "").toLowerCase() === city.city.toLowerCase();
+  return {
+    ...location,
+    cityName: city.city,
+    state: city.state,
+    country: city.country,
+    countryCode: COUNTRY_CODE_MAP[city.country] ?? "IN",
+    ...(locality
+      ? {
+          locality: locality.name,
+          localityId: undefined,
+          ...(locality.pincode ? { pincode: locality.pincode } : {}),
+          ...(locality.lat != null && locality.lng != null ? { latitude: locality.lat, longitude: locality.lng } : {}),
+        }
+      : sameCity
+        ? {}
+        : { locality: "", localityId: undefined, pincode: "", latitude: null, longitude: null }),
+  };
+}
+
 export function PropertyListingFlow({
   propertyId: propIdOverride,
   adminMode = false,
@@ -100,6 +129,7 @@ export function PropertyListingFlow({
   onAssistedSaved,
   preset,
   cityContext,
+  localityPrefill,
 }: {
   propertyId?: string;
   adminMode?: boolean;
@@ -111,6 +141,8 @@ export function PropertyListingFlow({
   preset?: ListingPreset;
   /** City landing pages (/post-property-free/lucknow…): pre-fill location city, state & country. */
   cityContext?: ListingCity;
+  /** Locality landing pages (/rent-out-flat/pune/baner): also pre-fill the locality, pincode and map point. */
+  localityPrefill?: { name: string; pincode?: string; lat?: number; lng?: number };
 }) {
   const isAssisted = Boolean(assistedOwner);
   const router = useRouter();
@@ -301,13 +333,7 @@ export function PropertyListingFlow({
       const restoredForm = cityContext
         ? {
             ...persisted.form,
-            location: {
-              ...persisted.form.location,
-              cityName: cityContext.city,
-              state: cityContext.state,
-              country: cityContext.country,
-              countryCode: COUNTRY_CODE_MAP[cityContext.country] ?? "IN",
-            },
+            location: placeLocation(persisted.form.location, cityContext, localityPrefill),
           }
         : persisted.form;
       form.reset(restoredForm);
@@ -322,17 +348,7 @@ export function PropertyListingFlow({
       const next = {
         ...current,
         ...(preset ? { context: { ...current.context, ...preset } } : {}),
-        ...(cityContext
-          ? {
-              location: {
-                ...current.location,
-                cityName: cityContext.city,
-                state: cityContext.state,
-                country: cityContext.country,
-                countryCode: COUNTRY_CODE_MAP[cityContext.country] ?? "IN",
-              },
-            }
-          : {}),
+        ...(cityContext ? { location: placeLocation(current.location, cityContext, localityPrefill) } : {}),
       };
       prevClassificationRef.current = {
         listingType: next.context.listingType,
@@ -774,7 +790,9 @@ export function PropertyListingFlow({
 
   const continueOfferedDraft = () => {
     if (!draftOffer?.form) return;
-    const d = draftOffer;
+    const d = cityContext
+      ? { ...draftOffer, form: { ...draftOffer.form, location: placeLocation(draftOffer.form.location, cityContext, localityPrefill) } }
+      : draftOffer;
     prevClassificationRef.current = {
       listingType: d.form.context?.listingType,
       resCom: d.form.context?.resCom,
@@ -791,13 +809,16 @@ export function PropertyListingFlow({
 
   const applyResume = () => {
     if (resume?.form) {
-      dispatch(hydrateDraft(resume.form));
+      const resumed = cityContext
+        ? { ...resume.form, location: placeLocation(resume.form.location, cityContext, localityPrefill) }
+        : resume.form;
+      dispatch(hydrateDraft(resumed));
       prevClassificationRef.current = {
         listingType: resume.form.context?.listingType,
         resCom: resume.form.context?.resCom,
         subType: resume.form.context?.propertySubTypeSlug,
       };
-      form.reset(resume.form);
+      form.reset(resumed);
       const s = resume.step && resume.step > 0 ? resume.step : 0;
       setStepIndex(s);
       setMaxVisited(adminMode ? listingSteps.length - 1 : s);
@@ -806,7 +827,7 @@ export function PropertyListingFlow({
   };
 
   const startFresh = () => {
-    form.reset({
+    const fresh: PropertyListingFormValues = {
       ...initialPropertyListingFormValues,
       context: {
         ...initialPropertyListingFormValues.context,
@@ -820,8 +841,13 @@ export function PropertyListingFlow({
         status: adminMode ? "ACTIVE" : "DRAFT",
         qcRequired: !adminMode,
       },
-    });
-    dispatch(hydrateDraft(initialPropertyListingFormValues));
+      // City / locality landing pages keep their place after "start fresh".
+      ...(cityContext
+        ? { location: placeLocation(initialPropertyListingFormValues.location, cityContext, localityPrefill) }
+        : {}),
+    };
+    form.reset(fresh);
+    dispatch(hydrateDraft(fresh));
     clearPersistedDraft(storageKey);
     prevClassificationRef.current = {
       listingType: preset?.listingType ?? initialPropertyListingFormValues.context?.listingType,

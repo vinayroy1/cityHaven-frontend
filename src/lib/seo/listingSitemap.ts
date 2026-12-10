@@ -1,6 +1,9 @@
 import { SITE_URL } from "@/constants/seo";
 import { PROPERTY_CATEGORY_ORDER, PROPERTY_CATEGORY_PAGES } from "@/constants/propertyListingPages";
 import { LISTING_CITIES, TOP_LISTING_CITY_PATHS } from "@/constants/listingCities";
+import { getListingLocalities } from "@/lib/seo/listingLocalities";
+
+const LISTING_SEO_PROPERTY_PATH = "/post-property-free";
 
 /**
  * Every "list / post your property or business" landing page, in one sitemap:
@@ -11,6 +14,7 @@ import { LISTING_CITIES, TOP_LISTING_CITY_PATHS } from "@/constants/listingCitie
  *  - a new landing page → add it to LISTING_LANDING_PAGES (or PROPERTY_CATEGORY_PAGES for property types);
  *  - city versions of a page (/<path>/<city>) → add the path to TOP_LISTING_CITY_PATHS;
  *  - a new city for all of them → add it to LISTING_CITIES.
+ *  - locality pages (/<path>/<city>/<locality>) → LOCALITY_SITEMAP_FILES below, one file per page type.
  */
 export const LISTING_SITEMAP_FILE = "listing-pages.xml";
 
@@ -56,6 +60,47 @@ export function listingSitemapXml(): string {
     `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
     listingSitemapUrls()
       .map((u) => `<url><loc>${esc(u.loc)}</loc><lastmod>${LISTING_PAGES_UPDATED}</lastmod><changefreq>weekly</changefreq><priority>${u.priority.toFixed(2)}</priority></url>`)
+      .join("\n") +
+    `\n</urlset>\n`
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Locality pages (/rent-out-flat/pune/kharadi): one sitemap per page type, so each file stays far under the
+// 50,000-URL limit (cities × LOCALITIES_PER_CITY) and Search Console reports each type on its own.
+// ---------------------------------------------------------------------------
+
+/** Page types that have locality pages: the property hub and every property category. */
+export const LOCALITY_PAGE_PATHS: readonly string[] = [
+  LISTING_SEO_PROPERTY_PATH,
+  ...PROPERTY_CATEGORY_ORDER.map((k) => PROPERTY_CATEGORY_PAGES[k].path),
+];
+const LOCALITY_SITEMAP_PREFIX = "listing-localities-";
+
+/** listing-localities-rent-out-flat.xml, … */
+export const LOCALITY_SITEMAP_FILES = LOCALITY_PAGE_PATHS.map((p) => `${LOCALITY_SITEMAP_PREFIX}${p.slice(1)}.xml`);
+
+/** XML for one locality sitemap file, or null when the file name is not one of ours. */
+export async function localitySitemapXml(file: string): Promise<string | null> {
+  const name = file.toLowerCase();
+  if (!name.startsWith(LOCALITY_SITEMAP_PREFIX) || !name.endsWith(".xml")) return null;
+  const path = `/${name.slice(LOCALITY_SITEMAP_PREFIX.length, -".xml".length)}`;
+  if (!LOCALITY_PAGE_PATHS.includes(path)) return null;
+
+  const urls: string[] = [];
+  const cities = LISTING_CITIES.filter((c) => c.city);
+  for (let i = 0; i < cities.length; i += 8) {
+    const batch = cities.slice(i, i + 8);
+    const lists = await Promise.all(batch.map((c) => getListingLocalities(c)));
+    batch.forEach((c, j) => {
+      for (const l of lists[j]) urls.push(`${SITE_URL}${path}/${c.slug}/${l.key}`);
+    });
+  }
+  return (
+    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
+    urls
+      .slice(0, 50000)
+      .map((u) => `<url><loc>${esc(u)}</loc><lastmod>${LISTING_PAGES_UPDATED}</lastmod><changefreq>weekly</changefreq><priority>0.70</priority></url>`)
       .join("\n") +
     `\n</urlset>\n`
   );

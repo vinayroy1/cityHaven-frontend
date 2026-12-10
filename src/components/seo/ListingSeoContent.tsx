@@ -1,28 +1,76 @@
 // Server-rendered SEO content for "list with Awasio" pages (see constants/listingSeo.ts).
 // Plain HTML so Google reads it without running the client-side listing flows.
+import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { ArrowRight, BadgeCheck, ChevronDown, Gift, Images, MapPin, ShieldCheck, Target, Users, Zap } from "lucide-react";
 import { ListingCtaLink } from "./ListingCtaLink";
 import { buildCanonical, OG_IMAGE_URL } from "@/constants/seo";
+import { LISTING_IMAGES } from "@/constants/listingImages";
 import { LISTING_SEO, LISTING_SEO_ORDER, listingCities, type ListingSeo, type ListingSeoKey } from "@/constants/listingSeo";
 import type { ListingCity } from "@/constants/listingCities";
 import { PROPERTY_CATEGORY_ORDER } from "@/constants/propertyListingPages";
+import { listingAction } from "./ListingCityInsights";
 
 const cityHeading = (base: string, template: string | undefined, city: string) =>
   template ? template.replace("{city}", city) : `${base} in ${city}`;
 
-export function listingMetadata(key: ListingSeoKey, cityContext?: ListingCity): Metadata {
+/** Keep titles within ~73 chars for long city names: drop the brand, then the part after ":". */
+const TITLE_MAX = 73;
+function fitTitle(title: string) {
+  const branded = `${title} | Awasio`;
+  if (branded.length <= TITLE_MAX) return branded;
+  if (title.length <= TITLE_MAX) return title;
+  const short = title.split(":")[0].trim();
+  return `${short} | Awasio`.length <= TITLE_MAX ? `${short} | Awasio` : short;
+}
+
+/** H1 for long place names: keep the part before ":" once it passes ~80 chars. */
+const H1_MAX = 80;
+const fitHeading = (h: string) => (h.length > H1_MAX && h.includes(":") ? h.split(":")[0].trim() : h);
+
+/**
+ * Meta description within 155 chars. Drops middle sentences first (the first says what, the last carries the
+ * no-broker promise), then trailing ones, and only then cuts at a word.
+ */
+function fitDescription(template: string, place: string, shortPlace?: string, max = 155) {
+  const join = (xs: string[]) => xs.join(" ");
+  // Whole description with just the locality ("Baner") beats one with a sentence missing.
+  if (shortPlace && template.replace("{city}", place).length > max) {
+    const whole = template.replace("{city}", shortPlace);
+    if (whole.length <= max) return whole;
+  }
+  // Split the template, not the result: place names have dots of their own ("B. P. T Colony", "St. Mary's").
+  const parts = (template.match(/[^.]+\.?/g)?.map((s) => s.trim()).filter(Boolean) ?? [template]).map((s) =>
+    s.replace("{city}", place),
+  );
+  while (join(parts).length > max && parts.length > 2) parts.splice(parts.length - 2, 1);
+  while (join(parts).length > max && parts.length > 1) parts.pop();
+  const out = join(parts);
+  return out.length <= max ? out : `${out.slice(0, max - 1).replace(/\s+\S*$/, "")}…`;
+}
+
+/** Metadata for a listing page: main, city (/rent-out-flat/pune) or locality (/rent-out-flat/pune/kharadi). */
+export function listingMetadata(
+  key: ListingSeoKey,
+  cityContext?: ListingCity,
+  locality?: { name: string; key: string },
+): Metadata {
   const s = LISTING_SEO[key];
-  const fullTitle = `${cityContext ? cityHeading(s.title, s.cityTitle, cityContext.city) : s.title} | Awasio`;
+  const place = cityContext ? (locality ? `${locality.name}, ${cityContext.city}` : cityContext.city) : "";
+  const fullTitle = fitTitle(cityContext ? cityHeading(s.title, s.cityTitle, place) : s.title);
   const description = cityContext
-    ? `${s.description} Available in ${cityContext.city}, ${cityContext.state}, ${cityContext.country}.`
+    ? s.cityDescription
+      ? fitDescription(s.cityDescription, place, locality?.name)
+      : `${s.description} Available in ${cityContext.city}, ${cityContext.state}, ${cityContext.country}.`
     : s.description;
-  const url = buildCanonical(cityContext ? `${s.path}/${cityContext.slug}` : s.path);
+  const url = buildCanonical(
+    cityContext ? `${s.path}/${cityContext.slug}${locality ? `/${locality.key}` : ""}` : s.path,
+  );
   return {
     title: { absolute: fullTitle },
     description,
-    keywords: cityContext ? [...s.keywords, `${s.navLabel.toLowerCase()} ${cityContext.city.toLowerCase()}`] : s.keywords,
+    keywords: cityContext ? [...s.keywords, `${s.navLabel.toLowerCase()} ${place.toLowerCase()}`] : s.keywords,
     alternates: { canonical: url },
     robots: {
       index: true,
@@ -42,14 +90,14 @@ export function listingMetadata(key: ListingSeoKey, cityContext?: ListingCity): 
 /** Below a listing form: H2 + intro, then the full SEO copy (steps, FAQs, guides, cities). */
 export function ListingPostSeo({ seoKey, cityContext }: { seoKey: ListingSeoKey; cityContext?: ListingCity }) {
   const s = LISTING_SEO[seoKey];
-  const heading = cityContext ? cityHeading(s.h1, s.cityH1, cityContext.city) : s.h1;
+  const heading = fitHeading(cityContext ? cityHeading(s.h1, s.cityH1, cityContext.city) : s.h1);
   return (
     <div className="border-t border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950">
       <div className="mx-auto w-full max-w-6xl px-4 pt-10 sm:px-6 lg:px-8">
         <h2 className="text-2xl font-black tracking-tight text-slate-950 sm:text-3xl dark:text-white">{heading}</h2>
         <p className="mt-3 max-w-3xl text-sm leading-relaxed text-slate-600 dark:text-slate-300">{s.intro}</p>
       </div>
-      <ListingSeoDetails seoKey={seoKey} showCta={false} />
+      <ListingSeoDetails seoKey={seoKey} showCta={false} city={cityContext?.city} />
     </div>
   );
 }
@@ -67,7 +115,7 @@ export function ListingSeoHero({
   cityContext?: ListingCity;
 }) {
   const s = LISTING_SEO[seoKey];
-  const heading = cityContext ? cityHeading(s.h1, s.cityH1, cityContext.city) : s.h1;
+  const heading = fitHeading(cityContext ? cityHeading(s.h1, s.cityH1, cityContext.city) : s.h1);
   return (
     <div className={compact ? "mb-3 sm:mb-4" : "py-8 sm:py-12"}>
       <h1
@@ -98,11 +146,11 @@ export function ListingSeoHero({
   );
 }
 
-function FaqJsonLd({ s }: { s: ListingSeo }) {
+function FaqJsonLd({ faqs }: { faqs: ListingSeo["faqs"] }) {
   const data = {
     "@context": "https://schema.org",
     "@type": "FAQPage",
-    mainEntity: s.faqs.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+    mainEntity: faqs.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
   };
   return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }} />;
 }
@@ -116,17 +164,55 @@ const BENEFIT_TINTS = [
 ];
 
 /** How it works, benefits, who it's for, FAQ (+ FAQPage JSON-LD), city links and the other listing pages. */
-export function ListingSeoDetails({ seoKey, showCta = true }: { seoKey: ListingSeoKey; showCta?: boolean }) {
+export function ListingSeoDetails({
+  seoKey,
+  showCta = true,
+  extraFaqs = [],
+  city,
+  parentCity,
+}: {
+  seoKey: ListingSeoKey;
+  showCta?: boolean;
+  /** City name on city pages: puts the city into the section headings. */
+  city?: string;
+  /**
+   * Locality pages: the city page this one belongs to. The long guides and the all-cities links (the same on
+   * every page of the city) are left to that page and replaced by one link to it, so the locality page stays
+   * mostly about the locality.
+   */
+  parentCity?: { name: string; href: string };
+  /** City-specific FAQs (city pages), shown first and included in the FAQPage JSON-LD. */
+  extraFaqs?: ListingSeo["faqs"];
+}) {
   const s = LISTING_SEO[seoKey];
+  const faqs = [...extraFaqs, ...s.faqs];
+  const action = listingAction(seoKey);
+  const Action = action.charAt(0).toUpperCase() + action.slice(1);
+  const image = LISTING_IMAGES[seoKey];
+  const imageAlt = `${image.subject}${city ? ` in ${city}` : ""}: ${action} free on Awasio`;
   const h2 = "text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-white";
   const eyebrow = "text-xs font-semibold uppercase tracking-wider text-rose-600 dark:text-rose-400";
   return (
     <section aria-label={`About ${s.navLabel.toLowerCase()}`} className="mx-auto w-full max-w-6xl space-y-16 px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
-      <FaqJsonLd s={s} />
+      <FaqJsonLd faqs={faqs} />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "ImageObject",
+            contentUrl: image.src,
+            width: image.width,
+            height: image.height,
+            name: imageAlt,
+            description: imageAlt,
+          }).replace(/</g, "\\u003c"),
+        }}
+      />
 
       <div id="how-it-works" className="scroll-mt-24">
         <p className={eyebrow}>Simple 3-step process</p>
-        <h2 className={`mt-1 ${h2}`}>{s.stepsHeading ?? "How it works"}</h2>
+        <h2 className={`mt-1 ${h2}`}>{city ? `How to ${action} in ${city}` : (s.stepsHeading ?? "How it works")}</h2>
         <ol className="relative mt-8 grid gap-4 sm:grid-cols-3 sm:gap-6">
           <div className="pointer-events-none absolute left-[16%] right-[16%] top-6 hidden border-t-2 border-dashed border-rose-200 sm:block dark:border-rose-900/50" aria-hidden />
           {s.steps.map((st, i) => (
@@ -143,8 +229,19 @@ export function ListingSeoDetails({ seoKey, showCta = true }: { seoKey: ListingS
 
       <div>
         <p className={eyebrow}>Benefits</p>
-        <h2 className={`mt-1 ${h2}`}>{s.benefitsHeading ?? "Why list on Awasio"}</h2>
-        <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <h2 className={`mt-1 ${h2}`}>{city ? `Why ${action} in ${city} on Awasio` : (s.benefitsHeading ?? "Why list on Awasio")}</h2>
+        <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center">
+        <figure className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-100 dark:border-slate-800 dark:bg-slate-900">
+          <Image
+            src={image.src}
+            alt={imageAlt}
+            width={image.width}
+            height={image.height}
+            sizes="(min-width: 1024px) 420px, 100vw"
+            className="aspect-[2/1] h-auto w-full object-cover"
+          />
+        </figure>
+        <ul className="grid gap-4 sm:grid-cols-2">
           {s.benefits.map((b, i) => {
             const BI = BENEFIT_ICONS[i % BENEFIT_ICONS.length];
             return (
@@ -158,6 +255,7 @@ export function ListingSeoDetails({ seoKey, showCta = true }: { seoKey: ListingS
             );
           })}
         </ul>
+        </div>
         <div className="mt-6 flex gap-3 rounded-2xl border border-slate-200 bg-slate-100/70 p-4 dark:border-slate-800 dark:bg-slate-900/60">
           <Users className="mt-0.5 h-5 w-5 shrink-0 text-slate-500" aria-hidden />
           <p className="text-sm text-slate-700 dark:text-slate-300">
@@ -187,9 +285,9 @@ export function ListingSeoDetails({ seoKey, showCta = true }: { seoKey: ListingS
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-12">
         <div className="lg:sticky lg:top-24 lg:self-start">
           <p className={eyebrow}>FAQ</p>
-          <h2 className={`mt-1 ${h2}`}>Frequently asked questions</h2>
+          <h2 className={`mt-1 ${h2}`}>{city ? `${Action} in ${city}: FAQs` : "Frequently asked questions"}</h2>
           <p className="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
-            Quick answers about listing on Awasio. {s.faqs.length} questions answered.
+            Quick answers about listing on Awasio. {faqs.length} questions answered.
           </p>
           <div className="mt-6 hidden rounded-2xl border border-rose-100 bg-rose-50/70 p-5 lg:block dark:border-rose-900/40 dark:bg-rose-950/20">
             <p className="font-semibold text-slate-900 dark:text-white">Still have a question?</p>
@@ -200,7 +298,7 @@ export function ListingSeoDetails({ seoKey, showCta = true }: { seoKey: ListingS
           </div>
         </div>
         <div className="divide-y divide-slate-200 overflow-hidden rounded-2xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
-          {s.faqs.map((f, i) => (
+          {faqs.map((f, i) => (
             <details key={f.q} className="group" open={i === 0}>
               <summary className="flex cursor-pointer list-none items-start justify-between gap-4 px-5 py-4 text-[15px] font-semibold text-slate-900 transition hover:bg-slate-50 group-open:text-rose-700 dark:text-white dark:hover:bg-slate-800/60 dark:group-open:text-rose-400 [&::-webkit-details-marker]:hidden">
                 <span>{f.q}</span>
@@ -216,7 +314,19 @@ export function ListingSeoDetails({ seoKey, showCta = true }: { seoKey: ListingS
         </p>
       </div>
 
-      {s.guides?.length ? (
+      {parentCity ? (
+        <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-5 sm:flex-row sm:items-center sm:justify-between dark:border-slate-800 dark:bg-slate-900">
+          <p className="text-sm text-slate-600 dark:text-slate-400">
+            Tips for writing a listing that gets enquiries, and every locality we cover in {parentCity.name}.
+          </p>
+          <Link
+            href={parentCity.href}
+            className="inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-rose-700 hover:text-rose-800 dark:text-rose-400"
+          >
+            {Action} in {parentCity.name} <ArrowRight className="h-4 w-4" aria-hidden />
+          </Link>
+        </div>
+      ) : s.guides?.length ? (
         <div className="space-y-8">
           {s.guides.map((g) => (
             <article key={g.heading} lang={g.lang} className="max-w-4xl">
@@ -231,6 +341,7 @@ export function ListingSeoDetails({ seoKey, showCta = true }: { seoKey: ListingS
         </div>
       ) : null}
 
+      {!parentCity && (
       <div>
         <h2 className={h2}>{s.cityHeading}</h2>
         <ul className="mt-4 flex flex-wrap gap-2">
@@ -246,6 +357,7 @@ export function ListingSeoDetails({ seoKey, showCta = true }: { seoKey: ListingS
           ))}
         </ul>
       </div>
+      )}
 
       {(seoKey === "property" || (PROPERTY_CATEGORY_ORDER as ListingSeoKey[]).includes(seoKey)) && (
         <nav aria-label="List by property type">

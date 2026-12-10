@@ -7,7 +7,7 @@ import { SITE_URL } from "@/constants/seo";
 import { getGuideCities, getGuideCityPage, guideCityKey } from "@/components/nearby/guideData";
 import { PREFIX_TO_COUNTRY } from "@/app/nearby/_views/prefix";
 import { getAllProjectsForSitemap, projectsForSitemap } from "@/lib/seo/projectSitemaps";
-import { LISTING_SITEMAP_FILE, listingSitemapXml } from "@/lib/seo/listingSitemap";
+import { LISTING_SITEMAP_FILE, listingSitemapXml, localitySitemapXml } from "@/lib/seo/listingSitemap";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +19,12 @@ export async function GET(_req: Request, { params }: { params: Promise<{ file: s
   if (file.endsWith(".xml") && prefix.startsWith("projects-")) return projectSitemap(prefix.slice("projects-".length));
   if (file.toLowerCase() === LISTING_SITEMAP_FILE) {
     return new Response(listingSitemapXml(), {
+      headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=3600, s-maxage=86400" },
+    });
+  }
+  const localityXml = await localitySitemapXml(file);
+  if (localityXml !== null) {
+    return new Response(localityXml, {
       headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=3600, s-maxage=86400" },
     });
   }

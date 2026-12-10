@@ -46,6 +46,7 @@ export const PROPERTY_CATEGORY_PAGES: Record<PropertyCategoryKey, ListingSeo> = 
     title: "Rent Out Your Flat Free: Apartment & Rental Listing, No Broker",
     cityTitle: "Free Flat Listing in {city}: Post Flat for Rent, No Broker",
     cityH1: "Free Flat Listing in {city}: Post Flat for Rent, No Broker",
+    cityDescription: "Post your flat for rent in {city} free. Add BHK, rent, deposit and photos; verified tenants call you directly. No broker, 0% commission.",
     description:
       "Post your flat or apartment for rent free. Free rental listing for 1, 2, 3 BHK with rent, deposit and photos; tenants call you directly. फ्लैट किराये पर दें।",
     keywords: [
@@ -107,6 +108,7 @@ export const PROPERTY_CATEGORY_PAGES: Record<PropertyCategoryKey, ListingSeo> = 
     title: "Sell Property Online Free: Sell Your Flat or House Without Broker",
     cityTitle: "Free Property Listing in {city}: Sell Flat or House Online",
     cityH1: "Free Property Listing in {city}: Sell Flat or House Online",
+    cityDescription: "Sell your flat, house or villa in {city} online free. Add price, area and photos; buyers contact you directly. No broker, 0% commission.",
     description:
       "Sell your flat, house or villa online with a free sell listing. Buyers contact you directly, 0% commission. मकान या फ्लैट बेचें, बिना ब्रोकर।",
     keywords: [
@@ -167,6 +169,7 @@ export const PROPERTY_CATEGORY_PAGES: Record<PropertyCategoryKey, ListingSeo> = 
     title: "Free Plot Listing: Sell or Lease Residential & Commercial Plots",
     cityTitle: "Free Plot Listing in {city}: Post Plot Ads for Sale or Lease",
     cityH1: "Free Plot Listing in {city}: Post Plot Ads for Sale or Lease",
+    cityDescription: "List your plot for sale or lease in {city} free. Add size, facing and road width; buyers call you directly. No broker, 0% commission.",
     description:
       "List your residential or commercial plot free, for sale or lease. Add size, facing and road width; buyers call you directly. प्लॉट बेचें या लीज़ पर दें।",
     keywords: [
@@ -235,6 +238,7 @@ export const PROPERTY_CATEGORY_PAGES: Record<PropertyCategoryKey, ListingSeo> = 
     title: "Free Commercial Property Listing: Office, Shop & Warehouse",
     cityTitle: "Free Commercial Listing in {city}: Office & Shop for Rent",
     cityH1: "Free Commercial Listing in {city}: Office & Shop for Rent",
+    cityDescription: "List commercial property in {city} free: office, shop, showroom or warehouse for rent, lease or sale. Businesses contact you directly.",
     description:
       "List office space, shops, showrooms, warehouses or commercial plots free, for rent, lease or sale. Businesses contact you directly. दुकान, ऑफिस किराये पर दें।",
     keywords: [
@@ -296,6 +300,7 @@ export const PROPERTY_CATEGORY_PAGES: Record<PropertyCategoryKey, ListingSeo> = 
     title: "List Your Coworking Space Free: Get Startup & Team Enquiries",
     cityTitle: "Free Coworking Space Listing in {city}: Post Desks & Cabins",
     cityH1: "Free Coworking Space Listing in {city}: Post Desks & Cabins",
+    cityDescription: "List your coworking space in {city} free: hot desks, dedicated desks, cabins and meeting rooms. Startups and teams contact you directly.",
     description:
       "List your coworking space free: hot desks, dedicated desks, private cabins and meeting rooms. Startups and teams contact you directly.",
     keywords: [
@@ -354,6 +359,7 @@ export const PROPERTY_CATEGORY_PAGES: Record<PropertyCategoryKey, ListingSeo> = 
     title: "Free PG Listing: List Your PG or Hostel and Fill Beds Faster",
     cityTitle: "Free PG Listing in {city}: Post PG, Hostel & Co-living Rooms",
     cityH1: "Free PG Listing in {city}: Post PG, Hostel & Co-living Rooms",
+    cityDescription: "List your PG or hostel in {city} free. Add sharing, rent per bed, food and rules; students and professionals call you directly. No broker.",
     description:
       "List your PG, hostel or student rooms free. Add sharing, rent per bed, food and rules; students and professionals call you directly. पीजी फ्री में लिस्ट करें।",
     keywords: [
@@ -413,6 +419,7 @@ export const PROPERTY_CATEGORY_PAGES: Record<PropertyCategoryKey, ListingSeo> = 
     title: "Rent Out Your House Free: Independent House & Villa Listing",
     cityTitle: "Free House Listing in {city}: Post House or Villa for Rent",
     cityH1: "Free House Listing in {city}: Post House or Villa for Rent",
+    cityDescription: "Rent out your house, kothi or villa in {city} free. Add rent, floors and photos; tenants contact you directly. No brokerage, 0% commission.",
     description:
       "Post your independent house, kothi or villa for rent free. Add rent, floors and photos; tenants contact you directly, no brokerage. मकान किराये पर दें।",
     keywords: [
@@ -471,6 +478,7 @@ export const PROPERTY_CATEGORY_PAGES: Record<PropertyCategoryKey, ListingSeo> = 
     title: "List Office Space Free: Office for Rent, Lease or Sale",
     cityTitle: "Free Office Space Listing in {city}: Office for Rent or Sale",
     cityH1: "Free Office Space Listing in {city}: Office for Rent or Sale",
+    cityDescription: "List office space in {city} free: furnished, bare-shell or ready-to-move, for rent, lease or sale. Companies contact you directly.",
     description:
       "List office space free: ready-to-move, furnished, bare-shell or co-working, for rent, lease or sale. Companies contact you directly. ऑफिस किराये पर दें।",
     keywords: [
@@ -529,6 +537,7 @@ export const PROPERTY_CATEGORY_PAGES: Record<PropertyCategoryKey, ListingSeo> = 
     title: "List Your Shop or Showroom Free: Shop for Rent or Sale",
     cityTitle: "Free Shop Listing in {city}: Shop & Showroom for Rent or Sale",
     cityH1: "Free Shop Listing in {city}: Shop & Showroom for Rent or Sale",
+    cityDescription: "List your shop or showroom in {city} for rent or sale free. Add frontage, area and rent; retailers and brands contact you directly.",
     description:
       "List your shop or showroom for rent or sale free. Add frontage, area and rent; retailers and brands contact you directly. दुकान किराये पर दें।",
     keywords: [
@@ -587,6 +596,7 @@ export const PROPERTY_CATEGORY_PAGES: Record<PropertyCategoryKey, ListingSeo> = 
     title: "List Warehouse or Godown for Rent Free: Storage Space Listing",
     cityTitle: "Free Warehouse Listing in {city}: Godown for Rent or Lease",
     cityH1: "Free Warehouse Listing in {city}: Godown for Rent or Lease",
+    cityDescription: "List your warehouse or godown in {city} for rent or lease free. Add area, height and truck access; businesses call you directly.",
     description:
       "List your warehouse, godown or storage space for rent or lease free. Add area, height and truck access; businesses call you directly. गोदाम किराये पर दें।",
     keywords: [
@@ -644,6 +654,7 @@ export const PROPERTY_CATEGORY_PAGES: Record<PropertyCategoryKey, ListingSeo> = 
     title: "List Builder Floor Free: Builder Floor for Rent or Sale",
     cityTitle: "Free Builder Floor Listing in {city}: Post for Rent or Sale",
     cityH1: "Free Builder Floor Listing in {city}: Post for Rent or Sale",
+    cityDescription: "List your builder floor in {city} for rent or sale free. Add floor, BHK, parking and lift; tenants and buyers contact you directly.",
     description:
       "List your builder floor for rent or sale free. Add floor, BHK, stilt parking and lift; tenants and buyers contact you directly. बिल्डर फ्लोर लिस्ट करें।",
     keywords: [
@@ -701,6 +712,7 @@ export const PROPERTY_CATEGORY_PAGES: Record<PropertyCategoryKey, ListingSeo> = 
     title: "List Your Farmhouse Free: Farmhouse for Sale or Rent",
     cityTitle: "Free Farmhouse Listing in {city}: Post for Sale or Rent",
     cityH1: "Free Farmhouse Listing in {city}: Post for Sale or Rent",
+    cityDescription: "List your farmhouse in {city} for sale or rent free. Add land area, built-up area and access road; buyers contact you directly.",
     description:
       "List your farmhouse for sale or rent free. Add land area, built-up area, lawns and access road; buyers contact you directly. फार्महाउस बेचें।",
     keywords: [
@@ -757,6 +769,7 @@ export const PROPERTY_CATEGORY_PAGES: Record<PropertyCategoryKey, ListingSeo> = 
     title: "List 1 RK or Studio Apartment for Rent Free: No Broker",
     cityTitle: "Free 1 RK & Studio Listing in {city}: Post for Rent, No Broker",
     cityH1: "Free 1 RK & Studio Listing in {city}: Post for Rent, No Broker",
+    cityDescription: "Rent out your 1 RK, single room or studio in {city} free. Students and working professionals contact you directly. No brokerage.",
     description:
       "List your 1 RK, single room or studio apartment for rent free. Students and working professionals contact you directly. 1 RK किराये पर दें।",
     keywords: [
@@ -813,6 +826,7 @@ export const PROPERTY_CATEGORY_PAGES: Record<PropertyCategoryKey, ListingSeo> = 
     title: "List Industrial Property Free: Factory & Shed for Rent or Sale",
     cityTitle: "Free Industrial Listing in {city}: Factory & Shed for Rent",
     cityH1: "Free Industrial Listing in {city}: Factory & Shed for Rent",
+    cityDescription: "List your factory or industrial shed in {city} for rent, lease or sale free. Add area, power load and approvals; manufacturers call directly.",
     description:
       "List your factory or industrial shed for rent, lease or sale free. Add area, power load and approvals; manufacturers call you directly. फैक्ट्री किराये पर दें।",
     keywords: [

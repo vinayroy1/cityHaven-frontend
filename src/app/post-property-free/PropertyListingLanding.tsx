@@ -8,29 +8,55 @@ import { BackButton } from "@/components/common/BackButton";
 import { PageBreadcrumbs } from "@/components/common/PageBreadcrumbs";
 import { LISTING_SEO, type ListingSeoKey } from "@/constants/listingSeo";
 import type { ListingCity } from "@/constants/listingCities";
+import {
+  getListingCityInsights,
+  getListingLocalityInsights,
+  ListingCityInsights,
+  ListingLocalityInsights,
+  ListingLocalityLinks,
+  listingAction,
+} from "@/components/seo/ListingCityInsights";
+import { getListingLocalities, type ListingLocality } from "@/lib/seo/listingLocalities";
 
 /**
  * "Post property" page: the main hub (/post-property-free) and every category page (/rent-out-flat,
  * /list-plot-for-sale, …). Same listing form, opened pre-set to the page's category; own H1, copy and FAQ.
  */
-export function PropertyListingLanding({
+export async function PropertyListingLanding({
   seoKey = "property",
   cityContext,
+  locality,
 }: {
   seoKey?: ListingSeoKey;
   cityContext?: ListingCity;
+  /** Locality page (/rent-out-flat/pune/kharadi): needs cityContext. */
+  locality?: ListingLocality;
 }) {
   const s = LISTING_SEO[seoKey];
+  // Headings, FAQs and copy say "Kharadi, Pune" on a locality page; the form keeps the real city.
+  const placeContext = cityContext && locality ? { ...cityContext, city: `${locality.name}, ${cityContext.city}` } : cityContext;
+  const [insights, localityInsights, localities] = await Promise.all([
+    cityContext && !locality ? getListingCityInsights(seoKey, cityContext) : null,
+    cityContext && locality ? getListingLocalityInsights(seoKey, cityContext, locality) : null,
+    cityContext ? getListingLocalities(cityContext) : [],
+  ]);
+  const action = listingAction(seoKey);
+  const linkNoun = action.charAt(0).toUpperCase() + action.slice(1);
+  const cityCrumbs = cityContext && locality
+    ? [{ label: cityContext.city, href: `${s.path}/${cityContext.slug}` }, { label: locality.name }]
+    : cityContext
+      ? [{ label: cityContext.city }]
+      : [];
   const crumbs =
     seoKey === "property"
       ? cityContext
-        ? [{ label: "Post Property", href: LISTING_SEO.property.path }, { label: cityContext.city }]
+        ? [{ label: "Post Property", href: LISTING_SEO.property.path }, ...cityCrumbs]
         : [{ label: "Post Property" }]
       : cityContext
         ? [
             { label: "Post Property", href: LISTING_SEO.property.path },
             { label: s.navLabel, href: s.path },
-            { label: cityContext.city },
+            ...cityCrumbs,
           ]
         : [{ label: "Post Property", href: LISTING_SEO.property.path }, { label: s.navLabel }];
   return (
@@ -58,7 +84,7 @@ export function PropertyListingLanding({
             </div>
           </div>
 
-          <ListingSeoHero seoKey={seoKey} compact cityContext={cityContext} />
+          <ListingSeoHero seoKey={seoKey} compact cityContext={placeContext} />
 
           {/* Mobile View: Ultra-Compact 2-Column Quick Portal Switcher (~44px height) */}
           <div className="sm:hidden mb-3 grid grid-cols-2 gap-2">
@@ -167,11 +193,43 @@ export function PropertyListingLanding({
               </div>
             }
           >
-            <PropertyListingFlow preset={s.preset} cityContext={cityContext} />
+            <PropertyListingFlow
+              preset={s.preset}
+              cityContext={cityContext}
+              localityPrefill={
+                locality
+                  ? {
+                      name: locality.name,
+                      pincode: localityInsights?.pincode,
+                      lat: localityInsights?.coordinates?.lat,
+                      lng: localityInsights?.coordinates?.lng,
+                    }
+                  : undefined
+              }
+            />
           </Suspense>
         </div>
         <div className="relative">
-          <ListingSeoDetails seoKey={seoKey} showCta={false} />
+          {insights && <ListingCityInsights data={insights} />}
+          {localityInsights && <ListingLocalityInsights data={localityInsights} />}
+          {cityContext && (
+            <ListingLocalityLinks
+              basePath={s.path}
+              city={cityContext}
+              noun={linkNoun}
+              localities={locality ? localities.filter((l) => l.key !== locality.key) : localities}
+              current={locality?.key}
+            />
+          )}
+          <ListingSeoDetails
+            seoKey={seoKey}
+            showCta={false}
+            extraFaqs={localityInsights?.faqs ?? insights?.faqs}
+            city={locality?.name ?? cityContext?.city}
+            parentCity={
+              cityContext && locality ? { name: cityContext.city, href: `${s.path}/${cityContext.slug}` } : undefined
+            }
+          />
         </div>
       </main>
     </div>

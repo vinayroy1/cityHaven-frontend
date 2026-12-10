@@ -43,6 +43,8 @@ export interface ListingSeo {
   stepsHeading?: string;
   benefitsHeading?: string;
   description: string;
+  /** City-page meta description, {city} replaced; keep under 155 chars with the longest city. */
+  cityDescription?: string;
   keywords: string[];
   h1: string;
   intro: string;
@@ -79,6 +81,7 @@ export const LISTING_SEO: Record<ListingSeoKey, ListingSeo> = {
     navLabel: "Post property free",
     title: "Post Property Free: Sell or Rent Without Broker",
     cityTitle: "Free Property Listing in {city}: Post Ads for Rent or Sale",
+    cityDescription: "Post property free in {city}: sell or rent your flat, house, plot or shop. Buyers and tenants contact you directly. No broker, 0% commission.",
     description:
       "Free property listing: post your flat, house, plot, shop, office or PG for rent or sale in minutes. No brokerage, 0% commission. मुफ्त प्रॉपर्टी लिस्टिंग।",
     keywords: [
@@ -192,6 +195,7 @@ export const LISTING_SEO: Record<ListingSeoKey, ListingSeo> = {
     ctaLabel: "List your project",
     navLabel: "List a new project",
     title: "List Your Real Estate Project Free: Builders & Developers",
+    cityDescription: "List your real estate project in {city} free. Show BHK configurations, prices, RERA and floor plans; buyers contact your sales team directly.",
     description:
       "Builders and developers can list new residential and commercial projects on Awasio for free. Add towers, floor plans, prices, RERA number and brochure, and get direct leads from verified home buyers.",
     keywords: [
@@ -257,6 +261,7 @@ export const LISTING_SEO: Record<ListingSeoKey, ListingSeo> = {
     ctaLabel: "Post room or requirement",
     navLabel: "Find a flatmate",
     title: "Find Flatmates & Post Room for Rent Free: No Brokerage",
+    cityDescription: "Find flatmates in {city} or post a room for rent free. Match on budget, food and lifestyle, and talk to verified people directly. No brokerage.",
     description:
       "Post a room for rent or your flatmate requirement for free on Awasio. Find compatible flatmates and roommates by budget, location and lifestyle with zero brokerage.",
     keywords: [
@@ -322,6 +327,7 @@ export const LISTING_SEO: Record<ListingSeoKey, ListingSeo> = {
     ctaLabel: "List your interior business free",
     navLabel: "List your interior business",
     title: "Free Interior Listing: List Your Interior Design Business Free",
+    cityDescription: "List your interior design business in {city} free. Show your portfolio and 1-3 BHK packages; homeowners call or WhatsApp you directly.",
     description:
       "Free interior designer listing on Awasio. List your interior business free, show portfolio, packages and prices, and get interior design leads from homeowners.",
     keywords: [
@@ -388,6 +394,7 @@ export const LISTING_SEO: Record<ListingSeoKey, ListingSeo> = {
     ctaLabel: "List your property free",
     navLabel: "List your hotel or homestay",
     title: "List Your Hotel, Homestay or Guest House Free: Direct Bookings",
+    cityDescription: "List your hotel, homestay or guest house in {city} free. Guests find you in search and contact you directly. No booking commission.",
     description:
       "List your hotel, homestay, guest house, resort or service apartment on Awasio for free. Show rooms, prices and photos and get direct enquiries from guests with no commission.",
     keywords: [
@@ -465,6 +472,7 @@ export const LISTING_SEO: Record<ListingSeoKey, ListingSeo> = {
     ctaLabel: "List your company free",
     navLabel: "List your construction company",
     title: "List Your Construction Company Free: Get House Construction Leads",
+    cityDescription: "List your construction company in {city} free. Show your rate per sq.ft and past projects; plot owners request construction quotes directly.",
     description:
       "Builders, contractors and construction companies: list your business free on Awasio. Show rates per sq.ft, completed homes and warranties and get house construction leads from plot owners.",
     keywords: [
@@ -542,6 +550,7 @@ export const LISTING_SEO: Record<ListingSeoKey, ListingSeo> = {
     ctaLabel: "List your practice free",
     navLabel: "List as architect / naksha designer",
     title: "Architect & Naksha Listing Free: Get House Plan Leads",
+    cityDescription: "List as an architect or naksha designer in {city} free. Show your designs and fees; plot owners and home builders contact you directly.",
     description:
       "Architects, civil engineers and naksha designers: list free on Awasio. Show naksha prices, 3D elevations and plans by plot size and get leads from plot owners.",
     keywords: [
@@ -637,6 +646,7 @@ export const LISTING_SEO: Record<ListingSeoKey, ListingSeo> = {
     ctaLabel: "List your services free",
     navLabel: "List pandit or vastu services",
     title: "List Your Pandit or Vastu Services Free: Get Puja Bookings",
+    cityDescription: "List your pandit, puja or vastu services in {city} free. Families booking griha pravesh, puja and vastu consultations contact you directly.",
     description:
       "Pandits, purohits and vastu consultants: list your services free on Awasio. Get bookings for griha pravesh, bhoomi pujan, house warming puja and vastu consultations in your city.",
     keywords: [
@@ -705,6 +715,7 @@ export const LISTING_SEO: Record<ListingSeoKey, ListingSeo> = {
     ctaLabel: "Create your advisor profile",
     navLabel: "Join as a property agent",
     title: "Real Estate Agent Registration: List Your Profile Free",
+    cityDescription: "Join Awasio as a property agent in {city} free. Get a profile page, list your properties and receive direct buyer and tenant leads.",
     description:
       "Real estate agents, brokers and property advisors: create your profile free on Awasio. Show your areas, deals and reviews and get buyer, seller and tenant leads in your city.",
     keywords: [
