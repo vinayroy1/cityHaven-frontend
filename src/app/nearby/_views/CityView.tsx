@@ -1,3 +1,4 @@
+import { fitDescription, fitTitle } from "@/lib/seo/fitMeta";
 import { SignupCreditCard } from "@/components/marketing/SignupCreditCard";
 import { RateAreaPromo } from "@/components/localityReview/RateAreaPromo";
 import { OG_IMAGE_URL } from "@/constants/seo";
@@ -20,10 +21,17 @@ export async function cityViewMetadata(key: string): Promise<Metadata> {
   const d = await load(key);
   if (!d) return { title: "Locality guide", robots: { index: false } };
   const n = d.localities.length.toLocaleString("en-IN");
-  const title = `Best Areas to Live in ${d.city.name}: ${n} Localities with Metro, Hospitals & Schools`;
-  const description = `${d.city.name} locality guide — compare ${n} areas by nearest metro station, hospitals, schools, colleges and malls, with distances and travel time.`;
+  const title = fitTitle([
+    `Best Areas to Live in ${d.city.name}: ${n} Localities`,
+    `Best Areas to Live in ${d.city.name}`,
+    `${d.city.name} Locality Guide`,
+  ]);
+  const description = fitDescription([
+    `${d.city.name} locality guide: compare ${n} areas by nearest metro, hospitals, schools, colleges and malls.`,
+    "Distances and travel time for every area.",
+  ]);
   return {
-    title,
+    title: { absolute: title },
     description,
     keywords: [
       `best areas to live in ${d.city.name}`,
@@ -100,7 +108,7 @@ export async function CityView({ cityKey: key }: { cityKey: string }) {
         <RateAreaPromo variant="compact" source="city_guide" city={d.city.name} className="mt-4" />
         {best.length > 0 && (
           <section className="pt-7">
-            <h2 className="text-lg font-bold text-slate-900 dark:text-white">Best-connected areas</h2>
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white">Best-connected areas in {d.city.name}</h2>
             <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
               {best.map((l) => (
                 <Link
@@ -118,7 +126,7 @@ export async function CityView({ cityKey: key }: { cityKey: string }) {
 
         {cities.length > 0 && (
           <section className="pt-8">
-            <h2 className="text-lg font-bold text-slate-900 dark:text-white">Other cities</h2>
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white">Locality guides for other cities</h2>
             <div className="mt-3 flex flex-wrap gap-1.5">
               {cities
                 .filter((c) => c.id !== d.city.id)

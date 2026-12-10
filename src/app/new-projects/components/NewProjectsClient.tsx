@@ -837,9 +837,9 @@ export function NewProjectsClient({
               <Building2 className="h-3.5 w-3.5" />
               <span>Developer Partnership</span>
             </span>
-            <h2 className="mt-4 text-2xl sm:text-3xl font-black tracking-tight">
+            <p className="mt-4 text-2xl sm:text-3xl font-black tracking-tight">
               Are you a Builder or Real Estate Developer?
-            </h2>
+            </p>
             <p className="mt-2 text-sm text-rose-100">
               List your entire project, towers, and configuration pricing matrix in under 5 minutes. Connect directly with verified, high-budget property buyers without intermediary friction.
             </p>

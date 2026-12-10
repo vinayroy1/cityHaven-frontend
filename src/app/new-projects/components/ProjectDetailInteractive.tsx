@@ -274,7 +274,7 @@ export function ProjectDetailInteractive({ project }: { project: ProjectListing 
               <span>Unit Floor Plans</span>
             </div>
             <h2 className="mt-1 text-2xl font-black text-slate-950 dark:text-white">
-              Configuration & Pricing Matrix
+              {project.name} Price & Floor Plans
             </h2>
             <p className="text-xs text-slate-500">
               Browse available unit layouts, carpet area specifications, and price brackets.
@@ -381,7 +381,7 @@ export function ProjectDetailInteractive({ project }: { project: ProjectListing 
           <span>Lifestyle & Facilities</span>
         </div>
         <h2 className="mt-1 text-2xl font-black text-slate-950 dark:text-white">
-          Society Amenities
+          Amenities at {project.name}
         </h2>
 
         <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
@@ -404,7 +404,7 @@ export function ProjectDetailInteractive({ project }: { project: ProjectListing 
           <span>Neighborhood & Map</span>
         </div>
         <h2 className="mt-1 text-2xl font-black text-slate-950 dark:text-white">
-          Location & Site Office
+          {project.name} Location{project.locality ? `: ${project.locality}` : ""}
         </h2>
 
         <div className="mt-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4 rounded-2xl border border-slate-100 bg-slate-50 p-5 dark:border-slate-800 dark:bg-slate-800/40">

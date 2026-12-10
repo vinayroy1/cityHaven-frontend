@@ -4,7 +4,9 @@
  * and JSON-LD (BreadcrumbList, Place with geo, ItemList of nearby places).
  */
 import type { Metadata } from "next";
-import { SITE_URL } from "@/constants/seo";
+import { OG_IMAGE_URL, SITE_URL } from "@/constants/seo";
+import { fitDescription, fitTitle } from "@/lib/seo/fitMeta";
+import { PREFIX_TO_COUNTRY } from "@/app/nearby/_views/prefix";
 import { CATEGORY_META, categoryOf, fmtKm, travel, type CategoryKey, type ExplorerItem } from "./nearbyCategories";
 
 export type LocalitySeoInput = {
@@ -92,6 +94,13 @@ export function localityFaqs(p: LocalitySeoInput): Faq[] {
   return faqs;
 }
 
+/** "uk/glasgow/x" -> "GB", "mumbai/x" -> "IN". */
+const countryOfSlug = (slug: string) => {
+  const parts = slug.split("/");
+  return parts.length > 2 ? PREFIX_TO_COUNTRY[parts[0].toLowerCase()] ?? "IN" : "IN";
+};
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
 export function localityMetadata(p: LocalitySeoInput): Metadata {
   const m = byCat(p.items);
   const metro = m.get("metro")?.[0];
@@ -99,19 +108,23 @@ export function localityMetadata(p: LocalitySeoInput): Metadata {
   const schN = m.get("school")?.length ?? 0;
   const place = `${p.name}, ${p.city}`;
 
-  const title = `${place}: Metro, Hospitals, Schools${p.pincode ? ` & Pincode ${p.pincode}` : ""}`;
-  const counts = [
-    hospN ? `${hospN} hospitals` : null,
-    schN ? `${schN} schools` : null,
-    m.get("mall")?.length ? `${m.get("mall")!.length} malls` : null,
-  ].filter(Boolean);
-  const description = [
-    metro ? `Nearest metro to ${p.name}: ${metro.name} (${fmtKm(metro.distanceKm)}).` : null,
+  const cc = countryOfSlug(p.slug);
+  const codeLabel = cc === "IN" ? "Pincode" : "Postcode";
+  // Only promise a metro when there is one nearby.
+  const what = metro ? "Metro, Hospitals & Schools" : "Hospitals, Schools & Malls";
+  const title = fitTitle([
+    `${place}: ${what}${p.pincode ? `, ${codeLabel} ${p.pincode}` : ""}`,
+    `${place}: ${what}`,
+    `${p.name}: ${what}`,
+    `${place} Locality Guide`,
+  ]);
+  const mallN = m.get("mall")?.length ?? 0;
+  const counts = [hospN ? plural(hospN, "hospital") : null, schN ? plural(schN, "school") : null, mallN ? plural(mallN, "mall") : null].filter(Boolean);
+  const description = fitDescription([
+    metro ? `Nearest metro to ${p.name}: ${metro.name} (${fmtKm(metro.distanceKm)}).` : `What's near ${place}: hospitals, schools, malls and transport.`,
     counts.length ? `${counts.join(", ")} nearby.` : null,
-    `Distances, travel time & directions for ${place}${p.pincode ? ` (${p.pincode})` : ""}.`,
-  ]
-    .filter(Boolean)
-    .join(" ");
+    `Distances, travel time and directions${p.pincode ? ` for ${p.pincode}` : ""}.`,
+  ]);
 
   const keywords = [
     `${p.name} ${p.city}`,
@@ -132,7 +145,7 @@ export function localityMetadata(p: LocalitySeoInput): Metadata {
 
   const url = `${SITE_URL}/nearby/${p.slug}`;
   return {
-    title,
+    title: { absolute: title },
     description,
     keywords,
     alternates: { canonical: `/nearby/${p.slug}` },
@@ -140,15 +153,16 @@ export function localityMetadata(p: LocalitySeoInput): Metadata {
     openGraph: {
       type: "website",
       url,
-      title: `What's near ${place}? Metro, hospitals, schools & more`,
+      title: `What's near ${place}? ${metro ? "Metro, hospitals" : "Hospitals"}, schools & more`,
       description,
       siteName: "Awasio",
-      locale: "en_IN",
+      locale: cc === "IN" ? "en_IN" : cc === "GB" ? "en_GB" : "en",
+      images: [{ url: OG_IMAGE_URL, width: 1200, height: 630, alt: `${place} locality guide` }],
     },
     twitter: { card: "summary_large_image", title: `What's near ${place}?`, description },
     other: p.coordinates
       ? {
-          "geo.region": "IN",
+          "geo.region": cc,
           "geo.placename": place,
           "geo.position": `${p.coordinates.lat};${p.coordinates.lng}`,
           ICBM: `${p.coordinates.lat}, ${p.coordinates.lng}`,

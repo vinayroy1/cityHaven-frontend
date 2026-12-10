@@ -16,7 +16,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Find Metro, Hospitals, Schools & Malls Near Any Locality",
   description:
-    "Check nearby metro stations, hospitals, schools, colleges, malls, IT parks and airports for any locality in India, with distances and travel time. Free locality guide by Awasio.",
+    "Find the nearest metro, hospitals, schools, malls and airport for any locality in India, with distances and travel time. Free locality guide by Awasio.",
   alternates: { canonical: "/nearby" },
 };
 

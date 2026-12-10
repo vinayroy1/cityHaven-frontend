@@ -71,7 +71,7 @@ export function ProjectFilterRail({
   return (
     <aside className="sticky top-24 hidden max-h-[calc(100vh-7rem)] w-72 shrink-0 flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 md:flex">
       <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4 dark:border-slate-800">
-        <div className="flex items-center gap-2"><SlidersHorizontal className="h-4 w-4 text-rose-500" /><h2 className="font-bold">Filters {activeCount > 0 && <span className="text-rose-600">({activeCount})</span>}</h2></div>
+        <div className="flex items-center gap-2"><SlidersHorizontal className="h-4 w-4 text-rose-500" /><p className="font-bold">Filters {activeCount > 0 && <span className="text-rose-600">({activeCount})</span>}</p></div>
         {activeCount > 0 && <button type="button" onClick={onReset} className="text-xs font-semibold text-rose-600">Reset</button>}
       </div>
       <div className="space-y-5 overflow-y-auto p-5">

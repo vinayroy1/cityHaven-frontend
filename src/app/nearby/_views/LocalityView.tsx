@@ -1,3 +1,4 @@
+import { categoryOf } from "@/components/nearby/nearbyCategories";
 import { SignupCreditCard } from "@/components/marketing/SignupCreditCard";
 import { LOCALITY_REVIEWS_LIVE, REVIEW_CREDITS, rateAreaHref } from "@/components/localityReview/config";
 import { getListingCity } from "@/constants/listingCities";
@@ -119,7 +120,7 @@ export async function LocalityView({ ck, lk }: { ck: string; lk: string }) {
               </span>
               <h1 className="mt-1.5 text-2xl font-black sm:mt-2 tracking-tight text-slate-900 dark:text-white sm:text-5xl">
                 {name}
-                <span className="sr-only">, {city}: nearest metro, hospitals, schools and more</span>
+                <span className="sr-only">, {city}: {items.some((i) => categoryOf(i) === "metro") ? "nearest metro, hospitals, schools and more" : "hospitals, schools, malls and more nearby"}</span>
               </h1>
               <p className="mt-2 hidden max-w-xl text-sm sm:block text-slate-600 dark:text-slate-400 sm:text-base">
                 Everything you&apos;d live close to — metro, hospitals, schools, colleges, malls and more, with walking and

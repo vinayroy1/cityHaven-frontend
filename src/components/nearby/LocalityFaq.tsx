@@ -61,7 +61,7 @@ export function LocalityFaq({ name, faqs }: { name: string; faqs: Faq[] }) {
       <div className="mb-3 flex items-end justify-between gap-3">
         <div>
           <h2 id="faq-title" className="text-lg font-bold text-slate-900 dark:text-white">
-            Quick answers
+            {name} FAQs
           </h2>
           <p className="text-xs text-slate-500">Common questions about living in {name}</p>
         </div>
