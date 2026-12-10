@@ -18,7 +18,7 @@ export const LISTING_SITEMAP_FILE = "listing-pages.xml";
  * <lastmod> for every URL here. Bump it only when the landing pages' content really changes (new
  * cities, new copy): Google trusts lastmod only while it stays accurate.
  */
-export const LISTING_PAGES_UPDATED = "2026-12-07";
+export const LISTING_PAGES_UPDATED = "2026-12-10";
 
 /** Landing pages without a property category entry. */
 export const LISTING_LANDING_PAGES = [
