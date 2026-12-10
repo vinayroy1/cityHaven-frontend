@@ -9,6 +9,8 @@
  */
 import { execSync } from "node:child_process";
 import fs from "node:fs";
+// Secrets come from .env.local (gitignored): R2_ENDPOINT, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY.
+try { process.loadEnvFile(".env.local"); } catch {}
 
 const args = process.argv.slice(2);
 const batchArg = args.find(a => a.startsWith("--batch="))?.split("=")[1] || "1";
@@ -20,7 +22,7 @@ console.log(`=== PREPARING PRODUCTION ENRICHMENT (Batch: ${batchArg}, Size: ${ba
 const remoteRunnerScript = `
 const { Client } = require("pg");
 
-const DATABASE_URL = process.env.DATABASE_URL || "postgresql://awasio_prod:124f917db33b818825f33202fd2f6a9d9bb533e89ebef38b@postgres:5432/awasio_prod_db";
+const DATABASE_URL = process.env.DATABASE_URL;
 
 const GURGAON_SECTOR_PRICE_MAP = {
   "102": { minPerSqFt: 11000, maxPerSqFt: 16500, pincode: "122006" },

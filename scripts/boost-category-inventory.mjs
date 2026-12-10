@@ -4,6 +4,8 @@ import crypto from "crypto";
 import { execSync } from "child_process";
 import { S3Client, PutObjectCommand } from "/Users/vinaykumar/Desktop/myProjects/awasio-backend/node_modules/@aws-sdk/client-s3/dist-cjs/index.js";
 import { VERIFIED_OWNERS, getOwnerContact, CATEGORIES, CITIES_59, searchOlx } from "./source-and-seed-pan-india-properties.mjs";
+// Secrets come from .env.local (gitignored): R2_ENDPOINT, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY.
+try { process.loadEnvFile(".env.local"); } catch {}
 
 const BASE_DIR = "/Users/vinaykumar/Desktop/awasio-sourced-properties";
 const IMAGES_DIR = path.join(BASE_DIR, "pan_india_property_images");
@@ -18,10 +20,10 @@ const R2_BUCKET = "awasio-media";
 
 const s3 = new S3Client({
   region: "auto",
-  endpoint: "https://0d890d076a7e84f12dc8b90d8bb1a00c.r2.cloudflarestorage.com",
+  endpoint: process.env.R2_ENDPOINT,
   credentials: {
-    accessKeyId: "f6e73586e77e75a0c967aa85944e959b",
-    secretAccessKey: "3b9531a5a59e122e04589a763d619a2761b180ec7dba6f3dd01f6f971233408a",
+    accessKeyId: process.env.R2_ACCESS_KEY_ID,
+    secretAccessKey: process.env.R2_SECRET_ACCESS_KEY,
   },
 });
 

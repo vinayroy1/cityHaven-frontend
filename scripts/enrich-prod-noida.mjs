@@ -5,13 +5,15 @@
  */
 import { execSync } from "node:child_process";
 import fs from "node:fs";
+// Secrets come from .env.local (gitignored): R2_ENDPOINT, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY.
+try { process.loadEnvFile(".env.local"); } catch {}
 
 console.log("=== PREPARING NOIDA BATCH ENRICHMENT (100 Projects) ===");
 
 const remoteRunnerScript = `
 const { Client } = require("pg");
 
-const DATABASE_URL = process.env.DATABASE_URL || "postgresql://awasio_prod:124f917db33b818825f33202fd2f6a9d9bb533e89ebef38b@postgres:5432/awasio_prod_db";
+const DATABASE_URL = process.env.DATABASE_URL;
 
 // Sector pricing map in Noida & Greater Noida (INR per sq.ft)
 const NOIDA_SECTOR_PRICE_MAP = {
