@@ -3,10 +3,12 @@ import { notFound } from "next/navigation";
 import { ListingPostSeo, listingMetadata } from "@/components/seo/ListingSeoContent";
 import { FooterLinks } from "@/app/homePage/components/FooterLinks";
 import ArchitectPageClient from "../ArchitectPageClient";
-import { getListingCity, LISTING_CITIES } from "@/constants/listingCities";
+import { getListingCity } from "@/constants/listingCities";
 
+// City pages are rendered on first visit and then cached (ISR), not at build time: each one loads nearby
+// data for ~40 localities, which made builds slow and hammered the backend as cities were added.
 export function generateStaticParams() {
-  return LISTING_CITIES.map((c) => ({ city: c.slug }));
+  return [];
 }
 
 export async function generateMetadata({
