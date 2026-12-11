@@ -93,6 +93,43 @@ export function SavePropertyButton({ propertyId, initialSaved = false }: SavePro
   );
 }
 
+const SPEC_CHIP =
+  "inline-flex shrink-0 items-center gap-1 rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300";
+
+/** Owner titles are sometimes one word ("flat"): then lead with the facts, "3 BHK Apartment". */
+function cardHeadline(title: string, bedrooms?: number | null, type?: string | null, isPg?: boolean) {
+  const clean = title.trim();
+  const thin = clean.length < 12 || !/[A-Z0-9]/.test(clean) || /^(flat|house|home|property|room|plot|shop|office|apartment|villa)s?$/i.test(clean);
+  if (thin) {
+    const facts = [!isPg && bedrooms ? `${bedrooms} BHK` : null, type || null].filter(Boolean).join(" ");
+    if (facts) return facts;
+  }
+  return clean.charAt(0).toUpperCase() + clean.slice(1);
+}
+
+/** "Undri · Undri · Pune" -> "Undri, Pune". */
+function dedupePlace(subtitle?: string) {
+  if (!subtitle) return "";
+  const seen = new Set<string>();
+  return subtitle
+    .split(/\s*[·,]\s*/)
+    .map((s) => s.trim())
+    .filter((s) => s && !seen.has(s.toLowerCase()) && seen.add(s.toLowerCase()))
+    .join(", ");
+}
+
+/** "₹48 L" + "1,680 sq.ft" -> "₹2,857/sq.ft". Only when both parse cleanly. */
+function pricePerSqft(price?: string, area?: string) {
+  if (!price || !area || !/sq\.?\s*ft/i.test(area)) return null;
+  const m = price.replace(/,/g, "").match(/([\d.]+)\s*(cr|crore|l|lac|lakh|k)?/i);
+  const sq = Number(area.replace(/,/g, "").match(/[\d.]+/)?.[0]);
+  if (!m || !sq) return null;
+  const unit = (m[2] || "").toLowerCase();
+  const rupees = Number(m[1]) * (unit.startsWith("c") ? 1e7 : unit.startsWith("l") ? 1e5 : unit === "k" ? 1e3 : 1);
+  const per = Math.round(rupees / sq);
+  return per >= 100 && per < 1e6 ? `₹${per.toLocaleString("en-IN")}/sq.ft` : null;
+}
+
 export function ResultCardSummary({
   title,
   href,
@@ -129,44 +166,53 @@ export function ResultCardSummary({
     .trim();
 
   if (compact) {
+    const headline = cardHeadline(displayTitle, bedrooms, type, isPg);
+    const place = dedupePlace(subtitle);
+    const perSqft = listingType?.toUpperCase() === "SELL" ? pricePerSqft(price, compactArea) : null;
+    const kicker = [owner ? `By ${owner}` : null, saleLabel].filter(Boolean).join(" · ");
     return (
       <div className="relative z-0 flex flex-1 flex-col p-3">
         {/* Category & Poster Indicator */}
-        <p className="text-[10px] font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400 truncate">
-          {type || (listingType?.toUpperCase() === "RENT" ? "For Rent" : listingType?.toUpperCase() === "PG" ? "PG / Co-Living" : "For Sale")}
-          {owner ? ` • By ${owner}` : ""}
-        </p>
+        <div className="flex min-w-0 items-center justify-between gap-2">
+          <p className="truncate text-[10px] font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400">
+            {kicker || type || "Property"}
+          </p>
+          {perSqft && <p className="shrink-0 text-[10px] font-semibold text-slate-500 dark:text-slate-400">{perSqft}</p>}
+        </div>
 
         {/* Title */}
         <h3
           title={title}
-          className="line-clamp-1 text-sm font-bold text-slate-950 group-hover:text-rose-600 transition dark:text-white mt-0.5"
+          className="line-clamp-1 text-[15px] font-bold leading-snug text-slate-950 group-hover:text-rose-600 transition dark:text-white mt-0.5"
         >
-          {href ? <CardTitleLink href={href}>{displayTitle}</CardTitleLink> : displayTitle}
+          {href ? <CardTitleLink href={href}>{headline}</CardTitleLink> : headline}
         </h3>
 
         {/* Location with MapPin */}
-        {subtitle && (
-          <p className="mt-1 flex min-w-0 items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400 truncate">
+        {place && (
+          <p className="mt-1 flex min-w-0 items-center gap-1 text-xs text-slate-500 dark:text-slate-400 truncate">
             <MapPin className="h-3 w-3 shrink-0 text-rose-500" />
-            <span className="truncate">{subtitle}</span>
+            <span className="truncate">{place}</span>
           </p>
         )}
 
         {/* Specifications chips: Single-line horizontal scroll, never wrap */}
         <div className="mt-2 flex items-center gap-1 overflow-x-auto no-scrollbar whitespace-nowrap py-0.5">
           {!isPg && bedrooms != null && bedrooms > 0 && (
-            <span className="shrink-0 rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+            <span className={SPEC_CHIP}>
+              <BedDouble className="h-3 w-3 text-slate-400" aria-hidden />
               {bedrooms} BHK
             </span>
           )}
           {bathrooms != null && bathrooms > 0 && (
-            <span className="shrink-0 rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+            <span className={SPEC_CHIP}>
+              <Bath className="h-3 w-3 text-slate-400" aria-hidden />
               {bathrooms} Bath
             </span>
           )}
           {compactArea && (
-            <span className="shrink-0 rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+            <span className={SPEC_CHIP}>
+              <Ruler className="h-3 w-3 text-slate-400" aria-hidden />
               {compactArea}
             </span>
           )}

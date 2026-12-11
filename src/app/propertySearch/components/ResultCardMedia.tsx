@@ -23,6 +23,12 @@ type ResultCardMediaProps = {
   listingType?: string | null;
 };
 
+const intentLabel = (listingType?: string | null) => {
+  const t = listingType?.toUpperCase();
+  return t === "RENT" ? "For rent" : t === "SELL" ? "For sale" : t === "PG" ? "PG / Co-living" : null;
+};
+const isMonthly = (listingType?: string | null) => ["RENT", "PG"].includes(listingType?.toUpperCase() ?? "");
+
 export function ResultCardMedia({
   image,
   title,
@@ -267,9 +273,10 @@ export function ResultCardMedia({
               <Sparkles className="h-3 w-3" />
               NEW
             </span>
-          ) : type ? (
-            <span className="rounded-full bg-slate-950/80 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white backdrop-blur-md">
-              {type}
+          ) : intentLabel(listingType) ? (
+            // The type is in the headline below; the photo says what kind of deal it is.
+            <span className="rounded-full bg-white/95 px-2 py-0.5 text-[10px] font-bold text-slate-800 shadow-xs backdrop-blur-md">
+              {intentLabel(listingType)}
             </span>
           ) : null}
         </div>
@@ -306,10 +313,13 @@ export function ResultCardMedia({
       {/* Price overlay on compact like project cards */}
       {compact && price && (
         <div className="absolute left-2.5 bottom-2.5 z-10 max-w-[calc(100%-4.5rem)] pointer-events-none">
-          <span className="block text-[9px] font-bold uppercase tracking-wider text-slate-300 drop-shadow-xs">
-            {listingType?.toUpperCase() === "RENT" ? "Rent" : listingType?.toUpperCase() === "PG" ? "Starts at" : "Price"}
-          </span>
-          <p className="truncate text-sm sm:text-base font-black text-white leading-tight drop-shadow-md">{price}</p>
+          {listingType?.toUpperCase() === "PG" && (
+            <span className="block text-[10px] font-semibold text-white/80 drop-shadow-xs">Starts at</span>
+          )}
+          <p className="truncate text-lg font-black leading-tight tracking-tight text-white drop-shadow-md">
+            {price}
+            {isMonthly(listingType) && !/\/\s*(mo|month)/i.test(price) && <span className="ml-0.5 text-xs font-semibold text-white/85">/month</span>}
+          </p>
         </div>
       )}
 
