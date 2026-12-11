@@ -40,6 +40,7 @@ import {
 } from "@/features/documents/api";
 import { useMyPropertiesQuery } from "@/features/propertyListing/api";
 import { toast } from "sonner";
+import { gateImageForUpload } from "@/lib/utils/imageCompression";
 
 // Standard legal templates with formatted text
 const STANDARD_TEMPLATES: Record<
@@ -362,10 +363,13 @@ function DocumentsContent() {
     try {
       const propIdNumber = uploadPropertyId ? Number(uploadPropertyId) : null;
 
+      // Photos of documents are compressed like every other upload; PDFs pass through unchanged.
+      const upload = await gateImageForUpload(selectedFile);
+
       // 1. Get presigned R2 upload URL
       const presigned = await getPresignedUrl({
-        fileName: selectedFile.name,
-        contentType: selectedFile.type || "application/pdf",
+        fileName: upload.name,
+        contentType: upload.type || "application/pdf",
         propertyId: propIdNumber,
       }).unwrap();
 
@@ -375,9 +379,9 @@ function DocumentsContent() {
       const uploadRes = await fetch(presigned.uploadUrl, {
         method: "PUT",
         headers: {
-          "Content-Type": selectedFile.type || "application/pdf",
+          "Content-Type": upload.type || "application/pdf",
         },
-        body: selectedFile,
+        body: upload,
       });
 
       if (!uploadRes.ok) {

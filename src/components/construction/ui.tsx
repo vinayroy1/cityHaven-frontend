@@ -5,7 +5,7 @@ import { IMAGE_ACCEPT, imagesOnly } from "@/lib/media/imageOnly";
 import React from "react";
 import { ImagePlus, Loader2, X } from "lucide-react";
 import { useGetPresignedUploadUrlMutation } from "@/features/propertyListing/api";
-import { compressImage } from "@/lib/utils/imageCompression";
+import { gateImageForUpload } from "@/lib/utils/imageCompression";
 import { cn } from "@/components/ui/utils";
 
 export const inputCls =
@@ -201,12 +201,7 @@ export function useConstructionUpload() {
   return React.useCallback(
     async (original: File, entityId: string | number, subFolder: string) => {
       let file = original;
-      if (/^image\/(jpe?g|png|webp|heic|heif|avif)$/i.test(file.type)) {
-        file = await compressImage(file, {
-          maxDimension: 2400,
-          quality: 0.85,
-        }).catch(() => original);
-      }
+      file = await gateImageForUpload(file, { maxDimension: 2400, quality: 0.85 });
       if (!/^image\//.test(file.type))
         throw new Error(
           `${original.name} isn't a photo. Please choose a JPG, PNG or WebP image.`,

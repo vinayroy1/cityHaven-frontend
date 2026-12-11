@@ -16,7 +16,7 @@ export interface CompressionOptions {
   maxDimension?: number;
   /** Perceptual quality factor (0.0 to 1.0). Default is 0.82 (the perceptual sweet spot). */
   quality?: number;
-  /** Files under this byte size will bypass compression. Default is 600KB. */
+  /** Files under this byte size will bypass compression. Default is 50KB. */
   thresholdBytes?: number;
   /** Preferred mime type. Default is 'image/webp' with automatic 'image/jpeg' fallback. */
   preferredMimeType?: "image/webp" | "image/jpeg";
@@ -33,10 +33,25 @@ export interface CompressionResult {
   wasCompressed: boolean;
 }
 
+/** Never re-encoded: animation (GIF) and vector (SVG) would be lost. */
+const KEEP_AS_IS = /^image\/(gif|svg\+xml)$/i;
+
+/**
+ * THE upload gate: every image goes through this before it is presigned and PUT to R2 (Cloudflare).
+ * JPEG / PNG / WebP / BMP / TIFF / AVIF / HEIC (where the browser can decode it) over 50 KB become
+ * WebP, at most 1920px, quality 0.82. GIF, SVG and non-images pass through unchanged. If the
+ * result is not smaller, or the browser cannot decode the file, the original is uploaded.
+ * Call it before asking for the presigned URL: the URL is signed for the file's content type.
+ */
+export async function gateImageForUpload(file: File, options?: CompressionOptions): Promise<File> {
+  if (!file.type.startsWith("image/") && !/\.(heic|heif)$/i.test(file.name)) return file;
+  return compressImage(file, options).catch(() => file);
+}
+
 const DEFAULT_OPTIONS: Required<CompressionOptions> = {
   maxDimension: 1920,
   quality: 0.82,
-  thresholdBytes: 600 * 1024, // 600 KB
+  thresholdBytes: 50 * 1024, // 50 KB: smaller files gain almost nothing
   preferredMimeType: "image/webp",
 };
 
@@ -97,7 +112,11 @@ export async function compressImageWithStats(
 ): Promise<CompressionResult> {
   const opts = { ...DEFAULT_OPTIONS, ...customOptions };
 
-  // Skip non-image files (e.g. video files, documents)
+  // Skip non-image files (e.g. video files, documents), and images a canvas would damage:
+  // GIF keeps only its first frame, SVG would be rasterised (blurry logos / drawings).
+  if (KEEP_AS_IS.test(file.type)) {
+    return { file, originalSize: file.size, compressedSize: file.size, savedBytes: 0, savedPercentage: 0, width: 0, height: 0, wasCompressed: false };
+  }
   if (!file.type.startsWith("image/")) {
     return {
       file,
@@ -184,6 +203,10 @@ export async function compressImageWithStats(
         if (ctx) {
           ctx.imageSmoothingEnabled = true;
           ctx.imageSmoothingQuality = "high";
+          if (targetMimeType === "image/jpeg") {
+            ctx.fillStyle = "#fff"; // JPEG has no alpha: transparent PNG areas would turn black
+            ctx.fillRect(0, 0, targetWidth, targetHeight);
+          }
           ctx.drawImage(finalBitmap, 0, 0, targetWidth, targetHeight);
         }
       } catch {

@@ -58,6 +58,7 @@ import { SeekerAvatarPlaceholder } from "./SeekerAvatarPlaceholder";
 import { COUNTRY_LIST, getCountry } from "@/config/countries";
 import { getSelectedCountry } from "@/lib/country/countryStore";
 import { SearchableSelect } from "@/components/propertyListing/SearchableSelect";
+import { gateImageForUpload } from "@/lib/utils/imageCompression";
 
 const ROOM_TYPES = ["Private Room", "Shared Room (Twin)", "Shared Room (3+)", "Whole Flat"];
 const BHK_OPTIONS = [1, 2, 3, 4, 5];
@@ -339,8 +340,9 @@ export function FlatmateListingWizard({
       const subFolder = mode === "HAVE_ROOM" ? "photos" : "profiles";
       const uploaded = selected.map((file) =>
         stageUpload(file, async () => {
-          const presigned = await getPresignedUploadUrl({ fileName: file.name, contentType: file.type, category: "flatmates", subFolder }).unwrap();
-          const response = await fetch(presigned.uploadUrl, { method: "PUT", headers: { "Content-Type": file.type }, body: file });
+          const up = await gateImageForUpload(file);
+          const presigned = await getPresignedUploadUrl({ fileName: up.name, contentType: up.type, category: "flatmates", subFolder }).unwrap();
+          const response = await fetch(presigned.uploadUrl, { method: "PUT", headers: { "Content-Type": up.type }, body: up });
           if (!response.ok) throw new Error(`Could not upload ${file.name}`);
           return presigned.publicUrl;
         }),

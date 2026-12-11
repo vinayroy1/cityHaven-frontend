@@ -30,6 +30,7 @@ import type { FlatmateListing, FlatmateListingInput } from "@/types/flatmate.typ
 import { isRealUserPhoto } from "./FlatmateCard";
 import { SeekerAvatarPlaceholder } from "./SeekerAvatarPlaceholder";
 import { getCountry } from "@/config/countries";
+import { gateImageForUpload } from "@/lib/utils/imageCompression";
 
 export interface FlatmateEditModalProps {
   listing: FlatmateListing | null;
@@ -118,8 +119,9 @@ export function FlatmateEditModal({ listing, isOpen, onClose, onSuccess }: Flatm
       // Kept in the browser and uploaded when the edit is saved (lib/deferredUpload).
       const subFolder = isPlaceListing ? "photos" : "profiles";
       const url = stageUpload(file, async () => {
-        const presigned = await getPresignedUploadUrl({ fileName: file.name, contentType: file.type, category: "flatmates", subFolder }).unwrap();
-        const res = await fetch(presigned.uploadUrl, { method: "PUT", headers: { "Content-Type": file.type }, body: file });
+        const up = await gateImageForUpload(file);
+        const presigned = await getPresignedUploadUrl({ fileName: up.name, contentType: up.type, category: "flatmates", subFolder }).unwrap();
+        const res = await fetch(presigned.uploadUrl, { method: "PUT", headers: { "Content-Type": up.type }, body: up });
         if (!res.ok) throw new Error("Upload failed");
         return presigned.publicUrl;
       });

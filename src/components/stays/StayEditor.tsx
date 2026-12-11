@@ -17,6 +17,7 @@ import { stayErrorMessage, useSaveStay } from "@/features/stays/api";
 import { BED_TYPES, BOOKING_PLATFORMS, FACILITIES, ROOM_FEATURES, STAY_TYPES, bookingUrlError, stayPath } from "@/features/stays/options";
 import type { Stay, StayInput, StayRoom } from "@/features/stays/types";
 import { getSelectedCountry } from "@/lib/country/countryStore";
+import { gateImageForUpload } from "@/lib/utils/imageCompression";
 
 const emptyRoom = (): StayRoom => ({
   name: "",
@@ -142,8 +143,9 @@ function usePhotoUpload() {
         // Kept in the browser and uploaded when the stay is saved (lib/deferredUpload).
         out.push(
           stageUpload(file, async () => {
-            const p = await getUrl({ fileName: file.name, contentType: file.type, category: "stays", subFolder: sub }).unwrap();
-            const r = await fetch(p.uploadUrl, { method: "PUT", headers: { "Content-Type": file.type }, body: file });
+            const up = await gateImageForUpload(file);
+            const p = await getUrl({ fileName: up.name, contentType: up.type, category: "stays", subFolder: sub }).unwrap();
+            const r = await fetch(p.uploadUrl, { method: "PUT", headers: { "Content-Type": up.type }, body: up });
             if (!r.ok) throw new Error("Upload failed");
             return p.publicUrl;
           }),

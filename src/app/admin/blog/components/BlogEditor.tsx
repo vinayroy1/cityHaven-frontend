@@ -11,6 +11,7 @@ import {
   useUpdateBlogPostMutation,
 } from "@/features/blog/api";
 import type { BlogContentBlock, BlogPost, BlogPostInput, BlogPostStatus } from "@/types/blog.types";
+import { gateImageForUpload } from "@/lib/utils/imageCompression";
 
 const field = "w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-rose-400 focus:ring-4 focus:ring-rose-500/10 dark:border-slate-700 dark:bg-slate-900 dark:text-white";
 const emptyBlock = (): BlogContentBlock => ({ type: "paragraph", text: "" });
@@ -58,9 +59,10 @@ export default function BlogEditor({ post }: { post?: BlogPost }) {
     patch("content", [...form.content, blocks[type]]);
   };
 
-  async function uploadCover(file?: File) {
-    if (!file) return;
+  async function uploadCover(picked?: File) {
+    if (!picked) return;
     try {
+      const file = await gateImageForUpload(picked);
       const signed = await getUploadUrl({ fileName: file.name, contentType: file.type }).unwrap();
       const response = await fetch(signed.uploadUrl, { method: "PUT", headers: { "Content-Type": file.type }, body: file });
       if (!response.ok) throw new Error("Upload failed");

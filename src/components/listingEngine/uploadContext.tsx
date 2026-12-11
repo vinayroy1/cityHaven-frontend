@@ -2,7 +2,7 @@
 
 import React, { createContext, useCallback, useContext, useMemo } from "react";
 import { useGetPresignedUploadUrlMutation } from "@/features/propertyListing/api";
-import { compressImage } from "@/lib/utils/imageCompression";
+import { gateImageForUpload } from "@/lib/utils/imageCompression";
 import { stageUpload } from "@/lib/deferredUpload";
 
 export type UploadOptions = {
@@ -35,9 +35,7 @@ export function PresignUploadProvider({
   const [presign] = useGetPresignedUploadUrlMutation();
   const upload = useCallback<Uploader>(
     async (raw, opts = {}) => {
-      const file = raw.type.startsWith("image/")
-        ? await compressImage(raw).catch(() => raw)
-        : raw;
+      const file = await gateImageForUpload(raw);
       // Uploaded when the listing is saved (lib/deferredUpload).
       return stageUpload(file, async () => {
         const res = await presign({

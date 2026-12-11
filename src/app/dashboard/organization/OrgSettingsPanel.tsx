@@ -16,7 +16,7 @@ import {
   useUpdateOrganizationMutation,
 } from "@/features/organizations/api";
 import { useGetPresignedUploadUrlMutation } from "@/features/propertyListing/api";
-import { compressImage } from "@/lib/utils/imageCompression";
+import { gateImageForUpload } from "@/lib/utils/imageCompression";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 const ORG_TYPES = [
@@ -56,7 +56,7 @@ export function OrgSettingsPanel({ org, onLeft }: { org: Organization; onLeft: (
     if (!original.type.startsWith("image/")) return toast.error("Choose a JPG, PNG or WebP image.");
     setUploading(true);
     try {
-      const file = await compressImage(original, { maxDimension: 512, quality: 0.9 }).catch(() => original);
+      const file = await gateImageForUpload(original, { maxDimension: 512, quality: 0.9 });
       if (file.size > 5 * 1024 * 1024) throw new Error("Logo must be under 5 MB.");
       const signed = await presign({
         fileName: file.name,

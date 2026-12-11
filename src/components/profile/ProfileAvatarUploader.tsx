@@ -4,6 +4,7 @@ import React, { useRef, useState } from "react";
 import { Camera, Loader2, Trash2, User, UploadCloud } from "lucide-react";
 import { useGetPresignedUploadUrlMutation } from "@/features/propertyListing/api";
 import { toast } from "sonner";
+import { gateImageForUpload } from "@/lib/utils/imageCompression";
 
 export interface ProfileAvatarUploaderProps {
   currentImageUrl?: string | null;
@@ -58,17 +59,18 @@ export function ProfileAvatarUploader({
     setIsUploading(true);
 
     try {
+      const up = await gateImageForUpload(file, { maxDimension: 512, quality: 0.85 });
       const presigned = await getPresignedUploadUrl({
-        fileName: file.name,
-        contentType: file.type,
+        fileName: up.name,
+        contentType: up.type,
         category: "avatars",
         subFolder: "profiles",
       }).unwrap();
 
       const uploadRes = await fetch(presigned.uploadUrl, {
         method: "PUT",
-        headers: { "Content-Type": file.type },
-        body: file,
+        headers: { "Content-Type": up.type },
+        body: up,
       });
 
       if (!uploadRes.ok) {

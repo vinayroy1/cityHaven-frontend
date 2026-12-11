@@ -12,6 +12,7 @@ import { BadgeCheck, FileUp, Loader2, X } from "lucide-react";
 import { API_ENDPOINTS } from "@/constants/api-endpoints";
 import { apiClient } from "@/lib/services/api/client";
 import { getStoredUserContact } from "@/lib/auth/storedUser";
+import { gateImageForUpload } from "@/lib/utils/imageCompression";
 
 type Props = { projectId: number | string; projectName: string; developerName: string };
 
@@ -60,12 +61,13 @@ export default function ClaimProjectCard({ projectId, projectName, developerName
     if (file.size > MAX_BYTES) return toast.error("File is too large (max 10 MB)");
     setBusy(true);
     try {
+      const up = await gateImageForUpload(file); // PDFs pass through unchanged
       const presign = await apiClient.post<{ uploadUrl: string; key: string }>(API_ENDPOINTS.projects.claimPresign(projectId), {
-        fileName: file.name,
-        contentType: file.type,
+        fileName: up.name,
+        contentType: up.type,
       });
       const slot = ((presign as { data?: { uploadUrl: string; key: string } }).data ?? presign) as unknown as { uploadUrl: string; key: string };
-      const put = await fetch(slot.uploadUrl, { method: "PUT", headers: { "Content-Type": file.type }, body: file });
+      const put = await fetch(slot.uploadUrl, { method: "PUT", headers: { "Content-Type": up.type }, body: up });
       if (!put.ok) throw new Error("Upload failed. Please try again.");
       await apiClient.post(API_ENDPOINTS.projects.claim(projectId), { ...form, proofKey: slot.key });
       setDone(true);

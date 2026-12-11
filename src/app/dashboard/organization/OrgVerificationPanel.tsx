@@ -16,6 +16,7 @@ import {
   useSubmitOrganizationRegistrationMutation,
 } from "@/features/organizations/api";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { gateImageForUpload } from "@/lib/utils/imageCompression";
 
 const TYPES: { value: OrgRegistrationType; label: string; hint: string }[] = [
   { value: "GSTIN", label: "GSTIN", hint: "15-character GST number" },
@@ -70,10 +71,11 @@ export function OrgVerificationPanel({ org }: { org: Organization }) {
     try {
       let documentKey: string | null = null;
       if (file) {
-        if (file.size > 10 * 1024 * 1024) throw new Error("File must be under 10 MB.");
-        const contentType = file.type || "application/pdf";
-        const slot = await presign({ orgId: org.id, fileName: file.name, contentType }).unwrap();
-        const res = await fetch(slot.uploadUrl, { method: "PUT", headers: { "Content-Type": contentType }, body: file });
+        const up = await gateImageForUpload(file); // PDFs pass through unchanged
+        if (up.size > 10 * 1024 * 1024) throw new Error("File must be under 10 MB.");
+        const contentType = up.type || "application/pdf";
+        const slot = await presign({ orgId: org.id, fileName: up.name, contentType }).unwrap();
+        const res = await fetch(slot.uploadUrl, { method: "PUT", headers: { "Content-Type": contentType }, body: up });
         if (!res.ok) throw new Error("Upload failed. Please try again.");
         documentKey = slot.key;
       }
