@@ -40,6 +40,8 @@ export interface ListingSeo {
   cityTitle?: string;
   /** Same as cityTitle with a shorter part after ":", for places too long for cityTitle in ~60 chars. */
   cityTitleShort?: string;
+  /** Last-resort title when neither fits; defaults to the part of cityTitle before ":". Keep it unique per page. */
+  cityTitleBare?: string;
   cityH1?: string;
   /** H2s for the "How it works" and "Why list on Awasio" sections (defaults to those words). */
   stepsHeading?: string;

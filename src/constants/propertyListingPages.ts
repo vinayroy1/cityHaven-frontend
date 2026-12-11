@@ -109,6 +109,7 @@ export const PROPERTY_CATEGORY_PAGES: Record<PropertyCategoryKey, ListingSeo> = 
     title: "Sell Property Online Free: Sell Your Flat or House Without Broker",
     cityTitle: "Free Property Listing in {city}: Sell Flat or House Online",
     cityTitleShort: "Free Property Listing in {city}: Sell Flat or House",
+    cityTitleBare: "Sell Property Online in {city}",
     cityH1: "Free Property Listing in {city}: Sell Flat or House Online",
     cityDescription: "Sell your flat, house or villa in {city} online free. Add price, area and photos; buyers contact you directly. No broker, 0% commission.",
     description:

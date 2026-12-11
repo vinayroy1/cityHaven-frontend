@@ -16,11 +16,24 @@ import { fitTitle, TITLE_MAX } from "@/lib/seo/fitMeta";
 const cityHeading = (base: string, template: string | undefined, city: string) =>
   template ? template.replace("{city}", city) : `${base} in ${city}`;
 
-/** Google cuts desktop titles past ~60 chars: try the full title, then the short one, then the part before ":" (see lib/seo/fitMeta). */
-/** Each candidate in order gets " | Awasio" only if it still fits, so a fuller title beats a branded shorter one. */
-const fitListingTitle = (...titles: string[]) => {
-  const list = [...titles, titles[0].split(":")[0].trim()];
-  return list.map((t) => fitTitle([t])).find((t) => t.length <= TITLE_MAX) ?? fitTitle(list);
+/**
+ * Google cuts desktop titles past ~60 chars: use the first candidate that fits, with " | Awasio" only if it still
+ * fits, so a fuller title beats a branded shorter one (see lib/seo/fitMeta).
+ */
+const fitListingTitle = (candidates: string[]) => {
+  const fits = candidates.find((t) => t.length <= TITLE_MAX);
+  return fitTitle(fits ? [fits] : candidates);
+};
+
+/** Title candidates for a place, fullest first; every one keeps the place so city pages never share a title. */
+const placeTitles = (s: ListingSeo, place: string) => {
+  const full = cityHeading(s.title, s.cityTitle, place);
+  const bare = s.cityTitleBare
+    ? s.cityTitleBare.replace("{city}", place)
+    : s.cityTitle
+      ? full.split(":")[0].trim()
+      : `${s.title.split(":")[0].trim()} in ${place}`;
+  return [full, ...(s.cityTitleShort ? [cityHeading(s.title, s.cityTitleShort, place)] : []), bare];
 };
 
 /** H1 for long place names: keep the part before ":" once it passes ~80 chars. */
@@ -57,11 +70,9 @@ export function listingMetadata(
   const s = LISTING_SEO[key];
   const place = cityContext ? (locality ? `${locality.name}, ${cityContext.city}` : cityContext.city) : "";
   const fullTitle = cityContext
-    ? fitListingTitle(
-        cityHeading(s.title, s.cityTitle, place),
-        ...(s.cityTitleShort ? [cityHeading(s.title, s.cityTitleShort, place)] : []),
-      )
-    : fitListingTitle(s.title);
+    ? // Long "Locality, City" names fall back to the locality alone before anything is cut.
+      fitListingTitle([...placeTitles(s, place), ...(locality ? placeTitles(s, locality.name).slice(-1) : [])])
+    : fitListingTitle([s.title, s.title.split(":")[0].trim()]);
   const description = cityContext
     ? s.cityDescription
       ? fitDescription(s.cityDescription, place, locality?.name)
