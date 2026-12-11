@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { StaleProfileCheck } from "@/components/common/StaleProfileCheck";
+import { API_ENDPOINTS } from "@/constants/api-endpoints";
 import { notFound, permanentRedirect } from "next/navigation";
 import { buildCanonical, OG_IMAGE_URL } from "@/constants/seo";
 import { listingPath, splitCountry, titleFromSlug } from "@/lib/seo/countryPath";
@@ -70,5 +72,11 @@ export default async function PanditRoute({ params }: Props) {
   // An empty city / area still renders (empty state, noindex) so picking it never lands on a 404.
   const canonical = listingPath(PANDIT_BASE, r.city, r.locality, items[0]?.countryCode ?? r.country);
   if (canonical !== path) permanentRedirect(canonical);
-  return <DirectoryPage city={r.city} locality={r.locality} country={r.country} items={items} total={dir.data?.pagination.total ?? 0} cities={cities.data ?? []} />;
+  const slug = splitCountry(segments.map((s) => s.toLowerCase())).rest[1];
+  return (
+    <>
+      {slug && !items.length && <StaleProfileCheck section="pandits" detailUrl={API_ENDPOINTS.pandits.detail(slug)} />}
+      <DirectoryPage city={r.city} locality={r.locality} country={r.country} items={items} total={dir.data?.pagination.total ?? 0} cities={cities.data ?? []} />
+    </>
+  );
 }

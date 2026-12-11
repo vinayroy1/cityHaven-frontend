@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { StaleProfileCheck } from "@/components/common/StaleProfileCheck";
+import { API_ENDPOINTS } from "@/constants/api-endpoints";
 import { notFound, permanentRedirect } from "next/navigation";
 import { splitCountry } from "@/lib/seo/countryPath";
 import { architectProfilePath } from "@/features/architect/options";
@@ -48,7 +50,13 @@ export default async function ArchitectRoute({ params }: Props) {
   }
 
   // An empty city / area still renders (empty state, noindex) so picking it never lands on a 404.
-  const { dir, canonical } = await loadPlaceResults(r.place);
+  const { dir, items, canonical } = await loadPlaceResults(r.place);
   if (canonical !== path) permanentRedirect(canonical);
-  return <ArchitectCityView place={r.place} dir={dir} />;
+  const slug = splitCountry(segments.map((s) => s.toLowerCase())).rest[1];
+  return (
+    <>
+      {slug && !items.length && <StaleProfileCheck section="architects" detailUrl={API_ENDPOINTS.architect.detail(slug)} />}
+      <ArchitectCityView place={r.place} dir={dir} />
+    </>
+  );
 }

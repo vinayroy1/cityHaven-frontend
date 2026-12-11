@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { StaleProfileCheck } from "@/components/common/StaleProfileCheck";
+import { API_ENDPOINTS } from "@/constants/api-endpoints";
 import { notFound, permanentRedirect } from "next/navigation";
 import { buildCanonical, OG_IMAGE_URL } from "@/constants/seo";
 import { interiorProfilePath } from "@/lib/interiors/profileUrl";
@@ -25,6 +27,12 @@ const BASE = "/interior-designers";
  * /interior-designers[/cc]/city/<locality> locality page (when <slug> is not a designer)
  * India has no country segment; other countries use their ISO code (see lib/seo/countryPath).
  */
+/** The segment that would be a designer slug: /city/<slug>, or a shared /<slug> without the city. */
+function slugCandidate(segments: string[]) {
+  const { rest } = splitCountry(segments.map((s) => s.toLowerCase()));
+  return rest.length === 2 ? rest[1] : rest.length === 1 ? rest[0] : null;
+}
+
 async function resolve(segments: string[]) {
   const { country, rest } = splitCountry(segments.map((s) => s.toLowerCase()));
   if (rest.length === 2) {
@@ -109,6 +117,9 @@ export default async function InteriorDesignersRoute({ params }: Props) {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      {!r.items.length && slugCandidate(segments) && (
+        <StaleProfileCheck section="interiors" detailUrl={API_ENDPOINTS.interiors.detail(encodeURIComponent(slugCandidate(segments)!))} />
+      )}
       <DirectoryClient key={path} initialCity={r.city} initialLocality={r.locality ?? ""} country={r.country} initialState="" initialData={r.data} />
     </>
   );
