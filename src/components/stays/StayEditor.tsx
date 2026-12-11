@@ -693,7 +693,7 @@ export function StayEditor({
       </Card>
 
       {/* Sticky actions */}
-      <div className="fixed inset-x-0 bottom-[calc(4rem+1px+env(safe-area-inset-bottom,0px))] z-40 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur lg:bottom-0 dark:border-slate-800 dark:bg-slate-900/95">
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur dark:border-slate-800 dark:bg-slate-900/95">
         <div className="mx-auto flex max-w-3xl items-center gap-2">
           <p className="hidden min-w-0 flex-1 truncate text-xs text-slate-500 sm:block">
             {problems.length ? `To publish: ${problems[0]}` : "Ready to publish ✓"}

@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Gift, X } from "lucide-react";
 import { isPendingVerification, requestVerifyAccount, verifyCodeSentTo } from "@/lib/quickSignup";
-import { isListingFormPath } from "@/lib/listingFormPath";
+import { isListingFlowPath } from "@/lib/listingFormPath";
 
 const DISMISS_KEY = "awasio_verify_bar_dismissed";
 const HIDDEN_ON = ["/login", "/auth"];
@@ -33,7 +33,7 @@ export function VerifyAccountBar() {
     };
   }, []);
 
-  if (!pending || dismissed || HIDDEN_ON.some((r) => pathname?.startsWith(r)) || isListingFormPath(pathname)) return null;
+  if (!pending || dismissed || HIDDEN_ON.some((r) => pathname?.startsWith(r)) || isListingFlowPath(pathname)) return null;
 
   const close = () => {
     window.sessionStorage.setItem(DISMISS_KEY, "1");

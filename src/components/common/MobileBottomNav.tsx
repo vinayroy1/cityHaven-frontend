@@ -53,7 +53,7 @@ import { useMeQuery } from "@/features/auth/api";
 import { formatCredits, useSignupBonus } from "@/features/contactVerify/useSignupBonus";
 import { useGetLeadInboxSummaryQuery } from "@/features/leads/api";
 import dynamic from "next/dynamic";
-import { LISTING_FORM_ROUTES } from "@/constants/listingFormRoutes";
+import { isListingFlowPath } from "@/lib/listingFormPath";
 import { usePendingPath } from "./NavigationProgress";
 import { Loader2 } from "lucide-react";
 
@@ -72,13 +72,8 @@ interface UserProfile {
 
 // Routes where the bottom bar should be hidden (form steppers, auth flows): their fixed
 // "Save & continue" bar sits where this nav does, and the nav would cover it.
-const HIDDEN_ROUTES = [
-  ...LISTING_FORM_ROUTES,
-  "/list-interior-business",
-  "/dashboard/interior-profile",
-  "/login",
-  "/auth",
-];
+// Listing flows (posting forms + dashboard editors) hide it too: see isListingFlowPath.
+const HIDDEN_ROUTES = ["/login", "/auth"];
 
 interface CategoryLink {
   label: string;
@@ -234,7 +229,7 @@ export function MobileBottomNav() {
   };
 
   // Hide on excluded full-screen paths
-  const shouldHide = HIDDEN_ROUTES.some((route) => pathname?.startsWith(route));
+  const shouldHide = HIDDEN_ROUTES.some((route) => pathname?.startsWith(route)) || isListingFlowPath(pathname);
   if (shouldHide) return null;
 
   const activePath = pendingPath ?? pathname;

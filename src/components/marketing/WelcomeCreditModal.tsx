@@ -7,7 +7,7 @@ const BAR_DISMISSED_KEY = "awasio:signupBarDismissed";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { isListingFormPath } from "@/lib/listingFormPath";
+import { isListingFlowPath } from "@/lib/listingFormPath";
 import {
   Gift,
   X,
@@ -137,7 +137,7 @@ export function WelcomeCreditModal() {
     pathname.startsWith("/dashboard") ||
     pathname.startsWith("/admin") ||
     // Don't interrupt someone filling in a listing form (its Save bar sits where this banner does).
-    isListingFormPath(pathname);
+    isListingFlowPath(pathname);
 
   // While the bar shows, other floating bottom elements (search Filters button, profile action bars)
   // move up by its height via the --signup-bar CSS variable.
