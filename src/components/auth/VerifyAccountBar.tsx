@@ -7,10 +7,10 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Gift, X } from "lucide-react";
 import { isPendingVerification, requestVerifyAccount, verifyCodeSentTo } from "@/lib/quickSignup";
-import { LISTING_FORM_ROUTES } from "@/constants/listingFormRoutes";
+import { isListingFormPath } from "@/lib/listingFormPath";
 
 const DISMISS_KEY = "awasio_verify_bar_dismissed";
-const HIDDEN_ON = ["/login", "/auth", ...LISTING_FORM_ROUTES];
+const HIDDEN_ON = ["/login", "/auth"];
 
 export function VerifyAccountBar() {
   const pathname = usePathname();
@@ -33,7 +33,7 @@ export function VerifyAccountBar() {
     };
   }, []);
 
-  if (!pending || dismissed || HIDDEN_ON.some((r) => pathname?.startsWith(r))) return null;
+  if (!pending || dismissed || HIDDEN_ON.some((r) => pathname?.startsWith(r)) || isListingFormPath(pathname)) return null;
 
   const close = () => {
     window.sessionStorage.setItem(DISMISS_KEY, "1");
@@ -41,7 +41,7 @@ export function VerifyAccountBar() {
   };
 
   return (
-    <div className="fixed inset-x-3 bottom-[calc(5rem+env(safe-area-inset-bottom,0px))] z-[45] mx-auto flex max-w-md items-center gap-3 rounded-2xl border border-amber-200 bg-white/95 p-3 shadow-lg backdrop-blur lg:bottom-5 lg:left-5 lg:right-auto lg:mx-0 dark:border-amber-900/60 dark:bg-slate-900/95">
+    <div className="fixed inset-x-3 bottom-[calc(5rem+env(safe-area-inset-bottom,0px))] z-[45] [body[data-mobile-cta]_&]:max-lg:hidden mx-auto flex max-w-md items-center gap-3 rounded-2xl border border-amber-200 bg-white/95 p-3 shadow-lg backdrop-blur lg:bottom-5 lg:left-5 lg:right-auto lg:mx-0 dark:border-amber-900/60 dark:bg-slate-900/95">
       <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-950/50 dark:text-amber-400">
         <Gift className="h-4 w-4" />
       </div>

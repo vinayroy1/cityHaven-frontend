@@ -70,8 +70,15 @@ interface UserProfile {
   profileImage?: string | null;
 }
 
-// Routes where the bottom bar should be hidden (form steppers, auth flows)
-const HIDDEN_ROUTES = [...LISTING_FORM_ROUTES, "/login", "/auth"];
+// Routes where the bottom bar should be hidden (form steppers, auth flows): their fixed
+// "Save & continue" bar sits where this nav does, and the nav would cover it.
+const HIDDEN_ROUTES = [
+  ...LISTING_FORM_ROUTES,
+  "/list-interior-business",
+  "/dashboard/interior-profile",
+  "/login",
+  "/auth",
+];
 
 interface CategoryLink {
   label: string;

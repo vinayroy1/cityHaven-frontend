@@ -1638,7 +1638,7 @@ export function FlatmateListingWizard({
       )}
 
       {/* Navigation: one clear row. Mobile: sticky above the bottom tab bar, small "Back" + wide primary button. */}
-      <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] z-30 -mx-4 mt-8 border-t border-slate-200/80 bg-white/95 px-4 py-3 backdrop-blur sm:static sm:mx-0 sm:border-t sm:bg-transparent sm:px-0 sm:pt-5 sm:backdrop-blur-none dark:border-slate-800 dark:bg-slate-950/95 sm:dark:bg-transparent">
+      <div className="sticky bottom-[calc(4rem+1px+env(safe-area-inset-bottom,0px))] z-30 -mx-4 mt-8 border-t border-slate-200/80 bg-white/95 px-4 py-3 backdrop-blur sm:static sm:mx-0 sm:border-t sm:bg-transparent sm:px-0 sm:pt-5 sm:backdrop-blur-none dark:border-slate-800 dark:bg-slate-950/95 sm:dark:bg-transparent">
         <div className="flex items-center gap-3 sm:justify-between">
           {step > 1 ? (
             <Button

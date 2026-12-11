@@ -7,6 +7,7 @@ const BAR_DISMISSED_KEY = "awasio:signupBarDismissed";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { isListingFormPath } from "@/lib/listingFormPath";
 import {
   Gift,
   X,
@@ -135,10 +136,8 @@ export function WelcomeCreditModal() {
     pathname.startsWith("/auth") ||
     pathname.startsWith("/dashboard") ||
     pathname.startsWith("/admin") ||
-    // Don't interrupt someone filling in a listing form.
-    pathname.startsWith("/post-property-free") ||
-    pathname.startsWith("/post-project") ||
-    pathname.startsWith("/flatmates/post");
+    // Don't interrupt someone filling in a listing form (its Save bar sits where this banner does).
+    isListingFormPath(pathname);
 
   // While the bar shows, other floating bottom elements (search Filters button, profile action bars)
   // move up by its height via the --signup-bar CSS variable.
@@ -303,7 +302,7 @@ export function WelcomeCreditModal() {
       {/* Sticky signup bar for logged-out visitors (never on auth/dashboard/posting pages). It appears
           once they scroll, sits above the phone's bottom menu, and stays closed for the session. */}
       {!isOpen && !isDismissed && scrolled && (
-        <div className="fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] z-40 mx-auto max-w-xl animate-in fade-in slide-in-from-bottom-4 duration-300 lg:bottom-5">
+        <div className="fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] z-40 [body[data-mobile-cta]_&]:max-lg:hidden mx-auto max-w-xl animate-in fade-in slide-in-from-bottom-4 duration-300 lg:bottom-5">
           <div className="flex items-center gap-2.5 rounded-2xl border border-rose-200 bg-white/95 p-2 pl-2.5 shadow-[0_10px_30px_rgba(244,63,94,0.25)] backdrop-blur-md dark:border-rose-900/60 dark:bg-slate-900/95">
             <button
               type="button"
