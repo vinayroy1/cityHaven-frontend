@@ -1639,8 +1639,9 @@ export function FlatmateListingWizard({
         </div>
       )}
 
-      {/* Navigation: one clear row. Mobile: sticky above the bottom tab bar, small "Back" + wide primary button. */}
-      <div className="sticky bottom-0 z-30 -mx-4 mt-8 border-t border-slate-200/80 bg-white/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:pb-0 backdrop-blur sm:static sm:mx-0 sm:border-t sm:bg-transparent sm:px-0 sm:pt-5 sm:backdrop-blur-none dark:border-slate-800 dark:bg-slate-950/95 sm:dark:bg-transparent">
+      {/* Navigation: one clear row. Mobile: fixed to the bottom, small "Back" + wide primary button. */}
+      <div aria-hidden className="h-24 sm:hidden" />
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/80 bg-white/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:pb-0 backdrop-blur sm:static sm:z-auto sm:mt-8 sm:border-t sm:bg-transparent sm:px-0 sm:pt-5 sm:backdrop-blur-none dark:border-slate-800 dark:bg-slate-950/95 sm:dark:bg-transparent">
         <div className="flex items-center gap-3 sm:justify-between">
           {step > 1 ? (
             <Button

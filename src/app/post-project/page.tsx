@@ -1207,7 +1207,8 @@ export default function PostProjectPage() {
                 )}
 
                 {/* Form Buttons */}
-                <div className="mt-8 flex items-center justify-end sm:justify-between border-t border-slate-100 pt-5 dark:border-slate-800">
+                <div aria-hidden className="h-20 sm:hidden" />
+                <div className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-end border-t border-slate-200 bg-white/95 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 backdrop-blur dark:border-slate-800 dark:bg-slate-950/95 sm:static sm:z-auto sm:mt-8 sm:justify-between sm:border-slate-100 sm:bg-transparent sm:px-0 sm:pb-0 sm:pt-5 sm:backdrop-blur-none dark:sm:bg-transparent [&>button:last-child]:max-sm:flex-1">
                   {currentStep > 1 ? (
                     <button
                       type="button"

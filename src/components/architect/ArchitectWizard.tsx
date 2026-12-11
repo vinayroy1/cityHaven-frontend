@@ -638,8 +638,9 @@ export function ArchitectWizard({ data, onDone, onCreated, mode = "setup" }: { d
         </div>
       </section>
 
-      {/* Footer actions (sticky on mobile, above the bottom menu) */}
-      <div className="sticky bottom-0 z-20 -mx-4 mt-4 flex items-center gap-2 bg-gradient-to-t from-slate-50 via-slate-50/95 to-transparent px-4 pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-4 sm:static sm:mx-0 sm:bg-none sm:px-0 sm:pb-0 dark:from-slate-950 dark:via-slate-950/95">
+      {/* Footer actions: fixed to the bottom on mobile, inline on desktop */}
+      <div aria-hidden className="h-24 sm:hidden" />
+      <div className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-2 border-t border-slate-200 bg-white/95 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 backdrop-blur dark:border-slate-800 dark:bg-slate-950/95 sm:static sm:z-auto sm:mt-4 sm:border-0 sm:bg-transparent sm:px-0 sm:pb-0 sm:pt-0 sm:backdrop-blur-none dark:sm:bg-transparent">
         <button type="button" className={cn(secondaryBtn, "hidden sm:inline-flex")} onClick={() => go(Math.max(0, stepIdx - 1))} disabled={stepIdx === 0 || busy}>
           <ArrowLeft className="h-4 w-4" /> <span className="hidden sm:inline">Back</span>
         </button>
