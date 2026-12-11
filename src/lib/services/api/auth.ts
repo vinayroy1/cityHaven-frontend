@@ -1,6 +1,7 @@
 import { apiClient } from './client';
 import { User, AuthUser, LoginCredentials, RegisterData } from '@/types/user.types';
 import { API_ENDPOINTS } from '@/constants/api-endpoints';
+import { appPushToken } from "@/lib/appPush";
 import { APP_CONFIG } from '@/constants/app-config';
 
 export const authService = {
@@ -34,7 +35,7 @@ export const authService = {
   // Logout user
   async logout(): Promise<void> {
     try {
-      await apiClient.post(API_ENDPOINTS.auth.logout);
+      await apiClient.post(API_ENDPOINTS.auth.logout, { pushToken: appPushToken() });
     } finally {
       this.clearAuthData();
     }

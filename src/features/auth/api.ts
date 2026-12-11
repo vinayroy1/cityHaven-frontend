@@ -1,5 +1,6 @@
 import { createApi } from "@reduxjs/toolkit/query/react";
 import { API_ENDPOINTS } from "@/constants/api-endpoints";
+import { appPushToken } from "@/lib/appPush";
 import { baseQueryWithReauth } from "@/lib/api/baseQueryWithReauth";
 
 export type RequestOtpPayload = { mobileNumber: string };
@@ -145,7 +146,7 @@ export const authApi = createApi({
       query: (body) => ({
         url: API_ENDPOINTS.auth.logout,
         method: "POST",
-        body: body ?? {},
+        body: { ...(body ?? {}), pushToken: appPushToken() },
       }),
       transformResponse: (response: { data?: any; message?: string }) => ({
         ...(response.data ?? {}),

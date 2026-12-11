@@ -4,6 +4,7 @@ import { GoogleAdsenseDeferred } from "@/components/common/GoogleAdsenseDeferred
 import "../styles/globals.css";
 import { Providers } from "./providers";
 import { MobileBottomNav } from "@/components/common/MobileBottomNav";
+import { AppPushBridge } from "@/components/common/AppPushBridge";
 import { NavigationProgress } from "@/components/common/NavigationProgress";
 import { SITE_URL, SOCIAL_LINKS, OG_IMAGE_URL } from "@/constants/seo";
 
@@ -117,6 +118,7 @@ export default function RootLayout({
           <NavigationProgress />
           {children}
           <MobileBottomNav />
+          <AppPushBridge />
         </Providers>
         <GoogleAdsenseDeferred />
       </body>
