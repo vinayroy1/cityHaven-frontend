@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { APP_CONFIG } from "@/constants/app-config";
 import { isAssistedActive } from "@/lib/auth/assistedSession";
 import { isInMobileApp, postToApp, type AppPushToken } from "@/lib/appPush";
@@ -27,6 +28,24 @@ function loggedInUser(): { id: string; accessToken: string } | null {
  */
 export function AppPushBridge() {
   const pathname = usePathname();
+  const router = useRouter();
+
+  // Android, app open: the OS does not show the notification, so show it here.
+  useEffect(() => {
+    if (!isInMobileApp()) return;
+    const onMessage = (e: Event) => {
+      const m = (e as CustomEvent<{ title?: string; body?: string; link?: string | null }>).detail;
+      if (!m?.title && !m?.body) return;
+      const link = m.link && m.link.startsWith("/") ? m.link : null;
+      toast(m.title || m.body, {
+        description: m.title ? m.body : undefined,
+        duration: 8000,
+        action: link ? { label: "Open", onClick: () => router.push(link) } : undefined,
+      });
+    };
+    window.addEventListener("awasio:push-message", onMessage);
+    return () => window.removeEventListener("awasio:push-message", onMessage);
+  }, [router]);
 
   // Register whatever token the app hands us, once per user+token.
   useEffect(() => {
