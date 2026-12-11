@@ -38,6 +38,8 @@ export interface ListingSeo {
   title: string;
   /** City page title/H1 with "{city}" in place; without it " in <City>" is appended to title/h1. */
   cityTitle?: string;
+  /** Same as cityTitle with a shorter part after ":", for places too long for cityTitle in ~60 chars. */
+  cityTitleShort?: string;
   cityH1?: string;
   /** H2s for the "How it works" and "Why list on Awasio" sections (defaults to those words). */
   stepsHeading?: string;
@@ -81,6 +83,7 @@ export const LISTING_SEO: Record<ListingSeoKey, ListingSeo> = {
     navLabel: "Post property free",
     title: "Post Property Free: Sell or Rent Without Broker",
     cityTitle: "Free Property Listing in {city}: Post Ads for Rent or Sale",
+    cityTitleShort: "Free Property Listing in {city}: Rent or Sale",
     cityDescription: "Post property free in {city}: sell or rent your flat, house, plot or shop. Buyers and tenants contact you directly. No broker, 0% commission.",
     description:
       "Free property listing: post your flat, house, plot, shop, office or PG for rent or sale in minutes. No brokerage, 0% commission. मुफ्त प्रॉपर्टी लिस्टिंग।",

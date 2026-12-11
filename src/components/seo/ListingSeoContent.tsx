@@ -11,19 +11,17 @@ import { LISTING_SEO, LISTING_SEO_ORDER, listingCities, type ListingSeo, type Li
 import type { ListingCity } from "@/constants/listingCities";
 import { PROPERTY_CATEGORY_ORDER } from "@/constants/propertyListingPages";
 import { listingAction } from "./ListingCityInsights";
+import { fitTitle, TITLE_MAX } from "@/lib/seo/fitMeta";
 
 const cityHeading = (base: string, template: string | undefined, city: string) =>
   template ? template.replace("{city}", city) : `${base} in ${city}`;
 
-/** Keep titles within ~73 chars for long city names: drop the brand, then the part after ":". */
-const TITLE_MAX = 73;
-function fitTitle(title: string) {
-  const branded = `${title} | Awasio`;
-  if (branded.length <= TITLE_MAX) return branded;
-  if (title.length <= TITLE_MAX) return title;
-  const short = title.split(":")[0].trim();
-  return `${short} | Awasio`.length <= TITLE_MAX ? `${short} | Awasio` : short;
-}
+/** Google cuts desktop titles past ~60 chars: try the full title, then the short one, then the part before ":" (see lib/seo/fitMeta). */
+/** Each candidate in order gets " | Awasio" only if it still fits, so a fuller title beats a branded shorter one. */
+const fitListingTitle = (...titles: string[]) => {
+  const list = [...titles, titles[0].split(":")[0].trim()];
+  return list.map((t) => fitTitle([t])).find((t) => t.length <= TITLE_MAX) ?? fitTitle(list);
+};
 
 /** H1 for long place names: keep the part before ":" once it passes ~80 chars. */
 const H1_MAX = 80;
@@ -58,7 +56,12 @@ export function listingMetadata(
 ): Metadata {
   const s = LISTING_SEO[key];
   const place = cityContext ? (locality ? `${locality.name}, ${cityContext.city}` : cityContext.city) : "";
-  const fullTitle = fitTitle(cityContext ? cityHeading(s.title, s.cityTitle, place) : s.title);
+  const fullTitle = cityContext
+    ? fitListingTitle(
+        cityHeading(s.title, s.cityTitle, place),
+        ...(s.cityTitleShort ? [cityHeading(s.title, s.cityTitleShort, place)] : []),
+      )
+    : fitListingTitle(s.title);
   const description = cityContext
     ? s.cityDescription
       ? fitDescription(s.cityDescription, place, locality?.name)

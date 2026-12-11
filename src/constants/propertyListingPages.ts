@@ -45,6 +45,7 @@ export const PROPERTY_CATEGORY_PAGES: Record<PropertyCategoryKey, ListingSeo> = 
     preset: { listingType: "RENT", resCom: "RESIDENTIAL", propertySubTypeSlug: "apartment" },
     title: "Rent Out Your Flat Free: Apartment & Rental Listing, No Broker",
     cityTitle: "Free Flat Listing in {city}: Post Flat for Rent, No Broker",
+    cityTitleShort: "Free Flat Listing in {city}: Rent, No Broker",
     cityH1: "Free Flat Listing in {city}: Post Flat for Rent, No Broker",
     cityDescription: "Post your flat for rent in {city} free. Add BHK, rent, deposit and photos; verified tenants call you directly. No broker, 0% commission.",
     description:
@@ -107,6 +108,7 @@ export const PROPERTY_CATEGORY_PAGES: Record<PropertyCategoryKey, ListingSeo> = 
     preset: { listingType: "SELL", resCom: "RESIDENTIAL" },
     title: "Sell Property Online Free: Sell Your Flat or House Without Broker",
     cityTitle: "Free Property Listing in {city}: Sell Flat or House Online",
+    cityTitleShort: "Free Property Listing in {city}: Sell Flat or House",
     cityH1: "Free Property Listing in {city}: Sell Flat or House Online",
     cityDescription: "Sell your flat, house or villa in {city} online free. Add price, area and photos; buyers contact you directly. No broker, 0% commission.",
     description:
@@ -168,6 +170,7 @@ export const PROPERTY_CATEGORY_PAGES: Record<PropertyCategoryKey, ListingSeo> = 
     preset: { listingType: "SELL", resCom: "RESIDENTIAL", propertySubTypeSlug: "plot-land-res" },
     title: "Free Plot Listing: Sell or Lease Residential & Commercial Plots",
     cityTitle: "Free Plot Listing in {city}: Post Plot Ads for Sale or Lease",
+    cityTitleShort: "Free Plot Listing in {city}: Sale or Lease",
     cityH1: "Free Plot Listing in {city}: Post Plot Ads for Sale or Lease",
     cityDescription: "List your plot for sale or lease in {city} free. Add size, facing and road width; buyers call you directly. No broker, 0% commission.",
     description:
@@ -237,6 +240,7 @@ export const PROPERTY_CATEGORY_PAGES: Record<PropertyCategoryKey, ListingSeo> = 
     preset: { listingType: "RENT", resCom: "COMMERCIAL" },
     title: "Free Commercial Property Listing: Office, Shop & Warehouse",
     cityTitle: "Free Commercial Listing in {city}: Office & Shop for Rent",
+    cityTitleShort: "Free Commercial Listing in {city}: Office & Shop",
     cityH1: "Free Commercial Listing in {city}: Office & Shop for Rent",
     cityDescription: "List commercial property in {city} free: office, shop, showroom or warehouse for rent, lease or sale. Businesses contact you directly.",
     description:
@@ -299,6 +303,7 @@ export const PROPERTY_CATEGORY_PAGES: Record<PropertyCategoryKey, ListingSeo> = 
     preset: { listingType: "RENT", resCom: "COMMERCIAL", propertySubTypeSlug: "office", propertySubCategorySlug: "co-working-office-space" },
     title: "List Your Coworking Space Free: Get Startup & Team Enquiries",
     cityTitle: "Free Coworking Space Listing in {city}: Post Desks & Cabins",
+    cityTitleShort: "Free Coworking Space Listing in {city}: Desks & Cabins",
     cityH1: "Free Coworking Space Listing in {city}: Post Desks & Cabins",
     cityDescription: "List your coworking space in {city} free: hot desks, dedicated desks, cabins and meeting rooms. Startups and teams contact you directly.",
     description:
@@ -358,6 +363,7 @@ export const PROPERTY_CATEGORY_PAGES: Record<PropertyCategoryKey, ListingSeo> = 
     preset: { listingType: "PG", resCom: "RESIDENTIAL" },
     title: "Free PG Listing: List Your PG or Hostel and Fill Beds Faster",
     cityTitle: "Free PG Listing in {city}: Post PG, Hostel & Co-living Rooms",
+    cityTitleShort: "Free PG Listing in {city}: PG & Hostel",
     cityH1: "Free PG Listing in {city}: Post PG, Hostel & Co-living Rooms",
     cityDescription: "List your PG or hostel in {city} free. Add sharing, rent per bed, food and rules; students and professionals call you directly. No broker.",
     description:
@@ -418,6 +424,7 @@ export const PROPERTY_CATEGORY_PAGES: Record<PropertyCategoryKey, ListingSeo> = 
     preset: { listingType: "RENT", resCom: "RESIDENTIAL", propertySubTypeSlug: "independent-house-villa" },
     title: "Rent Out Your House Free: Independent House & Villa Listing",
     cityTitle: "Free House Listing in {city}: Post House or Villa for Rent",
+    cityTitleShort: "Free House Listing in {city}: House or Villa",
     cityH1: "Free House Listing in {city}: Post House or Villa for Rent",
     cityDescription: "Rent out your house, kothi or villa in {city} free. Add rent, floors and photos; tenants contact you directly. No brokerage, 0% commission.",
     description:
@@ -477,6 +484,7 @@ export const PROPERTY_CATEGORY_PAGES: Record<PropertyCategoryKey, ListingSeo> = 
     preset: { listingType: "RENT", resCom: "COMMERCIAL", propertySubTypeSlug: "office" },
     title: "List Office Space Free: Office for Rent, Lease or Sale",
     cityTitle: "Free Office Space Listing in {city}: Office for Rent or Sale",
+    cityTitleShort: "Free Office Space Listing in {city}: Rent or Sale",
     cityH1: "Free Office Space Listing in {city}: Office for Rent or Sale",
     cityDescription: "List office space in {city} free: furnished, bare-shell or ready-to-move, for rent, lease or sale. Companies contact you directly.",
     description:
@@ -536,6 +544,7 @@ export const PROPERTY_CATEGORY_PAGES: Record<PropertyCategoryKey, ListingSeo> = 
     preset: { listingType: "RENT", resCom: "COMMERCIAL", propertySubTypeSlug: "retail", propertySubCategorySlug: "commercial-shops" },
     title: "List Your Shop or Showroom Free: Shop for Rent or Sale",
     cityTitle: "Free Shop Listing in {city}: Shop & Showroom for Rent or Sale",
+    cityTitleShort: "Free Shop Listing in {city}: Rent or Sale",
     cityH1: "Free Shop Listing in {city}: Shop & Showroom for Rent or Sale",
     cityDescription: "List your shop or showroom in {city} for rent or sale free. Add frontage, area and rent; retailers and brands contact you directly.",
     description:
@@ -595,6 +604,7 @@ export const PROPERTY_CATEGORY_PAGES: Record<PropertyCategoryKey, ListingSeo> = 
     preset: { listingType: "RENT", resCom: "COMMERCIAL", propertySubTypeSlug: "storage" },
     title: "List Warehouse or Godown for Rent Free: Storage Space Listing",
     cityTitle: "Free Warehouse Listing in {city}: Godown for Rent or Lease",
+    cityTitleShort: "Free Warehouse Listing in {city}: Godown on Rent",
     cityH1: "Free Warehouse Listing in {city}: Godown for Rent or Lease",
     cityDescription: "List your warehouse or godown in {city} for rent or lease free. Add area, height and truck access; businesses call you directly.",
     description:
@@ -653,6 +663,7 @@ export const PROPERTY_CATEGORY_PAGES: Record<PropertyCategoryKey, ListingSeo> = 
     preset: { listingType: "RENT", resCom: "RESIDENTIAL", propertySubTypeSlug: "independent-builder-floor" },
     title: "List Builder Floor Free: Builder Floor for Rent or Sale",
     cityTitle: "Free Builder Floor Listing in {city}: Post for Rent or Sale",
+    cityTitleShort: "Free Builder Floor Listing in {city}: Rent or Sale",
     cityH1: "Free Builder Floor Listing in {city}: Post for Rent or Sale",
     cityDescription: "List your builder floor in {city} for rent or sale free. Add floor, BHK, parking and lift; tenants and buyers contact you directly.",
     description:
@@ -711,6 +722,7 @@ export const PROPERTY_CATEGORY_PAGES: Record<PropertyCategoryKey, ListingSeo> = 
     preset: { listingType: "SELL", resCom: "RESIDENTIAL", propertySubTypeSlug: "farmhouse" },
     title: "List Your Farmhouse Free: Farmhouse for Sale or Rent",
     cityTitle: "Free Farmhouse Listing in {city}: Post for Sale or Rent",
+    cityTitleShort: "Free Farmhouse Listing in {city}: Sale or Rent",
     cityH1: "Free Farmhouse Listing in {city}: Post for Sale or Rent",
     cityDescription: "List your farmhouse in {city} for sale or rent free. Add land area, built-up area and access road; buyers contact you directly.",
     description:
@@ -768,6 +780,7 @@ export const PROPERTY_CATEGORY_PAGES: Record<PropertyCategoryKey, ListingSeo> = 
     preset: { listingType: "RENT", resCom: "RESIDENTIAL", propertySubTypeSlug: "1rk-studio-apartment" },
     title: "List 1 RK or Studio Apartment for Rent Free: No Broker",
     cityTitle: "Free 1 RK & Studio Listing in {city}: Post for Rent, No Broker",
+    cityTitleShort: "Free 1 RK & Studio Listing in {city}: No Broker",
     cityH1: "Free 1 RK & Studio Listing in {city}: Post for Rent, No Broker",
     cityDescription: "Rent out your 1 RK, single room or studio in {city} free. Students and working professionals contact you directly. No brokerage.",
     description:
@@ -825,6 +838,7 @@ export const PROPERTY_CATEGORY_PAGES: Record<PropertyCategoryKey, ListingSeo> = 
     preset: { listingType: "RENT", resCom: "COMMERCIAL", propertySubTypeSlug: "industry" },
     title: "List Industrial Property Free: Factory & Shed for Rent or Sale",
     cityTitle: "Free Industrial Listing in {city}: Factory & Shed for Rent",
+    cityTitleShort: "Free Industrial Listing in {city}: Factory & Shed",
     cityH1: "Free Industrial Listing in {city}: Factory & Shed for Rent",
     cityDescription: "List your factory or industrial shed in {city} for rent, lease or sale free. Add area, power load and approvals; manufacturers call directly.",
     description:
