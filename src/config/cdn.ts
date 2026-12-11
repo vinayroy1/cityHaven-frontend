@@ -9,8 +9,8 @@ export const R2_ORIGIN = "https://pub-47ad872a9b3848e190cdf10b7ad7a298.r2.dev";
  */
 export const CLOUDFLARE_CDN_URL = (process.env.NEXT_PUBLIC_CDN_URL || "https://img.awasio.com").replace(/\/+$/, "");
 
-/** Shown when an interior listing has no photos yet (R2: defaults/interior-placeholder-v2.webp, 4:3). */
-export const DEFAULT_INTERIOR_IMAGE = `${CLOUDFLARE_CDN_URL}/defaults/interior-placeholder-v2.webp`;
+/** Shown when an interior listing has no photos yet (R2: defaults/interior-placeholder-v3.webp, 4:3). */
+export const DEFAULT_INTERIOR_IMAGE = `${CLOUDFLARE_CDN_URL}/defaults/interior-placeholder-v3.webp`;
 
 /** Any R2 photo URL (r2.dev, /r2-cdn/…, awasio.com/r2-cdn/…) → the CDN URL. Other URLs unchanged. */
 export function cdnImageUrl(url?: string | null): string {
