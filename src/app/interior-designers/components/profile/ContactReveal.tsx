@@ -99,9 +99,10 @@ const STYLES: Record<Variant, { call: string; wa: string; wrap: string }> = {
     wa: "inline-flex min-h-11 items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 text-sm font-semibold text-emerald-800 hover:bg-emerald-100 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300",
   },
   card: {
-    wrap: "mt-2 grid grid-cols-2 gap-2",
-    call: `${CARD_CONTACT_BUTTON.full} h-12`,
-    wa: "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-emerald-200 text-sm font-semibold text-emerald-800 hover:bg-emerald-50 dark:border-emerald-900 dark:text-emerald-300 dark:hover:bg-emerald-950/40",
+    // Stacked full-width: side by side, a revealed number ("+91 98765 43210") did not fit half a 340px card.
+    wrap: "mt-5 grid grid-cols-1 gap-2.5",
+    call: `${CARD_CONTACT_BUTTON.full} !h-12 whitespace-nowrap`,
+    wa: "inline-flex h-12 w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-emerald-200 bg-emerald-50/60 text-sm font-semibold text-emerald-800 hover:bg-emerald-50 dark:border-emerald-900 dark:text-emerald-300 dark:hover:bg-emerald-950/40",
   },
   bar: {
     wrap: "flex shrink-0 gap-2",
