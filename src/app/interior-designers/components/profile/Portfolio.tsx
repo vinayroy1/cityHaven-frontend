@@ -1,5 +1,6 @@
 "use client";
 
+import { DEFAULT_INTERIOR_IMAGE } from "@/config/cdn";
 import Image from "next/image";
 import { isOptimizableImage } from "../../lib/image";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -32,7 +33,7 @@ export function PortfolioGrid({ projects }: { projects: InteriorProject[] }) {
     <>
       <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2">
         {projects.map((project) => {
-          const cover = project.coverImage || project.afterImages?.[0] || project.images?.[0];
+          const cover = project.coverImage || project.afterImages?.[0] || project.images?.[0] || DEFAULT_INTERIOR_IMAGE;
           const photoCount = projectGalleries(project)[0]?.images.length ?? 0;
           const budget = projectBudget(project);
           return (

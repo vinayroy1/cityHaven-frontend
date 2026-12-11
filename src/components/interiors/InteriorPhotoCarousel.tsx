@@ -7,6 +7,7 @@
 import { Camera, ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { useCardImageSwipe } from "@/components/common/useCardImageSwipe";
+import { DEFAULT_INTERIOR_IMAGE } from "@/config/cdn";
 
 export const MAX_CARD_PHOTOS = 8;
 
@@ -93,7 +94,10 @@ export function InteriorPhotoCarousel({
   );
 }
 
-/** Hero (featured project cover) first, then the cover banner, the work gallery, then project photos; de-duplicated. */
+/**
+ * Hero (featured project cover) first, then the cover banner, the work gallery, then project photos; de-duplicated.
+ * No photos at all -> the default interior image, so a card or profile header is never blank.
+ */
 export function interiorCardPhotos(profile: {
   coverBanner?: string | null;
   workGallery?: string[] | null;
@@ -105,11 +109,12 @@ export function interiorCardPhotos(profile: {
     projects.find((p) => p.isApproved && p.coverImage)?.coverImage ||
     projects.find((p) => p.coverImage)?.coverImage ||
     null;
-  return Array.from(
+  const photos = Array.from(
     new Set(
       [hero, profile.coverBanner, ...(profile.workGallery || []), ...projects.flatMap((p) => [p.coverImage, ...(p.images || [])])].filter(
         (s): s is string => Boolean(s),
       ),
     ),
   );
+  return photos.length ? photos : [DEFAULT_INTERIOR_IMAGE];
 }
