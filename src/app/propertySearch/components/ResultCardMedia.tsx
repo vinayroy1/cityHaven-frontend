@@ -1,6 +1,7 @@
 import React from "react";
 import { BadgeCheck, Building2, Camera, ChevronLeft, ChevronRight, ShieldCheck, Sparkles } from "lucide-react";
 import { preloadImage, preloadAdjacentCardImages } from "@/components/common/useCardImageSwipe";
+import { PhotoDots } from "@/components/common/PhotoDots";
 
 type ResultCardMediaProps = {
   image: string;
@@ -323,6 +324,7 @@ export function ResultCardMedia({
         </div>
       )}
 
+      <PhotoDots count={photoCount} active={activeImage} className={compact ? "bottom-10" : "bottom-12"} />
       {photoCount > 1 && (
         <span className={`absolute z-10 inline-flex items-center gap-1 rounded-full bg-slate-950/80 px-2 py-0.5 text-[9px] font-semibold text-white shadow-xs backdrop-blur-md ${compact ? "bottom-2.5 right-2.5" : "bottom-3 right-3"}`}>
           <Camera className="h-2.5 w-2.5" />

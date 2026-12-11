@@ -51,6 +51,7 @@ import { hintNavigation } from "@/components/common/NavigationProgress";
 import { CountryResultsBanner, useUrlCountry } from "@/components/country/CountryResultsBanner";
 import { getCountry } from "@/config/countries";
 import type { ProjectListing, ProjectStatus } from "@/types/project.types";
+import { PhotoDots } from "@/components/common/PhotoDots";
 
 const PAGE_SIZE = 12;
 
@@ -169,6 +170,7 @@ function ProjectGridCard({
         )}
 
         {/* Badges */}
+        <PhotoDots count={hasCarousel ? safeImages.length : 0} active={activeImage} className="bottom-14" />
         <div className="absolute left-2.5 top-2.5 z-10 flex flex-wrap gap-1.5 pointer-events-none sm:left-3 sm:top-3">
           {project.reraId && (
             <span className="inline-flex items-center gap-1 rounded-full border border-white/70 bg-white/95 px-2 py-1 text-[9px] font-black text-emerald-700 shadow-sm backdrop-blur-md sm:px-2.5 sm:text-[10px]">

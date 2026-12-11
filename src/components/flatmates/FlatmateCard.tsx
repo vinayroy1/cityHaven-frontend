@@ -58,6 +58,7 @@ export const isRealUserPhoto = (url?: string | null): boolean => {
 };
 
 import { FlatmateCardContactButton } from "./FlatmateCardContactButton";
+import { PhotoDots } from "@/components/common/PhotoDots";
 
 const FlatmateContactModal = dynamic(
   () =>
@@ -304,6 +305,7 @@ export function FlatmateCard({
                 </p>
               </div>
 
+              <PhotoDots count={hasCarousel ? safePhotos.length : 0} active={activeImage} className="bottom-9" />
               {/* Photo count badge */}
               {hasCarousel && (
                 <div className="absolute bottom-2.5 right-2.5 z-10 inline-flex items-center gap-1 rounded-full bg-slate-950/80 px-2 py-0.5 text-[9px] font-semibold text-white shadow-xs backdrop-blur-md pointer-events-none">

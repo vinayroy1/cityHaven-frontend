@@ -8,6 +8,7 @@ import { Camera, ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { useCardImageSwipe } from "@/components/common/useCardImageSwipe";
 import { DEFAULT_INTERIOR_IMAGE } from "@/config/cdn";
+import { PhotoDots } from "@/components/common/PhotoDots";
 
 export const MAX_CARD_PHOTOS = 8;
 
@@ -76,14 +77,7 @@ export function InteriorPhotoCarousel({
           >
             <ChevronRight className="h-4 w-4" />
           </button>
-          <div className="pointer-events-none absolute inset-x-0 bottom-12 z-10 flex justify-center gap-1">
-            {list.map((p, i) => (
-              <span
-                key={p}
-                className={`h-1.5 rounded-full bg-white shadow transition-all ${i === activeImage ? "w-4 opacity-100" : "w-1.5 opacity-60"}`}
-              />
-            ))}
-          </div>
+          <PhotoDots count={list.length} active={activeImage} />
           <span className="pointer-events-none absolute right-2.5 top-11 z-10 inline-flex items-center gap-1 rounded-full bg-slate-950/70 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur">
             <Camera className="h-2.5 w-2.5" aria-hidden />
             {activeImage + 1}/{list.length}

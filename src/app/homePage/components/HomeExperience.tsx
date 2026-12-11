@@ -53,6 +53,7 @@ import { formatMoney, formatMoneyShort } from "@/lib/money";
 import { SignupBonusLine } from "./SignupBonusLine";
 import { HomeListOnAwasio } from "./HomeListOnAwasio";
 import { HomeServicesRow } from "./HomeServicesRow";
+import { PhotoDots } from "@/components/common/PhotoDots";
 
 const normalizeR2Url = (url?: string | null): string => {
   if (!url) return "";
@@ -677,6 +678,7 @@ function FeaturedProjectCard({ project, priority = false }: { project: any; prio
           </>
         )}
 
+        <PhotoDots count={hasCarousel ? safeImages.length : 0} active={activeImage} className="bottom-14" />
         <div className="absolute left-2.5 top-2.5 z-10 flex items-center gap-1 pointer-events-none">
           <span className="inline-flex items-center gap-1 rounded-full border border-white/60 bg-white/95 px-2 py-0.5 text-[9px] font-black text-emerald-700 shadow-xs backdrop-blur-md">
             <ShieldCheck className="h-3 w-3 text-emerald-600" />
