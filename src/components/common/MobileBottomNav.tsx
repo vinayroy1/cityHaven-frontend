@@ -263,7 +263,7 @@ export function MobileBottomNav() {
       {/* Spacer at document end to prevent bottom content from being covered by fixed nav */}
       <div
         data-mobile-bottom-spacer="true"
-        className="h-20 w-full pointer-events-none block lg:hidden"
+        className="h-[calc(6rem+env(safe-area-inset-bottom,0px))] w-full pointer-events-none block lg:hidden"
         aria-hidden="true"
       />
 
