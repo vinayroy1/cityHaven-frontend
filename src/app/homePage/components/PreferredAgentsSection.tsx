@@ -184,10 +184,12 @@ export default function PreferredAgentsSection({
                       <Sparkles className="h-3 w-3 text-rose-500" />
                       {agent.badge || "Top Rated"}
                     </span>
-                    <span className="flex items-center gap-1 whitespace-nowrap text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
-                      <ShieldCheck className="h-3.5 w-3.5" />
-                      RERA Verified
-                    </span>
+                    {agent.reraRegistered && (
+                      <span className="flex items-center gap-1 whitespace-nowrap text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
+                        <ShieldCheck className="h-3.5 w-3.5" />
+                        RERA registered
+                      </span>
+                    )}
                   </div>
 
                   {/* Operating Location */}

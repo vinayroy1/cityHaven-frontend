@@ -149,6 +149,7 @@ export function AdvisorProfileEditor({ embedded = false }: { embedded?: boolean 
       role: (sa.title as string) || local.role,
       agency: (sa.agency as string) ?? "",
       reraId: (sa.reraId as string) ?? "",
+      reraRegistered: sa.reraRegistered === true,
       // Locally-uploaded headshots (data URLs) are not sent to the API yet; keep them.
       avatar: local.avatar?.startsWith("data:") ? local.avatar : (sa.avatar as string) || local.avatar,
       city: sa.city || local.city,
@@ -240,6 +241,10 @@ export function AdvisorProfileEditor({ embedded = false }: { embedded?: boolean 
 
   // Persist the profile to the backend (create on first save, update afterwards).
   const persistRemote = async (): Promise<boolean> => {
+    if (profile.reraRegistered && !profile.reraId?.trim()) {
+      showToast("Please enter your RERA registration number, or choose No.");
+      return false;
+    }
     const isHttpUrl = (v?: string) => !!v && /^https?:\/\//i.test(v);
     const body: CreateAdvisorInput = {
       name: profile.name.trim(),
@@ -253,7 +258,8 @@ export function AdvisorProfileEditor({ embedded = false }: { embedded?: boolean 
       avatar: isHttpUrl(profile.avatar) ? profile.avatar : undefined,
       phone: profile.phone?.trim() || undefined,
       email: profile.email?.trim() || undefined,
-      reraId: profile.reraId?.trim() || undefined,
+      reraRegistered: Boolean(profile.reraRegistered),
+      reraId: profile.reraRegistered ? profile.reraId?.trim() || null : null,
       services: profile.services,
       languages: profile.languages,
     };
@@ -571,6 +577,33 @@ export function AdvisorProfileEditor({ embedded = false }: { embedded?: boolean 
                       <input type="tel" required value={profile.phone} onChange={(e) => handleFieldChange("phone", e.target.value)} className={inputBase + " pl-10"} placeholder="+91 98101 24590" />
                     </span>
                   </label>
+                  <div className="space-y-2 sm:col-span-2">
+                    <p className={fieldLabel}>Are you RERA registered? *</p>
+                    <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Are you RERA registered?">
+                      {[
+                        { value: true, label: "Yes, I am RERA registered" },
+                        { value: false, label: "No" },
+                      ].map((o) => (
+                        <button
+                          key={String(o.value)}
+                          type="button"
+                          role="radio"
+                          aria-checked={Boolean(profile.reraRegistered) === o.value}
+                          onClick={() => handleFieldChange("reraRegistered", o.value)}
+                          className={`${chip.base} ${Boolean(profile.reraRegistered) === o.value ? chip.active : chip.idle}`}
+                        >
+                          {o.label}
+                        </button>
+                      ))}
+                    </div>
+                    <p className={helpText}>Buyers see a &quot;RERA registered&quot; tag on your profile only if you choose yes.</p>
+                    {profile.reraRegistered && (
+                      <label className="block space-y-1.5 pt-1">
+                        <span className={fieldLabel}>RERA registration number *</span>
+                        <input type="text" required value={profile.reraId} onChange={(e) => handleFieldChange("reraId", e.target.value)} className={inputBase} placeholder="e.g. HRERA-PKL-REA-123-2024" />
+                      </label>
+                    )}
+                  </div>
                 </div>
               </section>
 
@@ -823,7 +856,7 @@ export function AdvisorProfileEditor({ embedded = false }: { embedded?: boolean 
                     <h3 className="mt-2 text-lg font-bold text-slate-950 dark:text-white">Directory listing</h3>
                     <p className="mt-1 text-2xl font-black text-slate-900 dark:text-white">0 credits</p>
                     <ul className="mt-4 space-y-2.5 text-sm text-slate-600 dark:text-slate-300">
-                      {["Public profile page", "Listed in the advisor directory", "RERA verified badge"].map((t) => (
+                      {["Public profile page", "Listed in the advisor directory", "RERA registered tag (if you are registered)"].map((t) => (
                         <li key={t} className="flex items-center gap-2">
                           <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" />
                           {t}

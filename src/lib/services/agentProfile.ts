@@ -6,6 +6,7 @@ export interface AgentProfileData {
   role: string;
   agency: string;
   reraId: string;
+  reraRegistered?: boolean;
   reraState: string;
   reraDocumentName?: string;
   avatar: string;

@@ -56,6 +56,7 @@ export function AgentProfileClient({ agent: initialAgent, similarAgents }: Agent
           role: stored.role || initialAgent.role,
           agency: stored.agency || initialAgent.agency,
           reraId: stored.reraId || initialAgent.reraId,
+          reraRegistered: stored.reraRegistered ?? initialAgent.reraRegistered,
           avatar: stored.avatar || initialAgent.avatar,
           city: stored.city || initialAgent.city,
           area: stored.area || initialAgent.area,
@@ -231,9 +232,11 @@ export function AgentProfileClient({ agent: initialAgent, similarAgents }: Agent
                       <MapPin className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-rose-500 shrink-0" />
                       {agent.area}, {agent.city}
                     </span>
-                    <span className="font-mono text-[10px] sm:text-[11px] bg-slate-100 dark:bg-slate-800 px-1.5 sm:px-2 py-0.5 rounded-md">
-                      RERA: {agent.reraId}
-                    </span>
+                    {agent.reraRegistered && agent.reraId && (
+                      <span className="font-mono text-[10px] sm:text-[11px] bg-slate-100 dark:bg-slate-800 px-1.5 sm:px-2 py-0.5 rounded-md">
+                        RERA: {agent.reraId}
+                      </span>
+                    )}
                   </div>
                 </div>
               </div>
@@ -277,10 +280,12 @@ export function AgentProfileClient({ agent: initialAgent, similarAgents }: Agent
 
               {/* Trust Footer Bar */}
               <div className="mt-3 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-850 px-3 py-1.5 rounded-xl border border-slate-100 dark:border-slate-800">
-                <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-semibold">
-                  <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
-                  RERA Registered & Certified
-                </span>
+                {agent.reraRegistered ? (
+                  <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-semibold">
+                    <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+                    RERA registered
+                  </span>
+                ) : <span />}
                 <span className="flex items-center gap-1">
                   <Clock className="h-3 w-3 text-slate-400" />
                   Avg response: {agent.responseTime}

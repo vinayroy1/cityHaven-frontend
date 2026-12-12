@@ -19,6 +19,8 @@ export interface Agent {
   role: string;
   agency: string;
   reraId: string;
+  /** Advisor said they are RERA registered: only then is the RERA tag shown. */
+  reraRegistered?: boolean;
   avatar: string;
   coverImage?: string;
   city: string;

@@ -50,6 +50,7 @@ async function fetchStoredAgent(agentId: string): Promise<Agent | null> {
       role: str(raw.role, "Real Estate Advisor"),
       agency: str(raw.agency, "Independent Advisor"),
       reraId: str(raw.reraId),
+      reraRegistered: raw.reraRegistered === true,
       city: str(raw.city),
       area: str(raw.area),
       focus: str(raw.focus),

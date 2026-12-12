@@ -39,7 +39,8 @@ export interface CreateAdvisorInput {
   phone?: string;
   email?: string;
   badge?: string;
-  reraId?: string;
+  reraId?: string | null;
+  reraRegistered?: boolean;
   availableForTours?: boolean;
   services?: string[];
   languages?: string[];

@@ -12,7 +12,7 @@ import { AgentProfileClient } from "./AgentProfileClient";
 export function profileMetadata(agent: Agent): Metadata {
 
   const title = `${agent.name} - Verified Real Estate Advisor in ${agent.city} | Awasio`;
-  const description = `${agent.name} (${agent.agency}) is an Awasio and RERA verified property specialist in ${agent.area}, ${agent.city}. Over ${agent.experience} experience with ${agent.tours} completed walkthroughs. Specializing in ${agent.focus}.`;
+  const description = `${agent.name} (${agent.agency}) is ${agent.reraRegistered ? "a RERA registered" : "an Awasio"} property specialist in ${agent.area}, ${agent.city}. Over ${agent.experience} experience with ${agent.tours} completed walkthroughs. Specializing in ${agent.focus}.`;
 
   return {
     title: { absolute: title },
@@ -22,7 +22,7 @@ export function profileMetadata(agent: Agent): Metadata {
       `${agent.city} real estate agent`,
       `property advisor ${agent.area}`,
       `${agent.city} property walkthrough`,
-      `RERA agent ${agent.reraId}`,
+      ...(agent.reraRegistered && agent.reraId ? [`RERA agent ${agent.reraId}`] : []),
       agent.agency,
       "Awasio verified agent",
     ],
@@ -71,7 +71,8 @@ export function AgentProfileView({ agent }: { agent: Agent }) {
       addressCountry: agent.countryCode || "IN",
     },
     knowsAbout: agent.services,
-    hasCredential: {
+    // Only advisors who say they are RERA registered claim the credential.
+    ...(agent.reraRegistered ? { hasCredential: {
       "@type": "EducationalOccupationalCredential",
       credentialCategory: "Government Real Estate License",
       recognizedBy: {
@@ -82,7 +83,7 @@ export function AgentProfileView({ agent }: { agent: Agent }) {
         "@type": "AdministrativeArea",
         name: agent.city,
       },
-    },
+    } } : {}),
     worksFor: {
       "@type": "RealEstateAgent",
       name: agent.agency,
