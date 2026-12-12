@@ -1,5 +1,6 @@
 "use client";
 
+import { useActionPrice } from "@/features/billing/useActionPrice";
 import React, { useState, useEffect, useCallback } from "react";
 import { formatCredits, useSignupBonus } from "@/features/contactVerify/useSignupBonus";
 
@@ -24,6 +25,7 @@ import { APP_CONFIG } from "@/constants/app-config";
 import { requestQuickSignup } from "@/lib/quickSignup";
 
 export function WelcomeCreditModal() {
+  const postPrice = useActionPrice("PROPERTY_POST");
   const pathname = usePathname();
   const [mounted, setMounted] = useState(false);
   const [isAuthed, setIsAuthed] = useState(false);
@@ -233,7 +235,7 @@ export function WelcomeCreditModal() {
               </div>
               <div className="min-w-0">
                 <h3 className="text-xs sm:text-sm font-bold text-white">Post 100 Property &amp; Flatmate Listings</h3>
-                <p className="text-[10px] sm:text-[11px] text-slate-400">Only 10 credits per listing &bull; Never expires &bull; 0% commission</p>
+                <p className="text-[10px] sm:text-[11px] text-slate-400">Only {postPrice.credits} credits per listing &bull; Never expires &bull; 0% commission</p>
               </div>
             </div>
 

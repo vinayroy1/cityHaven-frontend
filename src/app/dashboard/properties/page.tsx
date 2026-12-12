@@ -1,5 +1,6 @@
 "use client";
 
+import { useActionPrice } from "@/features/billing/useActionPrice";
 import React, { Suspense, useEffect, useMemo, useState, useRef } from "react";
 import Link from "next/link";
 import { MyPropertyCardPhotos } from "./components/MyPropertyCardPhotos";
@@ -109,6 +110,7 @@ function formatPrice(val?: number | string | null, currency?: string | null): st
 }
 
 function PropertiesContent() {
+  const postPrice = useActionPrice("PROPERTY_POST");
   const router = useRouter();
   const searchParams = useSearchParams();
   const scope = searchParams.get("scope") || "my";
@@ -444,7 +446,7 @@ function PropertiesContent() {
             <div className="mt-3 pt-3 border-t border-slate-200/60 dark:border-slate-800 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-slate-600 dark:text-slate-400">
               <span className="flex items-center gap-1 font-medium">
                 <Zap className="h-3 w-3 text-emerald-500" />
-                <span><strong>10 credits</strong> per property activation (30 days live)</span>
+                <span><strong>{postPrice.credits} credits</strong> per property{postPrice.days ? ` (${postPrice.days} days live, renews at the same price)` : ""}</span>
               </span>
               <span className="hidden sm:inline text-slate-300 dark:text-slate-700">•</span>
               <span className="flex items-center gap-1 font-medium">

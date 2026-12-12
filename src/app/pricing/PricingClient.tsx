@@ -90,6 +90,9 @@ export function PricingClient() {
 
   // Fetch all active plans from backend DB
   const { data: platformData, isLoading: isPlansLoading } = useGetCreditPlatformConfigQuery();
+  const creditsFor = (key: string) => platformData?.data.actions?.find((a) => a.key === key)?.creditAmount ?? 50;
+  const postCredits = creditsFor("PROPERTY_POST");
+  const flatmateCredits = creditsFor("FLATMATE_POST");
   const plans: Plan[] = platformData?.data?.plans ?? [];
   const purchaseEnabled = platformData?.data?.flags.find((flag) => flag.key === "CREDIT_PURCHASES_ENABLED")?.isEnabled ?? false;
 
@@ -653,7 +656,7 @@ export function PricingClient() {
                         )}
                         <div className="flex items-start gap-2">
                           <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400 mt-0.5" />
-                          <span>Or list {Math.floor(creditsAmount / 10)} properties / flatmate requirements to reach tenants and buyers (10 credits each)</span>
+                          <span>Or list {Math.floor(creditsAmount / Math.max(postCredits, 1))} properties / flatmate requirements to reach tenants and buyers ({postCredits} credits each)</span>
                         </div>
                         <div className="flex items-start gap-2">
                           <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400 mt-0.5" />
@@ -772,7 +775,7 @@ export function PricingClient() {
                   How do universal credits and contact unlocks work?
                 </p>
                 <p>
-                  Each pack adds transparent credits directly to your wallet balance. Unlocking a verified owner or flatmate contact charges 5 credits once per listing. Once unlocked, you have permanent access to that contact in your dashboard without ever paying again. Your credits never expire and can also be used for property listings (10 credits), flatmate posts (10 credits) and 7-day visibility boosts (50 credits).
+                  Each pack adds transparent credits directly to your wallet balance. Unlocking a verified owner or flatmate contact charges {creditsFor("CONTACT_UNLOCK")} credits once per listing. Once unlocked, you have permanent access to that contact in your dashboard without ever paying again. Your credits never expire and can also be used for property listings ({postCredits} credits), flatmate posts ({flatmateCredits} credits) and 7-day visibility boosts ({creditsFor("PROPERTY_BOOST_7")} credits).
                 </p>
               </div>
 

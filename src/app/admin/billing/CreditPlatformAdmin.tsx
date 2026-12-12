@@ -13,6 +13,9 @@ import {
   useGetCreditPlatformConfigQuery,
 } from "@/features/contactVerify/api";
 
+// LISTING_RENEWAL is not charged anywhere: a listing renews at its own posting price.
+const HIDDEN_ACTIONS = new Set(["LISTING_RENEWAL"]);
+
 export function CreditPlatformAdmin() {
   const { data, isLoading } = useGetCreditPlatformConfigQuery({ admin: true });
   const { data: couponsData } = useAdminGetCouponsQuery();
@@ -25,25 +28,41 @@ export function CreditPlatformAdmin() {
   const [couponCredits, setCouponCredits] = React.useState(50);
   const [couponLimit, setCouponLimit] = React.useState(100);
   const [message, setMessage] = React.useState<string | null>(null);
+  const [error, setError] = React.useState<string | null>(null);
 
-  React.useEffect(() => {
-    if (!data?.data.actions) return;
-    setDrafts(Object.fromEntries(data.data.actions.map((action) => [action.key, action])));
-  }, [data?.data.actions]);
+  const saved = React.useMemo(
+    () => Object.fromEntries((data?.data.actions ?? []).filter((a) => !HIDDEN_ACTIONS.has(a.key)).map((a) => [a.key, a])) as Record<string, CreditActionConfig>,
+    [data?.data.actions],
+  );
+  React.useEffect(() => setDrafts(saved), [saved]);
 
-  const saveAction = async (action: CreditActionConfig) => {
-    await updateAction({
-      key: action.key,
-      data: {
-        label: action.label,
-        description: action.description,
-        creditAmount: action.creditAmount,
-        durationDays: action.durationDays,
-        isEnabled: action.isEnabled,
-        metadata: action.metadata,
-      },
-    }).unwrap();
-    setMessage(`${action.label} updated`);
+  const changed = Object.values(drafts).filter((d) => {
+    const s = saved[d.key];
+    return s && (s.creditAmount !== d.creditAmount || (s.durationDays ?? null) !== (d.durationDays ?? null) || s.isEnabled !== d.isEnabled);
+  });
+
+  // One button saves every edited row, so an edit is never lost to another row's save.
+  const saveAll = async () => {
+    setMessage(null);
+    setError(null);
+    try {
+      for (const action of changed) {
+        await updateAction({
+          key: action.key,
+          data: {
+            label: action.label,
+            description: action.description,
+            creditAmount: action.creditAmount,
+            durationDays: action.durationDays,
+            isEnabled: action.isEnabled,
+            metadata: action.metadata,
+          },
+        }).unwrap();
+      }
+      setMessage(`Saved ${changed.length} change${changed.length === 1 ? "" : "s"}`);
+    } catch {
+      setError("Could not save. Check the values and try again.");
+    }
   };
 
   const toggleFlag = async (flag: PlatformFeatureFlag) => {
@@ -91,7 +110,7 @@ export function CreditPlatformAdmin() {
 
       <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
         <table className="w-full min-w-[760px] text-left text-xs">
-          <thead className="bg-slate-50 dark:bg-slate-950"><tr><th className="p-3">Action</th><th className="p-3">Credits</th><th className="p-3">Days</th><th className="p-3">Enabled</th><th className="p-3" /></tr></thead>
+          <thead className="bg-slate-50 dark:bg-slate-950"><tr><th className="p-3">Action</th><th className="p-3">Credits</th><th className="p-3">Valid for (days)</th><th className="p-3">Enabled</th></tr></thead>
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
             {Object.values(drafts).map((action) => (
               <tr key={action.key}>
@@ -99,11 +118,18 @@ export function CreditPlatformAdmin() {
                 <td className="p-3"><input aria-label={`${action.label} credits`} type="number" min={0} value={action.creditAmount} onChange={(e) => setDrafts((old) => ({ ...old, [action.key]: { ...action, creditAmount: Number(e.target.value) } }))} className="w-24 rounded-lg border px-2 py-1.5 dark:bg-slate-950" /></td>
                 <td className="p-3"><input aria-label={`${action.label} duration`} type="number" min={1} value={action.durationDays ?? ""} onChange={(e) => setDrafts((old) => ({ ...old, [action.key]: { ...action, durationDays: e.target.value ? Number(e.target.value) : null } }))} className="w-24 rounded-lg border px-2 py-1.5 dark:bg-slate-950" /></td>
                 <td className="p-3"><input aria-label={`${action.label} enabled`} type="checkbox" checked={action.isEnabled} onChange={(e) => setDrafts((old) => ({ ...old, [action.key]: { ...action, isEnabled: e.target.checked } }))} /></td>
-                <td className="p-3 text-right"><button type="button" disabled={savingAction} onClick={() => void saveAction(action)} className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-3 py-2 font-bold text-white"><Save className="h-3.5 w-3.5" /> Save</button></td>
               </tr>
             ))}
           </tbody>
         </table>
+      </div>
+      <div className="flex flex-wrap items-center justify-end gap-3">
+        {error && <p className="text-xs font-semibold text-red-600">{error}</p>}
+        {changed.length > 0 && <button type="button" onClick={() => setDrafts(saved)} className="rounded-lg border px-3 py-2 text-xs font-bold">Discard</button>}
+        <button type="button" disabled={savingAction || changed.length === 0} onClick={() => void saveAll()} className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-xs font-bold text-white disabled:opacity-40">
+          {savingAction ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
+          {changed.length ? `Save ${changed.length} change${changed.length === 1 ? "" : "s"}` : "No changes"}
+        </button>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[0.8fr_1.2fr]">
