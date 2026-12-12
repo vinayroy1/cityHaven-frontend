@@ -1,5 +1,6 @@
 "use client";
 
+import { useAutoAdvance } from "@/components/common/useAutoAdvance";
 import { cdnImageUrl } from "@/config/cdn";
 import React, { useState } from "react";
 import { useParams } from "next/navigation";
@@ -950,13 +951,19 @@ function RoomPhotoGallery({ photos, title }: { photos: string[]; title: string }
     images: photos,
     totalImages: photos.length,
   });
+  const auto = useAutoAdvance({ count: photos.length, index: activeImage, next: nextImage });
 
   return (
     <div className="space-y-3">
       <div
         ref={containerRef}
         onClickCapture={handleClickCapture}
-        onMouseEnter={handleMouseEnter}
+        onMouseEnter={() => {
+          handleMouseEnter();
+          auto.onMouseEnter();
+        }}
+        onMouseLeave={auto.onMouseLeave}
+        onTouchStart={auto.onTouchStart}
         className="relative h-72 sm:h-96 w-full rounded-3xl overflow-hidden bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm select-none touch-pan-y group"
       >
         <img

@@ -1,7 +1,8 @@
 "use client";
 
+import { useAutoAdvance } from "./useAutoAdvance";
 import React, { useMemo, useState, useRef, useEffect } from "react";
-import { ChevronLeft, ChevronRight, LayoutGrid, Play, X } from "lucide-react";
+import { Camera, ChevronLeft, ChevronRight, LayoutGrid, Play, X } from "lucide-react";
 import { useModalBackHandler } from "@/lib/navigation/useModalBackHandler";
 import { useCardImageSwipe } from "@/components/common/useCardImageSwipe";
 import { isVideoUrl } from "@/lib/media/isVideoUrl";
@@ -12,14 +13,6 @@ type GalleryStripProps = {
   subtitle?: string;
   /** Alt text for the photos ("<alt> photo <n>"). */
   alt?: string;
-};
-
-/** Desktop mosaic shape by number of tiles shown: big first photo, the rest in a grid. */
-const MOSAIC: Record<number, { grid: string; first: string }> = {
-  1: { grid: "grid-cols-1 grid-rows-1", first: "" },
-  2: { grid: "grid-cols-2 grid-rows-1", first: "" },
-  3: { grid: "grid-cols-3 grid-rows-2", first: "col-span-2 row-span-2" },
-  5: { grid: "grid-cols-4 grid-rows-2", first: "col-span-2 row-span-2" },
 };
 
 function GalleryMedia({ src, alt, eager = false }: { src: string; alt: string; eager?: boolean }) {
@@ -73,11 +66,7 @@ export function GalleryStrip({ images, title = "Property gallery", alt = "Proper
   });
 
   const activeImage = orderedImages[activeIndex] ?? orderedImages[0];
-
-  const openAt = (idx: number) => {
-    setActiveIndex(idx);
-    setOpen(true);
-  };
+  const auto = useAutoAdvance({ count: orderedImages.length, index: activeIndex, next, enabled: !open && !isVideoUrl(activeImage) });
 
   const handleHeroClick = () => {
     if (isCardDragged()) return;
@@ -122,19 +111,22 @@ export function GalleryStrip({ images, title = "Property gallery", alt = "Proper
   if (!orderedImages.length) return null;
 
   const count = orderedImages.length;
-  const tileCount = count >= 5 ? 5 : count >= 3 ? 3 : count;
-  const mosaic = MOSAIC[tileCount];
 
   return (
     <>
-      <section aria-label={title} className="relative">
-        {/* Mobile / tablet: full-width swipe carousel */}
+      <section aria-label={title} className="space-y-2">
+        {/* One slider for every screen: swipe, arrows, auto-advance; tap opens the full-screen viewer. */}
         <div
           ref={containerRef}
           onClickCapture={handleClickCapture}
-          onMouseEnter={handleMouseEnter}
+          onMouseEnter={() => {
+            handleMouseEnter();
+            auto.onMouseEnter();
+          }}
+          onMouseLeave={auto.onMouseLeave}
+          onTouchStart={auto.onTouchStart}
           onClick={handleHeroClick}
-          className="group relative aspect-[4/3] cursor-pointer select-none overflow-hidden rounded-2xl bg-slate-100 touch-pan-y dark:bg-slate-800 md:hidden"
+          className="group relative aspect-[4/3] cursor-pointer select-none overflow-hidden rounded-2xl bg-slate-100 touch-pan-y dark:bg-slate-800 md:aspect-auto md:h-[420px] lg:h-[460px]"
         >
           {isVideoUrl(activeImage) ? (
             <video
@@ -148,18 +140,38 @@ export function GalleryStrip({ images, title = "Property gallery", alt = "Proper
             />
           ) : (
             <img
+              key={activeImage}
               src={activeImage}
               alt={`${alt} photo ${activeIndex + 1}`}
-              fetchPriority="high"
+              fetchPriority={activeIndex === 0 ? "high" : undefined}
               decoding="async"
-              className="pointer-events-none h-full w-full object-cover"
+              className="pointer-events-none h-full w-full animate-in fade-in object-cover duration-500"
             />
           )}
+
+          <span className="pointer-events-none absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-black/60 px-2.5 py-1 text-xs font-semibold tabular-nums text-white backdrop-blur">
+            <Camera className="h-3.5 w-3.5" />
+            {activeIndex + 1} / {count}
+          </span>
+
           {hasMultipleImages && (
             <>
-              <span className="absolute bottom-3 right-3 rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-semibold tabular-nums text-white backdrop-blur">
-                {activeIndex + 1} / {count}
-              </span>
+              <button
+                type="button"
+                aria-label="Previous photo"
+                onClick={(e) => { e.stopPropagation(); prev(); }}
+                className="absolute left-3 top-1/2 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-slate-800 shadow-md backdrop-blur transition hover:bg-white md:inline-flex"
+              >
+                <ChevronLeft className="h-5 w-5" />
+              </button>
+              <button
+                type="button"
+                aria-label="Next photo"
+                onClick={(e) => { e.stopPropagation(); next(); }}
+                className="absolute right-3 top-1/2 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-slate-800 shadow-md backdrop-blur transition hover:bg-white md:inline-flex"
+              >
+                <ChevronRight className="h-5 w-5" />
+              </button>
               <div className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center gap-1.5">
                 {orderedImages.slice(0, 7).map((src, idx) => (
                   <span
@@ -170,33 +182,35 @@ export function GalleryStrip({ images, title = "Property gallery", alt = "Proper
               </div>
             </>
           )}
-        </div>
 
-        {/* Desktop: photo mosaic, every tile opens the full-screen viewer */}
-        <div className={`hidden h-[420px] gap-2 overflow-hidden rounded-2xl md:grid lg:h-[460px] ${mosaic.grid}`}>
-          {orderedImages.slice(0, tileCount).map((src, idx) => (
+          {count > 1 && (
             <button
               type="button"
-              key={src + idx}
-              onClick={() => openAt(idx)}
-              aria-label={`Open photo ${idx + 1} of ${count}`}
-              className={`group relative overflow-hidden bg-slate-100 dark:bg-slate-800 ${idx === 0 ? mosaic.first : ""}`}
+              onClick={(e) => { e.stopPropagation(); setOpen(true); }}
+              className="absolute bottom-3 right-3 hidden items-center gap-2 rounded-xl bg-white px-3 py-1.5 text-xs font-bold text-slate-900 shadow-lg transition hover:bg-slate-50 md:inline-flex"
             >
-              <GalleryMedia src={src} alt={`${alt} photo ${idx + 1}`} eager={idx === 0 || hasInteracted} />
-              <span className="pointer-events-none absolute inset-0 bg-black/0 transition group-hover:bg-black/10" />
+              <LayoutGrid className="h-4 w-4" />
+              All {count} photos
             </button>
-          ))}
+          )}
         </div>
 
+        {/* Desktop: thumbnails to jump to a photo. */}
         {count > 1 && (
-          <button
-            type="button"
-            onClick={() => openAt(0)}
-            className="absolute bottom-4 right-4 hidden items-center gap-2 rounded-xl border border-slate-900/10 bg-white px-3.5 py-2 text-xs font-bold text-slate-900 shadow-lg transition hover:bg-slate-50 md:inline-flex"
-          >
-            <LayoutGrid className="h-4 w-4" />
-            Show all {count} photos
-          </button>
+          <div className="hidden gap-2 overflow-x-auto pb-1 md:flex">
+            {orderedImages.map((src, idx) => (
+              <button
+                type="button"
+                key={src + idx}
+                onClick={() => setActiveIndex(idx)}
+                aria-label={`Show photo ${idx + 1} of ${count}`}
+                aria-current={idx === activeIndex}
+                className={`relative h-16 w-24 shrink-0 overflow-hidden rounded-lg bg-slate-100 ring-2 transition dark:bg-slate-800 ${idx === activeIndex ? "ring-rose-600" : "opacity-70 ring-transparent hover:opacity-100"}`}
+              >
+                <GalleryMedia src={src} alt={`${alt} thumbnail ${idx + 1}`} eager={hasInteracted} />
+              </button>
+            ))}
+          </div>
         )}
       </section>
 

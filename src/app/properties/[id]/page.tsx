@@ -19,6 +19,7 @@ import { OwnerContactCard } from "./components/OwnerContactCard";
 import { PropertyDetailsGrid, type DetailGroup } from "./components/PropertyDetailsGrid";
 import { QuickFactsGrid, type QuickFact } from "./components/QuickFactsGrid";
 import { TransactionCard } from "./components/TransactionCard";
+import { PropertyEmiCard } from "./components/PropertyEmiCard";
 import { getBrokerageDisplay } from "@/lib/propertyListing/formatBrokerage";
 import { BackButton } from "@/components/common/BackButton";
 import { PageBreadcrumbs } from "@/components/common/PageBreadcrumbs";
@@ -875,6 +876,11 @@ export default async function PropertyDetailPage({ params }: { params: Promise<{
           <PageBreadcrumbs items={propertyBreadcrumbs} renderJsonLd={true} />
         </div>
 
+        {/* Phones and tablets: photos first, above the title and price. */}
+        <div className="lg:hidden">
+          <GalleryStrip images={images?.length ? images : FALLBACK_IMAGES} title={property.propertySubType?.name ?? "Property gallery"} subtitle={`${images?.length ?? 0} photos available`} />
+        </div>
+
         <section className="py-4">
           <HeroHeader
             propertyId={String(property.id)}
@@ -909,7 +915,9 @@ export default async function PropertyDetailPage({ params }: { params: Promise<{
 
         <section className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
           <div className="min-w-0 space-y-8">
-            <GalleryStrip images={images?.length ? images : FALLBACK_IMAGES} title={property.propertySubType?.name ?? "Property gallery"} subtitle={`${images?.length ?? 0} photos available`} />
+            <div className="hidden lg:block">
+              <GalleryStrip images={images?.length ? images : FALLBACK_IMAGES} title={property.propertySubType?.name ?? "Property gallery"} subtitle={`${images?.length ?? 0} photos available`} />
+            </div>
 
             {property.project?.name && (
               <div className="flex items-center justify-between rounded-2xl border border-rose-200 bg-rose-50/70 p-4 dark:border-rose-900/40 dark:bg-rose-950/20">
@@ -992,6 +1000,9 @@ export default async function PropertyDetailPage({ params }: { params: Promise<{
               postedAs={property.postedAs}
             />
             <TransactionCard transactionType={property.transactionType} ownershipType={property.ownershipType} listingType={property.listingType} deposit={property.deposit} currencyCode={property.currencyCode} />
+            {property.listingType?.toUpperCase() === "SELL" && (property.price ?? 0) > 0 && (!property.currencyCode || property.currencyCode === "INR") && (
+              <PropertyEmiCard price={Number(property.price)} currencyCode={property.currencyCode} />
+            )}
           </aside>
         </section>
       </div>

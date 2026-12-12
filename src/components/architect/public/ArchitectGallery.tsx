@@ -37,6 +37,7 @@ export function HeroGallery({ images, title }: { images: string[]; title: string
     <div className="group h-56 w-full sm:h-80">
       <InteriorPhotoCarousel
         photos={images}
+        autoPlayMs={4000}
         alt={title}
         renderImage={(src, i) => (
           <button type="button" className="block h-full w-full cursor-zoom-in" aria-label={`Open photo ${i + 1}`} onClick={() => open({ images, index: images.indexOf(src), title })}>

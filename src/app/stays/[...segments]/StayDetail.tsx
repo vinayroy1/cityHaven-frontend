@@ -1,4 +1,5 @@
 "use client";
+import { useAutoAdvance } from "@/components/common/useAutoAdvance";
 import { CARD_CONTACT_BUTTON, CARD_CONTACT_LABEL } from "@/components/common/cardContactStyle";
 import { useEnquiryActionsEnabled } from "@/lib/featureFlags";
 
@@ -45,6 +46,8 @@ function roomPrice(room: StayRoom, cc: string) {
 
 function Gallery({ stay, onOpen }: { stay: Stay; onOpen: (i: number) => void }) {
   const photos = [stay.coverImage, ...stay.photos, ...stay.rooms.flatMap((r) => r.photos)].filter((p, i, a): p is string => !!p && a.indexOf(p) === i);
+  const [lead, setLead] = useState(0);
+  const auto = useAutoAdvance({ count: photos.length, index: lead, next: () => setLead((i) => (i + 1) % photos.length) });
   if (!photos.length)
     return (
       <div className="flex aspect-[16/7] items-center justify-center rounded-3xl bg-gradient-to-br from-rose-100 via-amber-50 to-sky-100 text-rose-300 dark:from-slate-800 dark:to-slate-900">
@@ -53,23 +56,32 @@ function Gallery({ stay, onOpen }: { stay: Stay; onOpen: (i: number) => void }) 
     );
   return (
     <div className="relative grid h-64 grid-cols-4 grid-rows-2 gap-2 overflow-hidden rounded-3xl sm:h-[420px]">
-      {photos.slice(0, 5).map((src, i) => (
-        <button
-          key={src}
-          type="button"
-          onClick={() => onOpen(i)}
-          className={`relative overflow-hidden bg-slate-100 dark:bg-slate-800 ${i === 0 ? "col-span-4 row-span-2 sm:col-span-2" : "hidden sm:block"}`}
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={src} alt="" className="h-full w-full object-cover transition duration-500 hover:scale-105" loading={i === 0 ? "eager" : "lazy"} />
-        </button>
-      ))}
+      {/* One large photo that slides on its own, on every screen. */}
+      <button type="button" onClick={() => onOpen(lead)} onMouseEnter={auto.onMouseEnter} onMouseLeave={auto.onMouseLeave} onTouchStart={auto.onTouchStart} className="relative col-span-4 row-span-2 overflow-hidden bg-slate-100 dark:bg-slate-800">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img key={photos[lead]} src={photos[lead]} alt="" className="h-full w-full animate-in fade-in object-cover duration-500" />
+        {photos.length > 1 && (
+          <span className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center gap-1.5">
+            {photos.slice(0, 7).map((p, i) => <span key={p} className={`h-1.5 rounded-full bg-white shadow transition-all ${i === Math.min(lead, 6) ? "w-4" : "w-1.5 opacity-60"}`} />)}
+          </span>
+        )}
+      </button>
+      {photos.length > 1 && (
+        <>
+          <button type="button" aria-label="Previous photo" onClick={() => setLead((i) => (i - 1 + photos.length) % photos.length)} className="absolute left-3 top-1/2 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-slate-800 shadow-md transition hover:bg-white sm:inline-flex">
+            <ChevronLeft className="h-5 w-5" />
+          </button>
+          <button type="button" aria-label="Next photo" onClick={() => setLead((i) => (i + 1) % photos.length)} className="absolute right-3 top-1/2 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-slate-800 shadow-md transition hover:bg-white sm:inline-flex">
+            <ChevronRight className="h-5 w-5" />
+          </button>
+        </>
+      )}
       <button
         type="button"
-        onClick={() => onOpen(0)}
-        className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-xs font-bold text-slate-900 shadow-lg"
+        onClick={() => onOpen(lead)}
+        className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-black/60 px-3 py-1.5 text-xs font-semibold tabular-nums text-white backdrop-blur"
       >
-        <Images className="h-4 w-4" /> {photos.length} photos
+        <Images className="h-4 w-4" /> {lead + 1} / {photos.length}
       </button>
     </div>
   );
