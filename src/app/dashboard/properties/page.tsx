@@ -2,6 +2,7 @@
 
 import React, { Suspense, useEffect, useMemo, useState, useRef } from "react";
 import Link from "next/link";
+import { MyPropertyCardPhotos } from "./components/MyPropertyCardPhotos";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   MapPin,
@@ -634,7 +635,6 @@ function PropertiesContent() {
                 const effectiveStatus = item.status;
                 const cfg = statusConfig[effectiveStatus] || statusConfig.DRAFT;
                 const StatusIcon = cfg.icon;
-                const coverImage = item.media?.[0]?.url || "/placeholder-property.jpg";
                 const locationStr = [item.locality, item.subLocality, item.cityName].filter(Boolean).join(", ");
                 const isOrgProperty = Boolean(item.organizationId);
                 const isItemActive = effectiveStatus === "ACTIVE";
@@ -650,15 +650,7 @@ function PropertiesContent() {
                     }`}
                   >
                     {/* Media Thumbnail */}
-                    <div className="relative aspect-[16/9] w-full overflow-hidden bg-slate-100 dark:bg-slate-800">
-                      <img
-                        src={coverImage}
-                        alt={item.title || "Property"}
-                        className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                        onError={(e) => {
-                          (e.target as HTMLImageElement).src = "https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=800&auto=format&fit=crop&q=60";
-                        }}
-                      />
+                    <MyPropertyCardPhotos media={item.media} alt={item.title || "Property"}>
                       {/* Status Badge */}
                       <span
                         className={`absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-bold shadow-sm backdrop-blur-md ${cfg.bg} ${cfg.text} ${cfg.border}`}
@@ -687,7 +679,7 @@ function PropertiesContent() {
                         {isOrgProperty ? <Building2 className="h-3 w-3 text-rose-400" /> : <User className="h-3 w-3 text-sky-400" />}
                         {isOrgProperty ? "Organization" : "Personal"}
                       </span>
-                    </div>
+                    </MyPropertyCardPhotos>
 
                     {/* Card Content */}
                     <div className="flex flex-1 flex-col p-3">
