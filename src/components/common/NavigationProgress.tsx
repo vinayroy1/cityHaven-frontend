@@ -73,6 +73,9 @@ function targetPathFromClick(event: MouseEvent): string | null {
   if (!anchor || !anchor.href) return null;
   if (anchor.target && anchor.target !== "_self") return null;
   if (anchor.hasAttribute("download")) return null;
+  // Links that open a popup instead (aria-haspopup, e.g. the header's List Free): their own onClick
+  // cancels the navigation, which this capture listener can't see, so the skeleton would stay up.
+  if (anchor.hasAttribute("aria-haspopup") || anchor.hasAttribute("data-no-nav-progress")) return null;
   const url = new URL(anchor.href, window.location.href);
   if (url.origin !== window.location.origin) return null;
   if (url.pathname === window.location.pathname) return null;

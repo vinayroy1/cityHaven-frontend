@@ -174,6 +174,8 @@ export function HomeBannerCarousel() {
               key={s.id}
               href={s.href}
               data-i={i}
+              // Popup slides cancel their navigation; keep the page-loading skeleton off them.
+              data-no-nav-progress={s.opensChooser || s.opensCredits ? "" : undefined}
               onClick={(e) => {
                 track(s.id);
                 if (s.opensChooser) {

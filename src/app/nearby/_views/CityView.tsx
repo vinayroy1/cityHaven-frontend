@@ -13,6 +13,7 @@ import { fetchNearbyData } from "@/components/nearby/NearbyPlaces";
 import { NearbyFinder } from "@/components/nearby/NearbyFinder";
 import { cityJsonLd } from "@/components/nearby/seo";
 import { COUNTRY_PREFIXES, countryOfKey } from "./prefix";
+import { FooterLinks } from "@/app/homePage/components/FooterLinks";
 
 const load = cache((key: string) => getGuideCityPage(key.toLowerCase()));
 
@@ -143,6 +144,7 @@ export async function CityView({ cityKey: key }: { cityKey: string }) {
           </section>
         )}
       </div>
+      <FooterLinks />
     </main>
   );
 }

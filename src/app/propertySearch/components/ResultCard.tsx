@@ -3,7 +3,7 @@ import { planHeadline, sellableInThisClient } from "@/lib/appStorePlans";
 import { isExpoWebView } from "@/lib/navigation/backNavigation";
 import { useRouter } from "next/navigation";
 import { signupRedirectPath } from "@/lib/signupRedirect";
-import { parseVerifyRequired, requestQuickSignup } from "@/lib/quickSignup";
+import { parseVerifyRequired, requestQuickSignup, parseInsufficientCredits } from "@/lib/quickSignup";
 import React from "react";
 import { toast } from "sonner";
 import { APP_CONFIG } from "@/constants/app-config";
@@ -337,6 +337,10 @@ export function ResultCard({
         setContactOpen(false);
         localStorage.removeItem(APP_CONFIG.AUTH.TOKEN_KEY);
         void signUpHere();
+        return false;
+      } else if (parseInsufficientCredits(err?.data)) {
+        // The shared buy-credits popup is open (baseQueryWithReauth).
+        setContactOpen(false);
         return false;
       } else if (err?.status === 402 || err?.data?.message?.includes("credits") || err?.data?.message?.includes("allowance")) {
         setContactStep("plans");

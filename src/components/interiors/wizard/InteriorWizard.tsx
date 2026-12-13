@@ -13,12 +13,19 @@ import { SubmissionStatus } from "./SubmissionStatus";
 import { PageBreadcrumbs } from "@/components/common/PageBreadcrumbs";
 import { BackButton } from "@/components/common/BackButton";
 
-import type { ListingCity } from "@/constants/listingCities";
+import type { ListingPlacePrefill } from "@/lib/listingPlacePrefill";
 
 const UNDER_REVIEW = new Set<InteriorListingStatus | undefined>([InteriorListingStatus.SUBMITTED, InteriorListingStatus.IN_REVIEW]);
 
 /** Interior designer onboarding: 3 phases / 9 steps on the shared listing engine. */
-export function InteriorWizard({ startNew = false, cityContext }: { startNew?: boolean; cityContext?: ListingCity } = {}) {
+export function InteriorWizard({
+  startNew = false,
+  prefill,
+}: {
+  startNew?: boolean;
+  /** City / locality page: where the new listing starts. */
+  prefill?: ListingPlacePrefill;
+} = {}) {
   const searchParams = useSearchParams();
   const profileIdParam = searchParams.get("profileId");
   const profileId = profileIdParam ? Number(profileIdParam) : undefined;
@@ -27,6 +34,7 @@ export function InteriorWizard({ startNew = false, cityContext }: { startNew?: b
     profileId,
     startNew: startNew && !profileId,
     customComponents: interiorCustomComponents,
+    prefill,
   });
   const [done, setDone] = useState<"submitted" | "published" | null>(null);
   const config = useMemo(() => ({ ...vertical, renderPreview: renderInteriorPreview }), [vertical]);

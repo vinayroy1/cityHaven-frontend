@@ -22,6 +22,7 @@ import {
   serviceLabel,
 } from "@/features/pandit/options";
 import type { ConsultMode, MyPandit, PanditSave, PanditSegment, RateCardItem } from "@/features/pandit/types";
+import { isCreditGateError } from "@/lib/quickSignup";
 
 type StepId = "basics" | "location" | "services" | "pricing" | "photos" | "contact";
 type Step = { id: StepId; label: string; title: string; sub: string };
@@ -132,12 +133,13 @@ export function PanditWizard({ data, onDone, onCreated, mode = "setup" }: { data
   const persist = async () => {
     try {
       const res = await save({ profileId: createdId.current ?? data?.profile?.id ?? "new", body: payload() }).unwrap();
-      if (res.profile && !createdId.current && !data?.profile) {
+      if (res.profile && !createdId.current && !data?.profile?.id) {
         createdId.current = res.profile.id;
         onCreated?.(res.profile.id);
       }
       return res;
     } catch (err) {
+      if (isCreditGateError((err as { data?: unknown })?.data)) return null; // verify popup / buy-credits message already shown
       toast.error((err as { data?: { message?: string } })?.data?.message || "Couldn't save. Check your connection and try again.");
       return null;
     }
@@ -194,6 +196,7 @@ export function PanditWizard({ data, onDone, onCreated, mode = "setup" }: { data
       toastSubmitOutcome(await submit(saved.profile!.id).unwrap());
       onDone?.();
     } catch (err) {
+      if (isCreditGateError((err as { data?: unknown })?.data)) return; // verify popup / buy-credits message already shown
       toast.error((err as { data?: { message?: string } })?.data?.message || "Couldn't submit. Please try again.");
     }
   };

@@ -22,6 +22,7 @@ import {
 } from "@/features/architect/options";
 import type { ArchitectPackage, ArchitectSave, MyArchitect } from "@/features/architect/types";
 import { ChipMulti, Field, PhotoUploader, TagInput, inputCls, primaryBtn, secondaryBtn, textareaCls, toInt } from "./ui";
+import { isCreditGateError } from "@/lib/quickSignup";
 
 type StepId = "basics" | "location" | "services" | "pricing" | "photos" | "contact";
 type Step = { id: StepId; label: string; title: string; sub: string };
@@ -145,12 +146,13 @@ export function ArchitectWizard({ data, onDone, onCreated, mode = "setup" }: { d
   const persist = async () => {
     try {
       const res = await save({ profileId: createdId.current ?? data?.profile?.id ?? "new", body: payload() }).unwrap();
-      if (res.profile && !createdId.current && !data?.profile) {
+      if (res.profile && !createdId.current && !data?.profile?.id) {
         createdId.current = res.profile.id;
         onCreated?.(res.profile.id);
       }
       return res;
     } catch (err) {
+      if (isCreditGateError((err as { data?: unknown })?.data)) return null; // verify popup / buy-credits message already shown
       const msg = (err as { data?: { message?: string } })?.data?.message;
       toast.error(msg || "Couldn't save. Check your connection and try again.");
       return null;
@@ -209,6 +211,7 @@ export function ArchitectWizard({ data, onDone, onCreated, mode = "setup" }: { d
       toastSubmitOutcome(await submit(saved.profile!.id).unwrap());
       onDone?.();
     } catch (err) {
+      if (isCreditGateError((err as { data?: unknown })?.data)) return; // verify popup / buy-credits message already shown
       toast.error((err as { data?: { message?: string } })?.data?.message || "Couldn't submit. Please try again.");
     }
   };

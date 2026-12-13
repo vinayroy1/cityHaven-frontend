@@ -174,10 +174,10 @@ export function AgentProfileClient({ agent: initialAgent, similarAgents }: Agent
 
         <div className="absolute top-3 right-3 sm:top-4 sm:right-6 z-10 flex items-center gap-2">
           <Link
-            href="/dashboard/advisor-profile"
+            href="/become-property-advisor"
             className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-white/20 hover:bg-white/30 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur transition border border-white/20"
           >
-            <span>Edit Profile</span>
+            <span>List your profile free</span>
           </Link>
           <button
             type="button"

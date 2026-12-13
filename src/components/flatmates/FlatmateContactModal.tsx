@@ -1,6 +1,6 @@
 "use client";
 import { flatmatePath } from "@/features/flatmates/paths";
-import { requestQuickSignup } from "@/lib/quickSignup";
+import { requestQuickSignup, isCreditGateError } from "@/lib/quickSignup";
 import { signupRedirectPath } from "@/lib/signupRedirect";
 
 import React, { useState, useEffect, useRef } from "react";
@@ -39,6 +39,8 @@ import { APP_CONFIG } from "@/constants/app-config";
 import type { FlatmateListing } from "@/types/flatmate.types";
 import { useModalBackHandler } from "@/lib/navigation/useModalBackHandler";
 import { displayMobile, formatMoney as fm, intlMobile } from "@/lib/money";
+import { useActionPrice } from "@/features/billing/useActionPrice";
+import { requestBuyCredits } from "@/lib/buyCredits";
 
 interface FlatmateContactModalProps {
   listing: FlatmateListing | null;
@@ -49,7 +51,6 @@ interface FlatmateContactModalProps {
   autoUnlock?: boolean;
 }
 
-const CONTACT_UNLOCK_CREDIT_COST = 5;
 
 export function FlatmateContactModal(props: FlatmateContactModalProps) {
   if (!props.listing) return null;
@@ -63,6 +64,8 @@ function FlatmateContactModalContent({
   onSuccess,
   autoUnlock = false,
 }: FlatmateContactModalProps & { listing: FlatmateListing }) {
+  // Live price from admin billing (fallback while it loads).
+  const CONTACT_UNLOCK_CREDIT_COST = useActionPrice("CONTACT_UNLOCK", { credits: 20, days: 0 }).credits;
   const [hasToken, setHasToken] = useState(() => {
     if (typeof window !== "undefined") {
       return Boolean(window.localStorage.getItem(APP_CONFIG.AUTH.TOKEN_KEY));
@@ -141,8 +144,8 @@ function FlatmateContactModalContent({
     }
 
     if (!justSignedUp && userCredits < CONTACT_UNLOCK_CREDIT_COST) {
-      toast.error(`Insufficient credits. You need ${CONTACT_UNLOCK_CREDIT_COST} credits to unlock contact details.`);
-      return;
+      const bought = await requestBuyCredits({ needed: CONTACT_UNLOCK_CREDIT_COST, credits: userCredits, what: "view this contact" });
+      if (!bought) return;
     }
 
     try {
@@ -163,6 +166,7 @@ function FlatmateContactModalContent({
 
       onSuccess?.(contactInfo);
     } catch (err: any) {
+      if (isCreditGateError(err?.data)) return; // verify / buy-credits popup already open
       const errMsg =
         err?.data?.message || err?.message || "Failed to unlock contact. Please check your credit balance.";
       toast.error(errMsg);

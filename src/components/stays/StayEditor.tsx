@@ -18,6 +18,8 @@ import { BED_TYPES, BOOKING_PLATFORMS, FACILITIES, ROOM_FEATURES, STAY_TYPES, bo
 import type { Stay, StayInput, StayRoom } from "@/features/stays/types";
 import { getSelectedCountry } from "@/lib/country/countryStore";
 import { gateImageForUpload } from "@/lib/utils/imageCompression";
+import { prefillCountryCode, type ListingPlacePrefill } from "@/lib/listingPlacePrefill";
+import { isCreditGateError } from "@/lib/quickSignup";
 
 const emptyRoom = (): StayRoom => ({
   name: "",
@@ -416,8 +418,11 @@ function RoomEditor({ room, index, cc, onChange, onRemove, onDuplicate }: { room
 export function StayEditor({
   stay,
   onSaved,
+  prefill,
 }: {
   stay?: Stay | null;
+  /** City / locality page: where a new stay starts (owner can change it). */
+  prefill?: ListingPlacePrefill;
   /** When set (staff-assisted mode), called after a save instead of navigating away. */
   onSaved?: (saved: Stay, published: boolean) => void;
 }) {
@@ -427,6 +432,17 @@ export function StayEditor({
   const [v, setV] = useState<StayInput>(() => ({
     ...fromStay(stay),
     ...(stay ? {} : { countryCode: typeof document !== "undefined" ? getSelectedCountry() : "IN" }),
+    ...(!stay && prefill
+      ? {
+          countryCode: prefillCountryCode(prefill),
+          stateName: prefill.state,
+          cityName: prefill.city,
+          locality: prefill.locality ?? "",
+          pincode: prefill.pincode ?? "",
+          latitude: prefill.lat ?? null,
+          longitude: prefill.lng ?? null,
+        }
+      : {}),
   }));
   const set = <K extends keyof StayInput>(k: K, val: StayInput[K]) => setV((x) => ({ ...x, [k]: val }));
   const country = getCountry(v.countryCode);
@@ -463,6 +479,7 @@ export function StayEditor({
       if (onSaved) onSaved(saved, publish);
       else router.push(publish ? stayPath(saved) : `/dashboard/stays`);
     } catch (e) {
+      if (isCreditGateError((e as { data?: unknown })?.data)) return; // verify popup / buy-credits message already shown
       toast.error(stayErrorMessage(e));
     }
   };

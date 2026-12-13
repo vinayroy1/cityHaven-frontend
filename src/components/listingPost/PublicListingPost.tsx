@@ -6,6 +6,7 @@ import type { LucideIcon } from "lucide-react";
 import { HeaderNav } from "@/app/homePage/components/HeaderNav";
 import { PageBreadcrumbs } from "@/components/common/PageBreadcrumbs";
 import { useAuthed } from "@/lib/hooks/useAuthed";
+import type { ListingPlacePrefill } from "@/lib/listingPlacePrefill";
 import type { ListingCity } from "@/constants/listingCities";
 
 type ListingId = number | "new";
@@ -33,6 +34,7 @@ export function PublicListingPost<D extends OwnerData>({
   Wizard,
   manageHref,
   cityContext,
+  prefill,
 }: {
   icon: LucideIcon;
   eyebrow: string;
@@ -42,6 +44,8 @@ export function PublicListingPost<D extends OwnerData>({
   Wizard: React.ComponentType<WizardProps<D>>;
   manageHref: (id: number) => string;
   cityContext?: ListingCity;
+  /** City / locality page: the place the new listing starts with (owner can change it). */
+  prefill?: ListingPlacePrefill;
 }) {
   const router = useRouter();
   const authed = useAuthed();
@@ -53,19 +57,22 @@ export function PublicListingPost<D extends OwnerData>({
   if (data && data !== last) setLast(data);
   const rawCurrent = data ?? last ?? (EMPTY_OWNER_DATA as unknown as D);
   const current = React.useMemo(() => {
-    if (!cityContext) return rawCurrent;
+    const place = prefill ?? (cityContext && { city: cityContext.city, state: cityContext.state, country: cityContext.country });
+    if (!place) return rawCurrent;
     const profile = (rawCurrent.profile ?? {}) as Record<string, unknown>;
     if (profile.city) return rawCurrent;
     return {
       ...rawCurrent,
       profile: {
         ...profile,
-        city: cityContext.city,
-        state: cityContext.state,
-        country: cityContext.country,
+        city: place.city,
+        state: place.state,
+        country: place.country,
+        ...(place.locality ? { locality: place.locality } : {}),
+        ...(place.pincode ? { pincode: place.pincode } : {}),
       },
     } as D;
-  }, [rawCurrent, cityContext]);
+  }, [rawCurrent, cityContext, prefill]);
   const createdId = typeof id === "number" ? id : null;
 
   return (

@@ -25,6 +25,8 @@ import {
 } from "lucide-react";
 import { HeaderNav } from "@/app/homePage/components/HeaderNav";
 import { BackButton } from "@/components/common/BackButton";
+import { PageBreadcrumbs } from "@/components/common/PageBreadcrumbs";
+import { useAuthed } from "@/lib/hooks/useAuthed";
 import {
   DEFAULT_PROFILE,
   getAgentProfile,
@@ -52,6 +54,8 @@ import {
 } from "@/features/contactVerify/api";
 import { CreditWalletModal } from "@/components/billing/CreditWalletModal";
 import { chip, fieldLabel, helpText, inputBase, panel, sectionCard } from "@/components/propertyListing/theme";
+import type { ListingPlacePrefill } from "@/lib/listingPlacePrefill";
+import { isCreditGateError } from "@/lib/quickSignup";
 
 const CITIES = ["Delhi", "Gurugram", "Noida", "Mumbai", "Bengaluru", "Pune", "Hyderabad"];
 
@@ -77,22 +81,70 @@ const SAMPLE_AVATARS = [
  * Advisor (agent) profile editor. Used by /dashboard/advisor-profile and, embedded without the
  * site header, by the admin "create listing on behalf of owner" hub.
  */
-export function AdvisorProfileEditor({ embedded = false }: { embedded?: boolean } = {}) {
-  const { data: serverAdvisor, isSuccess: hasServerAdvisor } = useGetMyAdvisorProfileQuery();
+/** A new advisor starts with an empty form, never the demo profile. */
+const BLANK_PROFILE: AgentProfileData = {
+  ...DEFAULT_PROFILE,
+  name: "",
+  role: "",
+  agency: "",
+  reraId: "",
+  reraRegistered: false,
+  reraState: "",
+  reraDocumentName: undefined,
+  avatar: "",
+  coverImage: undefined,
+  city: "",
+  area: "",
+  experienceYears: 0,
+  phone: "",
+  email: "",
+  services: [],
+  languages: ["English", "Hindi"],
+  bio: "",
+  responseTime: "< 30 mins",
+  status: "DRAFT",
+  verifiedAt: undefined,
+  activeListingsCount: 0,
+  toursCount: "",
+  subscriptionTier: DEFAULT_PROFILE.subscriptionTier,
+  isHomepageFeatured: false,
+  featuredUntil: undefined,
+};
+// The untouched demo profile (id "aarav-kapoor", name "Aarav Kapoor") means "nothing saved yet": start blank.
+// A new advisor's own edits are stored under the same id until the first save gives it a real one, so the
+// name check keeps those edits (saving fires "awasio:agent-profile-updated", which re-reads them).
+const startProfile = (p: AgentProfileData) => (p.id === DEFAULT_PROFILE.id && p.name === DEFAULT_PROFILE.name ? BLANK_PROFILE : p);
+
+/**
+ * `publicPage`: the advisor listing page at /become-property-advisor (no dashboard, no login needed to
+ * start; saving asks the visitor to sign up). The dashboard page uses the same editor to manage it.
+ */
+export function AdvisorProfileEditor({
+  embedded = false,
+  publicPage = false,
+  prefill,
+}: {
+  embedded?: boolean;
+  publicPage?: boolean;
+  /** City / locality page: a new profile starts in this city and area. */
+  prefill?: ListingPlacePrefill;
+} = {}) {
+  const authed = useAuthed();
+  const { data: serverAdvisor, isSuccess: hasServerAdvisor } = useGetMyAdvisorProfileQuery(undefined, { skip: !authed });
   const [createAdvisor, { isLoading: isCreating }] = useCreateAdvisorProfileMutation();
   const [updateAdvisor, { isLoading: isUpdating }] = useUpdateMyAdvisorProfileMutation();
   const isSavingRemote = isCreating || isUpdating;
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hydratedAdvisorIdRef = useRef<string | null>(null);
-  const [profile, setProfile] = useState<AgentProfileData>(DEFAULT_PROFILE);
+  const [profile, setProfile] = useState<AgentProfileData>(BLANK_PROFILE);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<"profile" | "boost">("profile");
   const [isProcessingPhoto, setIsProcessingPhoto] = useState(false);
   const [creditModalOpen, setCreditModalOpen] = useState(false);
 
-  const { data: creditsData, refetch: refetchCredits } = useGetMyCreditsQuery();
+  const { data: creditsData, refetch: refetchCredits } = useGetMyCreditsQuery(undefined, { skip: !authed });
   const { data: configData } = useGetCreditPlatformConfigQuery();
-  const { data: promotionsData, refetch: refetchPromotions } = useGetMyPromotionsQuery();
+  const { data: promotionsData, refetch: refetchPromotions } = useGetMyPromotionsQuery(undefined, { skip: !authed });
   const [activatePromotion, { isLoading: isActivating }] = useActivateCreditPromotionMutation();
 
   const myCredits = creditsData?.data?.credits ?? 0;
@@ -124,15 +176,19 @@ export function AdvisorProfileEditor({ embedded = false }: { embedded?: boolean 
   const cameraInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
-    const data = getAgentProfile();
-    setProfile(data);
+    // A new profile on a city / locality page starts in that place.
+    const start = () => {
+      const p = startProfile(getAgentProfile());
+      return p === BLANK_PROFILE && prefill ? { ...p, city: prefill.city, area: prefill.locality ?? "" } : p;
+    };
+    setProfile(start());
 
     const handleUpdate = () => {
-      setProfile(getAgentProfile());
+      setProfile(start());
     };
     window.addEventListener("awasio:agent-profile-updated", handleUpdate);
     return () => window.removeEventListener("awasio:agent-profile-updated", handleUpdate);
-  }, []);
+  }, [prefill]);
 
   // Hydrate the form from the user's own backend advisor profile (source of truth).
   useEffect(() => {
@@ -241,6 +297,14 @@ export function AdvisorProfileEditor({ embedded = false }: { embedded?: boolean 
 
   // Persist the profile to the backend (create on first save, update afterwards).
   const persistRemote = async (): Promise<boolean> => {
+    if (!profile.city?.trim()) {
+      showToast("Please choose your primary city.");
+      return false;
+    }
+    if (!serverAdvisor?.id && (profile.area?.trim().length ?? 0) < 2) {
+      showToast("Please add at least one locality you cover.");
+      return false;
+    }
     if (profile.reraRegistered && !profile.reraId?.trim()) {
       showToast("Please enter your RERA registration number, or choose No.");
       return false;
@@ -277,6 +341,7 @@ export function AdvisorProfileEditor({ embedded = false }: { embedded?: boolean 
       }
       return true;
     } catch (err) {
+      if (isCreditGateError((err as { data?: unknown })?.data)) return false; // verify popup / buy-credits message already shown
       const e = err as { data?: { message?: string; errors?: { message?: string }[] } };
       showToast(e?.data?.errors?.[0]?.message || e?.data?.message || "Could not save your profile. Please try again.");
       return false;
@@ -413,15 +478,16 @@ export function AdvisorProfileEditor({ embedded = false }: { embedded?: boolean 
       <div className="mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-5 px-4 pb-28 pt-4 sm:px-6 sm:pt-6 lg:pb-12">
         {/* Page header */}
         <header className="flex flex-col gap-4">
-          {!embedded && (
+          {!embedded && !publicPage && (
             <div>
               <BackButton fallbackHref="/dashboard" label="Back to Dashboard" variant="ghost" size="sm" />
             </div>
           )}
+          {publicPage && <PageBreadcrumbs items={[{ label: "Become a property advisor" }]} renderJsonLd={false} />}
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl dark:text-white">Advisor profile</h1>
+                <h1 className="text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl dark:text-white">{publicPage && !serverAdvisor ? "Create your free property advisor profile" : "Advisor profile"}</h1>
                 <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${statusPill}`}>
                   <ShieldCheck className="h-3.5 w-3.5" />
                   {statusText}

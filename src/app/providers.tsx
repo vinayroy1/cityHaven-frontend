@@ -17,6 +17,10 @@ const QuickSignupModal = dynamic(() => import("@/components/auth/QuickSignupModa
   ssr: false,
 });
 
+const BuyCreditsModal = dynamic(() => import("@/components/billing/BuyCreditsModal").then((m) => m.BuyCreditsModal), {
+  ssr: false,
+});
+
 const VerifyAccountBar = dynamic(() => import("@/components/auth/VerifyAccountBar").then((m) => m.VerifyAccountBar), {
   ssr: false,
 });
@@ -44,6 +48,7 @@ export function Providers({ children }: PropsWithChildren) {
             <Toaster position="top-center" richColors closeButton duration={4000} />
             <WelcomeCreditModal />
             <QuickSignupModal />
+            <BuyCreditsModal />
             <VerifyAccountBar />
           </NavigationBridgeProvider>
         </StoreProvider>

@@ -10,6 +10,7 @@ export const PUBLIC_POST_ROUTES = [
   "/list-architect-naksha-business",
   "/list-pandit-services",
   "/list-interior-business",
+  "/become-property-advisor",
 ];
 
 export const isListingFormPath = (pathname: string | null | undefined) =>

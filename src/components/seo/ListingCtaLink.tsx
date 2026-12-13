@@ -31,6 +31,7 @@ export function ListingCtaLink({
       href={href}
       className={className}
       rel="nofollow"
+      aria-haspopup={needsAccount ? "dialog" : undefined}
       onClick={
         needsAccount
           ? async (e) => {

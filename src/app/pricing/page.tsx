@@ -26,7 +26,7 @@ export const metadata: Metadata = {
 const PRICING_FAQS = [
   {
     q: "How does owner connect work?",
-    a: "Each pack gives you credits to connect with owners our team has verified, so you can visit and deal with them directly. Unlocking a contact charges 5 credits once per property. Once unlocked, you (or your organization members) can view that contact repeatedly without paying again.",
+    a: "Each pack gives you credits to connect with owners our team has verified, so you can visit and deal with them directly. Unlocking a contact charges credits once per property (the price is shown before you unlock). Once unlocked, you (or your organization members) can view that contact repeatedly without paying again.",
   },
   {
     q: "Who pays for organization listings & unlocks?",

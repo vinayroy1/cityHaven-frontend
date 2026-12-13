@@ -26,6 +26,7 @@ import { requestQuickSignup } from "@/lib/quickSignup";
 
 export function WelcomeCreditModal() {
   const postPrice = useActionPrice("PROPERTY_POST");
+  const unlockPrice = useActionPrice("CONTACT_UNLOCK", { credits: 20, days: 0 });
   const pathname = usePathname();
   const [mounted, setMounted] = useState(false);
   const [isAuthed, setIsAuthed] = useState(false);
@@ -225,7 +226,7 @@ export function WelcomeCreditModal() {
               </div>
               <div className="min-w-0">
                 <h3 className="text-xs sm:text-sm font-bold text-white">Unlock 200 Verified Owner &amp; Flatmate Contacts</h3>
-                <p className="text-[10px] sm:text-[11px] text-slate-400">Only 5 credits per contact &bull; Direct phone numbers &bull; Zero broker spam</p>
+                <p className="text-[10px] sm:text-[11px] text-slate-400">Only {unlockPrice.credits} credits per contact &bull; Direct phone numbers &bull; Zero broker spam</p>
               </div>
             </div>
 

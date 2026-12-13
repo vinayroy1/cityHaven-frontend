@@ -29,6 +29,7 @@ import {
   type QuickSignupRequest,
   type VerifyRequest,
 } from "@/lib/quickSignup";
+import { useActionPrice } from "@/features/billing/useActionPrice";
 
 type Mode = "signup" | "login" | "verify";
 type ApiResult<T> = { ok: boolean; data?: T; code?: string; message?: string };
@@ -88,6 +89,9 @@ const VERIFY_COPY: Record<NonNullable<VerifyRequest["reason"]>, string> = {
 };
 
 export function QuickSignupModal() {
+  const starter = useActionPrice("QUICK_SIGNUP_BONUS", { credits: 25, days: 0 }).credits;
+  const unlock = useActionPrice("CONTACT_UNLOCK", { credits: 20, days: 0 }).credits;
+  const starterContacts = Math.floor(starter / Math.max(1, unlock));
   const pathname = usePathname();
   const siteCountry = useCountryCode();
   const [country, setCountry] = useState<CountryCode>(siteCountry);
@@ -394,7 +398,7 @@ export function QuickSignupModal() {
                 <Gift className="h-4 w-4 shrink-0" /> Verify your email, get 1,000 free credits
               </p>
               <p className="mt-0.5 text-xs text-amber-800/90 dark:text-amber-300/90">
-                Without verifying: 25 credits, enough for 5 contacts. Limited-time signup offer.
+                Without verifying: {starter} credits, enough for {starterContacts} {starterContacts === 1 ? "contact" : "contacts"}. Limited-time signup offer.
               </p>
             </div>
             )}
@@ -509,7 +513,7 @@ export function QuickSignupModal() {
                 finish(true);
               }}
             >
-              {forListing ? "Skip for now, verify before publishing" : "Skip, continue with 25 credits"}
+              {forListing ? "Skip for now, verify before publishing" : `Skip, continue with ${starter} credits`}
             </Button>
           ) : (
             <button type="button" className="block w-full text-center text-xs font-semibold text-slate-500 hover:underline" onClick={() => finish(false)}>

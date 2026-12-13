@@ -33,6 +33,7 @@ export function SignupCreditCard({ benefit = "unlock verified owner & builder co
   return (
     <Link
       href={href}
+      aria-haspopup="dialog"
       prefetch={false}
       onClick={(e) => {
         // Sign up in the popup and stay on this page; the link stays as the no-JS / new-tab fallback.

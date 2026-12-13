@@ -12,7 +12,7 @@ export const FLAGS = {
    * The backend refuses those requests too while it is off.
    */
   ENQUIRY_ACTIONS: { key: "ENQUIRY_ACTIONS_ENABLED", fallback: false },
-  /** View Contact / WhatsApp cost CONTACT_UNLOCK credits (5), once per listing. */
+  /** View Contact / WhatsApp cost CONTACT_UNLOCK credits (price set in admin billing), once per listing. */
   CONTACT_CHARGES: { key: "CONTACT_CHARGES_ENABLED", fallback: true },
 } as const;
 

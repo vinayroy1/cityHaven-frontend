@@ -22,6 +22,7 @@ import { formToProfilePayload, profileToForm, sectionToWizardStep } from "./mapp
 import { interiorReadinessRules } from "./readiness";
 import { interiorStepSchemas, validateInteriorAll } from "./schema";
 import { createInteriorVertical, interiorStorageKey } from "./vertical";
+import type { ListingPlacePrefill } from "@/lib/listingPlacePrefill";
 
 /** Thrown by save/submit/publish; `fieldErrors` keys are form paths → `form.setError`. */
 export class InteriorSaveError extends Error {
@@ -47,6 +48,8 @@ export type UseInteriorWizardOptions = {
   startNew?: boolean;
   /** Chunk C's `interiorCustomComponents` (passed in to keep features/ free of component imports). */
   customComponents?: Record<string, ComponentType<CustomStepProps<InteriorWizardValues>>>;
+  /** City / locality page: where a new listing starts. */
+  prefill?: ListingPlacePrefill;
 };
 
 export type UseInteriorWizardResult = {
@@ -153,8 +156,9 @@ export function useInteriorWizard(opts: UseInteriorWizardOptions = {}): UseInter
         // Keyed on the listing the page opened with, so creating it mid-way keeps the form's local state.
         storageKey: interiorStorageKey(opts.profileId),
         stepSchemas: interiorStepSchemas,
+        prefill: profile ? undefined : opts.prefill,
       }),
-    [profile, values, isLoading, saveSection, submit, publish, customComponents, opts.profileId],
+    [profile, values, isLoading, saveSection, submit, publish, customComponents, opts.profileId, opts.prefill],
   );
 
   const getReadiness = useCallback((v: InteriorWizardValues) => computeReadiness(interiorReadinessRules, v), []);

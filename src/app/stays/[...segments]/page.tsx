@@ -6,6 +6,7 @@ import StayDetail from "./StayDetail";
 import { getStay, stayMetadata } from "./StayMeta";
 import { StaysDirectory } from "../StaysDirectory";
 import { getInitialPage, staysMetadata } from "../serverData";
+import { FooterLinks } from "@/app/homePage/components/FooterLinks";
 
 export const revalidate = 300;
 
@@ -57,10 +58,20 @@ export default async function StaysRoute({ params }: Props) {
   if (r.kind === "stay") {
     const canonical = stayPath(r.stay);
     if (canonical !== path) permanentRedirect(canonical);
-    return <StayDetail slug={r.stay.slug} />;
+    return (
+      <>
+        <StayDetail slug={r.stay.slug} />
+        <FooterLinks />
+      </>
+    );
   }
 
   // An empty city / area still renders (empty state, noindex) so picking it never lands on a 404.
   if (r.canonical !== path) permanentRedirect(r.canonical);
-  return <StaysDirectory key={path} initialCity={r.city} initialLocality={r.locality} country={r.country} initialPage={r.initialPage} />;
+  return (
+    <>
+      <StaysDirectory key={path} initialCity={r.city} initialLocality={r.locality} country={r.country} initialPage={r.initialPage} />
+      <FooterLinks />
+    </>
+  );
 }

@@ -17,6 +17,7 @@ import { toSearchSlug } from "@/components/search/searchQuery";
 import { getCountry } from "@/config/countries";
 import { COUNTRY_PREFIXES, countryOfKey } from "./prefix";
 import { localityFaqs, localityJsonLd, localityMetadata, type LocalitySeoInput } from "@/components/nearby/seo";
+import { FooterLinks } from "@/app/homePage/components/FooterLinks";
 
 const getData = cache(async (cityKey: string, localityKey: string) =>
   fetchNearbyData({ cityKey: cityKey.toLowerCase(), localityKey: localityKey.toLowerCase(), expanded: true }),
@@ -214,6 +215,7 @@ export async function LocalityView({ ck, lk }: { ck: string; lk: string }) {
           </div>
         </aside>
       </div>
+      <FooterLinks />
     </main>
   );
 }

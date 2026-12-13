@@ -17,6 +17,7 @@ import {
   listingAction,
 } from "@/components/seo/ListingCityInsights";
 import { getListingLocalities, type ListingLocality } from "@/lib/seo/listingLocalities";
+import { FooterLinks } from "@/app/homePage/components/FooterLinks";
 
 /**
  * "Post property" page: the main hub (/post-property-free) and every category page (/rent-out-flat,
@@ -232,6 +233,7 @@ export async function PropertyListingLanding({
           />
         </div>
       </main>
+      <FooterLinks />
     </div>
   );
 }

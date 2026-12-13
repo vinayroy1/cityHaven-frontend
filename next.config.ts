@@ -42,6 +42,20 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      // Old / misspelt city names on listing landing pages go to the one canonical city slug.
+      ...Object.entries({
+        bangalore: "bengaluru", banglore: "bengaluru", gurgaon: "gurugram", bombay: "mumbai", calcutta: "kolkata", madras: "chennai",
+        vizag: "visakhapatnam", mysore: "mysuru", trivandrum: "thiruvananthapuram",
+        baroda: "vadodara", cochin: "kochi",
+      }).flatMap(([from, to]) => [{
+        source: `/flatmates/post/${from}/:rest*`,
+        destination: `/flatmates/post/${to}/:rest*`,
+        permanent: true,
+      }, {
+        source: `/:section(post-property-free|sell-property-online|rent-out-flat|rent-out-house|list-1rk-studio|list-builder-floor|list-commercial-property|list-coworking-space|list-farmhouse|list-industrial-property|list-office-space|list-pg-hostel|list-plot-for-sale|list-shop-for-rent|list-warehouse-godown|list-architect-naksha-business|list-interior-business|list-your-hotel|list-construction-company|list-pandit-services|become-property-advisor|post-project)/${from}/:rest*`,
+        destination: `/:section/${to}/:rest*`,
+        permanent: true,
+      }]),
       // Listing forms live on their landing pages (form on top, search copy below): one URL per type.
       { source: "/stays/post", destination: "/list-your-hotel", permanent: true },
       { source: "/construction-companies/post", destination: "/list-construction-company", permanent: true },

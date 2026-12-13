@@ -4,6 +4,7 @@ import { DirectoryClient } from "./DirectoryClient";
 import { fetchInteriorDirectory } from "./lib/server-data";
 import { breadcrumbJsonLd } from "./lib/breadcrumbs";
 import { interiorProfilePath } from "@/lib/interiors/profileUrl";
+import { FooterLinks } from "@/app/homePage/components/FooterLinks";
 
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -62,6 +63,7 @@ export default async function InteriorDesignersDirectoryPage() {
         initialState=""
         initialData={initialData}
       />
+      <FooterLinks />
     </>
   );
 }

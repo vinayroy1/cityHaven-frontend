@@ -1,5 +1,6 @@
 // Server-rendered SEO content for "list with Awasio" pages (see constants/listingSeo.ts).
 // Plain HTML so Google reads it without running the client-side listing flows.
+import type React from "react";
 import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
@@ -102,7 +103,21 @@ export function listingMetadata(
 }
 
 /** Below a listing form: H2 + intro, then the full SEO copy (steps, FAQs, guides, cities). */
-export function ListingPostSeo({ seoKey, cityContext }: { seoKey: ListingSeoKey; cityContext?: ListingCity }) {
+export function ListingPostSeo({
+  seoKey,
+  cityContext,
+  children,
+  extraFaqs,
+  parentCity,
+}: {
+  seoKey: ListingSeoKey;
+  /** On locality pages pass the city with `city` set to "Locality, City". */
+  cityContext?: ListingCity;
+  /** City / locality sections (insights, locality links), shown between the intro and the copy. */
+  children?: React.ReactNode;
+  extraFaqs?: ListingSeo["faqs"];
+  parentCity?: { name: string; href: string };
+}) {
   const s = LISTING_SEO[seoKey];
   const heading = fitHeading(cityContext ? cityHeading(s.h1, s.cityH1, cityContext.city) : s.h1);
   return (
@@ -111,7 +126,8 @@ export function ListingPostSeo({ seoKey, cityContext }: { seoKey: ListingSeoKey;
         <h2 className="text-2xl font-black tracking-tight text-slate-950 sm:text-3xl dark:text-white">{heading}</h2>
         <p className="mt-3 max-w-3xl text-sm leading-relaxed text-slate-600 dark:text-slate-300">{s.intro}</p>
       </div>
-      <ListingSeoDetails seoKey={seoKey} showCta={false} city={cityContext?.city} />
+      {children}
+      <ListingSeoDetails seoKey={seoKey} showCta={false} city={cityContext?.city} extraFaqs={extraFaqs} parentCity={parentCity} />
     </div>
   );
 }

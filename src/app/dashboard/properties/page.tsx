@@ -111,6 +111,7 @@ function formatPrice(val?: number | string | null, currency?: string | null): st
 
 function PropertiesContent() {
   const postPrice = useActionPrice("PROPERTY_POST");
+  const unlockPrice = useActionPrice("CONTACT_UNLOCK", { credits: 20, days: 0 });
   const router = useRouter();
   const searchParams = useSearchParams();
   const scope = searchParams.get("scope") || "my";
@@ -456,7 +457,7 @@ function PropertiesContent() {
               <span className="hidden sm:inline text-slate-300 dark:text-slate-700">•</span>
               <span className="flex items-center gap-1 font-medium">
                 <PhoneCall className="h-3 w-3 text-rose-500" />
-                <span><strong>5 credits</strong> to unlock owner contacts</span>
+                <span><strong>{unlockPrice.credits} credits</strong> to unlock owner contacts</span>
               </span>
             </div>
           </div>

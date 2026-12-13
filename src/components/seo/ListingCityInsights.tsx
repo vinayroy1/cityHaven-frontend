@@ -35,6 +35,14 @@ const PROFILES: Partial<Record<ListingSeoKey, Profile>> = {
   shop: { action: "rent out a shop", audience: "shoppers and retailers", weights: { ...TRANSIT, SHOPPING_MALL: 3, BANK: 2, SUPERMARKET: 2 } },
   warehouse: { action: "rent out a warehouse", audience: "logistics businesses", weights: { RAILWAY_STATION: 3, AIRPORT: 3, BUS_TERMINAL: 2 } },
   industrial: { action: "list industrial property", audience: "manufacturers", weights: { RAILWAY_STATION: 3, AIRPORT: 3, BUS_TERMINAL: 2, HOSPITAL: 1 } },
+  project: { action: "list a new project", audience: "home buyers", weights: { ...TRANSIT, SCHOOL_COLLEGE: 3, HOSPITAL: 3, IT_PARK: 2, SHOPPING_MALL: 1 } },
+  flatmate: { action: "find a flatmate", audience: "flatmates", weights: { ...TRANSIT, IT_PARK: 3, SCHOOL_COLLEGE: 2, SUPERMARKET: 1, SPORTS_FITNESS: 1 } },
+  interior: { action: "list an interior design business", audience: "homeowners", weights: { ...TRANSIT, SHOPPING_MALL: 2, BANK: 1 } },
+  stay: { action: "list a hotel or stay", audience: "travellers", weights: { AIRPORT: 3, RAILWAY_STATION: 3, BUS_TERMINAL: 2, METRO_STATION: 2, HOSPITAL: 1, SHOPPING_MALL: 1 } },
+  construction: { action: "list a construction company", audience: "home builders", weights: { ...TRANSIT, BANK: 2, SHOPPING_MALL: 1 } },
+  architect: { action: "list an architecture business", audience: "homeowners", weights: { ...TRANSIT, SHOPPING_MALL: 2, BANK: 1 } },
+  pandit: { action: "list pandit services", audience: "families", weights: { ...TRANSIT, PARK: 1, HOSPITAL: 1 } },
+  advisor: { action: "list your advisor profile", audience: "buyers and tenants", weights: { ...TRANSIT, IT_PARK: 2, SCHOOL_COLLEGE: 2, HOSPITAL: 2, SHOPPING_MALL: 1 } },
 };
 const DEFAULT_PROFILE: Profile = { action: "list your property", audience: "tenants and buyers", weights: { ...TRANSIT, HOSPITAL: 2, SCHOOL_COLLEGE: 2, IT_PARK: 2, SHOPPING_MALL: 1 } };
 

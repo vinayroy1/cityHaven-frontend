@@ -9,6 +9,7 @@ import { CATEGORY_META, categoryOf, fmtKm, type CategoryKey, type ExplorerItem }
 import { flattenGroups } from "@/components/nearby/LocalityGuide";
 import { getGuideCities, guideCityKey } from "@/components/nearby/guideData";
 import { CountryContextChip } from "@/components/country/CountryContextChip";
+import { FooterLinks } from "@/app/homePage/components/FooterLinks";
 
 // Rendered per request (API data is cached 24h); a build-time prerender would bake in empty data.
 export const dynamic = "force-dynamic";
@@ -202,6 +203,7 @@ export default async function NearbyIndexPage() {
           </div>
         </section>
       )}
+      <FooterLinks />
     </main>
   );
 }

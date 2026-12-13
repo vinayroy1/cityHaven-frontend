@@ -1,9 +1,8 @@
-import type { Metadata } from "next";
-import { listingMetadata } from "@/components/seo/ListingSeoContent";
-import { ListingLandingPage } from "@/components/seo/ListingLandingPage";
+import { listingPlaceRoute } from "@/lib/seo/listingPlaceRoutes";
+import { advisorForm } from "@/components/listing/listingForms";
 
-export const metadata: Metadata = listingMetadata("advisor");
+// The listing form itself (no account needed to start), with the search copy below it.
+const route = listingPlaceRoute("advisor", advisorForm);
 
-export default function Page() {
-  return <ListingLandingPage seoKey="advisor" />;
-}
+export const generateMetadata = route.generateMetadata;
+export default route.Page;

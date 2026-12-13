@@ -156,6 +156,7 @@ type PropertyDetails = {
 import { CDN_ASSETS, cdnImageUrl } from "@/config/cdn";
 import { propertyDetailCacheTag } from "@/lib/propertyListing/cacheTags";
 import { formatMoney as fullMoney, formatMoneyShort, currencySymbol } from "@/lib/money";
+import { FooterLinks } from "@/app/homePage/components/FooterLinks";
 
 export const revalidate = 60;
 
@@ -1006,6 +1007,7 @@ export default async function PropertyDetailPage({ params }: { params: Promise<{
           </aside>
         </section>
       </div>
+      <FooterLinks />
     </main>
   );
 }

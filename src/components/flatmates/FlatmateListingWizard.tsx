@@ -1,7 +1,7 @@
 "use client";
 import { stageUpload } from "@/lib/deferredUpload";
 import { imagesOnly } from "@/lib/media/imageOnly";
-import { requestListingSignup } from "@/lib/quickSignup";
+import { requestListingSignup, isCreditGateError } from "@/lib/quickSignup";
 import { flatmatePath } from "@/features/flatmates/paths";
 
 import { getAuthToken } from "@/lib/auth/assistedSession";
@@ -59,6 +59,8 @@ import { COUNTRY_LIST, getCountry } from "@/config/countries";
 import { getSelectedCountry } from "@/lib/country/countryStore";
 import { SearchableSelect } from "@/components/propertyListing/SearchableSelect";
 import { gateImageForUpload } from "@/lib/utils/imageCompression";
+import { prefillCountryCode, type ListingPlacePrefill } from "@/lib/listingPlacePrefill";
+import { CreditCostNote } from "@/components/billing/CreditCostNote";
 
 const ROOM_TYPES = ["Private Room", "Shared Room (Twin)", "Shared Room (3+)", "Whole Flat"];
 const BHK_OPTIONS = [1, 2, 3, 4, 5];
@@ -90,9 +92,12 @@ const LAST_STEP = 4;
 
 export function FlatmateListingWizard({
   onSaved,
+  prefill,
 }: {
   /** When set (staff-assisted mode), called after posting instead of navigating away. */
   onSaved?: (saved: { id?: number; slug: string; title?: string }) => void;
+  /** City / locality page: the room's city and area start as this place. */
+  prefill?: ListingPlacePrefill;
 } = {}) {
   const router = useRouter();
   // Logged-out visitors can fill the whole form (saved in the browser); login is asked only to upload
@@ -118,10 +123,10 @@ export function FlatmateListingWizard({
 
   // Form state
   const [mode, setMode] = useState<FlatmateListingMode>("HAVE_ROOM");
-  const [cityName, setCityName] = useState("Bengaluru");
-  const [stateName, setStateName] = useState("Karnataka");
+  const [cityName, setCityName] = useState(prefill?.city ?? "Bengaluru");
+  const [stateName, setStateName] = useState(prefill?.state ?? "Karnataka");
   // Country of the room; starts at the portal country (header switcher), changeable below.
-  const [countryCode, setCountryCode] = useState("IN");
+  const [countryCode, setCountryCode] = useState(prefill ? prefillCountryCode(prefill) : "IN");
   const country = getCountry(countryCode);
   const sym = country.currencySymbol;
   const changeCountry = (code: string) => {
@@ -134,11 +139,12 @@ export function FlatmateListingWizard({
     setPreferredLocalities([]);
   };
   React.useEffect(() => {
+    if (prefill) return; // the page's place decides the country
     const portal = getSelectedCountry();
     if (portal !== "IN") changeCountry(portal);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const [locality, setLocality] = useState("");
+  const [locality, setLocality] = useState(prefill?.locality ?? "");
   const [preferredLocalities, setPreferredLocalities] = useState<string[]>([]);
   // Owners offering a room get nearby landmarks for their flat's locality (saved server-side on submit).
   const landmarks = useLocalityLandmarks(preferredLocalities[0] || locality, cityName, mode === "HAVE_ROOM");
@@ -233,10 +239,11 @@ export function FlatmateListingWizard({
   const draft = { mode, cityName, stateName, countryCode, locality, preferredLocalities, bhk, roomType, furnishing, rent, deposit, budgetMin, budgetMax, maintenance, availableFrom, minimumStayMonths, amenities, preferredGenders, preferredOccupations, preferredDiet, smokingAllowed, drinkingAllowed, petsAllowed, cleanlinessLevel, sleepSchedule, workMode, displayName, phone, email, birthYear, gender, occupation, companyOrCollege, bio, photos, hideProfilePhoto, title, description };
   const draftSetters: { [K in keyof typeof draft]: (v: (typeof draft)[K]) => void } = {
       mode: setMode,
-      cityName: setCityName,
-      stateName: setStateName,
+      // On a city / locality page a draft without an address keeps the page's place.
+      cityName: (v) => setCityName(prefill && !v ? prefill.city : v),
+      stateName: (v) => setStateName(prefill && !v ? prefill.state : v),
       countryCode: setCountryCode,
-      locality: setLocality,
+      locality: (v) => setLocality(prefill && !v ? prefill.locality ?? "" : v),
       preferredLocalities: setPreferredLocalities,
       bhk: setBhk,
       roomType: setRoomType,
@@ -498,6 +505,7 @@ export function FlatmateListingWizard({
       if (onSaved) onSaved(res as { id?: number; slug: string; title?: string });
       else router.push(flatmatePath(res));
     } catch (err: any) {
+      if (isCreditGateError((err as { data?: unknown })?.data)) return; // verify popup / buy-credits message already shown
       const msg = err?.data?.message || err?.message || "Failed to publish listing. Please check required fields.";
       toast.error(msg);
     }
@@ -1637,6 +1645,10 @@ export function FlatmateListingWizard({
             </div>
           </div>
         </div>
+      )}
+
+      {step === LAST_STEP && !onSaved && (
+        <CreditCostNote action="FLATMATE_POST" label="Posting this listing" what="post this listing" className="mt-6" />
       )}
 
       {/* Navigation: one clear row. Mobile: fixed to the bottom, small "Back" + wide primary button. */}

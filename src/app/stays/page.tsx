@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { StaysDirectory } from "./StaysDirectory";
 import { getInitialPage, staysMetadata } from "./serverData";
+import { FooterLinks } from "@/app/homePage/components/FooterLinks";
 
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -13,5 +14,10 @@ export const revalidate = 300;
 
 export default async function StaysPage() {
   const initialPage = await getInitialPage("", "");
-  return <StaysDirectory initialPage={initialPage} />;
+  return (
+    <>
+      <StaysDirectory initialPage={initialPage} />
+      <FooterLinks />
+    </>
+  );
 }

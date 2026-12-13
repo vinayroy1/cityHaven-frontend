@@ -30,6 +30,7 @@ import type { ZodType } from "zod";
 import type { CustomStepProps, ReadinessRule, VerticalConfig } from "@/lib/listingEngine/types";
 import type { InteriorWizardSection, InteriorWizardValues } from "@/types/interior.types";
 import { createInteriorInitialValues } from "./initialValues";
+import { prefillCountryCode, type ListingPlacePrefill } from "@/lib/listingPlacePrefill";
 import { interiorPredicates } from "./predicates";
 import { INTERIOR_PHASES, interiorSetupSteps } from "./steps";
 
@@ -55,11 +56,30 @@ export type InteriorVerticalDeps = {
   renderPreview?: (values: InteriorWizardValues) => ReactNode;
   /** Per-listing key for the unsaved-changes copy; defaults to the shared key. */
   storageKey?: string;
+  /** City / locality page: the new listing's primary location starts with this place. */
+  prefill?: ListingPlacePrefill;
 };
 
 const notWired = (name: string) => async () => {
   throw new Error(`[interiorVertical] ${name} is not wired — use createInteriorVertical(deps)`);
 };
+
+function withPlace(v: InteriorWizardValues, p?: ListingPlacePrefill): InteriorWizardValues {
+  if (!p) return v;
+  return {
+    ...v,
+    location: {
+      ...v.location,
+      countryCode: prefillCountryCode(p),
+      primaryCity: p.city,
+      primaryState: p.state,
+      primaryLocality: p.locality ?? "",
+      primaryPincode: p.pincode ?? "",
+      primaryLat: p.lat ?? null,
+      primaryLng: p.lng ?? null,
+    },
+  };
+}
 
 export function createInteriorVertical(deps: Partial<InteriorVerticalDeps> = {}): VerticalConfig<InteriorWizardValues> {
   return {
@@ -67,7 +87,7 @@ export function createInteriorVertical(deps: Partial<InteriorVerticalDeps> = {})
     steps: interiorSetupSteps,
     phases: INTERIOR_PHASES,
     renderPreview: deps.renderPreview,
-    initialValues: createInteriorInitialValues(),
+    initialValues: withPlace(createInteriorInitialValues(), deps.prefill),
     predicates: interiorPredicates,
     customComponents: deps.customComponents ?? {},
     stepSchemas: deps.stepSchemas,

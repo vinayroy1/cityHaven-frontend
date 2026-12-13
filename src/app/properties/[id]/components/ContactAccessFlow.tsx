@@ -3,7 +3,7 @@ import { CARD_CONTACT_BUTTON, CARD_CONTACT_LABEL } from "@/components/common/car
 
 import React from "react";
 import { signupRedirectPath } from "@/lib/signupRedirect";
-import { parseVerifyRequired, requestQuickSignup } from "@/lib/quickSignup";
+import { parseVerifyRequired, requestQuickSignup, parseInsufficientCredits } from "@/lib/quickSignup";
 import { Loader2, Building2, User, AlertCircle, ShieldCheck, Phone } from "lucide-react";
 import { APP_CONFIG } from "@/constants/app-config";
 import { useSearchParams } from "next/navigation";
@@ -252,6 +252,9 @@ export function ContactAccessFlow({
         localStorage.removeItem(APP_CONFIG.AUTH.TOKEN_KEY);
         setOpen(false);
         if (await signUpHere()) void run(checkAndUnlock);
+      } else if (parseInsufficientCredits(err?.data)) {
+        // The shared buy-credits popup is open (baseQueryWithReauth).
+        setOpen(false);
       } else if (err?.status === 402 || err?.data?.message?.includes("credits") || err?.data?.message?.includes("allowance")) {
         setStep("plans");
         setOpen(true);

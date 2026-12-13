@@ -1,6 +1,6 @@
 "use client";
 
-import { requestListingSignup } from "@/lib/quickSignup";
+import { requestListingSignup, isCreditGateError } from "@/lib/quickSignup";
 import type { ListingPreset } from "@/constants/listingSeo";
 import type { ListingCity } from "@/constants/listingCities";
 
@@ -79,6 +79,7 @@ const AdminDeduplicationAlert = dynamic(
   { ssr: false },
 );
 import { getSelectedCountry } from "@/lib/country/countryStore";
+import { CreditCostNote } from "@/components/billing/CreditCostNote";
 
 const PG_SUBTYPES = ["pg-private-room", "pg-shared-room", "pg-bed"];
 /** Where the admin store keeps the signed-in staff profile. */
@@ -783,6 +784,7 @@ export function PropertyListingFlow({
       }
       router.push(adminMode ? (onSuccessRedirect || "/admin/properties") : "/dashboard/properties");
     } catch (err) {
+      if (isCreditGateError((err as { data?: unknown })?.data)) return; // verify popup / buy-credits message already shown
       const msg = (err as { data?: { message?: string } })?.data?.message;
       toast.error(msg || "Could not save the listing. Please try again.");
     }
@@ -1053,6 +1055,9 @@ export function PropertyListingFlow({
         </div>
       </div>
 
+      {isLast && !propertyId && !adminMode && (
+        <CreditCostNote action="PROPERTY_POST" label="Posting this listing" what="post this listing" className="mt-4" />
+      )}
       {/* sticky action bar */}
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/90 backdrop-blur dark:border-slate-800 dark:bg-slate-950/90 lg:sticky lg:bottom-4 lg:mt-4 lg:rounded-2xl lg:border">
         <div className="mx-auto flex max-w-6xl items-center justify-end lg:justify-between gap-2 px-3 py-2.5 sm:gap-3 sm:px-6 sm:py-3">

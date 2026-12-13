@@ -1,17 +1,8 @@
-import type { Metadata } from "next";
-import { ListingPostSeo, listingMetadata } from "@/components/seo/ListingSeoContent";
-import { FooterLinks } from "@/app/homePage/components/FooterLinks";
-import PanditPageClient from "./PanditPageClient";
+import { listingPlaceRoute } from "@/lib/seo/listingPlaceRoutes";
+import { panditForm } from "@/components/listing/listingForms";
 
-export const metadata: Metadata = listingMetadata("pandit");
+// The listing form itself (no account needed to start), with the search copy below it.
+const route = listingPlaceRoute("pandit", panditForm);
 
-/** The listing form itself (no account needed to start), with the search copy below it. One URL per listing type. */
-export default function Page() {
-  return (
-    <>
-      <PanditPageClient />
-      <ListingPostSeo seoKey="pandit" />
-      <FooterLinks />
-    </>
-  );
-}
+export const generateMetadata = route.generateMetadata;
+export default route.Page;

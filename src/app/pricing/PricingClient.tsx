@@ -632,7 +632,7 @@ export function PricingClient() {
                       <div className="mt-5 space-y-2.5 border-t border-slate-100 pt-4 text-xs text-slate-700 dark:border-slate-800 dark:text-slate-300">
                         <div className="flex items-start gap-2 font-bold text-slate-950 dark:text-white">
                           <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400 mt-0.5" />
-                          <span>Direct connection with {Math.floor(creditsAmount / 5)} verified property owners (5 credits each)</span>
+                          <span>Direct connection with {Math.floor(creditsAmount / Math.max(1, creditsFor("CONTACT_UNLOCK")))} verified property owners ({creditsFor("CONTACT_UNLOCK")} credits each)</span>
                         </div>
                         <div className="flex items-start gap-2">
                           <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400 mt-0.5" />
@@ -795,7 +795,7 @@ export function PricingClient() {
                   How do flatmate connects and spotlights work?
                 </p>
                 <p>
-                  Room seekers can use their credits (5 credits per verified connect) to contact verified room posters directly. Room posters with an urgent vacancy can spotlight their listing at the top of their locality for 7 days (50 credits) to find a compatible roommate quickly.
+                  Room seekers can use their credits ({creditsFor("CONTACT_UNLOCK")} credits per verified connect) to contact verified room posters directly. Room posters with an urgent vacancy can spotlight their listing at the top of their locality for 7 days (50 credits) to find a compatible roommate quickly.
                 </p>
               </div>
 

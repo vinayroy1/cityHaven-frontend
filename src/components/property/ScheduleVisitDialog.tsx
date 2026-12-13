@@ -29,6 +29,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { APP_CONFIG } from "@/constants/app-config";
 import { getStoredUserContact } from "@/lib/auth/storedUser";
 import { useModalBackHandler } from "@/lib/navigation/useModalBackHandler";
+import { useActionPrice } from "@/features/billing/useActionPrice";
 
 export interface ScheduleVisitDialogProps {
   open: boolean;
@@ -112,12 +113,13 @@ export function ScheduleVisitDialog({
   const token = typeof window !== "undefined" ? localStorage.getItem(APP_CONFIG.AUTH.TOKEN_KEY) : null;
   const { data: meData, refetch: refetchMe } = useMeQuery(undefined, { skip: !token });
   const userCredits = meData?.credits;
+  const visitCost = useActionPrice("SCHEDULE_VISIT", { credits: 5, days: 0 }).credits;
   // Members who can use org credits (not Viewers) may pay from an organization instead.
   const { data: myOrgs = [] } = useMyOrganizationsQuery(undefined, { skip: !token });
   const payableOrgs = myOrgs.filter((o) => o.role?.name && o.role.name !== "VIEWER");
   const [payFrom, setPayFrom] = useState("PERSONAL");
   const payOrgId = payFrom !== "PERSONAL" ? Number(payFrom) : undefined;
-  const hasInsufficientCredits = Boolean(!payOrgId && token && userCredits !== undefined && userCredits < 5);
+  const hasInsufficientCredits = Boolean(!payOrgId && token && userCredits !== undefined && userCredits < visitCost);
 
   const [scheduleVisit, { isLoading }] = useScheduleVisitMutation();
 
@@ -136,7 +138,7 @@ export function ScheduleVisitDialog({
     setError(null);
 
     if (hasInsufficientCredits) {
-      setError("Insufficient credits. 5 credits are required to schedule a site visit.");
+      setError(`Insufficient credits. ${visitCost} credits are required to schedule a site visit.`);
       return;
     }
 
@@ -272,7 +274,7 @@ export function ScheduleVisitDialog({
                 {hasInsufficientCredits && (
                   <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200 flex flex-col gap-2">
                     <p className="font-semibold">
-                      Insufficient Credits: You have {userCredits ?? 0} credits. 5 credits are required to schedule a site visit.
+                      Insufficient Credits: You have {userCredits ?? 0} credits. {visitCost} credits are required to schedule a site visit.
                     </p>
                     <a
                       href="/pricing"
@@ -471,7 +473,7 @@ export function ScheduleVisitDialog({
                 </button>
                 <p className="flex items-center justify-center gap-1.5 text-center text-[11px] text-zinc-500 dark:text-slate-400">
                   <Coins className="h-3.5 w-3.5 text-amber-500 shrink-0" />
-                  <span>Deducts 5 credits • Saved to your visit history</span>
+                  <span>Deducts {visitCost} credits • Saved to your visit history</span>
                 </p>
               </div>
             </form>
@@ -488,7 +490,7 @@ export function ScheduleVisitDialog({
                 Site Visit Confirmed!
               </h3>
               <p className="mt-1 text-xs text-zinc-500 dark:text-slate-400">
-                5 credits deducted. Your request has been confirmed and saved to your visit history.
+                {visitCost} credits deducted. Your request has been confirmed and saved to your visit history.
               </p>
               {confirmedData?.credits !== undefined && (
                 <div className="mt-2.5 inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">

@@ -331,7 +331,7 @@ export function getListingCity(slug: string): ListingCity | undefined {
   return CITY_BY_SLUG.get(slug.toLowerCase());
 }
 
-/** Top 10 high-intent listing slugs that generate city-level pages. */
+/** Every listing page that has city-level pages (/<path>/<city>). */
 export const TOP_LISTING_CITY_PATHS = [
   "/post-property-free",
   "/rent-out-flat",
@@ -350,4 +350,10 @@ export const TOP_LISTING_CITY_PATHS = [
   "/list-farmhouse",
   "/list-1rk-studio",
   "/list-industrial-property",
+  "/post-project",
+  "/flatmates/post",
+  "/list-your-hotel",
+  "/list-construction-company",
+  "/list-pandit-services",
+  "/become-property-advisor",
 ] as const;

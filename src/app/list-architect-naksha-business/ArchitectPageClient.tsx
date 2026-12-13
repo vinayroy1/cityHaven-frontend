@@ -5,10 +5,11 @@ import { PublicListingPost } from "@/components/listingPost/PublicListingPost";
 import { useMyArchitectQuery } from "@/features/architect/api";
 import { ArchitectWizard } from "@/components/architect/ArchitectWizard";
 
+import type { ListingPlacePrefill } from "@/lib/listingPlacePrefill";
 import type { ListingCity } from "@/constants/listingCities";
 
 /** Public posting form (no dashboard, no login needed to start); managing the listing stays in /dashboard/architect-profile. */
-export default function ArchitectPageClient({ cityContext }: { cityContext?: ListingCity }) {
+export default function ArchitectPageClient({ cityContext, prefill }: { cityContext?: ListingCity; prefill?: ListingPlacePrefill }) {
   return (
     <PublicListingPost
       icon={PencilRuler}
@@ -19,6 +20,7 @@ export default function ArchitectPageClient({ cityContext }: { cityContext?: Lis
       Wizard={ArchitectWizard}
       manageHref={(id) => `/dashboard/architect-profile?id=${id}`}
       cityContext={cityContext}
+      prefill={prefill}
     />
   );
 }

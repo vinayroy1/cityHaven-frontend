@@ -716,7 +716,7 @@ export const LISTING_SEO: Record<ListingSeoKey, ListingSeo> = {
   advisor: {
     key: "advisor",
     path: "/become-property-advisor",
-    ctaHref: "/dashboard/advisor-profile",
+    ctaHref: "/become-property-advisor",
     ctaLabel: "Create your advisor profile",
     navLabel: "Join as a property agent",
     title: "Real Estate Agent Registration: List Your Profile Free",

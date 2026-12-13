@@ -36,6 +36,7 @@ import { getSelectedCountry, useCountry } from "@/lib/country/countryStore";
 import { flatmateSearchPath } from "@/features/flatmates/paths";
 import { CountryResultsBanner, useUrlCountry } from "@/components/country/CountryResultsBanner";
 import { CountryContextChip } from "@/components/country/CountryContextChip";
+import { FooterLinks } from "@/app/homePage/components/FooterLinks";
 
 const FilterSheet = dynamic(
   () => import("@/components/search/FilterSheet").then((mod) => mod.FilterSheet),
@@ -509,6 +510,7 @@ export default function FlatmatesDiscoveryPage({
           </div>
         </section>
       </main>
+      <FooterLinks />
     </div>
   );
 }

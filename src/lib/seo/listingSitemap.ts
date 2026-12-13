@@ -29,7 +29,7 @@ export const LISTING_SITEMAP_FILE = "listing-pages.xml";
  * <lastmod> for every URL here. Bump it only when the landing pages' content really changes (new
  * cities, new copy): Google trusts lastmod only while it stays accurate.
  */
-export const LISTING_PAGES_UPDATED = "2026-12-11";
+export const LISTING_PAGES_UPDATED = "2026-12-13";
 
 /** Countries with listing pages, as used in sitemap file names. */
 export const LISTING_SITEMAP_COUNTRIES: ReadonlyArray<{ cc: string; country: ListingCity["country"] }> = [
@@ -53,10 +53,11 @@ export const LISTING_LANDING_PAGES = [
   "/become-property-advisor",
 ] as const;
 
-/** Page types that have locality pages: the property hub and every property category. */
+/** Page types that have locality pages: the property hub, every property category and the other listing forms. */
 export const LOCALITY_PAGE_PATHS: readonly string[] = [
   "/post-property-free",
   ...PROPERTY_CATEGORY_ORDER.map((k) => PROPERTY_CATEGORY_PAGES[k].path),
+  ...LISTING_LANDING_PAGES.filter((p) => p !== "/post-property-free"),
 ];
 
 /** Max URLs per locality file (Google's limit is 50,000; leave headroom). */

@@ -3,7 +3,7 @@
 //   if (await requestQuickSignup({ what: "the owner's number" })) reveal();
 // Falls back to the full signup page if the popup isn't mounted.
 
-import { toast } from "sonner";
+import { requestBuyCredits } from "@/lib/buyCredits";
 import { APP_CONFIG } from "@/constants/app-config";
 import { getCountry, type CountryCode } from "@/config/countries";
 
@@ -83,7 +83,7 @@ export function parseVerifyRequired(body: unknown): VerifyRequest | null {
 }
 
 // ---- "Not enough credits" from a contact reveal (code INSUFFICIENT_CREDITS) ----
-export function parseInsufficientCredits(body: unknown): { message: string } | null {
+export function parseInsufficientCredits(body: unknown): { message: string; needed?: number; credits?: number } | null {
   let b: ApiErrorBody | null = null;
   if (typeof body === "string") {
     try {
@@ -92,15 +92,17 @@ export function parseInsufficientCredits(body: unknown): { message: string } | n
       return null;
     }
   } else if (body && typeof body === "object") b = body as ApiErrorBody;
-  return b?.code === "INSUFFICIENT_CREDITS" ? { message: b.message || "Not enough credits." } : null;
+  if (b?.code !== "INSUFFICIENT_CREDITS") return null;
+  const e = (b as { errors?: { needed?: number; credits?: number } }).errors;
+  return { message: b.message || "Not enough credits.", needed: e?.needed, credits: e?.credits };
 }
 
-/** A credit gate the shared fetch helpers already answered (verify popup / buy-credits toast): callers show nothing more. */
+/** A credit gate the shared fetch helpers already answered (verify popup / buy-credits popup): callers show nothing more. */
 export const isCreditGateError = (body: unknown) => Boolean(parseVerifyRequired(body) || parseInsufficientCredits(body));
 
 /**
  * Answers a credit gate response once, for every caller: VERIFY_REQUIRED opens the verify popup,
- * INSUFFICIENT_CREDITS shows a toast with a "Buy credits" button. Returns true if it was one.
+ * INSUFFICIENT_CREDITS opens the shared buy-credits popup (lib/buyCredits). Returns true if it was one.
  */
 export function handleVerifyRequired(body: unknown): boolean {
   const req = parseVerifyRequired(body);
@@ -110,11 +112,7 @@ export function handleVerifyRequired(body: unknown): boolean {
   }
   const low = parseInsufficientCredits(body);
   if (low) {
-    toast.error(low.message, {
-      id: "insufficient-credits",
-      action: { label: "Buy credits", onClick: () => window.location.assign("/pricing") },
-      duration: 8000,
-    });
+    void requestBuyCredits({ needed: low.needed, credits: low.credits, message: low.message });
     return true;
   }
   return false;

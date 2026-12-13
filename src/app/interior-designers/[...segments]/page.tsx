@@ -9,6 +9,7 @@ import { DirectoryClient } from "../DirectoryClient";
 import { fetchInteriorDirectory, fetchInteriorProfile } from "../lib/server-data";
 import { breadcrumbJsonLd, cityLabel } from "../lib/breadcrumbs";
 import { InteriorProfileView, profileMetadata } from "./ProfileRoute";
+import { FooterLinks } from "@/app/homePage/components/FooterLinks";
 
 export const revalidate = 60;
 
@@ -77,7 +78,12 @@ export default async function InteriorDesignersRoute({ params }: Props) {
   if (r.kind === "profile") {
     const canonical = interiorProfilePath(r.profile);
     if (canonical !== path) permanentRedirect(canonical);
-    return <InteriorProfileView profile={r.profile} city={r.city} slug={r.slug} />;
+    return (
+      <>
+        <InteriorProfileView profile={r.profile} city={r.city} slug={r.slug} />
+        <FooterLinks />
+      </>
+    );
   }
 
   // A shared link without the city (/interior-designers/<slug>) that names no city: send it to the profile.
@@ -121,6 +127,7 @@ export default async function InteriorDesignersRoute({ params }: Props) {
         <StaleProfileCheck section="interiors" detailUrl={API_ENDPOINTS.interiors.detail(encodeURIComponent(slugCandidate(segments)!))} />
       )}
       <DirectoryClient key={path} initialCity={r.city} initialLocality={r.locality ?? ""} country={r.country} initialState="" initialData={r.data} />
+      <FooterLinks />
     </>
   );
 }

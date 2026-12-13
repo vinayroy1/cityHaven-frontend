@@ -7,6 +7,7 @@ import { buildCanonical } from "@/constants/seo";
 import { flatmatePath } from "@/features/flatmates/paths";
 import { splitCountry } from "@/lib/seo/countryPath";
 import type { FlatmateListing } from "@/types/flatmate.types";
+import { FooterLinks } from "@/app/homePage/components/FooterLinks";
 
 type Props = { children: React.ReactNode; params: Promise<{ segments: string[] }> };
 
@@ -51,5 +52,10 @@ export default async function FlatmateDetailLayout({ children, params }: Props) 
     const canonical = flatmatePath(listing);
     if (canonical !== `/flatmates/${segments.join("/")}`) permanentRedirect(canonical);
   }
-  return children;
+  return (
+    <>
+      {children}
+      <FooterLinks />
+    </>
+  );
 }
