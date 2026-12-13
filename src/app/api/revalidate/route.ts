@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { PUBLIC_SECTIONS, type PublicSection } from "@/lib/revalidatePublic";
+import { fanOutRevalidate } from "@/lib/revalidateFanout";
 
 // Expires ISR caches for a public section after a write, so the next visit renders fresh data instead of the stale copy.
 // Only invalidates caches (allowlisted names); reads and writes no data.
@@ -30,5 +31,6 @@ export async function POST(request: Request) {
     if (t.tag) revalidateTag(t.tag, { expire: 0 });
     revalidatePath(t.path, "layout");
   }
+  await fanOutRevalidate(request, "/api/revalidate", { sections });
   return NextResponse.json({ ok: true, revalidated: sections.length });
 }

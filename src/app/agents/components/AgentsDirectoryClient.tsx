@@ -25,9 +25,8 @@ import {
   Sparkles,
   Star,
 } from "lucide-react";
-import { ALL_AGENTS, type Agent } from "@/data/agents";
+import type { Agent } from "@/data/agents";
 import { BookVisitModal } from "@/components/agents/BookVisitModal";
-import { getMergedAgentsList } from "@/lib/services/agentProfile";
 import { CitySelectorDropdown } from "@/components/search/CitySelectorDropdown";
 import { LocationSearchInput } from "@/components/search/LocationSearchInput";
 import { useGetAdvisorsQuery } from "@/features/advisors/api";
@@ -54,6 +53,8 @@ interface AgentsDirectoryClientProps {
   initialLocality?: string;
   /** Country from the URL prefix (/agents/ae/dubai); null = India / no prefix. */
   country?: string | null;
+  /** First page of real advisors, fetched on the server: what the server HTML shows before the client query answers. */
+  initialAgents?: Agent[];
 }
 
 // Static agents carry text ("12 yrs"); backend advisors send `experienceYears`
@@ -67,7 +68,7 @@ const experienceYears = (agent: Agent): number =>
 
 const PAGE_SIZE = 12; // the API serves at most 12 per request
 
-export function AgentsDirectoryClient({ initialCity = "", initialLocality = "", country = null }: AgentsDirectoryClientProps) {
+export function AgentsDirectoryClient({ initialCity = "", initialLocality = "", country = null, initialAgents = [] }: AgentsDirectoryClientProps) {
   const router = useRouter();
   const portalCountry = useCountryCode();
   useUrlCountry(country);
@@ -110,17 +111,12 @@ export function AgentsDirectoryClient({ initialCity = "", initialLocality = "", 
   const [appliedQuery, setAppliedQuery] = useState("");
 
   const [bookingAgent, setBookingAgent] = useState<Agent | null>(null);
-  const [agentsList, setAgentsList] = useState<Agent[]>(ALL_AGENTS);
-
-  React.useEffect(() => {
-    const updateList = () => {
-      // Demo dataset only when the API has answered with nothing (never while it is still loading).
-      setAgentsList(serverAgents.length ? serverAgents : isSuccess ? getMergedAgentsList() : []);
-    };
-    updateList();
-    window.addEventListener("awasio:agent-profile-updated", updateList);
-    return () => window.removeEventListener("awasio:agent-profile-updated", updateList);
-  }, [serverAgents, isSuccess]);
+  // Genuine advisors only. Before the query answers: the server's first page (so the server HTML holds
+  // real advisors); after it: the API's list, and an empty answer means an empty directory.
+  const agentsList = useMemo(
+    () => (serverAgents.length ? serverAgents : isSuccess ? [] : initialAgents),
+    [serverAgents, isSuccess, initialAgents],
+  );
 
   const handleSearch = () => {
     const nextArea = localitiesDraft[0] || "";

@@ -10,7 +10,6 @@ import {
 } from "@/constants/seo";
 import { internalHeaders } from "@/components/nearby/guideData";
 import { toSearchSlug } from "@/components/search/searchQuery";
-import { getAllAgentIds } from "@/data/agents";
 import { agentPath, agentsListPath } from "@/features/advisors/paths";
 import { ALL_PAIRS, pairSlug } from "@/components/area/units";
 import { API_ENDPOINTS } from "@/constants/api-endpoints";
@@ -82,13 +81,14 @@ async function getFallbackProperties(): Promise<Array<{ id: number; slug?: strin
 type SlugRow = { slug?: string | null; updatedAt?: string | null; primaryCity?: string | null; city?: string | null; cityName?: string | null; countryCode?: string | null };
 
 /** Every advisor's city and country (the advisors API pages with limit/offset, 50 at a time). Never throws. */
-async function fetchAllAdvisors(): Promise<Array<{ city?: string | null; countryCode?: string | null }>> {
-  const out: Array<{ city?: string | null; countryCode?: string | null }> = [];
+type AdvisorRow = { id: string | number; slug?: string | null; city?: string | null; countryCode?: string | null };
+async function fetchAllAdvisors(): Promise<AdvisorRow[]> {
+  const out: AdvisorRow[] = [];
   for (let offset = 0; offset < 5000; offset += 50) {
     try {
       const res = await fetch(toInternalApiUrl(`${API_ENDPOINTS.advisors.list}?limit=50&offset=${offset}`), { headers: internalHeaders(), next: { revalidate: 3600 } });
       if (!res.ok) break;
-      const rows = ((await res.json())?.data ?? []) as Array<{ city?: string | null; countryCode?: string | null }>;
+      const rows = ((await res.json())?.data ?? []) as AdvisorRow[];
       out.push(...rows);
       if (rows.length < 50) break;
     } catch {
@@ -352,14 +352,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }
 
   // 6. Verified Real Estate Advisor Profiles, plus one directory page per city that has advisors.
-  const agentIds = getAllAgentIds();
-  const agentRoutes: MetadataRoute.Sitemap = agentIds.map((id) => ({
-    url: `${SITE_URL}${agentPath({ id: id.toLowerCase().replace(/\s+/g, "-") })}`,
+  const advisorRows = await fetchAllAdvisors();
+  const agentRoutes: MetadataRoute.Sitemap = advisorRows.map((a) => ({
+    url: `${SITE_URL}${agentPath(a)}`,
     lastModified: now,
     changeFrequency: "weekly",
     priority: 0.8,
   }));
-  const advisorRows = await fetchAllAdvisors();
   const agentCityRoutes: MetadataRoute.Sitemap = Array.from(
     new Set(advisorRows.filter((a) => a.city).map((a) => agentsListPath(a.city, null, a.countryCode))),
   ).map((path) => ({ url: `${SITE_URL}${path}`, lastModified: now, changeFrequency: "daily" as const, priority: 0.75 }));

@@ -4,7 +4,7 @@ import { OG_IMAGE_URL as OG_FALLBACK } from "@/constants/seo";
 import type { Metadata } from "next";
 import { HeaderNav } from "@/app/homePage/components/HeaderNav";
 import { FooterLinks } from "@/app/homePage/components/FooterLinks";
-import { getSimilarAgents } from "@/data/agents";
+import { fetchAdvisors } from "../lib/server-data";
 import type { Agent } from "@/data/agents";
 import { agentPath, agentsListPath } from "@/features/advisors/paths";
 import { AgentProfileClient } from "./AgentProfileClient";
@@ -53,9 +53,12 @@ export function profileMetadata(agent: Agent): Metadata {
   };
 }
 
-export function AgentProfileView({ agent }: { agent: Agent }) {
+export async function AgentProfileView({ agent }: { agent: Agent }) {
 
-  const similarAgents = getSimilarAgents(agent.id, agent.city, 3);
+  // Other genuine advisors in the same city (first page of the city's directory, this one left out).
+  const similarAgents = agent.city
+    ? (await fetchAdvisors({ city: agent.city })).filter((a) => String(a.id) !== String(agent.id)).slice(0, 3)
+    : [];
 
   // Schema.org RealEstateAgent JSON-LD for Google Rich Results
   const realEstateAgentSchema = {

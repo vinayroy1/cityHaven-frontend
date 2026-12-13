@@ -19,10 +19,14 @@ ARG INTERNAL_API_URL="http://awasio-backend:4000/api"
 ENV INTERNAL_API_URL=$INTERNAL_API_URL
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV NODE_ENV=production
+# Node's default heap (~2 GB) ran out during next build once the city/locality listing pages were added.
+ENV NODE_OPTIONS=--max-old-space-size=3584
 
 # next build already type-checks; "npm run build" would run tsc a second time (~85s).
+# Turbopack (Next's default bundler): ~3.5 min against ~9 min with --webpack on the 12-core VPS,
+# and it reuses its filesystem cache in /app/.next/cache across builds.
 RUN --mount=type=cache,target=/app/.next/cache \
-    npx next build --webpack
+    npx next build
 
 FROM node:20-alpine AS runner
 WORKDIR /app

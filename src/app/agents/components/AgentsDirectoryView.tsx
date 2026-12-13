@@ -147,7 +147,7 @@ export function AgentsDirectoryView({
         </section>
 
         {/* Interactive Directory Client Component */}
-        <AgentsDirectoryClient key={`${country ?? ""}|${initialCity}|${locality}`} initialCity={initialCity} initialLocality={locality} country={country} />
+        <AgentsDirectoryClient key={`${country ?? ""}|${initialCity}|${locality}`} initialCity={initialCity} initialLocality={locality} country={country} initialAgents={agents} />
 
         {/* Value Proposition Section */}
         <section className="border-t border-slate-200/80 bg-white py-12 dark:border-slate-800 dark:bg-slate-900/60 mt-12">

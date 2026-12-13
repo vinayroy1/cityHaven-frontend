@@ -7,6 +7,12 @@ pipeline {
         disableConcurrentBuilds()
     }
 
+    // "Build with Parameters" -> ROLLBACK: no build at all; the previous image goes live again in
+    // about a minute (same zero-downtime swap and Cloudflare purge as a normal deploy).
+    parameters {
+        booleanParam(name: 'ROLLBACK', defaultValue: false, description: 'Skip the build and redeploy the previous image (awasio-frontend:previous)')
+    }
+
     environment {
         APP_NAME     = "awasio-frontend"
         DOCKER_IMAGE = "awasio-frontend:latest"
@@ -33,14 +39,27 @@ pipeline {
             steps {
                 echo "🔨 [Build] Compiling Next.js production Docker image..."
                 sh '''
+                    if [ "${ROLLBACK:-false}" = "true" ]; then
+                        echo "⏪ ROLLBACK: redeploying awasio-frontend:previous, no build."
+                        docker image inspect ${APP_NAME}:previous > /dev/null || { echo "❌ no ${APP_NAME}:previous image"; exit 1; }
+                        # Keep the bad image as :rolled-back, so a second rollback does not bounce back to it.
+                        docker tag ${DOCKER_IMAGE} ${APP_NAME}:rolled-back || true
+                        docker tag ${APP_NAME}:previous ${DOCKER_IMAGE}
+                        exit 0
+                    fi
                     # Keep the currently deployed image as :previous for a one-step rollback.
                     docker image inspect ${DOCKER_IMAGE} > /dev/null 2>&1 && docker tag ${DOCKER_IMAGE} ${APP_NAME}:previous || true
                     # No --no-cache: the npm ci layer is keyed on package*.json, so packages are only
                     # reinstalled when they change (saves ~2 min per build); source changes always rebuild.
+                    # --network host + 127.0.0.1:4000 (the backend's published port): pages prerendered during
+                    # the build get real data. Inside the default build network "awasio-backend" does not
+                    # resolve, every fetch failed quietly, and pages such as /agents went live empty until
+                    # their first ISR refresh. The running containers still use http://awasio-backend:4000.
                     DOCKER_BUILDKIT=1 docker build \
                         --progress=plain \
+                        --network host \
                         --build-arg NEXT_PUBLIC_API_URL=https://awasio.com/api \
-                        --build-arg INTERNAL_API_URL=http://awasio-backend:4000/api \
+                        --build-arg INTERNAL_API_URL=http://127.0.0.1:4000/api \
                         --label awasio.app=${APP_NAME} \
                         --label awasio.build=${BUILD_NUMBER} \
                         -t ${DOCKER_IMAGE} .
@@ -71,6 +90,26 @@ pipeline {
                         ENV_OPT="--env-file /opt/awasio/.env.frontend"
                     fi
 
+                    # Per-server sizing (optional /opt/awasio/frontend.conf, shell KEY=value). Without it: one
+                    # replica at 1.5 CPU / 2 GB, as before. Replica 1 is ${APP_NAME} on :3000; replica N>1 is
+                    # ${APP_NAME}-N on :300N (N=2..9, so :3001 stays the standby's). nginx lists the same ports.
+                    FRONTEND_REPLICAS=1
+                    FRONTEND_CPUS=1.5
+                    FRONTEND_MEMORY=2g
+                    FRONTEND_NODE_HEAP_MB=""
+                    FRONTEND_ROUTE_CACHE=768m
+                    if [ -f /opt/awasio/frontend.conf ]; then . /opt/awasio/frontend.conf; fi
+                    [ "$FRONTEND_REPLICAS" -ge 1 ] && [ "$FRONTEND_REPLICAS" -le 8 ] || { echo "FRONTEND_REPLICAS must be 1-8"; exit 1; }
+
+                    replica_name() { if [ "$1" -eq 1 ]; then echo "${APP_NAME}"; else echo "${APP_NAME}-$1"; fi; }
+                    replica_port() { if [ "$1" -eq 1 ]; then echo 3000; else echo $((3000 + $1)); fi; }
+
+                    # FRONTEND_PEERS: every replica's internal URL; each one forwards ISR revalidations to the others.
+                    PEERS=""
+                    for n in $(seq 1 "$FRONTEND_REPLICAS"); do PEERS="${PEERS:+$PEERS,}http://$(replica_name "$n"):3000"; done
+                    HEAP_OPT=""
+                    if [ -n "$FRONTEND_NODE_HEAP_MB" ]; then HEAP_OPT="--max-old-space-size=$FRONTEND_NODE_HEAP_MB"; fi
+
                     # run_frontend <name> <host-port> <restart-policy>
                     # route-cache tmpfs: ISR page cache (rootfs is read-only). In memory on purpose, so every
                     # deploy starts empty and never serves pages rendered by the previous build.
@@ -82,15 +121,17 @@ pipeline {
                             --read-only \
                             --tmpfs /tmp:rw,noexec,nosuid,size=64m \
                             --tmpfs /app/.next/cache:rw,noexec,nosuid,size=128m,uid=1001,gid=1001,mode=0770 \
-                            --tmpfs /app/.next/server/route-cache:rw,noexec,nosuid,size=768m,uid=1001,gid=1001,mode=0770 \
+                            --tmpfs /app/.next/server/route-cache:rw,noexec,nosuid,size=${FRONTEND_ROUTE_CACHE},uid=1001,gid=1001,mode=0770 \
                             --cap-drop ALL \
                             --security-opt no-new-privileges:true \
-                            --memory 2g \
-                            --cpus 1.5 \
+                            --memory ${FRONTEND_MEMORY} \
+                            --cpus ${FRONTEND_CPUS} \
                             -p 127.0.0.1:"$2":3000 \
                             --network ${NETWORK_NAME} \
                             ${ENV_OPT} \
                             -e PORT=3000 \
+                            -e FRONTEND_PEERS="$PEERS" \
+                            -e NODE_OPTIONS="$HEAP_OPT" \
                             -e NEXT_PUBLIC_API_URL='https://awasio.com/api' \
                             -e INTERNAL_API_URL='http://awasio-backend:4000/api' \
                             ${DOCKER_IMAGE} > /dev/null
@@ -135,17 +176,24 @@ pipeline {
                         exit 1
                     fi
 
-                    # 2. Retire the old container. nginx fails over to :3001 (already the new version).
-                    docker stop -t 20 ${APP_NAME} > /dev/null 2>&1 || true
-                    docker rm ${APP_NAME} > /dev/null 2>&1 || true
+                    # 2. Replace the replicas one at a time. While one restarts, nginx sends its traffic to the
+                    #    others (or to the standby on :3001 when there is only one replica).
+                    for n in $(seq 1 "$FRONTEND_REPLICAS"); do
+                        NAME=$(replica_name "$n")
+                        docker stop -t 20 "$NAME" > /dev/null 2>&1 || true
+                        docker rm "$NAME" > /dev/null 2>&1 || true
+                        run_frontend "$NAME" "$(replica_port "$n")" always
+                        if ! wait_healthy "$NAME"; then
+                            echo "⚠️ ${NAME} unhealthy; leaving ${STANDBY} on :3001 serving traffic."
+                            exit 1
+                        fi
+                    done
 
-                    # 3. New version back on the primary port, then drop the standby.
-                    run_frontend ${APP_NAME} 3000 always
-                    if ! wait_healthy ${APP_NAME}; then
-                        echo "⚠️ Primary unhealthy; leaving ${STANDBY} on :3001 serving traffic."
-                        exit 1
-                    fi
-                    sleep 3   # let nginx route back to :3000 before the standby goes away
+                    # 3. Drop replicas beyond FRONTEND_REPLICAS (after scaling down), then the standby.
+                    for n in $(seq $((FRONTEND_REPLICAS + 1)) 9); do
+                        docker rm -f "$(replica_name "$n")" > /dev/null 2>&1 || true
+                    done
+                    sleep 3   # let nginx route back to the replicas before the standby goes away
                     docker stop -t 20 "$STANDBY" > /dev/null 2>&1 || true
                     docker rm "$STANDBY" > /dev/null 2>&1 || true
                     docker logs --tail 10 ${APP_NAME}

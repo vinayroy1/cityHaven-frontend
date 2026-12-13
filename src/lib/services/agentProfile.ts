@@ -1,4 +1,4 @@
-import { ALL_AGENTS, type Agent, type AgentSubscriptionTier } from "@/data/agents";
+import type { AgentSubscriptionTier } from "@/data/agents";
 
 export interface AgentProfileData {
   id: string;
@@ -110,39 +110,6 @@ export function getAgentProfile(agentId?: string): AgentProfileData {
     return map[targetId];
   }
 
-  // Check if matches one of the static agents
-  const staticAgent = ALL_AGENTS.find((a) => a.id === targetId);
-  if (staticAgent) {
-    const expNum = parseInt(staticAgent.experience) || 5;
-    return {
-      id: staticAgent.id,
-      name: staticAgent.name,
-      role: staticAgent.role,
-      agency: staticAgent.agency,
-      reraId: staticAgent.reraId,
-      reraState: staticAgent.city,
-      reraDocumentName: `${staticAgent.reraId}_Certificate.pdf`,
-      avatar: staticAgent.avatar,
-      coverImage: staticAgent.coverImage,
-      city: staticAgent.city,
-      area: staticAgent.area,
-      experienceYears: expNum,
-      phone: staticAgent.phone,
-      email: staticAgent.email,
-      badge: staticAgent.badge,
-      services: staticAgent.services,
-      languages: staticAgent.languages,
-      bio: staticAgent.bio,
-      responseTime: staticAgent.responseTime,
-      status: "VERIFIED",
-      verifiedAt: new Date().toISOString(),
-      activeListingsCount: staticAgent.listingsCount,
-      toursCount: staticAgent.tours,
-      subscriptionTier: staticAgent.subscriptionTier,
-      isHomepageFeatured: staticAgent.isHomepageFeatured,
-    };
-  }
-
   return { ...DEFAULT_PROFILE, id: targetId };
 }
 
@@ -213,47 +180,4 @@ export function updateAgentSubscription(
   map[id] = updated;
   saveStorageMap(map);
   return updated;
-}
-
-/**
- * Returns merged agent list with dynamic overrides from local storage
- */
-export function getMergedAgentsList(): Agent[] {
-  if (typeof window === "undefined") return ALL_AGENTS;
-  const map = getStorageMap();
-
-  return ALL_AGENTS.map((staticAgent) => {
-    const override = map[staticAgent.id];
-    if (!override) return staticAgent;
-
-    return {
-      ...staticAgent,
-      name: override.name || staticAgent.name,
-      role: override.role || staticAgent.role,
-      agency: override.agency || staticAgent.agency,
-      reraId: override.reraId || staticAgent.reraId,
-      avatar: override.avatar || staticAgent.avatar,
-      city: override.city || staticAgent.city,
-      area: override.area || staticAgent.area,
-      experience: `${override.experienceYears}+ yrs`,
-      phone: override.phone || staticAgent.phone,
-      email: override.email || staticAgent.email,
-      services: override.services.length ? override.services : staticAgent.services,
-      languages: override.languages.length ? override.languages : staticAgent.languages,
-      bio: override.bio || staticAgent.bio,
-      subscriptionTier: override.subscriptionTier ?? staticAgent.subscriptionTier,
-      isHomepageFeatured: override.isHomepageFeatured ?? staticAgent.isHomepageFeatured,
-    };
-  });
-}
-
-/**
- * Returns agents featured in the homepage carousel (active Spotlight or Pro tier + Verified)
- */
-export function getMergedHomepageFeaturedAgents(city?: string): Agent[] {
-  const all = getMergedAgentsList();
-  const featured = all.filter((a) => a.isHomepageFeatured);
-  if (!city) return featured;
-  const inCity = featured.filter((a) => a.city.toLowerCase() === city.toLowerCase());
-  return inCity.length ? inCity : featured;
 }

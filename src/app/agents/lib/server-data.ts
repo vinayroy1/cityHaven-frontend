@@ -1,7 +1,6 @@
 import { cache } from "react";
 import { API_ENDPOINTS } from "@/constants/api-endpoints";
 import { toInternalApiUrl } from "@/lib/api/internalApi";
-import { getAgentById } from "@/data/agents";
 import type { Agent } from "@/data/agents";
 
 /** First page of advisors for a directory page (no fallback to other cities). Never throws. */
@@ -22,16 +21,8 @@ export const fetchAdvisors = cache(
   },
 );
 
-/**
- * A published advisor by slug or id. Built-in demo advisors keep their richer demo content, but the
- * country always comes from the database (it decides the URL), so a demo slug can't hide a move abroad.
- */
-export const resolveAgent = cache(async (agentId: string): Promise<Agent | null> => {
-  const local = getAgentById(agentId);
-  const stored = await fetchStoredAgent(agentId);
-  if (local) return stored ? { ...local, countryCode: stored.countryCode ?? local.countryCode } : local;
-  return stored;
-});
+/** A published advisor by slug or id, from the database. */
+export const resolveAgent = cache(async (agentId: string): Promise<Agent | null> => fetchStoredAgent(agentId));
 
 async function fetchStoredAgent(agentId: string): Promise<Agent | null> {
   try {

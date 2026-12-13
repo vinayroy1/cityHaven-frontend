@@ -42,46 +42,15 @@ export default function PreferredAgentsSection({
   const { data: apiAdvisors, isLoading } = useGetAdvisorsQuery(
     {
       city: selectedCity,
-      // With a city: every advisor there (the API lists homepage-featured ones first), so cities
-      // without hand-picked advisors still get the section. Without a city: the featured picks.
-      ...(selectedCity.trim() ? {} : { featured: true }),
+      // The API lists homepage-featured advisors first, then the rest, so the section is never
+      // empty just because nobody has been hand-picked yet.
       limit: 8,
     },
     { skip: !isIdle }
   );
 
-  const [staticAgents, setStaticAgents] = React.useState<Agent[]>(initialAgents);
-
-  React.useEffect(() => {
-    if (!isIdle) return;
-    let cancelled = false;
-    const byCity = () => {
-      const inCity = initialAgents.filter((a) => !selectedCity || a.city.toLowerCase() === selectedCity.toLowerCase());
-      return inCity.length ? inCity : initialAgents;
-    };
-    // Locally edited agent profiles (agentProfile service) are merged in lazily, after first paint.
-    const refreshFeatured = () => {
-      import("@/lib/services/agentProfile")
-        .then(({ getMergedHomepageFeaturedAgents }) => {
-          if (cancelled) return;
-          const featured = getMergedHomepageFeaturedAgents(selectedCity);
-          setStaticAgents(featured.length ? featured : byCity());
-        })
-        .catch(() => {
-          if (!cancelled) setStaticAgents(byCity());
-        });
-    };
-
-    refreshFeatured();
-    window.addEventListener("awasio:agent-profile-updated", refreshFeatured);
-    return () => {
-      cancelled = true;
-      window.removeEventListener("awasio:agent-profile-updated", refreshFeatured);
-    };
-  }, [selectedCity, isIdle, initialAgents]);
-
-  // Use dynamic API advisors if available, fallback gracefully to static/local
-  const allAgents = (apiAdvisors && apiAdvisors.length > 0) ? apiAdvisors : staticAgents;
+  // Genuine advisors from the API only (initialAgents: what the server passed for the first paint).
+  const allAgents = apiAdvisors && apiAdvisors.length > 0 ? apiAdvisors : initialAgents;
   // "Local agents" must be local: with a city chosen, never show agents from other cities.
   const cityKey = selectedCity.trim().toLowerCase().replace(/^new\s+/, "");
   const agents = cityKey
@@ -113,7 +82,7 @@ export default function PreferredAgentsSection({
         </div>
       </div>
 
-      {isLoading && staticAgents.length === 0 ? (
+      {isLoading && initialAgents.length === 0 ? (
         <div className="flex w-full gap-4 overflow-x-auto pb-4 pt-1 no-scrollbar snap-x snap-mandatory">
           {[1, 2, 3].map((i) => (
             <div key={i} className="w-[285px] sm:w-[310px] shrink-0 rounded-2xl border border-slate-200/80 bg-white p-3.5 animate-pulse dark:border-slate-800 dark:bg-slate-900">

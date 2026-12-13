@@ -31,7 +31,6 @@ import type { Agent } from "@/data/agents";
 import { saveVisitBooking } from "@/lib/services/visitBookings";
 import { useContactAdvisorMutation } from "@/features/advisors/api";
 import { BookVisitModal } from "@/components/agents/BookVisitModal";
-import { getAgentProfile } from "@/lib/services/agentProfile";
 import { BackButton } from "@/components/common/BackButton";
 import { PageBreadcrumbs } from "@/components/common/PageBreadcrumbs";
 import { CompanyAvatar } from "@/components/construction/public/CompanyAvatar";
@@ -42,36 +41,8 @@ interface AgentProfileClientProps {
 }
 
 export function AgentProfileClient({ agent: initialAgent, similarAgents }: AgentProfileClientProps) {
-  const [agent, setAgent] = useState<Agent>(initialAgent);
+  const agent = initialAgent;
 
-  React.useEffect(() => {
-    // Backend advisors (numeric ids) are authoritative; local drafts only overlay static demo agents.
-    if (/^\d+$/.test(String(initialAgent.id))) return;
-    try {
-      const stored = getAgentProfile(initialAgent.id);
-      if (stored) {
-        setAgent({
-          ...initialAgent,
-          name: stored.name || initialAgent.name,
-          role: stored.role || initialAgent.role,
-          agency: stored.agency || initialAgent.agency,
-          reraId: stored.reraId || initialAgent.reraId,
-          reraRegistered: stored.reraRegistered ?? initialAgent.reraRegistered,
-          avatar: stored.avatar || initialAgent.avatar,
-          city: stored.city || initialAgent.city,
-          area: stored.area || initialAgent.area,
-          experience: `${stored.experienceYears}+ yrs`,
-          phone: stored.phone || initialAgent.phone,
-          email: stored.email || initialAgent.email,
-          services: stored.services?.length ? stored.services : initialAgent.services,
-          languages: stored.languages?.length ? stored.languages : initialAgent.languages,
-          bio: stored.bio || initialAgent.bio,
-        });
-      }
-    } catch {
-      // fallback to initialAgent
-    }
-  }, [initialAgent]);
 
   // Site visit booking form state
   const [tourDay, setTourDay] = useState("This Weekend");

@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
-import { getAllAgentIds } from "@/data/agents";
 import { agentPath, agentsListPath } from "@/features/advisors/paths";
 import { splitCountry, titleFromSlug } from "@/lib/seo/countryPath";
 import { AgentsDirectoryView } from "../components/AgentsDirectoryView";
@@ -9,9 +8,9 @@ import { AgentProfileView, profileMetadata } from "./profile";
 
 export const revalidate = 120;
 
-// Demo advisors are prerendered; everything else renders on first request (ISR).
+// Every advisor page renders on first request, then is cached (ISR).
 export async function generateStaticParams() {
-  return getAllAgentIds().map((id) => ({ segments: [id] }));
+  return [];
 }
 
 type Props = { params: Promise<{ segments: string[] }> };
