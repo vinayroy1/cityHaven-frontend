@@ -1,6 +1,6 @@
 import { SITE_URL } from "@/constants/seo";
 import { PROPERTY_CATEGORY_ORDER, PROPERTY_CATEGORY_PAGES } from "@/constants/propertyListingPages";
-import { LISTING_CITIES, TOP_LISTING_CITY_PATHS, type ListingCity } from "@/constants/listingCities";
+import { LISTING_CITIES, LISTING_CITIES_INDIA_EXTRA, TOP_LISTING_CITY_PATHS, type ListingCity } from "@/constants/listingCities";
 import { getListingLocalities, LOCALITIES_PER_CITY } from "@/lib/seo/listingLocalities";
 
 /**
@@ -8,6 +8,8 @@ import { getListingLocalities, LOCALITIES_PER_CITY } from "@/lib/seo/listingLoca
  *
  *   listing-pages.xml                  main landing pages + every city page (/rent-out-flat/pune), all countries.
  *                                      Submitted in Search Console on its own: keep its URLs here.
+ *   listing-cities-in-<n>.xml          city pages of every other Indian city (LISTING_CITIES_INDIA_EXTRA,
+ *                                      ~7,000 incl. small towns), all page types; no locality pages for these.
  *   listing-localities-<cc>-<n>.xml    locality pages (/rent-out-flat/pune/baner) of one country, all page types;
  *                                      <cc> = in, np, bd, lk, ae; <n> = part 1, 2, … by city.
  *
@@ -67,11 +69,17 @@ const CITIES_PER_PART = Math.max(1, Math.floor(MAX_URLS_PER_FILE / (LOCALITIES_P
 
 const citiesOf = (country: ListingCity["country"]) => LISTING_CITIES.filter((c) => c.city && c.country === country);
 const localityFile = (cc: string, part: number) => `listing-localities-${cc}-${part}.xml`;
+
+/** Extra Indian cities per city-page file: one URL per page type each. */
+const EXTRA_CITIES_PER_PART = Math.floor(MAX_URLS_PER_FILE / TOP_LISTING_CITY_PATHS.length);
+const EXTRA_PARTS = Math.max(1, Math.ceil(LISTING_CITIES_INDIA_EXTRA.length / EXTRA_CITIES_PER_PART));
+const extraCityFile = (part: number) => `listing-cities-in-${part}.xml`;
 const partsOf = (country: ListingCity["country"]) => Math.max(1, Math.ceil(citiesOf(country).length / CITIES_PER_PART));
 
 /** Every listing sitemap file, in the order they are listed in the sitemap index. */
 export const LISTING_SITEMAP_FILES: readonly string[] = [
   LISTING_SITEMAP_FILE,
+  ...Array.from({ length: EXTRA_PARTS }, (_, i) => extraCityFile(i + 1)),
   ...LISTING_SITEMAP_COUNTRIES.flatMap(({ cc, country }) =>
     Array.from({ length: partsOf(country) }, (_, i) => localityFile(cc, i + 1)),
   ),
@@ -107,6 +115,12 @@ function landingAndCityUrls(): SitemapUrl[] {
   return out;
 }
 
+/** One part of the extra Indian city pages: its slice of cities, every page type. */
+function extraCityUrls(part: number): SitemapUrl[] {
+  const cities = LISTING_CITIES_INDIA_EXTRA.slice((part - 1) * EXTRA_CITIES_PER_PART, part * EXTRA_CITIES_PER_PART);
+  return TOP_LISTING_CITY_PATHS.flatMap((path) => cities.map((c) => ({ path: `${path}/${c.slug}`, priority: 0.6 })));
+}
+
 /** One part of a country's locality pages: its slice of cities, every page type. */
 async function localityUrls(country: ListingCity["country"], part: number): Promise<SitemapUrl[]> {
   const cities = citiesOf(country).slice((part - 1) * CITIES_PER_PART, part * CITIES_PER_PART);
@@ -123,6 +137,9 @@ async function localityUrls(country: ListingCity["country"], part: number): Prom
 export async function listingSitemapXml(file: string): Promise<string | null> {
   const name = file.toLowerCase();
   if (name === LISTING_SITEMAP_FILE) return urlset(landingAndCityUrls());
+  for (let part = 1; part <= EXTRA_PARTS; part++) {
+    if (name === extraCityFile(part)) return urlset(extraCityUrls(part));
+  }
   for (const { cc, country } of LISTING_SITEMAP_COUNTRIES) {
     for (let part = 1; part <= partsOf(country); part++) {
       if (name === localityFile(cc, part)) return urlset(await localityUrls(country, part));

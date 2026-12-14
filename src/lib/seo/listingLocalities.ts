@@ -26,6 +26,7 @@ export const cleanLocalityName = (name: string) =>
 
 /** The city's top localities: most nearby places first, then shorter (area-like) names. */
 export const getListingLocalities = cache(async (city: ListingCity): Promise<ListingLocality[]> => {
+  if (city.cityOnly) return []; // no locality pages: never link to one
   const page = await getGuideCityPage(city.guideKey ?? city.slug);
   if (!page?.localities.length) return [];
   const cityName = city.city.toLowerCase();
@@ -51,7 +52,7 @@ export async function resolveListingLocality(
   localityKey: string,
 ): Promise<{ city: ListingCity; locality: ListingLocality; siblings: ListingLocality[] } | null> {
   const city = getListingCity(citySlug);
-  if (!city?.city) return null; // state slugs have no localities
+  if (!city?.city || city.cityOnly) return null; // state slugs and city-only cities have no localities
   const all = await getListingLocalities(city);
   const locality = all.find((l) => l.key === localityKey.toLowerCase());
   if (!locality) return null;

@@ -102,6 +102,8 @@ function nearestByType(groups: Groups): Map<string, Place> {
 
 /** Ranks the city's localities for this page type. Null when there is too little data to say anything. */
 export async function getListingCityInsights(seoKey: ListingSeoKey, cityContext: ListingCity): Promise<ListingCityInsightsData | null> {
+  // City-only cities have no locality pages to rank or link to; also keeps ~7,000 pages off the nearby API.
+  if (cityContext.cityOnly) return null;
   const page = await getGuideCityPage(cityContext.guideKey ?? cityContext.slug);
   if (!page?.localities.length) return null;
   const profile = PROFILES[seoKey] ?? DEFAULT_PROFILE;
