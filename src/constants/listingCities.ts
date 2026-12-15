@@ -378,6 +378,7 @@ const CITY_BY_SLUG = new Map<string, ListingCity>(
     ...LISTING_CITIES_AU_EXTRA,
     ...LISTING_CITIES_INDIA_EXTRA,
     ...LISTING_CITIES_AE_EXTRA,
+    ...LISTING_CITIES_NP_EXTRA,
     ...LISTING_STATES,
     ...LISTING_CITIES,
   ].map((c) => [c.slug, c]),
