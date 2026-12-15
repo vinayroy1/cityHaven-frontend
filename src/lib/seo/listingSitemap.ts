@@ -1,7 +1,7 @@
 import { SITE_URL } from "@/constants/seo";
 import { PROPERTY_CATEGORY_ORDER, PROPERTY_CATEGORY_PAGES } from "@/constants/propertyListingPages";
-import { LISTING_CITIES, LISTING_CITIES_INDIA_EXTRA, TOP_LISTING_CITY_PATHS, type ListingCity } from "@/constants/listingCities";
-import { getListingLocalities, LOCALITIES_PER_CITY } from "@/lib/seo/listingLocalities";
+import { LISTING_CITIES, LISTING_CITIES_AE_EXTRA, LISTING_CITIES_NP_EXTRA, LISTING_CITIES_INDIA_EXTRA, TOP_LISTING_CITY_PATHS, type ListingCity } from "@/constants/listingCities";
+import { ALL_LOCALITIES_COUNTRIES, getListingLocalities, LOCALITIES_PER_CITY } from "@/lib/seo/listingLocalities";
 
 /**
  * Sitemaps for the "list / post your property or business" pages, served from /sitemaps/<file>:
@@ -10,8 +10,12 @@ import { getListingLocalities, LOCALITIES_PER_CITY } from "@/lib/seo/listingLoca
  *                                      Submitted in Search Console on its own: keep its URLs here.
  *   listing-cities-in-<n>.xml          city pages of every other Indian city (LISTING_CITIES_INDIA_EXTRA,
  *                                      ~7,000 incl. small towns), all page types; no locality pages for these.
+ *   listing-cities-ae-1.xml            city pages of every other UAE city (LISTING_CITIES_AE_EXTRA, 103), all page types.
+ *   listing-cities-np-1.xml            city pages of every other Nepal city (LISTING_CITIES_NP_EXTRA, 252), all page
+ *                                      types; no locality pages for these (cityOnly).
  *   listing-localities-<cc>-<n>.xml    locality pages (/rent-out-flat/pune/baner) of one country, all page types;
  *                                      <cc> = in, np, bd, lk, ae; <n> = part 1, 2, … by city.
+ *                                      UAE: every locality of all 131 cities (ALL_LOCALITIES_COUNTRIES), one part.
  *
  * Locality files are split by country so Search Console shows indexing per country, and into numbered
  * parts so no file passes the 50,000-URL limit as LOCALITIES_PER_CITY grows. The part count is worked out
@@ -67,19 +71,30 @@ const MAX_URLS_PER_FILE = 45_000;
 /** Cities per locality file part: every city can have up to LOCALITIES_PER_CITY pages per page type. */
 const CITIES_PER_PART = Math.max(1, Math.floor(MAX_URLS_PER_FILE / (LOCALITIES_PER_CITY * LOCALITY_PAGE_PATHS.length)));
 
-const citiesOf = (country: ListingCity["country"]) => LISTING_CITIES.filter((c) => c.city && c.country === country);
+const citiesOf = (country: ListingCity["country"]) =>
+  [...LISTING_CITIES, ...(country === "UAE" ? LISTING_CITIES_AE_EXTRA : [])].filter((c) => c.city && c.country === country);
 const localityFile = (cc: string, part: number) => `listing-localities-${cc}-${part}.xml`;
 
 /** Extra Indian cities per city-page file: one URL per page type each. */
 const EXTRA_CITIES_PER_PART = Math.floor(MAX_URLS_PER_FILE / TOP_LISTING_CITY_PATHS.length);
 const EXTRA_PARTS = Math.max(1, Math.ceil(LISTING_CITIES_INDIA_EXTRA.length / EXTRA_CITIES_PER_PART));
 const extraCityFile = (part: number) => `listing-cities-in-${part}.xml`;
-const partsOf = (country: ListingCity["country"]) => Math.max(1, Math.ceil(citiesOf(country).length / CITIES_PER_PART));
+/** Countries with every locality listed are not capped per city, so CITIES_PER_PART does not apply: one part
+ *  (UAE: ~1,016 localities × 23 page types ≈ 23,400 URLs). Split by locality count if one ever nears 45,000. */
+const partsOf = (country: ListingCity["country"]) =>
+  ALL_LOCALITIES_COUNTRIES.has(country) ? 1 : Math.max(1, Math.ceil(citiesOf(country).length / CITIES_PER_PART));
+const citiesPerPart = (country: ListingCity["country"]) => (ALL_LOCALITIES_COUNTRIES.has(country) ? Infinity : CITIES_PER_PART);
+/** Extra city-page files of other countries: one file each (cities × page types stays far below 45,000). */
+const WORLD_CITY_FILES: ReadonlyArray<{ file: string; cities: readonly ListingCity[] }> = [
+  { file: "listing-cities-ae-1.xml", cities: LISTING_CITIES_AE_EXTRA },
+  { file: "listing-cities-np-1.xml", cities: LISTING_CITIES_NP_EXTRA },
+];
 
 /** Every listing sitemap file, in the order they are listed in the sitemap index. */
 export const LISTING_SITEMAP_FILES: readonly string[] = [
   LISTING_SITEMAP_FILE,
   ...Array.from({ length: EXTRA_PARTS }, (_, i) => extraCityFile(i + 1)),
+  ...WORLD_CITY_FILES.map((f) => f.file),
   ...LISTING_SITEMAP_COUNTRIES.flatMap(({ cc, country }) =>
     Array.from({ length: partsOf(country) }, (_, i) => localityFile(cc, i + 1)),
   ),
@@ -121,9 +136,14 @@ function extraCityUrls(part: number): SitemapUrl[] {
   return TOP_LISTING_CITY_PATHS.flatMap((path) => cities.map((c) => ({ path: `${path}/${c.slug}`, priority: 0.6 })));
 }
 
+/** City pages of one country's extra cities, every page type. */
+const worldCityUrls = (cities: readonly ListingCity[]): SitemapUrl[] =>
+  TOP_LISTING_CITY_PATHS.flatMap((path) => cities.map((c) => ({ path: `${path}/${c.slug}`, priority: 0.6 })));
+
 /** One part of a country's locality pages: its slice of cities, every page type. */
 async function localityUrls(country: ListingCity["country"], part: number): Promise<SitemapUrl[]> {
-  const cities = citiesOf(country).slice((part - 1) * CITIES_PER_PART, part * CITIES_PER_PART);
+  const per = citiesPerPart(country);
+  const cities = citiesOf(country).slice((part - 1) * per, part * per);
   const lists: Array<Array<{ key: string }>> = [];
   for (let i = 0; i < cities.length; i += 8) {
     lists.push(...(await Promise.all(cities.slice(i, i + 8).map((c) => getListingLocalities(c)))));
@@ -140,6 +160,8 @@ export async function listingSitemapXml(file: string): Promise<string | null> {
   for (let part = 1; part <= EXTRA_PARTS; part++) {
     if (name === extraCityFile(part)) return urlset(extraCityUrls(part));
   }
+  const world = WORLD_CITY_FILES.find((f) => f.file === name);
+  if (world) return urlset(worldCityUrls(world.cities));
   for (const { cc, country } of LISTING_SITEMAP_COUNTRIES) {
     for (let part = 1; part <= partsOf(country); part++) {
       if (name === localityFile(cc, part)) return urlset(await localityUrls(country, part));

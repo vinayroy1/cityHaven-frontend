@@ -16,7 +16,7 @@ import {
   ListingLocalityLinks,
   listingAction,
 } from "@/components/seo/ListingCityInsights";
-import { getListingLocalities, type ListingLocality } from "@/lib/seo/listingLocalities";
+import { siblingLocalities, getListingLocalities, type ListingLocality } from "@/lib/seo/listingLocalities";
 import { FooterLinks } from "@/app/homePage/components/FooterLinks";
 
 /**
@@ -218,7 +218,7 @@ export async function PropertyListingLanding({
               basePath={s.path}
               city={cityContext}
               noun={linkNoun}
-              localities={locality ? localities.filter((l) => l.key !== locality.key) : localities}
+              localities={locality ? siblingLocalities(localities, locality.key) : localities}
               current={locality?.key}
             />
           )}

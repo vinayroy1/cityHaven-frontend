@@ -2,7 +2,7 @@
 // the property pages have (best localities, nearby landmarks, links to every locality page of the city).
 import { LISTING_SEO, type ListingSeoKey } from "@/constants/listingSeo";
 import type { ListingCity } from "@/constants/listingCities";
-import { getListingLocalities, type ListingLocality } from "@/lib/seo/listingLocalities";
+import { siblingLocalities, getListingLocalities, type ListingLocality } from "@/lib/seo/listingLocalities";
 import { ListingPostSeo } from "./ListingSeoContent";
 import {
   getListingCityInsights,
@@ -44,7 +44,7 @@ export async function ListingPlaceSeo({
         basePath={s.path}
         city={cityContext}
         noun={action.charAt(0).toUpperCase() + action.slice(1)}
-        localities={locality ? localities.filter((l) => l.key !== locality.key) : localities}
+        localities={locality ? siblingLocalities(localities, locality.key) : localities}
         current={locality?.key}
       />
     </ListingPostSeo>

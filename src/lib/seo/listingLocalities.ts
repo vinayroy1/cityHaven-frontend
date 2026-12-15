@@ -6,6 +6,8 @@ import { getGuideCityPage } from "@/components/nearby/guideData";
 import { getListingCity, type ListingCity } from "@/constants/listingCities";
 
 export const LOCALITIES_PER_CITY = 20;
+/** Countries where every locality of a city gets pages (no LOCALITIES_PER_CITY cap, no street/building filter). */
+export const ALL_LOCALITIES_COUNTRIES: ReadonlySet<ListingCity["country"]> = new Set(["UAE"]);
 
 export type ListingLocality = { name: string; key: string };
 
@@ -30,9 +32,10 @@ export const getListingLocalities = cache(async (city: ListingCity): Promise<Lis
   const page = await getGuideCityPage(city.guideKey ?? city.slug);
   if (!page?.localities.length) return [];
   const cityName = city.city.toLowerCase();
+  const all = ALL_LOCALITIES_COUNTRIES.has(city.country); // UAE "Jumeirah Lake Towers" is an area, not a building
   const seen = new Set<string>();
   return page.localities
-    .filter((l) => l.key && !ADDRESS.test(l.name) && !STREET.test(l.name) && !BUILDING.test(l.name))
+    .filter((l) => l.key && !ADDRESS.test(l.name) && (all || (!STREET.test(l.name) && !BUILDING.test(l.name))))
     .map((l) => ({ ...l, name: cleanLocalityName(l.name) }))
     .filter((l) => l.name.length >= 3 && l.name.toLowerCase() !== cityName)
     .sort((a, b) => b.landmarks - a.landmarks || a.name.length - b.name.length || a.name.localeCompare(b.name))
@@ -42,9 +45,14 @@ export const getListingLocalities = cache(async (city: ListingCity): Promise<Lis
       seen.add(n);
       return true;
     })
-    .slice(0, LOCALITIES_PER_CITY)
+    .slice(0, all ? undefined : LOCALITIES_PER_CITY)
     .map((l) => ({ name: l.name, key: l.key }));
 });
+
+/** Other localities linked from a locality page: capped, as UAE cities list every locality (Dubai ~260).
+ *  The city page links them all, so every locality stays reachable. */
+export const siblingLocalities = (all: ListingLocality[], currentKey: string) =>
+  all.filter((l) => l.key !== currentKey).slice(0, LOCALITIES_PER_CITY + 10);
 
 /** City + locality for a locality page, or null when the pair is not one of our listing pages. */
 export async function resolveListingLocality(
