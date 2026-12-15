@@ -10,6 +10,6 @@ export type ListingPlacePrefill = {
   lng?: number;
 };
 
-const COUNTRY_CODES: Record<string, string> = { India: "IN", Nepal: "NP", Bangladesh: "BD", "Sri Lanka": "LK", UAE: "AE" };
+const COUNTRY_CODES: Record<string, string> = { India: "IN", Nepal: "NP", Bangladesh: "BD", "Sri Lanka": "LK", UAE: "AE", "United Kingdom": "GB", Malaysia: "MY", Ireland: "IE", Australia: "AU" };
 /** "India" → "IN" (forms that store a country code). */
 export const prefillCountryCode = (p: ListingPlacePrefill) => COUNTRY_CODES[p.country] ?? "IN";

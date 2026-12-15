@@ -1,6 +1,17 @@
 import { SITE_URL } from "@/constants/seo";
 import { PROPERTY_CATEGORY_ORDER, PROPERTY_CATEGORY_PAGES } from "@/constants/propertyListingPages";
-import { LISTING_CITIES, LISTING_CITIES_AE_EXTRA, LISTING_CITIES_NP_EXTRA, LISTING_CITIES_INDIA_EXTRA, TOP_LISTING_CITY_PATHS, type ListingCity } from "@/constants/listingCities";
+import {
+  LISTING_CITIES,
+  LISTING_CITIES_AE_EXTRA,
+  LISTING_CITIES_AU_EXTRA,
+  LISTING_CITIES_IE_EXTRA,
+  LISTING_CITIES_MY_EXTRA,
+  LISTING_CITIES_NP_EXTRA,
+  LISTING_CITIES_UK_EXTRA,
+  LISTING_CITIES_INDIA_EXTRA,
+  TOP_LISTING_CITY_PATHS,
+  type ListingCity,
+} from "@/constants/listingCities";
 import { ALL_LOCALITIES_COUNTRIES, getListingLocalities, LOCALITIES_PER_CITY } from "@/lib/seo/listingLocalities";
 
 /**
@@ -13,6 +24,7 @@ import { ALL_LOCALITIES_COUNTRIES, getListingLocalities, LOCALITIES_PER_CITY } f
  *   listing-cities-ae-1.xml            city pages of every other UAE city (LISTING_CITIES_AE_EXTRA, 103), all page types.
  *   listing-cities-np-1.xml            city pages of every other Nepal city (LISTING_CITIES_NP_EXTRA, 252), all page
  *                                      types; no locality pages for these (cityOnly).
+ *   listing-cities-<uk|my|ie|au>-1.xml every city in the UK, Malaysia, Ireland, Australia: city pages only.
  *   listing-localities-<cc>-<n>.xml    locality pages (/rent-out-flat/pune/baner) of one country, all page types;
  *                                      <cc> = in, np, bd, lk, ae; <n> = part 1, 2, … by city.
  *                                      UAE: every locality of all 131 cities (ALL_LOCALITIES_COUNTRIES), one part.
@@ -88,6 +100,10 @@ const citiesPerPart = (country: ListingCity["country"]) => (ALL_LOCALITIES_COUNT
 const WORLD_CITY_FILES: ReadonlyArray<{ file: string; cities: readonly ListingCity[] }> = [
   { file: "listing-cities-ae-1.xml", cities: LISTING_CITIES_AE_EXTRA },
   { file: "listing-cities-np-1.xml", cities: LISTING_CITIES_NP_EXTRA },
+  { file: "listing-cities-uk-1.xml", cities: LISTING_CITIES_UK_EXTRA }, // 1,660 × 23 = 38,180
+  { file: "listing-cities-my-1.xml", cities: LISTING_CITIES_MY_EXTRA },
+  { file: "listing-cities-ie-1.xml", cities: LISTING_CITIES_IE_EXTRA },
+  { file: "listing-cities-au-1.xml", cities: LISTING_CITIES_AU_EXTRA },
 ];
 
 /** Every listing sitemap file, in the order they are listed in the sitemap index. */

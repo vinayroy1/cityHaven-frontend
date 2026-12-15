@@ -1,17 +1,18 @@
 // Builds src/data/listing-cities-<cc>-extra.json: every city of one country in the backend that is not already
 // in LISTING_CITIES. What pages they get is decided in listingCities.ts (UAE: cities + all localities;
-// Nepal: city pages only).
+// Nepal, UK, Malaysia, Ireland, Australia: city pages only).
 // Guide key = "<cc>/" + urlSlug(name), as the backend builds it (guideCityKeys); a name shared by two
 // cities gets a different key there, so such cities are skipped here.
 // The other extra lists are read too, so slugs never clash across countries.
-// Usage: node scripts/build-listing-cities-world.mjs <AE|NP> [apiBase]   (default https://awasio.com/api)
+// Usage: node scripts/build-listing-cities-world.mjs <AE|NP|GB|MY|IE|AU> [apiBase]   (default https://awasio.com/api)
 import { readFileSync, writeFileSync } from "node:fs";
 
 const CC = (process.argv[2] ?? "").toUpperCase();
-const SUFFIX = { AE: "uae", NP: "nepal" }[CC];
-if (!SUFFIX) throw new Error("usage: build-listing-cities-world.mjs <AE|NP> [apiBase]");
+const SUFFIX = { AE: "uae", NP: "nepal", GB: "uk", MY: "malaysia", IE: "ireland", AU: "australia" }[CC];
+if (!SUFFIX) throw new Error("usage: build-listing-cities-world.mjs <AE|NP|GB|MY|IE|AU> [apiBase]");
 const API = process.argv[3] ?? "https://awasio.com/api";
-const cc = CC.toLowerCase();
+// Guide-key and file prefix, as the backend's guideCountryPrefix: "uk" for GB, else the lowercase code.
+const cc = CC === "GB" ? "uk" : CC.toLowerCase();
 // Same as the backend's urlSlug (locations.service.ts), so guide keys match.
 const slugify = (t) =>
   t.toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "x";
@@ -26,7 +27,7 @@ for (let offset = 0; ; offset += 100) {
 
 const src = readFileSync(new URL("../src/constants/listingCities.ts", import.meta.url), "utf8");
 const taken = new Set([...src.matchAll(/slug: "([^"]+)"/g)].map((m) => m[1]));
-for (const f of ["india", "ae", "np"]) {
+for (const f of ["india", "ae", "np", "uk", "my", "ie", "au"]) {
   if (f === cc) continue;
   try {
     for (const [slug] of JSON.parse(readFileSync(new URL(`../src/data/listing-cities-${f}-extra.json`, import.meta.url), "utf8")))
@@ -43,16 +44,19 @@ const skipped = [];
 for (const r of [...rows].sort((a, b) => a.name.localeCompare(b.name))) {
   const guideKey = `${cc}/${slugify(r.name)}`;
   if (knownGuide.has(guideKey)) continue;
-  if (nameCount.get(slugify(r.name)) > 1) {
+  const shared = nameCount.get(slugify(r.name)) > 1;
+  // A shared name's guide key may belong to the other city. UAE pages need it (locality pages), so skip;
+  // city-only countries never use it, so keep the city, told apart by state ("springfield-queensland").
+  if (shared && CC === "AE") {
     skipped.push(`${r.name} (${r.id})`);
     continue;
   }
-  knownGuide.add(guideKey);
-  let slug = slugify(r.name);
+  if (!shared) knownGuide.add(guideKey);
+  let slug = shared && r.state ? `${slugify(r.name)}-${slugify(r.state)}` : slugify(r.name);
   if (taken.has(slug)) slug = `${slug}-${SUFFIX}`;
   if (taken.has(slug)) slug = `${slug}-${r.id}`;
   taken.add(slug);
-  out.push([slug, r.name.trim(), (r.state ?? "").trim(), guideKey]);
+  out.push([slug, r.name.trim(), (r.state ?? "").trim(), shared ? "" : guideKey]);
 }
 
 const file = new URL(`../src/data/listing-cities-${cc}-extra.json`, import.meta.url);

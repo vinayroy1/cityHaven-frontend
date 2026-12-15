@@ -91,6 +91,10 @@ const COUNTRY_CODE_MAP: Record<string, string> = {
   Bangladesh: "BD",
   "Sri Lanka": "LK",
   UAE: "AE",
+  "United Kingdom": "GB",
+  Malaysia: "MY",
+  Ireland: "IE",
+  Australia: "AU",
 };
 
 /**
