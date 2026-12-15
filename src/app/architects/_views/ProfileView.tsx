@@ -19,7 +19,7 @@ import {
   formatPrice,
   label,
   plotLabel,
-  providerBadge,
+  publicProviderBadge,
 } from "@/features/architect/options";
 import { fetchArchitectProfile } from "../lib/server-data";
 import type { ArchitectProfile } from "@/features/architect/types";
@@ -34,7 +34,7 @@ export async function loadProfile(slug: string) {
 
 /** "Architect" only for COA architects; others are named by what they are. */
 const roleInCity = (p: ArchitectProfile) =>
-  p.providerType === "ARCHITECT" ? "Architect" : p.providerType === "ENGINEER" ? "Civil Engineer & House Planner" : "House Naksha Designer";
+  p.providerType === "ARCHITECT" ? (p.coaVerified ? "Architect" : "Architecture & House Planning") : p.providerType === "ENGINEER" ? "Civil Engineer & House Planner" : "House Naksha Designer";
 
 export function profileMetadata(p: ArchitectProfile): Metadata {
   const where = [p.locality, p.city].filter(Boolean).join(", ");
@@ -91,7 +91,7 @@ export function ArchitectProfileView({ p }: { p: ArchitectProfile }) {
               <div className="min-w-0 text-white">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-bold backdrop-blur">
-                    <PencilRuler className="h-3 w-3" /> {providerBadge(p.providerType)}
+                    <PencilRuler className="h-3 w-3" /> {publicProviderBadge(p)}
                   </span>
                   {p.coaVerified ? (
                     <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500 px-2.5 py-0.5 text-[11px] font-bold">
@@ -145,7 +145,7 @@ export function ArchitectProfileView({ p }: { p: ArchitectProfile }) {
                 <h2 className="text-lg font-bold text-slate-900 dark:text-white">Credentials</h2>
                 <ul className="mt-3 grid gap-2 sm:grid-cols-2">
                   <li className="flex items-start gap-2 text-sm text-slate-700 dark:text-slate-300">
-                    <PencilRuler className="mt-0.5 h-4 w-4 shrink-0 text-sky-600" /> {providerBadge(p.providerType)}{p.isFirm ? " (firm)" : ""}
+                    <PencilRuler className="mt-0.5 h-4 w-4 shrink-0 text-sky-600" /> {publicProviderBadge(p)}{p.isFirm ? " (firm)" : ""}
                   </li>
                   {p.coaVerified && (
                     <li className="flex items-start gap-2 text-sm text-slate-700 dark:text-slate-300">

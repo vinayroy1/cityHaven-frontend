@@ -112,6 +112,13 @@ export const label = <T extends string>(list: { value: T; label: string }[], v: 
 /** Short public badge: "Architect" only for COA architects. */
 export const providerBadge = (t: ProviderType | null | undefined) => PROVIDER_OPTIONS.find((o) => o.value === t)?.badge ?? "Naksha designer";
 
+/**
+ * Public badge for a listing. A self-declared "Architect" goes live before an admin checks the COA number,
+ * and the title is protected (Architects Act 1972, s.37), so until then it says so.
+ */
+export const publicProviderBadge = (p: { providerType?: ProviderType | null; coaVerified?: boolean | null }) =>
+  p.providerType === "ARCHITECT" && !p.coaVerified ? "Architect – COA not yet verified" : providerBadge(p.providerType);
+
 export const formatPrice = (n: number | null | undefined, unit: PackageUnit | null | undefined, countryCode?: string | null) =>
   !n ? "" : unit === "FIXED" ? formatMoney(Math.round(n), countryCode || "IN") : `${formatMoney(Math.round(n), countryCode || "IN")}/sq.ft`;
 

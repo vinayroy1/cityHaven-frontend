@@ -4,7 +4,7 @@ import { EnquiryOnly } from "@/components/common/EnquiryOnly";
 import Link from "next/link";
 import { CardContactButton } from "@/components/common/CardContactButton";
 import { BadgeCheck, Globe2, MapPin, PencilRuler, ShieldCheck, Stamp } from "lucide-react";
-import { SERVICE_OPTIONS, architectProfilePath, formatPrice, label, providerBadge } from "@/features/architect/options";
+import { SERVICE_OPTIONS, architectProfilePath, formatPrice, label, publicProviderBadge } from "@/features/architect/options";
 import type { ArchitectProfile } from "@/features/architect/types";
 import { InteriorPhotoCarousel } from "@/components/interiors/InteriorPhotoCarousel";
 import { CompanyAvatar } from "./CompanyAvatar";
@@ -64,7 +64,7 @@ export function ArchitectCard({
         <span className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/70 to-transparent" />
         <span className="absolute left-3 top-3 flex flex-wrap gap-1.5">
           <span className="inline-flex items-center gap-1 rounded-full bg-slate-900/80 px-2.5 py-1 text-[10px] font-bold text-white backdrop-blur">
-            <PencilRuler className="h-3 w-3" /> {providerBadge(p.providerType)}
+            <PencilRuler className="h-3 w-3" /> {publicProviderBadge(p)}
           </span>
           {p.coaVerified ? (
             <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-1 text-[10px] font-bold text-white">
