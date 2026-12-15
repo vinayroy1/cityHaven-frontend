@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
+import { useLocalPrice } from "@/lib/fx/useLocalPrice";
 import Link from "next/link";
 import {
   ShieldCheck,
@@ -74,6 +75,7 @@ export function PaymentProcessingModal({
 }: PaymentProcessingModalProps) {
   const [mounted, setMounted] = useState(false);
   const [copiedOrderId, setCopiedOrderId] = useState(false);
+  const { approx } = useLocalPrice(); // INR charge; estimate in the visitor's currency outside India
 
   useEffect(() => {
     setMounted(true);
@@ -226,6 +228,9 @@ export function PaymentProcessingModal({
                     <span className="text-base font-black text-slate-900 dark:text-white">
                       ₹{plan.price.toLocaleString("en-IN")}
                     </span>
+                    {approx(plan.price) && (
+                      <span className="block text-[11px] font-semibold text-slate-500">{approx(plan.price)} · charged in INR</span>
+                    )}
                   </div>
                 </div>
 

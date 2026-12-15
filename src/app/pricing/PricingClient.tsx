@@ -28,6 +28,7 @@ import { HeaderNav } from "@/app/homePage/components/HeaderNav";
 import { FooterLinks } from "@/app/homePage/components/FooterLinks";
 import { PageBreadcrumbs } from "@/components/common/PageBreadcrumbs";
 import { APP_CONFIG } from "@/constants/app-config";
+import { useLocalPrice } from "@/lib/fx/useLocalPrice";
 import { useMyOrganizationsQuery } from "@/features/organizations/api";
 import {
   Plan,
@@ -118,6 +119,8 @@ export function PricingClient() {
   const [selectedPlanId, setSelectedPlanId] = useState<number | null>(null);
   const [purchaseSuccess, setPurchaseSuccess] = useState<string | null>(null);
   const [purchaseError, setPurchaseError] = useState<string | null>(null);
+  // Prices are charged in INR; outside India show an estimate in the visitor's currency.
+  const { foreign, approx } = useLocalPrice();
   const [couponCode, setCouponCode] = useState("");
 
   // Attractive Payment Modal States
@@ -606,6 +609,12 @@ export function PricingClient() {
                           )}
                         </div>
 
+                        {!isFree && approx(plan.price) && (
+                          <span className="mt-1 text-sm font-bold text-slate-600 dark:text-slate-300">
+                            {approx(plan.price)} <span className="text-[11px] font-medium text-slate-400">· charged in INR</span>
+                          </span>
+                        )}
+
                         <span className="text-xs font-medium text-slate-500 dark:text-slate-400 mt-1">
                           {validityLabel}
                         </span>
@@ -705,7 +714,9 @@ export function PricingClient() {
                 The Awasio Advantage
               </span>
               <h2 className="mt-2 text-2xl sm:text-3xl font-black text-slate-950 dark:text-white">
-                Why Pay ₹25,000 Brokerage When You Can Pay ₹49?
+                {foreign
+                  ? "Why Pay a Month's Rent in Agent Fees?"
+                  : "Why Pay ₹25,000 Brokerage When You Can Pay ₹49?"}
               </h2>
               <p className="mt-2 text-xs sm:text-sm text-slate-600 dark:text-slate-400">
                 See how Awasio eliminates traditional rental brokerage and inflated portal subscription fees.
@@ -716,7 +727,7 @@ export function PricingClient() {
               <div className="rounded-2xl border border-slate-200 bg-slate-50 p-6 dark:border-slate-800 dark:bg-slate-950/50">
                 <p className="font-bold text-slate-400 uppercase tracking-wider text-[11px]">Traditional Brokers</p>
                 <p className="text-xl font-black text-slate-900 dark:text-white mt-1">1 Month Rent</p>
-                <p className="text-xs text-rose-600 font-semibold mt-0.5">₹15,000 – ₹50,000 fee</p>
+                <p className="text-xs text-rose-600 font-semibold mt-0.5">{foreign ? "Often a month's rent or more" : "₹15,000 – ₹50,000 fee"}</p>
                 <ul className="mt-4 space-y-2 text-slate-500 text-xs">
                   <li>&times; Biased recommendations</li>
                   <li>&times; Heavy upfront commission</li>
@@ -727,7 +738,7 @@ export function PricingClient() {
 
               <div className="rounded-2xl border border-slate-200 bg-slate-50 p-6 dark:border-slate-800 dark:bg-slate-950/50">
                 <p className="font-bold text-slate-400 uppercase tracking-wider text-[11px]">Old Property Portals</p>
-                <p className="text-xl font-black text-slate-900 dark:text-white mt-1">₹2,999 – ₹6,999</p>
+                <p className="text-xl font-black text-slate-900 dark:text-white mt-1">{foreign ? "Monthly fees" : "₹2,999 – ₹6,999"}</p>
                 <p className="text-xs text-amber-600 font-semibold mt-0.5">Strict monthly expiry</p>
                 <ul className="mt-4 space-y-2 text-slate-500 text-xs">
                   <li>&times; Unused contacts expire in 30 days</li>
@@ -739,7 +750,9 @@ export function PricingClient() {
 
               <div className="rounded-2xl border-2 border-rose-500 bg-rose-50/50 p-6 dark:bg-rose-950/20 shadow-lg shadow-rose-100 dark:shadow-rose-950/50">
                 <p className="font-bold text-rose-600 uppercase tracking-wider text-[11px]">Awasio Packages</p>
-                <p className="text-xl font-black text-slate-950 dark:text-white mt-1">From ₹49</p>
+                <p className="text-xl font-black text-slate-950 dark:text-white mt-1">
+                  From ₹49{approx(49) && <span className="ml-1 text-sm font-bold text-slate-500">({approx(49)})</span>}
+                </p>
                 <p className="text-xs text-emerald-600 font-bold mt-0.5">Lifetime Validity &bull; 0% Commission</p>
                 <ul className="mt-4 space-y-2 text-slate-700 dark:text-slate-300 text-xs font-medium">
                   <li className="flex items-center gap-1.5">

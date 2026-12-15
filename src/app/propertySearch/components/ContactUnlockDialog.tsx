@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import type { ContactPlan, ContactStep } from "./resultCardTypes";
 import { useModalBackHandler } from "@/lib/navigation/useModalBackHandler";
 import { displayMobile, intlMobile } from "@/lib/money";
+import { useLocalPrice } from "@/lib/fx/useLocalPrice";
 import { formatCredits, useSignupBonus } from "@/features/contactVerify/useSignupBonus";
 
 type OwnerContact = { name: string | null; phone: string | null } | null;
@@ -426,6 +427,9 @@ export function PlanSelectionStep(props: {
     purchaseEnabled = false,
     onOpenWallet,
   } = props;
+  // Plan prices are INR strings ("₹499"); outside India add the visitor's-currency estimate.
+  const { approx } = useLocalPrice();
+  const inr = (price: string) => parseFloat(price.replace(/[^\d.]/g, "")) || 0;
 
   // In the app only service packages are sold; with none set up there is nothing to buy here.
   if (!plansList.length || !currentPlan) {
@@ -514,7 +518,12 @@ export function PlanSelectionStep(props: {
               </div>
 
               <div className="mt-3 flex items-baseline justify-between border-t border-zinc-100 pt-2.5">
-                <span className="text-xl font-black text-zinc-950">{plan.price}</span>
+                <span className="text-xl font-black text-zinc-950">
+                  {plan.price}
+                  {approx(inr(plan.price)) && (
+                    <span className="ml-1.5 text-xs font-bold text-zinc-500">{approx(inr(plan.price))}</span>
+                  )}
+                </span>
                 <span className="text-[11px] font-semibold text-zinc-500">
                   {active ? "✓ Selected" : "Click to select"}
                 </span>
@@ -536,7 +545,7 @@ export function PlanSelectionStep(props: {
           {loading
             ? "Processing purchase..."
             : purchaseEnabled
-              ? `Pay ₹${currentPlan?.price ?? ""} & Connect with Owner`
+              ? `Pay ${currentPlan?.price ?? ""} & Connect with Owner`
               : "Credit purchases opening soon"}
         </button>
 
