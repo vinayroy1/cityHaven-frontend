@@ -4,6 +4,7 @@
  * Organic signups: who signed up on their own, where they came from (UTM / referrer / landing page),
  * what they were trying to do, and how far they got, so the team can call people who dropped off.
  */
+import { architectProfilePath } from "@/features/architect/options";
 import { AdminSelect } from "@/features/admin/ui";
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
@@ -59,6 +60,7 @@ const LISTING_LINK: Record<ListingItem["kind"], { label: string; href: (it: List
   INTERIOR: { label: "Interior studio", href: (it) => (it.slug ? interiorProfilePath({ slug: it.slug, primaryCity: it.city, countryCode: it.countryCode }) : null) },
   CONSTRUCTION: { label: "Construction", href: (it) => (it.slug ? cityDetailPath("/construction-companies", it.city, it.slug, it.countryCode) : null) },
   PANDIT: { label: "Pandit", href: (it) => (it.slug ? cityDetailPath("/pandit-vastu", it.city, it.slug, it.countryCode) : null) },
+  ARCHITECT: { label: "Architect", href: (it) => (it.slug && it.city ? architectProfilePath({ slug: it.slug, city: it.city, countryCode: it.countryCode }) : null) },
 };
 
 export default function AdminSignupsPage() {
@@ -230,8 +232,10 @@ export default function AdminSignupsPage() {
                 {!!u.listingItems?.length && (
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     {u.listingItems.map((it) => {
-                      const link = LISTING_LINK[it.kind];
-                      const href = link.href(it);
+                      // A kind the backend added before this page knew it: skip it rather than break the page.
+                      const link = LISTING_LINK[it.kind] as (typeof LISTING_LINK)[ListingItem["kind"]] | undefined;
+                      const href = link?.href(it);
+                      if (!link) return null;
                       if (!href) return null;
                       return (
                         <Link
