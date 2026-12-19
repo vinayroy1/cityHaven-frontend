@@ -7,6 +7,7 @@ import { Chip } from "./Chip";
 import {
   clearAllFilters,
   countActiveFilters,
+  FLATMATE_MODE_COUNT,
   INTENT_CONFIG,
   INTENT_KEYS,
   type SearchState,
@@ -49,9 +50,9 @@ function sectionActiveCount(section: FilterSection, s: SearchState): number {
     case "transaction":
       return s.transaction ? 1 : 0;
     case "flatmateMode": {
-      // All three listing types ticked is the default, not a restriction.
+      // Every listing type ticked is the default, not a restriction.
       const n = s.refine.flatmateMode?.length ?? 0;
-      return n >= 3 ? 0 : n;
+      return n >= FLATMATE_MODE_COUNT ? 0 : n;
     }
     default:
       return ((s.refine[section.key] as string[]) || []).length;

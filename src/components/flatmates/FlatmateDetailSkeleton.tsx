@@ -10,13 +10,12 @@ const Block = ({ className = "" }: { className?: string }) => (
 
 const CARD = "rounded-3xl border border-slate-200/90 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900";
 
-type Variant = "room" | "seeker" | "buddy";
+type Variant = "room" | "seeker";
 
-/** Listing slugs start with their mode ("have-room-", "need-room-", "buddy-up-"), so the
+/** Listing slugs start with their mode ("have-room-", "need-room-"; old "buddy-up-" ones are seekers now), so the
  *  skeleton can match the layout the page is about to render before the data arrives. */
 function variantFromSlug(slug: string): Variant {
-  if (slug.startsWith("need-room")) return "seeker";
-  if (slug.startsWith("buddy-up")) return "buddy";
+  if (slug.startsWith("need-room") || slug.startsWith("buddy-up")) return "seeker";
   return "room";
 }
 
@@ -62,9 +61,9 @@ function RoomMain() {
   );
 }
 
-/** Seeker / buddy-up: avatar hero in the mode's colour, then four stat cards. */
-function PersonMain({ buddy }: { buddy: boolean }) {
-  const border = buddy ? "border-amber-200/80 dark:border-amber-900/40" : "border-rose-200/80 dark:border-rose-900/40";
+/** Seeker: avatar hero, then four stat cards. */
+function PersonMain() {
+  const border = "border-rose-200/80 dark:border-rose-900/40";
   return (
     <div className="space-y-6">
       <div className={`rounded-3xl border bg-white p-5 shadow-sm dark:bg-slate-900 sm:p-7 ${border}`}>
@@ -128,7 +127,7 @@ export function FlatmateDetailSkeleton() {
 
           <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
             <div className="space-y-6 lg:col-span-2">
-              {variant === "room" ? <RoomMain /> : <PersonMain buddy={variant === "buddy"} />}
+              {variant === "room" ? <RoomMain /> : <PersonMain />}
             </div>
 
             {/* Rent card: price, View Contact, trust points, posted by */}

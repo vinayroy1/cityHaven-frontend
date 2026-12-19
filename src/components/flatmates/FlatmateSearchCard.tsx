@@ -58,17 +58,6 @@ export const FLATMATE_MODE_STYLE = {
     card: "border-violet-200 bg-gradient-to-r from-violet-50/80 via-white to-white hover:border-violet-400 dark:border-violet-900/60 dark:from-violet-950/30 dark:via-slate-900 dark:to-slate-900",
     dot: "bg-violet-500",
   },
-  BUDDY_UP: {
-    label: "Team up to rent",
-    short: "Team up",
-    icon: Users,
-    pill: "bg-amber-500 text-amber-950",
-    accent: "text-amber-700 dark:text-amber-400",
-    price: "text-amber-700 dark:text-amber-400",
-    stripe: "bg-amber-400",
-    card: "border-amber-200 bg-gradient-to-r from-amber-50/80 via-white to-white hover:border-amber-400 dark:border-amber-900/60 dark:from-amber-950/30 dark:via-slate-900 dark:to-slate-900",
-    dot: "bg-amber-400",
-  },
 } as const;
 const MODE = FLATMATE_MODE_STYLE;
 
@@ -108,7 +97,7 @@ function genderLabel(genders?: string[] | null): string | null {
 
 /**
  * Search-results card: one horizontal layout for every listing type, so a mixed list
- * (rooms, seekers, buddy-up teams) scans evenly. Photos left, the decision facts right.
+ * (rooms and seekers) scans evenly. Photos left, the decision facts right.
  */
 export function FlatmateSearchCard({
   listing,
@@ -119,7 +108,8 @@ export function FlatmateSearchCard({
 }) {
   const router = useRouter();
   const href = flatmatePath(listing);
-  const mode = MODE[listing.mode] ?? MODE.HAVE_ROOM;
+  // Unknown / legacy BUDDY_UP listings read as seekers (Buddy Up was folded into NEED_ROOM).
+  const mode = MODE[listing.mode as keyof typeof MODE] ?? MODE.NEED_ROOM;
   const ModeIcon = mode.icon;
   const isRoom = listing.mode === "HAVE_ROOM";
   const profile = listing.profile;
@@ -187,17 +177,13 @@ export function FlatmateSearchCard({
         : "Flexible";
   const priceLabel = isRoom
     ? "rent"
-    : listing.mode === "BUDDY_UP"
-      ? "team budget"
-      : "budget";
+    : "budget";
 
   const title = isRoom
     ? listing.title
     : profile?.displayName
       ? `${profile.displayName}${age ? `, ${age}` : ""}`
-      : listing.mode === "BUDDY_UP"
-        ? "Buddy-up group"
-        : "Room seeker";
+      : "Room seeker";
 
   const areas = listing.preferredLocalities?.filter(Boolean).slice(0, 3) || [];
   const place = isRoom
@@ -351,7 +337,7 @@ export function FlatmateSearchCard({
               {mode.label}
               {posted && (
                 <span className="font-medium normal-case tracking-normal text-slate-400">
-                  {" "}
+                   
                   · {posted}
                 </span>
               )}
@@ -519,7 +505,7 @@ export function FlatmateSearchCardSkeleton() {
   );
 }
 
-/** Colour key for the result list: teaches the three listing-type colours once. */
+/** Colour key for the result list: teaches the listing-type colours once. */
 export function FlatmateModeLegend({ modes }: { modes: readonly string[] }) {
   const shown = (
     Object.keys(FLATMATE_MODE_STYLE) as Array<keyof typeof FLATMATE_MODE_STYLE>

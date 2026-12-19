@@ -26,6 +26,9 @@ export type IntentKey = "BUY" | "RENT" | "PG" | "FLATMATE" | "COMMERCIAL" | "PLO
 export type SortKey = "relevance" | "newest" | "price_asc" | "price_desc";
 export type ApiListingType = "SELL" | "RENT" | "PG";
 
+/** Flatmate listing types (HAVE_ROOM, NEED_ROOM). Ticking all of them is the default: it means "no filter". */
+export const FLATMATE_MODE_COUNT = 2;
+
 export type RefineState = {
   subType: string[]; // property sub-type slugs
   furnishing: string[]; // UNFURNISHED | SEMI_FURNISHED | FURNISHED | Fully Furnished
@@ -39,7 +42,7 @@ export type RefineState = {
   bathroomsMin?: number;
   areaMin?: number;
   areaMax?: number;
-  flatmateMode?: string[]; // HAVE_ROOM | NEED_ROOM | BUDDY_UP
+  flatmateMode?: string[]; // HAVE_ROOM | NEED_ROOM
   roomType?: string[]; // Private Room | Shared Room (Twin) | Whole Flat
   gender?: string[]; // Female Only | Male Only | Any Gender
   diet?: string[]; // Pure Vegetarian | Vegetarian & Eggetarian | Non-Vegetarian | Vegan | Any Diet
@@ -209,7 +212,10 @@ export function parseSearchParams(sp: URLSearchParams): SearchState {
     areaMax: toNum(sp.get("r.areaMax")),
     bhkTypes: splitList(sp.get("r.bhkTypes")),
     food: splitList(sp.get("r.food")).map((s) => s.toUpperCase()),
-    flatmateMode: splitList(sp.get("r.mode") ?? sp.get("r.flatmateMode")),
+    // Old links may still say BUDDY_UP: it was folded into NEED_ROOM.
+    flatmateMode: [
+      ...new Set(splitList(sp.get("r.mode") ?? sp.get("r.flatmateMode")).map((m) => (m === "BUDDY_UP" ? "NEED_ROOM" : m))),
+    ],
     roomType: splitList(sp.get("r.roomType")),
     gender: splitList(sp.get("r.gender")),
     diet: splitList(sp.get("r.diet")),
@@ -483,7 +489,7 @@ export function hasClientRefinements(state: SearchState): boolean {
     r.areaMin != null ||
     r.areaMax != null ||
     Boolean(r.food && r.food.length > 0 && r.food.length < 4) ||
-    Boolean(r.flatmateMode && r.flatmateMode.length > 0 && r.flatmateMode.length < 3) ||
+    Boolean(r.flatmateMode && r.flatmateMode.length > 0 && r.flatmateMode.length < FLATMATE_MODE_COUNT) ||
     Boolean(r.roomType && r.roomType.length > 0) ||
     Boolean(r.gender && r.gender.length > 0) ||
     Boolean(r.diet && r.diet.length > 0) ||
@@ -837,7 +843,7 @@ export function countActiveFilters(state: SearchState): number {
   
   if (state.intent === "COMMERCIAL" && state.transaction) n += 1;
   // All three modes selected is the default (no restriction).
-  if (r.flatmateMode?.length && r.flatmateMode.length < 3) n += r.flatmateMode.length;
+  if (r.flatmateMode?.length && r.flatmateMode.length < FLATMATE_MODE_COUNT) n += r.flatmateMode.length;
   if (r.roomType?.length) n += r.roomType.length;
   if (r.gender?.length) n += r.gender.length;
   if (r.diet?.length) n += r.diet.length;
@@ -905,11 +911,10 @@ export function describeFilters(
       });
     }
   }
-  (state.refine.flatmateMode?.length === 3 ? [] : state.refine.flatmateMode || []).forEach((v) => {
+  ((state.refine.flatmateMode?.length ?? 0) >= FLATMATE_MODE_COUNT ? [] : state.refine.flatmateMode || []).forEach((v) => {
     const labelMap: Record<string, string> = {
       HAVE_ROOM: "Room Available",
       NEED_ROOM: "Looking for Room",
-      BUDDY_UP: "Buddy Up (Team)",
     };
     chips.push({
       id: `mode:${v}`,
@@ -1092,7 +1097,8 @@ export function applyFlatmateRefinements(
   return items.filter((item) => {
     // 1. Mode filter
     if (refine.flatmateMode?.length) {
-      if (!refine.flatmateMode.includes(item.mode)) return false;
+      const itemMode = (item.mode as string) === "BUDDY_UP" ? "NEED_ROOM" : item.mode;
+      if (!refine.flatmateMode.includes(itemMode)) return false;
     }
 
     // 2. Room Type filter

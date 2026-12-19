@@ -484,7 +484,7 @@ export function HomeExperience({
             </RenderWhenNear>
 
             <RenderWhenNear minHeight={360}>
-              <FeaturedSeekersBuddyUpSection selectedCity={selectedCity} />
+              <FeaturedSeekersSection selectedCity={selectedCity} />
             </RenderWhenNear>
           </>
         )}
@@ -1082,7 +1082,7 @@ function FeaturedFlatAvailableSection({ selectedCity }: { selectedCity: string }
   );
 }
 
-function FeaturedSeekersBuddyUpSection({ selectedCity }: { selectedCity: string }) {
+function FeaturedSeekersSection({ selectedCity }: { selectedCity: string }) {
   const isIdle = useIdleState(1200);
   const normalizedCity = selectedCity?.toLowerCase().includes("delhi")
     ? "Delhi"
@@ -1098,12 +1098,8 @@ function FeaturedSeekersBuddyUpSection({ selectedCity }: { selectedCity: string 
     { skip: !isIdle }
   );
 
-  const cityItems = (cityData?.items ?? []).filter(
-    (item) => item.mode === "NEED_ROOM" || item.mode === "BUDDY_UP"
-  );
-  const fallbackItems = (fallbackData?.items ?? []).filter(
-    (item) => item.mode === "NEED_ROOM" || item.mode === "BUDDY_UP"
-  );
+  const cityItems = (cityData?.items ?? []).filter((item) => item.mode === "NEED_ROOM");
+  const fallbackItems = (fallbackData?.items ?? []).filter((item) => item.mode === "NEED_ROOM");
 
   const listings = [...cityItems];
   if (listings.length < 4 && fallbackItems.length > 0) {
@@ -1129,10 +1125,10 @@ function FeaturedSeekersBuddyUpSection({ selectedCity }: { selectedCity: string 
           </div>
           <h2 className="mt-1 text-xl sm:text-2xl font-bold tracking-tight text-slate-950 dark:text-white">
             {selectedCity && cityItems.length < MIN_SECTION_ITEMS
-              ? `Room seekers & buddy-up across ${portalCountryName()}`
+              ? `Room seekers across ${portalCountryName()}`
               : cityItems.length > 0 && selectedCity
-              ? `Room Seekers & Buddy Up in ${selectedCity}`
-              : "Room Seekers & Buddy-Up Groups"}
+              ? `Room Seekers in ${selectedCity}`
+              : "Room Seekers Looking for a Flatmate"}
           </h2>
         </div>
         <Link
@@ -1163,7 +1159,7 @@ function FeaturedSeekersBuddyUpSection({ selectedCity }: { selectedCity: string 
             </div>
           ))}
           <div className="flex h-[174px] w-[88vw] max-w-[370px] shrink-0 snap-start sm:w-[calc((100%-1rem)/2)] sm:max-w-none lg:w-[calc((100%-1.5rem)/3)]">
-            <ViewAllCard href="/flatmates?mode=NEED_ROOM" title="View all flatmate seekers" subtitle="People looking for a room or a buddy" compact />
+            <ViewAllCard href="/flatmates?mode=NEED_ROOM" title="View all flatmate seekers" subtitle="People looking for a room" compact />
           </div>
         </div>
       )}

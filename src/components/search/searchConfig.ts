@@ -90,7 +90,6 @@ export const BATH_OPTIONS = [
 export const FLATMATE_MODE_OPTIONS = [
   { value: "HAVE_ROOM", label: "Room Available" },
   { value: "NEED_ROOM", label: "Looking for Room" },
-  { value: "BUDDY_UP", label: "Buddy Up (Team)" },
 ];
 
 export const FLATMATE_ROOM_TYPE_OPTIONS = [

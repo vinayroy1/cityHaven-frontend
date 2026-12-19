@@ -52,7 +52,7 @@ import { isRealUserPhoto } from "@/components/flatmates/FlatmateCard";
 
 export default function DashboardFlatmatesPage() {
   const [activeTab, setActiveTab] = useState<"listings" | "received" | "sent">("listings");
-  const [modeFilter, setModeFilter] = useState<"ALL" | "NEED_ROOM" | "BUDDY_UP" | "HAVE_ROOM">("ALL");
+  const [modeFilter, setModeFilter] = useState<"ALL" | "NEED_ROOM" | "HAVE_ROOM">("ALL");
   const [statusFilter, setStatusFilter] = useState<"ALL" | "ACTIVE" | "PAUSED" | "MATCHED" | "ARCHIVED">("ALL");
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -250,7 +250,6 @@ export default function DashboardFlatmatesPage() {
                   {[
                     { key: "ALL", label: "All" },
                     { key: "NEED_ROOM", label: "Seekers" },
-                    { key: "BUDDY_UP", label: "Buddy Up" },
                     { key: "HAVE_ROOM", label: "Have Room" },
                   ].map((m) => (
                     <button
@@ -347,7 +346,7 @@ export default function DashboardFlatmatesPage() {
                                 />
                               )}
                               <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded-md bg-slate-950/80 text-white text-[9px] font-bold backdrop-blur-xs">
-                                {item.mode === "HAVE_ROOM" ? "Host" : item.mode === "BUDDY_UP" ? "Buddy" : "Seeker"}
+                                {item.mode === "HAVE_ROOM" ? "Host" : "Seeker"}
                               </span>
                             </div>
 

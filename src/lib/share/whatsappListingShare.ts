@@ -25,7 +25,7 @@ export type PropertyWhatsAppCardInput = {
 
 export type FlatmateWhatsAppCardInput = {
   title?: string | null;
-  mode?: "HAVE_ROOM" | "NEED_ROOM" | "BUDDY_UP" | string | null;
+  mode?: "HAVE_ROOM" | "NEED_ROOM" | string | null;
   roomType?: string | null;
   bhk?: number | string | null;
   locality?: string | null;
@@ -151,12 +151,10 @@ export function buildFlatmateWhatsAppCard(input: FlatmateWhatsAppCardInput): {
   fullMessage: string;
   whatsappUrl: string;
 } {
-  const isBuddyUp = input.mode === "BUDDY_UP";
-  const isNeedRoom = input.mode === "NEED_ROOM";
+  const isNeedRoom = input.mode === "NEED_ROOM" || input.mode === "BUDDY_UP"; // Buddy Up folded into seekers
 
   let modeHeader = "Flatmate / Room";
-  if (isBuddyUp) modeHeader = "Buddy-Up Flat Search";
-  else if (isNeedRoom) modeHeader = "Roommate Looking for Room";
+  if (isNeedRoom) modeHeader = "Roommate Looking for Room";
   else if (input.roomType) modeHeader = `${input.roomType} in Flat`;
 
   const location = input.locality || input.cityName || "Bangalore";

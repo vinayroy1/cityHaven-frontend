@@ -53,15 +53,13 @@ const locationSlug = (value: string) => value.trim().toLowerCase().normalize("NF
 const SINGLE_SELECT_FLATMATE_FILTERS = new Set(["roomType", "gender", "diet", "bhkTypes", "furnishing"]);
 
 /** Every listing type; all selected (the default) means no restriction. */
-const ALL_FLATMATE_MODES: FlatmateListingMode[] = ["HAVE_ROOM", "NEED_ROOM", "BUDDY_UP"];
+const ALL_FLATMATE_MODES: FlatmateListingMode[] = ["HAVE_ROOM", "NEED_ROOM"];
 
 const modesLabel = (modes: string[]) =>
   modes.length === 1
     ? modes[0] === "HAVE_ROOM"
       ? "rooms available"
-      : modes[0] === "NEED_ROOM"
-        ? "room seekers"
-        : "buddy-up teams"
+      : "room seekers"
     : "flatmate listings";
 
 /** Filters live in the query string (`r.*` keys) so they survive reloads, sharing and back/forward. */
@@ -269,7 +267,7 @@ export default function FlatmatesDiscoveryPage({
                   Find Roommates Who Share Your Vibes & Lifestyle
                 </h1>
                 <p className="hidden max-w-xl text-sm leading-5 text-slate-600 dark:text-slate-400 sm:line-clamp-2">
-                  Search rooms available in flats, connect with people looking for flatmates, or buddy up to rent an apartment together with 100% zero brokerage.
+                  Search rooms available in flats, or connect with people looking for a room, with 100% zero brokerage.
                 </p>
               </div>
 

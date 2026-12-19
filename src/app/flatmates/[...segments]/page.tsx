@@ -122,7 +122,7 @@ export default function FlatmateDetailPage() {
       : undefined);
   const photos = Array.from(new Set((listing.photos?.length ? listing.photos : []).map(normalizeR2Url)));
   const profilePhoto = normalizeR2Url(profile?.profilePhoto);
-  // For seeker/buddy-up, prioritize profilePhoto, fallback to first uploaded photo
+  // For seekers, prioritize profilePhoto, fallback to first uploaded photo
   const heroPhoto = profilePhoto || photos[0] || null;
 
   const age = profile?.birthYear ? new Date().getFullYear() - profile.birthYear : undefined;
@@ -138,9 +138,8 @@ export default function FlatmateDetailPage() {
     return listing.budgetMax != null ? `Up to ${fm(listing.budgetMax, listing.countryCode)}` : "Flexible";
   };
 
-  const isSeekerOrBuddy = listing.mode === "NEED_ROOM" || listing.mode === "BUDDY_UP";
-  const isBuddyUp = listing.mode === "BUDDY_UP";
-  const displayName = profile?.displayName || (isBuddyUp ? "Buddy-Up Group" : "Room Seeker");
+  const isSeeker = listing.mode === "NEED_ROOM";
+  const displayName = profile?.displayName || "Room Seeker";
 
   const localityName = preferredAreas[0] || listing.locality || "";
 
@@ -212,37 +211,25 @@ export default function FlatmateDetailPage() {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
             {/* Left 2 Columns: Main Details Content */}
             <div className="lg:col-span-2 space-y-6">
-              {isSeekerOrBuddy ? (
+              {isSeeker ? (
                 /* ========================================================== */
-                /* SEEKER & BUDDY-UP: HUMAN & PERSON-FIRST HERO (HIGH LCP)    */
+                /* SEEKER: HUMAN & PERSON-FIRST HERO (HIGH LCP)    */
                 /* ========================================================== */
                 <div className="space-y-6">
                   {/* Hero Profile Card */}
                   <div
-                    className={`relative overflow-hidden rounded-3xl border bg-white p-5 sm:p-7 shadow-sm dark:bg-slate-900 ${
-                      isBuddyUp
-                        ? "border-amber-200/80 dark:border-amber-900/40"
-                        : "border-rose-200/80 dark:border-rose-900/40"
-                    }`}
+                    className={`relative overflow-hidden rounded-3xl border bg-white p-5 sm:p-7 shadow-sm dark:bg-slate-900 border-rose-200/80 dark:border-rose-900/40`}
                   >
                     {/* Top ambient glow */}
                     <div
-                      className={`pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full blur-3xl opacity-35 ${
-                        isBuddyUp
-                          ? "bg-gradient-to-br from-amber-400 to-rose-400"
-                          : "bg-gradient-to-br from-rose-400 to-pink-400"
-                      }`}
+                      className={`pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full blur-3xl opacity-35 bg-gradient-to-br from-rose-400 to-pink-400`}
                     />
 
                     <div className="relative flex flex-col sm:flex-row items-center sm:items-start gap-5 text-center sm:text-left">
                       {/* Avatar: High LCP priority image */}
                       <div className="relative shrink-0">
                         <div
-                          className={`h-28 w-28 sm:h-36 sm:w-36 rounded-3xl overflow-hidden ring-4 ring-white dark:ring-slate-900 shadow-xl ${
-                            isBuddyUp
-                              ? "bg-gradient-to-br from-amber-500 via-rose-500 to-amber-600"
-                              : "bg-gradient-to-br from-rose-500 via-pink-500 to-rose-600"
-                          }`}
+                          className={`h-28 w-28 sm:h-36 sm:w-36 rounded-3xl overflow-hidden ring-4 ring-white dark:ring-slate-900 shadow-xl bg-gradient-to-br from-rose-500 via-pink-500 to-rose-600`}
                         >
                           {isRealUserPhoto(heroPhoto) ? (
                             <img
@@ -278,18 +265,10 @@ export default function FlatmateDetailPage() {
                         {/* Mode & Trust Badges */}
                         <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
                           <Badge
-                            className={`rounded-full px-3 py-0.5 text-xs font-bold border shadow-xs ${
-                              isBuddyUp
-                                ? "bg-amber-50 text-amber-900 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800"
-                                : "bg-rose-50 text-rose-900 border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800"
-                            }`}
+                            className={`rounded-full px-3 py-0.5 text-xs font-bold border shadow-xs bg-rose-50 text-rose-900 border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800`}
                           >
-                            {isBuddyUp ? (
-                              <Users className="w-3.5 h-3.5 mr-1 text-amber-600 dark:text-amber-400" />
-                            ) : (
-                              <Search className="w-3.5 h-3.5 mr-1 text-rose-600 dark:text-rose-400" />
-                            )}
-                            <span>{isBuddyUp ? "Buddy Up • Team Searching to Rent" : "Looking for Room • Room Seeker"}</span>
+                            <Search className="w-3.5 h-3.5 mr-1 text-rose-600 dark:text-rose-400" />
+                            <span>Looking for Room • Room Seeker</span>
                           </Badge>
 
                           {profile?.isIdentityVerified && (
@@ -356,7 +335,7 @@ export default function FlatmateDetailPage() {
                     {/* Stat 1: Target Budget */}
                     <div className="rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-xs dark:border-slate-800 dark:bg-slate-900 space-y-1">
                       <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                        {isBuddyUp ? "Team Budget" : "Max Budget"}
+                        Max Budget
                       </span>
                       <p className="text-base sm:text-lg font-black text-rose-600 dark:text-rose-400 truncate">
                         {formattedRent()}
@@ -385,7 +364,7 @@ export default function FlatmateDetailPage() {
                         Room Needed
                       </span>
                       <p className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">
-                        {listing.roomType || (isBuddyUp ? "Entire Flat to Share" : "Private Room")}
+                        {listing.roomType || "Private Room"}
                       </p>
                       <span className="text-[11px] text-slate-400 block truncate">
                         {listing.furnishing || "Any Furnishing"} {listing.bhk ? `• ${listing.bhk} BHK` : ""}
@@ -422,7 +401,7 @@ export default function FlatmateDetailPage() {
                         </h2>
                       </div>
                       <p className="text-xs text-slate-500 dark:text-slate-400">
-                        {isBuddyUp ? "Our team is actively looking" : `${displayName} is looking`} for rooms or flats in the following locations:
+                        {`${displayName} is looking`} for rooms or flats in the following locations:
                       </p>
                       <div className="flex flex-wrap gap-2 pt-1">
                         {preferredAreas.map((area) => (
@@ -444,7 +423,7 @@ export default function FlatmateDetailPage() {
                       <div className="flex items-center gap-2">
                         <User className="w-4 h-4 text-rose-500" />
                         <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-                          {isBuddyUp ? "About Our Group & Search Plan" : `About ${displayName}`}
+                          {`About ${displayName}`}
                         </h2>
                       </div>
                       <div className="rounded-2xl bg-slate-50 dark:bg-slate-850/60 p-4 border border-slate-100 dark:border-slate-800/80">
@@ -463,43 +442,6 @@ export default function FlatmateDetailPage() {
                     </div>
                   )}
 
-                  {/* Buddy Up Why-Team-Up Card */}
-                  {isBuddyUp && (
-                    <div className="rounded-3xl border border-amber-200 bg-gradient-to-br from-amber-50/80 via-white to-amber-50/40 p-5 sm:p-6 shadow-xs dark:border-amber-900/40 dark:bg-slate-900 space-y-3">
-                      <div className="flex items-center gap-2">
-                        <Users className="w-4.5 h-4.5 text-amber-600 dark:text-amber-400" />
-                        <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-                          Why Buddy Up With This Group?
-                        </h2>
-                      </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
-                        <div className="p-3 rounded-2xl bg-white/90 dark:bg-slate-800/80 border border-amber-100 dark:border-amber-900/30 space-y-1">
-                          <span className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" /> Lower Rent
-                          </span>
-                          <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                            Renting a full 2/3 BHK together cuts per-person rent by 30-40% compared to solo rooms.
-                          </p>
-                        </div>
-                        <div className="p-3 rounded-2xl bg-white/90 dark:bg-slate-800/80 border border-amber-100 dark:border-amber-900/30 space-y-1">
-                          <span className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" /> Pick Your Flat
-                          </span>
-                          <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                            Have an equal voice in choosing the apartment, society amenities, and floor plan.
-                          </p>
-                        </div>
-                        <div className="p-3 rounded-2xl bg-white/90 dark:bg-slate-800/80 border border-amber-100 dark:border-amber-900/30 space-y-1">
-                          <span className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" /> Split Expenses
-                          </span>
-                          <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                            Share WiFi, cook, maid, groceries, and society maintenance transparently.
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  )}
 
                   {/* Desired Living & Accommodation Preferences */}
                   <div className="rounded-3xl border border-slate-200/90 bg-white p-5 sm:p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900 space-y-4">
@@ -789,7 +731,7 @@ export default function FlatmateDetailPage() {
               <div className="sticky top-24 rounded-3xl border border-slate-200/90 bg-white p-6 shadow-md dark:border-slate-800 dark:bg-slate-900 space-y-5">
                 <div className="space-y-1">
                   <span className="text-xs font-semibold text-slate-500">
-                    {listing.mode === "HAVE_ROOM" ? "Monthly Rent" : isBuddyUp ? "Team Target Budget" : "Max Budget"}
+                    {listing.mode === "HAVE_ROOM" ? "Monthly Rent" : "Max Budget"}
                   </span>
                   <div className="flex items-baseline gap-1">
                     <span className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
@@ -826,7 +768,7 @@ export default function FlatmateDetailPage() {
                 </div>
 
                 {/* Host Card when in HAVE_ROOM mode */}
-                {!isSeekerOrBuddy && (
+                {!isSeeker && (
                   <div className="border-t border-slate-100 dark:border-slate-800 pt-4 space-y-3">
                     <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
                       Posted By
@@ -861,7 +803,7 @@ export default function FlatmateDetailPage() {
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-black text-slate-900 dark:text-white">{formattedRent()}</p>
           <p className="text-[10px] text-slate-500">
-            {listing.mode === "HAVE_ROOM" ? "per month" : isBuddyUp ? "team target budget" : "target budget"}
+            {listing.mode === "HAVE_ROOM" ? "per month" : "target budget"}
           </p>
         </div>
         <div className={contactState.contact ? "min-w-0 flex-[1.6]" : "shrink-0"}>

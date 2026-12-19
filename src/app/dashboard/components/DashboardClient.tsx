@@ -85,7 +85,7 @@ export function DashboardClient() {
       href: "/dashboard/flatmates",
       title: "Roommates & Co-Living",
       subtitle: "Seeker profiles & shared flats",
-      description: "Manage seeker listings, buddy-up search, spare room postings, and flatmate inquiries.",
+      description: "Manage seeker listings, spare room postings, and flatmate inquiries.",
       badge: `${flatmatesCount} ${flatmatesCount === 1 ? "Listing" : "Listings"}`,
       badgeTone: "emerald",
       icon: Users,

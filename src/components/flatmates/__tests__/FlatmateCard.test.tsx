@@ -153,14 +153,14 @@ describe("FlatmateCard", () => {
     expect(screen.getByRole("button", { name: /connect/i })).toBeInTheDocument();
   });
 
-  it("renders team-first card layout for BUDDY_UP mode", () => {
+  it("shows a legacy BUDDY_UP listing as a room seeker (Buddy Up was folded into NEED_ROOM)", () => {
     render(
       <FlatmateCard
         listing={{
           ...mockListing,
           id: 4,
           slug: "buddy-up-bellandur",
-          mode: "BUDDY_UP",
+          mode: "BUDDY_UP" as never,
           budgetMax: 35000,
           rent: null,
           title: "Looking to team up for 3BHK",
@@ -172,10 +172,7 @@ describe("FlatmateCard", () => {
       />,
     );
 
-    expect(screen.getByText("Buddy Up • Team to Rent")).toBeInTheDocument();
-    expect(screen.getByText("Team Budget")).toBeInTheDocument();
-    expect(screen.getByText("Up to ₹35,000")).toBeInTheDocument();
-    expect(screen.getByText("Vikram & Rohit")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /team up/i })).toBeInTheDocument();
+    expect(screen.getByText("Looking for Room")).toBeInTheDocument();
+    expect(screen.queryByText(/Buddy Up/)).not.toBeInTheDocument();
   });
 });

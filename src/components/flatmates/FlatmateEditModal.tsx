@@ -193,15 +193,11 @@ export function FlatmateEditModal({ listing, isOpen, onClose, onSuccess }: Flatm
                   className={
                     listing.mode === "HAVE_ROOM"
                       ? "bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300"
-                      : listing.mode === "BUDDY_UP"
-                      ? "bg-sky-100 text-sky-800 border-sky-200 dark:bg-sky-950/60 dark:text-sky-300"
                       : "bg-rose-100 text-rose-800 border-rose-200 dark:bg-rose-950/60 dark:text-rose-300"
                   }
                 >
                   {listing.mode === "HAVE_ROOM"
                     ? "Offering Room"
-                    : listing.mode === "BUDDY_UP"
-                    ? "Buddy-Up Duo"
                     : "Room Seeker"}
                 </Badge>
                 <Badge variant="outline">{listing.status}</Badge>
@@ -326,7 +322,7 @@ export function FlatmateEditModal({ listing, isOpen, onClose, onSuccess }: Flatm
             </div>
           </div>
 
-          {/* Profile Photo / Avatar Setting (for Seekers & Buddy Up) */}
+          {/* Profile Photo / Avatar Setting (for Seekers) */}
           {!isPlaceListing && (
             <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-900/60 space-y-3">
               <div className="flex items-center justify-between">

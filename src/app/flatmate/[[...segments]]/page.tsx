@@ -53,7 +53,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const locality = segments[1] ? fromSearchSlug(segments[1]) : "";
   const location = [locality, city].filter(Boolean).join(", ");
   const pageTitle = `Find Rooms & Compatible Flatmates in ${location}`;
-  const description = `Browse rooms offered, room seekers and buddy-up listings in ${location}. Compare budget, move-in date and lifestyle compatibility before connecting.`;
+  const description = `Browse rooms offered and room seekers in ${location}. Compare budget, move-in date and lifestyle compatibility before connecting.`;
   const canonicalUrl = buildCanonical(flatmateSearchPath(segments[0] ? city : null, locality || null, country));
   const socialImage = OG_IMAGE_URL;
 

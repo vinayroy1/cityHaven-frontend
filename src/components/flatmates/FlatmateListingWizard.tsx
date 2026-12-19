@@ -11,7 +11,6 @@ import { useRouter } from "next/navigation";
 import {
   Home,
   Search,
-  Users,
   CheckCircle2,
   ArrowRight,
   ArrowLeft,
@@ -374,10 +373,7 @@ export function FlatmateListingWizard({
     if (mode === "HAVE_ROOM") {
       return `${roomType} in ${bhk} BHK at ${loc} for rent`;
     }
-    if (mode === "NEED_ROOM") {
-      return `Looking for ${roomType || "Room"} near ${loc} (Budget: ${sym}${budgetMax || "20k"})`;
-    }
-    return `Buddy Up: Looking to team up for a flat in ${loc}`;
+    return `Looking for ${roomType || "Room"} near ${loc} (Budget: ${sym}${budgetMax || "20k"})`;
   };
 
   const handleNextStep = () => {
@@ -585,7 +581,7 @@ export function FlatmateListingWizard({
             </p>
           </div>
 
-          <div className="grid grid-cols-1 gap-3 pt-2 md:grid-cols-3 md:gap-4">
+          <div className="mx-auto grid max-w-3xl grid-cols-1 gap-3 pt-2 md:grid-cols-2 md:gap-4">
             {([
               {
                 value: "HAVE_ROOM", icon: Home, title: "I have a room to share", badge: "Most popular",
@@ -598,12 +594,6 @@ export function FlatmateListingWizard({
                 text: "Looking for a private or shared room with like-minded flatmates.",
                 points: ["Share budget & area", "Owners with rooms reach you"],
                 on: "border-rose-500 bg-rose-50/60 shadow-rose-500/15 dark:bg-rose-950/20", ic: "from-rose-500 to-pink-500", tick: "fill-rose-600",
-              },
-              {
-                value: "BUDDY_UP", icon: Users, title: "Buddy up (team up)", badge: null,
-                text: "Team up with 1–2 people and rent an entire 2BHK or 3BHK together.",
-                points: ["Find co-tenants first", "Split rent & deposit"],
-                on: "border-amber-500 bg-amber-50/60 shadow-amber-500/15 dark:bg-amber-950/20", ic: "from-amber-400 to-orange-500", tick: "fill-amber-600",
               },
             ] as const).map((o) => {
               const selected = mode === o.value;

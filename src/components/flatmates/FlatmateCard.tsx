@@ -12,7 +12,6 @@ import {
   ShieldCheck,
   Home,
   Search,
-  Users,
   PawPrint,
   Utensils,
   BedDouble,
@@ -96,19 +95,12 @@ export function FlatmateCard({
           className:
             "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800",
         };
-      case "NEED_ROOM":
+      default: // NEED_ROOM (and legacy BUDDY_UP, folded into it)
         return {
           label: "Looking for Room",
           icon: Search,
           className:
             "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800",
-        };
-      case "BUDDY_UP":
-        return {
-          label: "Buddy Up • Team to Rent",
-          icon: Users,
-          className:
-            "bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800",
         };
     }
   };
@@ -362,7 +354,7 @@ export function FlatmateCard({
                     {listing.deposit != null ? (
                       <>
                         <span className="shrink-0">
-                          <strong>{formatMoney(listing.deposit)}</strong>{" "}
+                          <strong>{formatMoney(listing.deposit)}</strong> 
                           deposit
                         </span>
                         {listing.maintenance != null && (
@@ -372,7 +364,7 @@ export function FlatmateCard({
                         )}
                         {listing.maintenance != null && (
                           <span className="shrink-0">
-                            <strong>{formatMoney(listing.maintenance)}</strong>{" "}
+                            <strong>{formatMoney(listing.maintenance)}</strong> 
                             maintenance
                           </span>
                         )}
@@ -479,9 +471,7 @@ export function FlatmateCard({
 
           {/* UNIFIED FOOTER: Always fixed h-11 on mobile, h-12 on desktop */}
           <div
-            className={`flex items-center justify-between gap-2 border-t border-slate-100 px-3 sm:px-3.5 dark:border-slate-800/80 ${
-              "min-h-14 py-2.5"
-            }`}
+            className={`flex items-center justify-between gap-2 border-t border-slate-100 px-3 sm:px-3.5 dark:border-slate-800/80 min-h-14 py-2.5`}
           >
             <div className="flex items-center gap-2 min-w-0">
               <div className="relative h-7 w-7 shrink-0 overflow-hidden rounded-full bg-gradient-to-tr from-rose-500 to-amber-500 font-bold text-white shadow-inner flex items-center justify-center text-[11px]">
@@ -531,7 +521,7 @@ export function FlatmateCard({
   }
 
   /* ======================================================================= */
-  /* VARIANT 2 & 3: Room Seeker (NEED_ROOM) & Buddy Up (BUDDY_UP)            */
+  /* VARIANT 2: Room Seeker (NEED_ROOM)                                      */
   /* Mobile: Space-efficient horizontal split (left visual, right details)   */
   /* Desktop: Vertical card (sm:flex-col) matching Room Available grid height*/
   /* ======================================================================= */
@@ -616,12 +606,6 @@ export function FlatmateCard({
             </span>
           )}
 
-          {/* Buddy-Up icon badge on photo corner */}
-          {listing.mode === "BUDDY_UP" && (
-            <span className="absolute bottom-1.5 right-1.5 z-10 flex h-4.5 w-4.5 items-center justify-center rounded-full bg-amber-500 text-white shadow ring-2 ring-white dark:ring-slate-900">
-              <Users className="h-2.5 w-2.5" />
-            </span>
-          )}
         </div>
 
         {/* ================================================================ */}
@@ -639,9 +623,7 @@ export function FlatmateCard({
               <h3 className="truncate text-xs sm:text-sm font-bold text-slate-900 transition-colors group-hover:text-rose-600 dark:text-white dark:group-hover:text-rose-400">
                 <CardTitleLink href={detailsHref}>
                   {profile?.displayName ||
-                    (listing.mode === "BUDDY_UP"
-                      ? "Buddy-Up Group"
-                      : "Room Seeker")}
+                    ("Room Seeker")}
                 </CardTitleLink>
               </h3>
               {age && (
@@ -654,7 +636,7 @@ export function FlatmateCard({
             {/* Row 2: Dedicated Budget Row (No ellipsis, full price guaranteed) */}
             <div className="flex items-baseline gap-1.5 min-w-0 overflow-x-auto no-scrollbar whitespace-nowrap py-0.5">
               <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 shrink-0">
-                {listing.mode === "BUDDY_UP" ? "Team Budget" : "Max Budget"}
+                Max Budget
               </span>
               <span className="text-xs sm:text-sm font-black text-rose-600 dark:text-rose-400 shrink-0">
                 {formattedRent()}

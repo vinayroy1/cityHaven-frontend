@@ -1,4 +1,4 @@
-export type FlatmateListingMode = "HAVE_ROOM" | "NEED_ROOM" | "BUDDY_UP";
+export type FlatmateListingMode = "HAVE_ROOM" | "NEED_ROOM"; // "BUDDY_UP" was folded into NEED_ROOM (2026-12-19)
 
 export type FlatmateListingStatus =
   | "DRAFT"
