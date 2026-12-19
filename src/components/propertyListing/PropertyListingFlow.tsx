@@ -57,9 +57,6 @@ const LocationStep = dynamic(() => import("./LocationStep").then((m) => m.Locati
   ssr: false,
   loading: () => <div className="py-12 text-center text-sm text-slate-500">Loading location picker…</div>,
 });
-const ReviewSummary = dynamic(() => import("./ReviewSummary").then((m) => m.ReviewSummary), {
-  ssr: false,
-});
 const PublishSuccess = dynamic(() => import("./PublishSuccess").then((m) => m.PublishSuccess), {
   ssr: false,
 });
@@ -1038,22 +1035,6 @@ export function PropertyListingFlow({
                 </div>
               )}
 
-              {isLast && (
-                <ReviewSummary
-                  values={values ?? form.getValues()}
-                  score={score.pct}
-                  onEditStep={(id) => {
-                    // Photos/description live on this same step: scroll instead of navigating.
-                    if (id === step.id) {
-                      const target = document.getElementById("field-container-media.mediaIds") ?? document.querySelector("form");
-                      target?.scrollIntoView({ behavior: "smooth", block: "start" });
-                      return;
-                    }
-                    const i = listingSteps.findIndex((s) => s.id === (STEP_ALIASES[id] ?? id));
-                    goToStep(i >= 0 ? i : 0);
-                  }}
-                />
-              )}
             </form>
           </div>
         </div>

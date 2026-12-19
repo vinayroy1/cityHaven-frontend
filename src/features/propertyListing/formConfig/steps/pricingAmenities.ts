@@ -217,6 +217,7 @@ const pricingAmenitiesBase: StepConfig = {
       id: "amenities",
       title: "Amenities & features",
       description: "Tap what applies. All optional.",
+      layout: "tabs",
       group: "more",
       collapsible: true,
       defaultCollapsed: false,

@@ -94,6 +94,8 @@ export type SectionConfig = {
   description?: string;
   /** Render regular fields in two columns on mobile; full-width field types still span both columns. */
   mobileColumns?: 2;
+  /** "tabs": one tab per field (e.g. amenity groups), only the open tab's field is shown. */
+  layout?: "tabs";
   /** small red hint under the title, e.g. "At least one area is mandatory". */
   requiredHint?: string;
   /** At least one of the section's visible fields must be filled (e.g. any one area); a condition limits when. */

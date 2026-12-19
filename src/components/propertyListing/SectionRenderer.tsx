@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { ChevronDown } from "lucide-react";
+import { get } from "react-hook-form";
 import { cn } from "@/components/ui/utils";
 import { evaluateCondition } from "@/features/propertyListing/formConfig/conditions";
 import type { FormValues, SectionConfig } from "@/features/propertyListing/formConfig/types";
@@ -21,6 +22,7 @@ export function SectionRenderer({
   index?: number;
 }) {
   const [collapsed, setCollapsed] = useState(Boolean(section.defaultCollapsed));
+  const [tab, setTab] = useState(0);
 
   if (!evaluateCondition(values, section.visibleWhen)) return null;
 
@@ -86,7 +88,11 @@ export function SectionRenderer({
         </button>
       )}
 
-      {!collapsed && (
+      {!collapsed && section.layout === "tabs" && (
+        <TabbedFields fields={visibleFields} values={values} tab={Math.min(tab, visibleFields.length - 1)} onTab={setTab} />
+      )}
+
+      {!collapsed && section.layout !== "tabs" && (
         <div
           className={cn(
             "grid sm:grid-cols-2",
@@ -113,5 +119,72 @@ export function SectionRenderer({
         </div>
       )}
     </section>
+  );
+}
+
+/** One tab per field (amenity groups): keeps a long list of chip groups to one screen on mobile and desktop. */
+function TabbedFields({
+  fields,
+  values,
+  tab,
+  onTab,
+}: {
+  fields: SectionConfig["fields"];
+  values: FormValues;
+  tab: number;
+  onTab: (i: number) => void;
+}) {
+  const picked = (f: SectionConfig["fields"][number]) => {
+    const v = get(values, f.id);
+    if (!Array.isArray(v) || !f.options) return 0;
+    const own = new Set(f.options.map((o) => o.value));
+    return v.filter((x) => own.has(x)).length;
+  };
+  const active = fields[tab];
+  return (
+    <div className="mt-4">
+      <div
+        role="tablist"
+        className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-2 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible [&::-webkit-scrollbar]:hidden"
+      >
+        {fields.map((f, i) => {
+          const n = picked(f);
+          const on = i === tab;
+          return (
+            <button
+              key={`${f.id}:${f.label}`}
+              type="button"
+              role="tab"
+              aria-selected={on}
+              onClick={() => onTab(i)}
+              className={cn(
+                "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-semibold transition",
+                on
+                  ? "border-slate-900 bg-slate-900 text-white dark:border-white dark:bg-white dark:text-slate-900"
+                  : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300",
+              )}
+            >
+              {f.label}
+              {n > 0 && (
+                <span
+                  className={cn(
+                    "min-w-4 rounded-full px-1 text-[10px] leading-4",
+                    on ? "bg-rose-500 text-white" : "bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300",
+                  )}
+                >
+                  {n}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+      {active && (
+        // The tab already names the group, so the field's own label row is hidden.
+        <div role="tabpanel" className="mt-2 min-w-0 [&>div>div:first-child]:hidden">
+          <FieldRenderer field={active} values={values} />
+        </div>
+      )}
+    </div>
   );
 }
