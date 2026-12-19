@@ -11,6 +11,14 @@ import { FooterLinks } from "@/app/homePage/components/FooterLinks";
 
 type Props = { children: React.ReactNode; params: Promise<{ segments: string[] }> };
 
+function safeDecode(path: string): string {
+  try {
+    return decodeURIComponent(path);
+  } catch {
+    return path;
+  }
+}
+
 /** /flatmates/<slug> or /flatmates/<cc>/<slug>; anything else is not a listing URL. */
 function slugOf(segments: string[]): string | null {
   const { rest } = splitCountry(segments);
@@ -50,7 +58,10 @@ export default async function FlatmateDetailLayout({ children, params }: Props) 
   const listing = await getListing(slug);
   if (listing?.slug) {
     const canonical = flatmatePath(listing);
-    if (canonical !== `/flatmates/${segments.join("/")}`) permanentRedirect(canonical);
+    // Compare decoded: a slug with a space arrives as "%20" on one side and " " on the
+    // other, and a raw comparison would redirect the page to itself forever.
+    const current = `/flatmates/${segments.join("/")}`;
+    if (safeDecode(canonical) !== safeDecode(current)) permanentRedirect(canonical);
   }
   return (
     <>
