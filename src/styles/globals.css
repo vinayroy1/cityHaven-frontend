@@ -243,3 +243,16 @@ h1, h2, h3 { font-weight: 600; }
 /* TimePicker mobile bottom sheet */
 @keyframes tp-sheet { from { transform: translateY(100%); } to { transform: translateY(0); } }
 @keyframes tp-fade { from { opacity: 0; } to { opacity: 1; } }
+
+/* Number inputs across the portal: no up/down spinner arrows (people type values; NumberInputGuard stops the wheel). */
+@layer base {
+  input[type="number"]::-webkit-outer-spin-button,
+  input[type="number"]::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  input[type="number"] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+}

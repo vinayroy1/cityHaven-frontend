@@ -45,7 +45,7 @@ export function hideForCoworking(sections: SectionConfig[]): SectionConfig[] {
 const STEP_TEXT: Record<string, { title?: string; caption?: string }> = {
   profile: { title: "Tell us about your centre", caption: "Seats, hours & what's included" },
   features: { title: "Building details", caption: "Building, safety & lift" },
-  pricing: { title: "Plans & pricing", caption: "Plans, prices & terms" },
+  pricing: { title: "Plans, pricing & photos", caption: "Plans, prices & photos" },
 };
 
 const SECTION_TITLE: Record<string, string> = {

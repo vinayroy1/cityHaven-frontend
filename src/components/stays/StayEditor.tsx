@@ -1,5 +1,6 @@
 "use client";
 
+import { NumberInput } from "@/components/ui/number-input";
 import { stageUpload } from "@/lib/deferredUpload";
 import { IMAGE_ACCEPT, imagesOnly } from "@/lib/media/imageOnly";
 import React, { useMemo, useRef, useState } from "react";
@@ -241,15 +242,15 @@ function RoomEditor({ room, index, cc, onChange, onRemove, onDuplicate }: { room
         <div className="grid grid-cols-3 gap-2">
           <label className={label}>
             Adults
-            <input type="number" min={1} max={20} className={`${input} mt-1`} value={room.maxAdults} onChange={(e) => set("maxAdults", Math.max(1, Number(e.target.value) || 1))} />
+            <NumberInput min={1} max={20} emptyValue={1} className={`${input} mt-1`} value={room.maxAdults} onValueChange={(n) => n != null && set("maxAdults", n)} />
           </label>
           <label className={label}>
             Kids
-            <input type="number" min={0} max={10} className={`${input} mt-1`} value={room.maxChildren} onChange={(e) => set("maxChildren", Math.max(0, Number(e.target.value) || 0))} />
+            <NumberInput min={0} max={10} emptyValue={0} className={`${input} mt-1`} value={room.maxChildren} onValueChange={(n) => n != null && set("maxChildren", n)} />
           </label>
           <label className={label}>
             Rooms
-            <input type="number" min={1} max={500} className={`${input} mt-1`} value={room.roomCount} onChange={(e) => set("roomCount", Math.max(1, Number(e.target.value) || 1))} />
+            <NumberInput min={1} max={500} emptyValue={1} className={`${input} mt-1`} value={room.roomCount} onValueChange={(n) => n != null && set("roomCount", n)} />
           </label>
         </div>
         {/* Comfort & Climate */}

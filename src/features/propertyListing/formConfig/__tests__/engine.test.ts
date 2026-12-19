@@ -111,8 +111,8 @@ describe("step validation paths", () => {
     expect(paths).not.toContain("details.floorNumber");
   });
 
-  test("4 steps; Basics also needs city + locality; 'More details' has nothing required", () => {
-    expect(listingSteps.map((s) => s.id)).toEqual(["basic", "profile", "pricing", "media"]);
+  test("3 steps; Basics also needs city + locality; 'More details' has nothing required", () => {
+    expect(listingSteps.map((s) => s.id)).toEqual(["basic", "profile", "pricing"]);
     const v = ctx({ listingType: "SELL", resCom: "RESIDENTIAL", propertySubTypeSlug: "apartment" });
     expect(requiredPathsForStep(basicDetailsStep, v)).toEqual(expect.arrayContaining(["location.cityName", "location.locality"]));
     const more = listingSteps.flatMap((s) => s.sections ?? []).filter((s) => s.group === "more");
@@ -255,8 +255,9 @@ describe("scoring + mapper", () => {
 describe("old 6-step drafts", () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { migrateStepIndex } = require("../steps");
-  test("map onto the 4 steps", () => {
-    expect([0, 1, 2, 3, 4, 5].map((i) => migrateStepIndex(i))).toEqual([0, 0, 1, 1, 2, 3]);
-    expect(migrateStepIndex(2, 4)).toBe(2);
+  test("map onto the 3 steps", () => {
+    expect([0, 1, 2, 3, 4, 5].map((i) => migrateStepIndex(i))).toEqual([0, 0, 1, 1, 2, 2]);
+    expect([0, 1, 2, 3].map((i) => migrateStepIndex(i, 4))).toEqual([0, 1, 2, 2]);
+    expect(migrateStepIndex(2, 3)).toBe(2);
   });
 });

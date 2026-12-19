@@ -85,6 +85,14 @@ export function ProjectMediaUpload({
     }));
   });
 
+  // Latest items, updated synchronously: uploads finish right after photos are added (before a
+  // re-render), and the parent is told about changes outside React's state updaters.
+  const itemsRef = useRef(imageItems);
+  const commitItems = useCallback((next: UploadedImageItem[]) => {
+    itemsRef.current = next;
+    setImageItems(next);
+  }, []);
+
   const [brochureFile, setBrochureFile] = useState<UploadedBrochure | null>(
     brochureUrl
       ? {
@@ -114,15 +122,13 @@ export function ProjectMediaUpload({
         return presigned.publicUrl;
       });
       pendingBlobsRef.current.delete(localId);
-      setImageItems((prev) => {
-        const next = prev.map((item) =>
-          item.id === localId ? { ...item, url, uploading: false, uploadedToR2: true, uploadError: false } : item,
-        );
-        onImagesChange(next.filter((item) => item.uploadedToR2 && (item.url.startsWith("http") || isStagedUrl(item.url))).map((item) => item.url));
-        return next;
-      });
+      const next = itemsRef.current.map((item) =>
+        item.id === localId ? { ...item, url, uploading: false, uploadedToR2: true, uploadError: false } : item,
+      );
+      commitItems(next);
+      onImagesChange(next.filter((item) => item.uploadedToR2 && (item.url.startsWith("http") || isStagedUrl(item.url))).map((item) => item.url));
     },
-    [getPresignedUploadUrl, onImagesChange]
+    [getPresignedUploadUrl, onImagesChange, commitItems]
   );
 
   const retryImageUpload = useCallback(
@@ -132,12 +138,10 @@ export function ProjectMediaUpload({
         toast.error("Original photo data expired. Please re-select the image.");
         return;
       }
-      setImageItems((prev) =>
-        prev.map((item) => (item.id === localId ? { ...item, uploading: true, uploadError: false } : item))
-      );
+      commitItems(itemsRef.current.map((item) => (item.id === localId ? { ...item, uploading: true, uploadError: false } : item)));
       uploadImageToR2(pending.blob, localId, pending.fileName);
     },
-    [uploadImageToR2]
+    [uploadImageToR2, commitItems]
   );
 
   // Cloudflare R2 Upload helper for PDF brochure
@@ -249,8 +253,8 @@ export function ProjectMediaUpload({
         }
       }
 
-      const updated = [...imageItems, ...newItems];
-      setImageItems(updated);
+      const updated = [...itemsRef.current, ...newItems];
+      commitItems(updated);
       onImagesChange(updated.map((item) => item.url));
       toast.success(
         `Optimized ${newItems.length} image(s) with Lanczos + WebP. Uploading to Cloudflare R2...`
@@ -270,17 +274,17 @@ export function ProjectMediaUpload({
   };
 
   const removeImage = (indexToRemove: number) => {
-    const updated = imageItems.filter((_, idx) => idx !== indexToRemove);
-    setImageItems(updated);
+    const updated = itemsRef.current.filter((_, idx) => idx !== indexToRemove);
+    commitItems(updated);
     onImagesChange(updated.map((item) => item.url));
   };
 
   const makeCoverImage = (indexToPromote: number) => {
     if (indexToPromote === 0) return;
-    const promoted = imageItems[indexToPromote];
-    const remaining = imageItems.filter((_, idx) => idx !== indexToPromote);
+    const promoted = itemsRef.current[indexToPromote];
+    const remaining = itemsRef.current.filter((_, idx) => idx !== indexToPromote);
     const updated = [promoted, ...remaining];
-    setImageItems(updated);
+    commitItems(updated);
     onImagesChange(updated.map((item) => item.url));
     toast.success("Cover image updated");
   };

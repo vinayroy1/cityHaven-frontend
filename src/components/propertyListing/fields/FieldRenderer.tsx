@@ -1,5 +1,6 @@
 "use client";
 
+import { NumberInput } from "@/components/ui/number-input";
 import { SearchableSelect } from "@/components/propertyListing/SearchableSelect";
 import React from "react";
 import { Check, Sparkles } from "lucide-react";
@@ -37,7 +38,10 @@ const CoworkingPlansField = dynamic(() => import("./CoworkingPlansField").then((
 
 type Props = { field: FieldConfig; values: FormValues };
 
-const toNum = (raw: string): number | null => (raw === "" ? null : Number(raw));
+/** Same look as ui/Input, for NumberInput boxes that sit beside it. */
+const numberBoxCls =
+  "border-input flex h-9 w-full min-w-0 rounded-md border px-3 py-1 text-base bg-input-background dark:bg-input/30 placeholder:text-muted-foreground outline-none transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] disabled:opacity-50 md:text-sm";
+
 
 const compactChipGrid = "grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap sm:gap-2";
 const compactChip =
@@ -157,24 +161,30 @@ export function FieldRenderer({ field: rawField, values }: Props) {
           rules={rules}
           render={({ field: rhf }) => (
             <Labelled label={field.label} required={required} error={error} helpText={field.helpText}>
+              {field.type === "number" ? (
+                <NumberInput
+                  integer={false}
+                  className={numberBoxCls}
+                  placeholder={field.placeholder ?? `Enter ${field.label.replace(/\s*\([₹Rs.]+\)\s*/gi, "").toLowerCase()}`}
+                  disabled={disabled}
+                  min={field.min}
+                  max={field.max}
+                  value={rhf.value}
+                  onValueChange={(n) => rhf.onChange(n)}
+                  onBlur={rhf.onBlur}
+                />
+              ) : (
               <Input
-                type={field.type === "number" ? "number" : field.type === "date" ? "date" : "text"}
-                inputMode={field.type === "number" ? "decimal" : undefined}
-                placeholder={
-                  field.placeholder ??
-                  (field.type === "number"
-                    ? `Enter ${field.label.replace(/\s*\([₹Rs.]+\)\s*/gi, "").toLowerCase()}`
-                    : undefined)
-                }
+                type={field.type === "date" ? "date" : "text"}
+                placeholder={field.placeholder}
                 disabled={disabled}
                 min={field.min}
                 max={field.max}
                 value={rhf.value === undefined || rhf.value === null ? "" : String(rhf.value)}
-                onChange={(e) =>
-                  rhf.onChange(field.type === "number" ? toNum(e.target.value) : e.target.value)
-                }
+                onChange={(e) => rhf.onChange(e.target.value)}
                 onBlur={rhf.onBlur}
               />
+              )}
             </Labelled>
           )}
         />
@@ -539,14 +549,12 @@ export function FieldRenderer({ field: rawField, values }: Props) {
               control={form.control}
               rules={rules}
               render={({ field: rhf }) => (
-                <input
-                  type="number"
-                  inputMode="decimal"
+                <NumberInput integer={false}
                   placeholder={field.placeholder ?? field.label}
                   disabled={disabled}
                   className="w-full bg-transparent px-3 py-2 text-sm outline-none disabled:opacity-50"
-                  value={rhf.value === undefined || rhf.value === null ? "" : String(rhf.value)}
-                  onChange={(e) => rhf.onChange(toNum(e.target.value))}
+                  value={rhf.value}
+                  onValueChange={(n) => rhf.onChange(n)}
                   onBlur={rhf.onBlur}
                 />
               )}
@@ -585,20 +593,22 @@ export function FieldRenderer({ field: rawField, values }: Props) {
             return (
               <Labelled label={field.label} required={required} error={error} helpText={field.helpText}>
                 <div className="flex items-center gap-2">
-                  <Input
-                    type="number"
+                  <NumberInput
+                    integer={false}
+                    className={numberBoxCls}
                     placeholder="Length"
                     disabled={disabled}
-                    value={v.length ?? ""}
-                    onChange={(e) => rhf.onChange({ ...v, length: toNum(e.target.value) })}
+                    value={v.length}
+                    onValueChange={(n) => rhf.onChange({ ...v, length: n })}
                   />
                   <span className="text-slate-400">×</span>
-                  <Input
-                    type="number"
+                  <NumberInput
+                    integer={false}
+                    className={numberBoxCls}
                     placeholder="Breadth"
                     disabled={disabled}
-                    value={v.breadth ?? ""}
-                    onChange={(e) => rhf.onChange({ ...v, breadth: toNum(e.target.value) })}
+                    value={v.breadth}
+                    onValueChange={(n) => rhf.onChange({ ...v, breadth: n })}
                   />
                 </div>
               </Labelled>
@@ -711,17 +721,15 @@ function PriceField({
             <Labelled label={field.label} required={required} error={error}>
               <div className="flex h-11 items-center rounded-xl border border-slate-200 px-3 transition focus-within:border-slate-400 focus-within:ring-2 focus-within:ring-slate-200">
                 <span className="text-sm text-slate-500">{country.currencySymbol}</span>
-                <input
-                  type="number"
-                  inputMode="numeric"
+                <NumberInput
                   disabled={disabled}
                   placeholder={
                     field.placeholder ??
                     (field.label?.toLowerCase().includes("rent") ? "Monthly rent" : "Expected price")
                   }
                   className="w-full bg-transparent px-2 py-2 text-sm outline-none"
-                  value={rhf.value === undefined || rhf.value === null ? "" : String(rhf.value)}
-                  onChange={(e) => rhf.onChange(toNum(e.target.value))}
+                  value={rhf.value}
+                  onValueChange={(n) => rhf.onChange(n)}
                 />
               </div>
             </Labelled>
@@ -735,12 +743,11 @@ function PriceField({
               <Labelled label="Price per sq.ft.">
                 <div className="flex h-11 items-center rounded-xl border border-slate-200 px-3">
                   <span className="text-sm text-slate-500">{country.currencySymbol}</span>
-                  <input
-                    type="number"
+                  <NumberInput
                     disabled={disabled}
                     className="w-full bg-transparent px-2 py-2 text-sm outline-none"
-                    value={rhf.value === undefined || rhf.value === null ? "" : String(rhf.value)}
-                    onChange={(e) => rhf.onChange(toNum(e.target.value))}
+                    value={rhf.value}
+                    onValueChange={(n) => rhf.onChange(n)}
                   />
                 </div>
               </Labelled>

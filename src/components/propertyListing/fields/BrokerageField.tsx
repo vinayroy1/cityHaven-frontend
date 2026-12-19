@@ -1,5 +1,6 @@
 "use client";
 
+import { NumberInput } from "@/components/ui/number-input";
 import React, { useEffect, useRef, useState } from "react";
 import { Controller, useFormContext, useWatch } from "react-hook-form";
 import { Check, Info, ShieldCheck, Sparkles, X } from "lucide-react";
@@ -374,16 +375,12 @@ export function BrokerageField({ disabled }: BrokerageFieldProps) {
               render={({ field: rhf }) => (
                 <div className="flex h-10 w-full max-w-sm items-center rounded-xl border border-slate-200 bg-white px-3 transition focus-within:border-slate-400 focus-within:ring-2 focus-within:ring-slate-200 dark:border-slate-800 dark:bg-slate-900">
                   <span className="text-sm font-bold text-slate-500">{country.currencySymbol}</span>
-                  <input
-                    type="number"
-                    inputMode="numeric"
+                  <NumberInput
                     disabled={disabled}
                     placeholder="e.g. 15000"
                     className="w-full bg-transparent px-2 text-sm font-semibold outline-none text-slate-900 dark:text-white"
-                    value={rhf.value === undefined || rhf.value === null ? "" : String(rhf.value)}
-                    onChange={(e) =>
-                      rhf.onChange(e.target.value === "" ? null : Number(e.target.value))
-                    }
+                    value={rhf.value}
+                    onValueChange={(n) => rhf.onChange(n)}
                   />
                 </div>
               )}
@@ -406,17 +403,12 @@ export function BrokerageField({ disabled }: BrokerageFieldProps) {
               control={form.control}
               render={({ field: rhf }) => (
                 <div className="flex h-10 w-full max-w-xs items-center rounded-xl border border-slate-200 bg-white px-3 transition focus-within:border-slate-400 focus-within:ring-2 focus-within:ring-slate-200 dark:border-slate-800 dark:bg-slate-900">
-                  <input
-                    type="number"
-                    inputMode="decimal"
-                    step="0.01"
+                  <NumberInput integer={false}
                     disabled={disabled}
                     placeholder="e.g. 1.5"
                     className="w-full bg-transparent px-1 text-sm font-semibold outline-none text-slate-900 dark:text-white"
-                    value={rhf.value === undefined || rhf.value === null ? "" : String(rhf.value)}
-                    onChange={(e) =>
-                      rhf.onChange(e.target.value === "" ? null : Number(e.target.value))
-                    }
+                    value={rhf.value}
+                    onValueChange={(n) => rhf.onChange(n)}
                   />
                   <span className="text-sm font-bold text-slate-500">%</span>
                 </div>

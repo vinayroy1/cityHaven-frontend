@@ -1,5 +1,6 @@
 "use client";
 
+import { NumberInput } from "@/components/ui/number-input";
 import React, { useState } from "react";
 import { useAdminData } from "@/features/admin/adminStore";
 import { OrgVerificationItem, OrgVerificationStatus } from "@/features/admin/types";
@@ -375,10 +376,11 @@ export default function AdminOrgVerificationPage() {
                   <div className="pt-2">
                     <div>
                       <label className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">Set org credit balance (owner&apos;s wallet)</label>
-                      <input
-                        type="number"
+                      <NumberInput
                         value={newCredits}
-                        onChange={(e) => setNewCredits(Number(e.target.value))}
+                        min={0}
+                        emptyValue={0}
+                        onValueChange={(n) => setNewCredits(n ?? 0)}
                         className="w-full p-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-xs text-slate-900 dark:text-white"
                       />
                       <p className="mt-1 text-[10px] text-slate-500">Seats follow credits: 2 free, then one more per 10 credits.</p>

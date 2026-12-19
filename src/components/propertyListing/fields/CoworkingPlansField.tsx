@@ -1,5 +1,6 @@
 "use client";
 
+import { NumberInput } from "@/components/ui/number-input";
 // Editor for a co-working centre's plans (details.coworkingPlans): one card per product it sells.
 
 import React from "react";
@@ -22,7 +23,6 @@ import {
 } from "@/features/coworking/model";
 import { errorText, helpText, inputBase } from "../theme";
 
-const toNum = (raw: string): number | null => (raw === "" ? null : Number(raw));
 
 /** Per-seat monthly prices above this are almost always a whole-centre rent typed in the wrong box. */
 const SEAT_PRICE_SANITY = 100_000;
@@ -72,15 +72,13 @@ function NumberBox({
   return (
     <label className="block">
       <span className={miniLabel}>{label}</span>
-      <input
-        type="number"
-        inputMode="numeric"
+      <NumberInput
         min={min}
         className={inputBase}
         disabled={disabled}
         placeholder={placeholder}
-        value={value ?? ""}
-        onChange={(e) => onChange(toNum(e.target.value))}
+        value={value}
+        onValueChange={(n) => onChange(n)}
       />
     </label>
   );
@@ -238,16 +236,14 @@ export function CoworkingPlansField({ field, disabled, error }: { field: FieldCo
                 <div className="grid items-center gap-2 @md:grid-cols-[minmax(0,1fr)_minmax(0,13rem)]">
                   <div className="flex h-11 min-w-0 items-center rounded-xl border border-slate-200 bg-white transition focus-within:border-rose-500 focus-within:ring-2 focus-within:ring-rose-100 dark:border-slate-700 dark:bg-slate-950 dark:focus-within:ring-rose-900/30">
                     <span className="shrink-0 pl-3 text-sm font-semibold text-slate-500">{country.currencySymbol}</span>
-                  <input
-                    type="number"
-                    inputMode="numeric"
+                  <NumberInput
                     min={0}
                     aria-label="Price"
                     className="min-w-0 flex-1 bg-transparent px-2 text-base font-semibold text-slate-900 outline-none placeholder:font-normal placeholder:text-slate-400 dark:text-white"
                     disabled={disabled}
                     placeholder="Leave blank for price on request"
-                    value={plan.price ?? ""}
-                    onChange={(e) => set(`${base}.price`, toNum(e.target.value))}
+                    value={plan.price}
+                    onValueChange={(n) => set(`${base}.price`, n)}
                   />
                   </div>
                   <Select

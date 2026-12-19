@@ -1,5 +1,6 @@
 "use client";
 
+import { NumberInput } from "@/components/ui/number-input";
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, CalendarDays, IndianRupee, Percent } from "lucide-react";
@@ -78,13 +79,13 @@ export function EmiCalculator() {
             </RangeField>
             <RangeField label="Interest rate" icon={<Percent className="h-4 w-4" />} min={MIN_RATE} max={MAX_RATE} step={0.1} value={rate} onChange={setRate} minLabel="1%" maxLabel="20%">
               <div className="flex h-11 w-28 items-center rounded-xl border border-slate-200 bg-slate-50 px-3 focus-within:border-rose-400 focus-within:ring-2 focus-within:ring-rose-100 dark:border-slate-700 dark:bg-slate-800">
-                <input aria-label="Enter annual interest rate" type="number" min={MIN_RATE} max={MAX_RATE} step={0.1} value={rate} onChange={(event) => setRate(clamp(Number(event.target.value), MIN_RATE, MAX_RATE))} className="min-w-0 flex-1 bg-transparent text-right text-base font-bold text-slate-900 outline-none dark:text-white" />
+                <NumberInput aria-label="Enter annual interest rate" integer={false} min={MIN_RATE} max={MAX_RATE} emptyValue={MIN_RATE} value={rate} onValueChange={(n) => n != null && setRate(clamp(n, MIN_RATE, MAX_RATE))} className="min-w-0 flex-1 bg-transparent text-right text-base font-bold text-slate-900 outline-none dark:text-white" />
                 <span className="ml-1 text-sm font-semibold text-slate-400">%</span>
               </div>
             </RangeField>
             <RangeField label="Loan tenure" icon={<CalendarDays className="h-4 w-4" />} min={minTenure} max={maxTenure} step={tenureUnit === "years" ? 1 : 12} value={tenure} onChange={setTenure} minLabel={tenureUnit === "years" ? "1 year" : "12 months"} maxLabel={tenureUnit === "years" ? "35 years" : "420 months"}>
               <div className="flex h-11 overflow-hidden rounded-xl border border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-800">
-                <input aria-label="Enter loan tenure" type="number" min={minTenure} max={maxTenure} value={tenure} onChange={(event) => setTenure(clamp(Number(event.target.value), minTenure, maxTenure))} className="w-16 bg-transparent px-2 text-center text-base font-bold text-slate-900 outline-none dark:text-white" />
+                <NumberInput aria-label="Enter loan tenure" min={minTenure} max={maxTenure} emptyValue={minTenure} value={tenure} onValueChange={(n) => n != null && setTenure(clamp(n, minTenure, maxTenure))} className="w-16 bg-transparent px-2 text-center text-base font-bold text-slate-900 outline-none dark:text-white" />
                 <div className="flex border-l border-slate-200 p-1 dark:border-slate-700">
                   {(["years", "months"] as TenureUnit[]).map((unit) => <button key={unit} type="button" aria-pressed={tenureUnit === unit} onClick={() => changeTenureUnit(unit)} className={`rounded-lg px-2.5 text-xs font-semibold transition ${tenureUnit === unit ? "bg-slate-900 text-white dark:bg-rose-600" : "text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"}`}>{unit === "years" ? "Yr" : "Mo"}</button>)}
                 </div>

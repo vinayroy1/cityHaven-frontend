@@ -1,4 +1,5 @@
 "use client";
+import { NumberInput } from "@/components/ui/number-input";
 import { useAutoAdvance } from "@/components/common/useAutoAdvance";
 import { CARD_CONTACT_BUTTON, CARD_CONTACT_LABEL } from "@/components/common/cardContactStyle";
 import { useEnquiryActionsEnabled } from "@/lib/featureFlags";
@@ -212,7 +213,7 @@ function EnquiryDialog({ stay, room, onClose }: { stay: Stay; room?: StayRoom | 
           </label>
           <label className="col-span-2 text-xs font-semibold text-slate-600">
             Guests
-            <input type="number" min={1} max={100} className={`${input} mt-1`} value={f.guests} onChange={(e) => set("guests", Number(e.target.value))} />
+            <NumberInput min={1} max={100} emptyValue={1} className={`${input} mt-1`} value={f.guests} onValueChange={(n) => set("guests", n ?? 1)} />
           </label>
           <label className="col-span-2 text-xs font-semibold text-slate-600">
             Message (optional)

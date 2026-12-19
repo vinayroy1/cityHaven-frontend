@@ -31,6 +31,7 @@ import { COUNTRY_LIST, getCountry } from "@/config/countries";
 import { getSelectedCountry } from "@/lib/country/countryStore";
 import { currencySymbol, formatMoneyShort } from "@/lib/money";
 import { SearchableSelect } from "@/components/propertyListing/SearchableSelect";
+import { NumberInput } from "@/components/ui/number-input";
 import { fetchAwasioSuggestions } from "@/lib/awasioSuggestions";
 import type { CreateProjectInput, ProjectConfiguration, ProjectStatus } from "@/types/project.types";
 import { useCreateProjectMutation } from "@/features/projects/api";
@@ -184,13 +185,16 @@ const BHK_OPTIONS = ["1 RK", "1 BHK", "2 BHK", "2.5 BHK", "3 BHK", "3.5 BHK", "4
 export default function PostProjectClient({ prefill }: { prefill?: ListingPlacePrefill } = {}) {
   const router = useRouter();
   const [createProject, { isLoading: isPublishing }] = useCreateProjectMutation();
-  const [currentStep, setCurrentStep] = useState<1 | 2 | 3 | 4>(1);
+  // 2 pages: 1 = identity & location + sales contact, 2 = configurations & price + amenities & media (publish).
+  const [currentStep, setCurrentStep] = useState<1 | 2>(1);
+  /** Which form sections (the old 4 steps) the current page shows. */
+  const showSection = (n: 1 | 2 | 3 | 4) => (currentStep === 1 ? n === 1 || n === 4 : n === 2 || n === 3);
 
   // Intercept back presses in Expo WebView or browser to decrement wizard step
   useEffect(() => {
     if (currentStep <= 1) return;
     const unregister = registerBackHandler(() => {
-      setCurrentStep((prev) => (prev > 1 ? ((prev - 1) as 1 | 2 | 3 | 4) : 1));
+      setCurrentStep(1);
       window.scrollTo({ top: 0, behavior: "smooth" });
       return true; // handled
     });
@@ -356,7 +360,8 @@ export default function PostProjectClient({ prefill }: { prefill?: ListingPlaceP
     PROJECT_DRAFT_KEY,
     { currentStep, name, developerName, reraId, countryCode, status, possessionDate, selectedState, city, locality, isCustomLocality, siteAddress, landmark, pincode, latitude, longitude, totalLandArea, totalTowers, totalUnits, priceMin, priceMax, pricePerSqFt, configurations, selectedAmenities, images, brochureUrl, brochureFile, salesPhone, extraSalesPhones, salesEmail, siteVisitTimings },
     {
-      currentStep: setCurrentStep,
+      // Drafts from the old 4-step flow: contact (4) is on page 1 now, media (3) on page 2.
+      currentStep: (v: number) => setCurrentStep(v === 2 || v === 3 ? 2 : 1),
       name: setName,
       developerName: setDeveloperName,
       reraId: setReraId,
@@ -446,29 +451,38 @@ export default function PostProjectClient({ prefill }: { prefill?: ListingPlaceP
       if (!city.trim()) return toast.error("Please select a city");
       if (!locality.trim()) return toast.error("Please enter locality or sector");
       if (isIndia && !pincode.trim()) return toast.error("Please enter the project pincode");
+      if (!pageOneContactOk()) return;
       setCurrentStep(2);
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    } else if (currentStep === 2) {
-      if (configurations.length === 0) return toast.error("Add at least one configuration");
-      if (configurations.some((item) => item.carpetArea <= 0 || item.bathrooms <= 0 || item.priceMin <= 0)) {
-        return toast.error("Enter valid carpet area, bathrooms and price for every configuration");
-      }
-      setCurrentStep(3);
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    } else if (currentStep === 3) {
-      if (images.length === 0) return toast.error("Please upload at least one project photo or render");
-      if (images.some((url) => !url.startsWith("http") && !isStagedUrl(url))) return toast.error("Please wait for all project photos to finish uploading");
-      if (brochureFile && !brochureFile.uploadedToR2) return toast.error("Please retry the brochure upload before continuing");
-      setCurrentStep(4);
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
   }
 
-  async function handleSubmit() {
-    if (!salesPhone.trim()) return toast.error("Sales desk phone number is required");
-    if (extraSalesPhones.some((p) => p.trim() && p.replace(/\D/g, "").length < 8)) {
-      return toast.error("Each extra sales number needs at least 8 digits");
+  /** Sales contact (on page 1). Shows the problem and returns false when it isn't valid. */
+  function pageOneContactOk() {
+    if (!salesPhone.trim()) {
+      toast.error("Sales desk phone number is required");
+      return false;
     }
+    if (extraSalesPhones.some((p) => p.trim() && p.replace(/\D/g, "").length < 8)) {
+      toast.error("Each extra sales number needs at least 8 digits");
+      return false;
+    }
+    return true;
+  }
+
+  async function handleSubmit() {
+    // Page 1 was checked on "continue"; re-check its contact (e.g. a restored draft), then page 2.
+    if (!pageOneContactOk()) {
+      setCurrentStep(1);
+      return;
+    }
+    if (configurations.length === 0) return toast.error("Add at least one configuration");
+    if (configurations.some((item) => item.carpetArea <= 0 || item.bathrooms <= 0 || item.priceMin <= 0)) {
+      return toast.error("Enter valid carpet area, bathrooms and price for every configuration");
+    }
+    if (images.length === 0) return toast.error("Please upload at least one project photo or render");
+    if (images.some((url) => !url.startsWith("http") && !isStagedUrl(url))) return toast.error("Please wait for all project photos to finish uploading");
+    if (brochureFile && !brochureFile.uploadedToR2) return toast.error("Please retry the brochure upload before publishing");
     if (!getAuthToken()) {
       saveDraft();
       // Sign up in the popup here, then publish (login page only if the popup can't open).
@@ -555,12 +569,10 @@ export default function PostProjectClient({ prefill }: { prefill?: ListingPlaceP
           </div>
 
           {/* Stepper Header */}
-          <div className="mb-8 grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <div className="mb-8 grid grid-cols-2 gap-2">
             {[
-              { num: 1, title: "1. Identity & Location", icon: MapPin },
-              { num: 2, title: "2. Configurations & Price", icon: Layers },
-              { num: 3, title: "3. Amenities & Media", icon: Sparkles },
-              { num: 4, title: "4. Sales Office Desk", icon: PhoneCall },
+              { num: 1, title: "1. Project, location & contact", icon: MapPin },
+              { num: 2, title: "2. Prices, photos & publish", icon: Layers },
             ].map((step) => {
               const active = currentStep === step.num;
               const completed = currentStep > step.num;
@@ -569,7 +581,7 @@ export default function PostProjectClient({ prefill }: { prefill?: ListingPlaceP
                 <button
                   key={step.num}
                   type="button"
-                  onClick={() => completed && setCurrentStep(step.num as 1 | 2 | 3 | 4)}
+                  onClick={() => completed && setCurrentStep(step.num as 1 | 2)}
                   className={`flex items-center gap-2.5 rounded-2xl p-3 text-left transition ${
                     active
                       ? "bg-rose-600 text-white shadow-md shadow-rose-200 dark:shadow-none"
@@ -599,287 +611,238 @@ export default function PostProjectClient({ prefill }: { prefill?: ListingPlaceP
           <div className="grid gap-8 lg:grid-cols-12">
             <div className="lg:col-span-8">
               <div className="rounded-3xl border border-slate-200 bg-white p-6 sm:p-8 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-                {/* STEP 1: IDENTITY & SITE LOCATION */}
-                {currentStep === 1 && (
-                  <div className="space-y-6">
+                {/* STEP 1: PROJECT, LOCATION & SALES CONTACT */}
+                {showSection(1) && (
+                  <div className="space-y-8">
                     <div>
                       <div className="flex items-center gap-2 text-rose-600 dark:text-rose-400 font-bold text-xs uppercase tracking-wider">
                         <Building2 className="h-4 w-4" />
-                        <span>Step 1 of 4</span>
+                        <span>Step 1 of 2</span>
                       </div>
                       <h2 className="mt-1 text-xl font-black text-slate-950 dark:text-white">
-                        Project Identity & Site Location
+                        Project, location &amp; contact
                       </h2>
                       <p className="text-xs text-slate-500 dark:text-slate-400">
-                        Enter your development entity and official RERA registration number.
+                        The basics buyers see first. Prices, photos and brochure come on the next step.
                       </p>
                     </div>
 
-                    <div className="space-y-4">
-                      <div>
-                        <div className="flex items-center justify-between mb-1.5">
-                          <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                            Project Name *
-                          </label>
-                          <span className="text-[11px] text-slate-400">
-                            Township, community, or development name
-                          </span>
-                        </div>
-                        <textarea
-                          rows={2}
-                          value={name}
-                          onChange={(e) => setName(e.target.value)}
-                          placeholder="e.g. Godrej Woods - Luxury High-Rise Residences, Sector 43"
-                          className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:border-rose-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white resize-y min-h-[58px] leading-relaxed"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                          Developer / Builder Entity *
-                        </label>
-                        <input
-                          type="text"
-                          value={developerName}
-                          onChange={(e) => setDeveloperName(e.target.value)}
-                          placeholder="e.g. Godrej Properties, DLF Homes"
-                          className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:border-rose-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="grid gap-4 sm:grid-cols-2">
-                      <div>
-                        <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                          {country.hasRera ? "RERA Registration Number *" : "Registration / Permit Number (optional)"}
-                        </label>
-                        <div className="relative">
+                    {/* Project details */}
+                    <section className="space-y-4">
+                      <h3 className="text-sm font-black text-slate-900 dark:text-white">Project details</h3>
+                      <div className="grid gap-4 sm:grid-cols-2">
+                        <div>
+                          <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Project Name *</label>
                           <input
                             type="text"
-                            value={reraId}
-                            onChange={(e) => setReraId(e.target.value)}
-                            placeholder={country.hasRera ? "e.g. UPRERAPRJ704730 or P51700000001" : "e.g. developer / regulator permit number"}
+                            value={name}
+                            onChange={(e) => setName(e.target.value)}
+                            placeholder="e.g. Godrej Woods"
                             className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:border-rose-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                           />
-                          <FileCheck2 className="absolute right-3 top-3 h-4 w-4 text-emerald-600" />
                         </div>
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                          Construction Status *
-                        </label>
-                        <SearchableSelect
-                          value={status}
-                          onChange={(v) => v && setStatus(v as ProjectStatus)}
-                          clearable={false}
-                          triggerClassName="h-11"
-                          options={[
-                            { value: "NEW_LAUNCH", label: "Newly Launched / Pre-Launch" },
-                            { value: "UNDER_CONSTRUCTION", label: "Under Construction" },
-                            { value: "READY_TO_MOVE", label: "Ready to Move (OC Received)" },
-                          ]}
-                        />
-                      </div>
-                    </div>
-
-                    {/* Possession Timeline */}
-                    <div>
-                      <div className="flex items-center justify-between mb-1.5">
-                        <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                          Possession Timeline *
-                        </label>
-                        <span className="text-[11px] text-slate-400">Target completion / OC date</span>
-                      </div>
-                      <input
-                        type="text"
-                        value={possessionDate}
-                        onChange={(e) => setPossessionDate(e.target.value)}
-                        placeholder="e.g. December 2026 or Ready"
-                        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:border-rose-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                      />
-                      {/* Quick preset chips */}
-                      <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                        <span className="text-[11px] font-semibold text-slate-400 py-0.5">Quick picks:</span>
-                        {POSSESSION_PRESETS.map((preset) => (
-                          <button
-                            key={preset}
-                            type="button"
-                            onClick={() => setPossessionDate(preset)}
-                            className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
-                              possessionDate === preset
-                                ? "bg-rose-600 text-white shadow-sm"
-                                : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300"
-                            }`}
-                          >
-                            {preset}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                        Country *
-                      </label>
-                      <SearchableSelect
-                        value={countryCode}
-                        onChange={handleCountryChange}
-                        options={COUNTRY_LIST.map((c) => ({ value: c.code, label: `${c.flag} ${c.name}`, badge: c.currency }))}
-                        placeholder="Select country..."
-                        searchPlaceholder="Search country..."
-                      />
-                    </div>
-
-                    {/* State & City Searchable Dropdowns */}
-                    <div className="grid gap-4 sm:grid-cols-2">
-                      <div>
-                        <div className="flex items-center justify-between mb-1.5">
-                          <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                            {country.regionLabel}{isIndia ? " *" : ""}
-                          </label>
-                          <span className="text-[11px] text-slate-400">Searchable dropdown</span>
-                        </div>
-                        <SearchableSelect
-                          value={selectedState}
-                          onChange={(v) => v !== "__CUSTOM__" && handleStateChange(v)}
-                          options={statesList}
-                          allowCustom={!isIndia}
-                          customLabel={`+ Use typed ${country.regionLabel.toLowerCase()}`}
-                          onCustomSelect={handleStateChange}
-                          placeholder={isIndia ? "Select State (e.g. Uttar Pradesh)..." : `Select or type ${country.regionLabel.toLowerCase()}...`}
-                          searchPlaceholder={`Search ${country.regionLabel}...`}
-                        />
-                      </div>
-
-                      <div>
-                        <div className="flex items-center justify-between mb-1.5">
-                          <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                            City *
-                          </label>
-                          <span className="text-[11px] text-slate-400">Searchable dropdown</span>
-                        </div>
-                        <SearchableSelect
-                          value={city}
-                          onChange={(v) => v !== "__CUSTOM__" && handleCityChange(v)}
-                          options={citiesList}
-                          allowCustom={!isIndia}
-                          customLabel="+ Use typed city"
-                          onCustomSelect={handleCityChange}
-                          placeholder={isIndia ? "Select City (e.g. Noida)..." : `Select or type a city (e.g. ${country.defaultCity})...`}
-                          searchPlaceholder="Search City..."
-                        />
-
-                      </div>
-                    </div>
-
-                    {/* Locality / Sector Dropdown with Suggestions like Property Search Flow */}
-                    <div className="grid gap-4 sm:grid-cols-3">
-                      <div className="sm:col-span-2">
-                        <div className="flex items-center justify-between mb-1.5">
-                          <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                            Locality / Sector *
-                          </label>
-                          <span className="text-[11px] text-slate-400">Real-time autocomplete suggestion</span>
-                        </div>
-
-                        <LocalitySearchDropdown
-                          value={locality}
-                          onChange={handleLocalityChange}
-                          city={city}
-                          popularLocalities={localityOptions}
-                          placeholder="e.g. Sector 43, Whitefield"
-                        />
-                        <p className="mt-1 text-[11px] text-slate-400">
-                          Search master sectors &amp; localities in {city}, or type any custom sector.
-                        </p>
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                          {country.postalLabel}
-                        </label>
-                        <input
-                          type="text"
-                          maxLength={isIndia ? 6 : 10}
-                          value={pincode}
-                          onChange={(e) => setPincode(isIndia ? e.target.value.replace(/\D/g, "") : e.target.value.toUpperCase())}
-                          placeholder={isIndia ? "e.g. 201301" : "optional"}
-                          className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:border-rose-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                        Site Office & Project Address
-                      </label>
-                      <input
-                        type="text"
-                        value={siteAddress}
-                        onChange={(e) => setSiteAddress(e.target.value)}
-                        placeholder="e.g. Plot GH-01, Sector 43 (Near Golf Course Road)"
-                        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:border-rose-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                      />
-                    </div>
-
-                    <div className="grid gap-4 sm:grid-cols-3">
-                      <div>
-                        <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                          Landmark
-                        </label>
-                        <input
-                          type="text"
-                          value={landmark}
-                          onChange={(e) => setLandmark(e.target.value)}
-                          placeholder="e.g. Opp Golf Course Metro"
-                          className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:border-rose-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                          Total Land Area
-                        </label>
-                        <input
-                          type="text"
-                          value={totalLandArea}
-                          onChange={(e) => setTotalLandArea(e.target.value)}
-                          placeholder="e.g. 11.5 Acres"
-                          className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:border-rose-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                          Total Towers & Units
-                        </label>
-                        <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Developer / Builder *</label>
                           <input
-                            type="number"
-                            value={totalTowers ?? ""}
-                            onChange={(e) => setTotalTowers(e.target.value ? Number(e.target.value) : undefined)}
-                            placeholder="Towers"
-                            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                            type="text"
+                            value={developerName}
+                            onChange={(e) => setDeveloperName(e.target.value)}
+                            placeholder="e.g. Godrej Properties"
+                            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:border-rose-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                           />
-                          <input
-                            type="number"
-                            value={totalUnits ?? ""}
-                            onChange={(e) => setTotalUnits(e.target.value ? Number(e.target.value) : undefined)}
-                            placeholder="Units"
-                            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                        </div>
+                        <div>
+                          <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                            {country.hasRera ? "RERA Registration Number *" : "Registration / Permit Number (optional)"}
+                          </label>
+                          <div className="relative">
+                            <input
+                              type="text"
+                              value={reraId}
+                              onChange={(e) => setReraId(e.target.value)}
+                              placeholder={country.hasRera ? "e.g. UPRERAPRJ704730" : "e.g. regulator permit number"}
+                              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:border-rose-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white pr-9"
+                            />
+                            <FileCheck2 className="absolute right-3 top-3 h-4 w-4 text-emerald-600" />
+                          </div>
+                        </div>
+                        <div>
+                          <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Construction Status *</label>
+                          <SearchableSelect
+                            value={status}
+                            onChange={(v) => v && setStatus(v as ProjectStatus)}
+                            clearable={false}
+                            triggerClassName="h-11"
+                            options={[
+                              { value: "NEW_LAUNCH", label: "Newly Launched / Pre-Launch" },
+                              { value: "UNDER_CONSTRUCTION", label: "Under Construction" },
+                              { value: "READY_TO_MOVE", label: "Ready to Move (OC Received)" },
+                            ]}
                           />
                         </div>
                       </div>
-                    </div>
+
+                      <div>
+                        <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Possession *</label>
+                        <input
+                          type="text"
+                          value={possessionDate}
+                          onChange={(e) => setPossessionDate(e.target.value)}
+                          placeholder="e.g. December 2026 or Ready"
+                          className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:border-rose-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                        />
+                        <div className="mt-2 flex flex-wrap gap-1.5">
+                          {POSSESSION_PRESETS.map((preset) => (
+                            <button
+                              key={preset}
+                              type="button"
+                              onClick={() => setPossessionDate(preset)}
+                              className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
+                                possessionDate === preset
+                                  ? "bg-rose-600 text-white shadow-sm"
+                                  : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300"
+                              }`}
+                            >
+                              {preset}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="grid gap-4 grid-cols-3">
+                        <div>
+                          <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Land area</label>
+                          <input
+                            type="text"
+                            value={totalLandArea}
+                            onChange={(e) => setTotalLandArea(e.target.value)}
+                            placeholder="e.g. 11.5 Acres"
+                            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:border-rose-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Towers</label>
+                          <NumberInput
+                            value={totalTowers}
+                            onValueChange={(n) => setTotalTowers(n ?? undefined)}
+                            min={0}
+                            placeholder="e.g. 6"
+                            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:border-rose-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Units</label>
+                          <NumberInput
+                            value={totalUnits}
+                            onValueChange={(n) => setTotalUnits(n ?? undefined)}
+                            min={0}
+                            placeholder="e.g. 480"
+                            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:border-rose-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                          />
+                        </div>
+                      </div>
+                    </section>
+
+                    {/* Location */}
+                    <section className="space-y-4 border-t border-slate-100 pt-6 dark:border-slate-800">
+                      <h3 className="text-sm font-black text-slate-900 dark:text-white">Location</h3>
+                      <div className="grid gap-4 sm:grid-cols-3">
+                        <div>
+                          <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Country *</label>
+                          <SearchableSelect
+                            value={countryCode}
+                            onChange={handleCountryChange}
+                            options={COUNTRY_LIST.map((c) => ({ value: c.code, label: `${c.flag} ${c.name}`, badge: c.currency }))}
+                            placeholder="Select country..."
+                            searchPlaceholder="Search country..."
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">{country.regionLabel}{isIndia ? " *" : ""}</label>
+                          <SearchableSelect
+                            value={selectedState}
+                            onChange={(v) => v !== "__CUSTOM__" && handleStateChange(v)}
+                            options={statesList}
+                            allowCustom={!isIndia}
+                            customLabel={`+ Use typed ${country.regionLabel.toLowerCase()}`}
+                            onCustomSelect={handleStateChange}
+                            placeholder={`Select ${country.regionLabel.toLowerCase()}...`}
+                            searchPlaceholder={`Search ${country.regionLabel}...`}
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">City *</label>
+                          <SearchableSelect
+                            value={city}
+                            onChange={(v) => v !== "__CUSTOM__" && handleCityChange(v)}
+                            options={citiesList}
+                            allowCustom={!isIndia}
+                            customLabel="+ Use typed city"
+                            onCustomSelect={handleCityChange}
+                            placeholder="Select city..."
+                            searchPlaceholder="Search City..."
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid gap-4 sm:grid-cols-3">
+                        <div className="sm:col-span-2">
+                          <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Locality / Sector *</label>
+                          <LocalitySearchDropdown
+                            value={locality}
+                            onChange={handleLocalityChange}
+                            city={city}
+                            popularLocalities={localityOptions}
+                            placeholder="e.g. Sector 43, Whitefield"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">{country.postalLabel}</label>
+                          <input
+                            type="text"
+                            inputMode={isIndia ? "numeric" : undefined}
+                            maxLength={isIndia ? 6 : 10}
+                            value={pincode}
+                            onChange={(e) => setPincode(isIndia ? e.target.value.replace(/\D/g, "") : e.target.value.toUpperCase())}
+                            placeholder={isIndia ? "e.g. 201301" : "optional"}
+                            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:border-rose-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid gap-4 sm:grid-cols-3">
+                        <div className="sm:col-span-2">
+                          <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Site address</label>
+                          <input
+                            type="text"
+                            value={siteAddress}
+                            onChange={(e) => setSiteAddress(e.target.value)}
+                            placeholder="e.g. Plot GH-01, Sector 43"
+                            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:border-rose-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Landmark</label>
+                          <input
+                            type="text"
+                            value={landmark}
+                            onChange={(e) => setLandmark(e.target.value)}
+                            placeholder="e.g. Near Golf Course Metro"
+                            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:border-rose-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                          />
+                        </div>
+                      </div>
+                    </section>
                   </div>
                 )}
 
                 {/* STEP 2: PRICING & CONFIGURATIONS MATRIX */}
-                {currentStep === 2 && (
+                {showSection(2) && (
                   <div className="space-y-6">
                     <div>
                       <div className="flex items-center gap-2 text-rose-600 dark:text-rose-400 font-bold text-xs uppercase tracking-wider">
                         <Layers className="h-4 w-4" />
-                        <span>Step 2 of 4</span>
+                        <span>Step 2 of 2</span>
                       </div>
                       <h2 className="mt-1 text-xl font-black text-slate-950 dark:text-white">
                         Pricing & Configurations Matrix
@@ -991,7 +954,7 @@ export default function PostProjectClient({ prefill }: { prefill?: ListingPlaceP
                                 </label>
                                 <input
                                   type="number"
-                                  value={cfg.carpetArea}
+                                  value={cfg.carpetArea || ""}
                                   onChange={(e) => updateConfig(cfg.id, "carpetArea", Number(e.target.value))}
                                   className="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold dark:border-slate-700 dark:bg-slate-800"
                                 />
@@ -1003,7 +966,7 @@ export default function PostProjectClient({ prefill }: { prefill?: ListingPlaceP
                                 </label>
                                 <input
                                   type="number"
-                                  value={cfg.priceMin}
+                                  value={cfg.priceMin || ""}
                                   onChange={(e) => updateConfig(cfg.id, "priceMin", Number(e.target.value))}
                                   className="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold dark:border-slate-700 dark:bg-slate-800"
                                 />
@@ -1019,7 +982,7 @@ export default function PostProjectClient({ prefill }: { prefill?: ListingPlaceP
                                 <div className="grid grid-cols-2 gap-1.5">
                                   <input
                                     type="number"
-                                    value={cfg.bathrooms}
+                                    value={cfg.bathrooms || ""}
                                     onChange={(e) => updateConfig(cfg.id, "bathrooms", Number(e.target.value))}
                                     placeholder="Baths"
                                     className="w-full rounded-xl border border-slate-200 bg-slate-50 px-2 py-1.5 text-xs font-semibold dark:border-slate-700 dark:bg-slate-800"
@@ -1027,7 +990,7 @@ export default function PostProjectClient({ prefill }: { prefill?: ListingPlaceP
                                   <input
                                     type="number"
                                     value={cfg.balconies ?? ""}
-                                    onChange={(e) => updateConfig(cfg.id, "balconies", Number(e.target.value))}
+                                    onChange={(e) => updateConfig(cfg.id, "balconies", e.target.value === "" ? undefined : Number(e.target.value))}
                                     placeholder="Balc"
                                     className="w-full rounded-xl border border-slate-200 bg-slate-50 px-2 py-1.5 text-xs font-semibold dark:border-slate-700 dark:bg-slate-800"
                                   />
@@ -1042,12 +1005,12 @@ export default function PostProjectClient({ prefill }: { prefill?: ListingPlaceP
                 )}
 
                 {/* STEP 3: AMENITIES & MEDIA */}
-                {currentStep === 3 && (
-                  <div className="space-y-6">
+                {showSection(3) && (
+                  <div className="mt-8 space-y-6 border-t border-slate-100 pt-8 dark:border-slate-800">
                     <div>
                       <div className="flex items-center gap-2 text-rose-600 dark:text-rose-400 font-bold text-xs uppercase tracking-wider">
                         <Sparkles className="h-4 w-4" />
-                        <span>Step 3 of 4</span>
+                        <span>Photos & brochure</span>
                       </div>
                       <h2 className="mt-1 text-xl font-black text-slate-950 dark:text-white">
                         Society Amenities & Visual Media
@@ -1103,20 +1066,14 @@ export default function PostProjectClient({ prefill }: { prefill?: ListingPlaceP
                   </div>
                 )}
 
-                {/* STEP 4: SALES OFFICE & CONCIERGE CONTACT */}
-                {currentStep === 4 && (
-                  <div className="space-y-6">
+                {/* STEP 1 (cont.): SALES CONTACT */}
+                {showSection(4) && (
+                  <section className="mt-6 space-y-4 border-t border-slate-100 pt-6 dark:border-slate-800">
                     <div>
-                      <div className="flex items-center gap-2 text-rose-600 dark:text-rose-400 font-bold text-xs uppercase tracking-wider">
-                        <PhoneCall className="h-4 w-4" />
-                        <span>Step 4 of 4</span>
-                      </div>
-                      <h2 className="mt-1 text-xl font-black text-slate-950 dark:text-white">
-                        Builder Sales Office & Lead Routing
-                      </h2>
-                      <p className="text-xs text-slate-500 dark:text-slate-400">
-                        Inquiries from verified home seekers will be instantly delivered to your desk.
-                      </p>
+                      <h3 className="flex items-center gap-1.5 text-sm font-black text-slate-900 dark:text-white">
+                        <PhoneCall className="h-4 w-4 text-rose-600" /> Sales contact
+                      </h3>
+                      <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Buyer enquiries come straight to these.</p>
                     </div>
 
                     <div className="grid gap-4 sm:grid-cols-2">
@@ -1198,15 +1155,7 @@ export default function PostProjectClient({ prefill }: { prefill?: ListingPlaceP
                       />
                     </div>
 
-                    <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 dark:border-amber-900/60 dark:bg-amber-950/30">
-                      <h4 className="text-xs font-bold text-amber-900 dark:text-amber-300">
-                        Direct Builder Partnership Benefits
-                      </h4>
-                      <p className="mt-1 text-xs text-amber-800/90 dark:text-amber-400">
-                        Your project will be featured in Awasio New Projects showcase with verified RERA badge, direct buyer callouts, and interactive configuration floor plans.
-                      </p>
-                    </div>
-                  </div>
+                  </section>
                 )}
 
                 {/* Form Buttons */}
@@ -1215,14 +1164,14 @@ export default function PostProjectClient({ prefill }: { prefill?: ListingPlaceP
                   {currentStep > 1 ? (
                     <button
                       type="button"
-                      onClick={() => setCurrentStep((currentStep - 1) as 1 | 2 | 3 | 4)}
+                      onClick={() => setCurrentStep(1)}
                       className="hidden sm:inline-block rounded-full border border-slate-200 px-5 py-2 text-xs font-bold text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
                     >
                       Back
                     </button>
                   ) : <div />}
 
-                  {currentStep < 4 ? (
+                  {currentStep < 2 ? (
                     <button
                       type="button"
                       onClick={handleNext}

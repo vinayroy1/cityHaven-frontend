@@ -1,5 +1,6 @@
 "use client";
 
+import { NumberInput } from "@/components/ui/number-input";
 import React from "react";
 import { Loader2, Save, TicketPercent, ToggleLeft, WalletCards } from "lucide-react";
 import {
@@ -115,7 +116,7 @@ export function CreditPlatformAdmin() {
             {Object.values(drafts).map((action) => (
               <tr key={action.key}>
                 <td className="p-3"><strong>{action.label}</strong><span className="block font-mono text-[10px] text-slate-500">{action.key}</span></td>
-                <td className="p-3"><input aria-label={`${action.label} credits`} type="number" min={0} value={action.creditAmount} onChange={(e) => setDrafts((old) => ({ ...old, [action.key]: { ...action, creditAmount: Number(e.target.value) } }))} className="w-24 rounded-lg border px-2 py-1.5 dark:bg-slate-950" /></td>
+                <td className="p-3"><NumberInput aria-label={`${action.label} credits`} min={0} emptyValue={0} value={action.creditAmount} onValueChange={(n) => setDrafts((old) => ({ ...old, [action.key]: { ...action, creditAmount: n ?? 0 } }))} className="w-24 rounded-lg border px-2 py-1.5 dark:bg-slate-950" /></td>
                 <td className="p-3"><input aria-label={`${action.label} duration`} type="number" min={1} value={action.durationDays ?? ""} onChange={(e) => setDrafts((old) => ({ ...old, [action.key]: { ...action, durationDays: e.target.value ? Number(e.target.value) : null } }))} className="w-24 rounded-lg border px-2 py-1.5 dark:bg-slate-950" /></td>
                 <td className="p-3"><input aria-label={`${action.label} enabled`} type="checkbox" checked={action.isEnabled} onChange={(e) => setDrafts((old) => ({ ...old, [action.key]: { ...action, isEnabled: e.target.checked } }))} /></td>
               </tr>
@@ -136,7 +137,7 @@ export function CreditPlatformAdmin() {
         <form onSubmit={submitCoupon} className="space-y-3 rounded-xl border border-slate-200 p-4 dark:border-slate-700">
           <h3 className="flex items-center gap-2 text-sm font-bold"><TicketPercent className="h-4 w-4 text-rose-600" /> Create credit coupon</h3>
           <input required value={couponCode} onChange={(e) => setCouponCode(e.target.value)} placeholder="LAUNCH100" className="w-full rounded-lg border px-3 py-2 uppercase dark:bg-slate-950" />
-          <div className="grid grid-cols-2 gap-2"><input aria-label="Coupon credits" type="number" min={1} value={couponCredits} onChange={(e) => setCouponCredits(Number(e.target.value))} className="rounded-lg border px-3 py-2 dark:bg-slate-950" /><input aria-label="Maximum redemptions" type="number" min={1} value={couponLimit} onChange={(e) => setCouponLimit(Number(e.target.value))} className="rounded-lg border px-3 py-2 dark:bg-slate-950" /></div>
+          <div className="grid grid-cols-2 gap-2"><NumberInput aria-label="Coupon credits" min={1} emptyValue={1} value={couponCredits} onValueChange={(n) => setCouponCredits(n ?? 1)} className="rounded-lg border px-3 py-2 dark:bg-slate-950" /><NumberInput aria-label="Maximum redemptions" min={1} emptyValue={1} value={couponLimit} onValueChange={(n) => setCouponLimit(n ?? 1)} className="rounded-lg border px-3 py-2 dark:bg-slate-950" /></div>
           <button disabled={creatingCoupon} className="w-full rounded-lg bg-rose-600 px-3 py-2 font-bold text-white">Create coupon</button>
         </form>
         <div className="rounded-xl border border-slate-200 p-4 dark:border-slate-700">

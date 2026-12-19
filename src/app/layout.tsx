@@ -1,3 +1,4 @@
+import { NumberInputGuard } from "@/components/common/NumberInputGuard";
 import type { Metadata, Viewport } from "next";
 import { Geist } from "next/font/google";
 import { GoogleAdsenseDeferred } from "@/components/common/GoogleAdsenseDeferred";
@@ -116,6 +117,7 @@ export default function RootLayout({
       >
         <Providers>
           <NavigationProgress />
+          <NumberInputGuard />
           {children}
           <MobileBottomNav />
           <AppPushBridge />

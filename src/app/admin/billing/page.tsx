@@ -1,5 +1,6 @@
 "use client";
 
+import { NumberInput } from "@/components/ui/number-input";
 import React, { useState } from "react";
 import { useAdminData } from "@/features/admin/adminStore";
 import { AdminBillingOrder, AdminRefundCase } from "@/features/admin/types";
@@ -381,11 +382,12 @@ export default function AdminBillingPage() {
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Refund Amount (INR)
                 </label>
-                <input
-                  type="number"
+                <NumberInput
                   required
+                  integer={false}
+                  min={0}
                   value={refundAmount}
-                  onChange={(e) => setRefundAmount(Number(e.target.value))}
+                  onValueChange={(n) => setRefundAmount(n ?? 0)}
                   max={selectedOrder.amount}
                   className="w-full p-2.5 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 focus:border-rose-500 rounded-xl text-xs text-slate-900 dark:text-white"
                 />
