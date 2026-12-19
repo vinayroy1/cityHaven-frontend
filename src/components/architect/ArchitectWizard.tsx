@@ -3,12 +3,19 @@
 import { submitCopy, toastSubmitOutcome } from "@/lib/listingReview";
 import React from "react";
 import { registerBackHandler } from "@/lib/navigation/backNavigation";
-import { ArrowLeft, ArrowRight, CheckCircle2, CircleAlert, CircleDot, Globe2, Loader2, PencilRuler, Plus, Send, ShieldCheck, Trash2, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, Globe2, Loader2, PencilRuler, Plus, Send, ShieldCheck, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
+import { CountryStateSelects, countryFromName } from "@/components/propertyListing/CountryStateSelects";
 import { PropertyListingCitySelector } from "@/components/propertyListing/PropertyListingCitySelector";
 import { PropertyListingLocalitySelector } from "@/components/propertyListing/PropertyListingLocalitySelector";
 import { getStoredUserContact } from "@/lib/auth/storedUser";
-import { groupWizardSections, PROVIDER_PAGE_GROUPS, WizardPartHeading } from "@/components/common/wizardPages";
+import { groupWizardSections, WizardPartHeading } from "@/components/common/wizardPages";
+
+/**
+ * 2 pages: about you + location + contact (everything needed to reach you), then services + pricing
+ * + portfolio photos with the publish button. No separate review page.
+ */
+const ARCHITECT_PAGE_GROUPS = [["basics", "location", "contact"], ["services", "pricing", "photos"]] as const;
 import { cn } from "@/components/ui/utils";
 import { useSaveMyArchitectMutation, useSubmitMyArchitectMutation } from "@/features/architect/api";
 import {
@@ -32,7 +39,7 @@ const STEPS: Step[] = [
   { id: "services", label: "Services", title: "What do you design?", sub: "Pick everything you offer." },
   { id: "pricing", label: "Pricing", title: "How do you charge?", sub: "A price per sq.ft or a fixed price per package. You can also choose 'price on request'." },
   { id: "photos", label: "Portfolio", title: "Show your plans & elevations", sub: "Optional, but naksha and 3D images get far more enquiries." },
-  { id: "contact", label: "Contact", title: "How should people reach you?", sub: "Then review and submit for approval." },
+  { id: "contact", label: "Contact", title: "How should people reach you?", sub: "People call or WhatsApp you on this number." },
 ];
 
 const PHONE_RE = /^(\+?91|0)?[6-9]\d{9}$/;
@@ -115,7 +122,7 @@ export function ArchitectWizard({ data, onDone, onCreated, mode = "setup" }: { d
   const [submit, { isLoading: submitting }] = useSubmitMyArchitectMutation();
   // 6 sections on 4 pages: About you + Location, Services + Pricing, Photos, Contact.
   const sections = STEPS;
-  const steps = groupWizardSections(sections, PROVIDER_PAGE_GROUPS, { basics: sections[0].label });
+  const steps = groupWizardSections(sections, ARCHITECT_PAGE_GROUPS, { basics: `${sections[0].label} & contact`, services: "Services, pricing & portfolio" });
   const isArchitect = form.providerType === "ARCHITECT";
   const step = steps[stepIdx];
   const has = (id: StepId) => step.parts.includes(id);
@@ -188,10 +195,14 @@ export function ArchitectWizard({ data, onDone, onCreated, mode = "setup" }: { d
   };
 
   const finish = async () => {
-    const e = stepErrors("contact", form);
-    if (Object.keys(e).length) {
-      setErrors(e);
-      return;
+    // Re-check every page (contact now lives on page 1) and open the first with a problem.
+    for (let i = 0; i < steps.length; i++) {
+      const e = Object.assign({}, ...steps[i].parts.map((p) => stepErrors(p, form)));
+      if (Object.keys(e).length) {
+        go(i);
+        setErrors(e);
+        return;
+      }
     }
     const saved = await persist();
     if (!saved) return;
@@ -216,14 +227,13 @@ export function ArchitectWizard({ data, onDone, onCreated, mode = "setup" }: { d
     }
   };
 
-  const readiness = data?.readiness;
   const copy = submitCopy(data?.reviewRequired);
   const busy = saving || submitting;
 
   return (
     <div ref={top} className="scroll-mt-24">
       {/* Progress */}
-      <ol className="mb-5 grid grid-cols-4 gap-1.5" aria-label="Steps">
+      <ol className="mb-5 grid grid-cols-2 gap-1.5" aria-label="Steps">
         {steps.map((s, i) => (
           <li key={s.id}>
             <button
@@ -243,7 +253,7 @@ export function ArchitectWizard({ data, onDone, onCreated, mode = "setup" }: { d
       <section className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-7 dark:border-slate-800 dark:bg-slate-900">
         <p className="text-xs font-semibold uppercase tracking-wider text-rose-600">Step {stepIdx + 1} of {steps.length}</p>
         <h2 className="mt-1 text-xl font-black tracking-tight text-slate-950 sm:text-2xl dark:text-white">{step.title}</h2>
-        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{step.id === "contact" ? copy.sub : step.sub}</p>
+        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{step.sub}</p>
 
         <div className="mt-6 space-y-5">
           {has("basics") && (
@@ -362,27 +372,30 @@ export function ArchitectWizard({ data, onDone, onCreated, mode = "setup" }: { d
           {has("location") && (
             <>
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Country" htmlFor="a-country">
-                  <input
-                    id="a-country"
-                    className={inputCls}
-                    placeholder="Country"
-                    value={(form as { country?: string }).country ?? "India"}
-                    onChange={(e) => set("country" as keyof typeof form, e.target.value as never)}
-                  />
-                </Field>
-                <Field label="State" htmlFor="a-state">
-                  <input
-                    id="a-state"
-                    className={inputCls}
-                    placeholder="State / Province"
-                    value={form.state ?? ""}
-                    onChange={(e) => set("state", e.target.value)}
-                  />
-                </Field>
+                <CountryStateSelects
+                  country={(form as { country?: string }).country ?? "India"}
+                  state={form.state ?? ""}
+                  onCountryChange={(name) => {
+                    set("country" as keyof typeof form, name as never);
+                    set("city", "");
+                    set("locality", "");
+                    set("pincode", "");
+                  }}
+                  onStateChange={(v) => {
+                    // Same as the property form: a new state clears the city / locality picked under the old one.
+                    if (v === (form.state ?? "")) return;
+                    set("state", v);
+                    set("city", "");
+                    set("locality", "");
+                    set("pincode", "");
+                  }}
+                  renderField={(label, control) => <Field label={label}>{control}</Field>}
+                />
               </div>
               <Field label="City" required error={errors.city}>
                 <PropertyListingCitySelector
+                  selectedState={form.state || undefined}
+                  countryCode={countryFromName((form as { country?: string }).country).code}
                   value={form.city ?? ""}
                   placeholder="Search your city"
                   hasError={!!errors.city}
@@ -397,6 +410,7 @@ export function ArchitectWizard({ data, onDone, onCreated, mode = "setup" }: { d
                 <Field label="Locality / area" htmlFor="a-loc">
                   {form.city ? (
                     <PropertyListingLocalitySelector
+                      countryCode={countryFromName((form as { country?: string }).country).code}
                       key={form.city}
                       value={form.locality ?? ""}
                       cityName={form.city}
@@ -582,12 +596,14 @@ export function ArchitectWizard({ data, onDone, onCreated, mode = "setup" }: { d
             </>
           )}
 
+          <WizardPartHeading page={step} part="photos" sections={sections} />
           {has("photos") && (
             <Field label="Plans, elevations & 3D views" hint="Up to 20 images. You can add full designs with plot size and facing from your dashboard later.">
               <PhotoUploader value={form.workGallery ?? []} onChange={(v) => set("workGallery", v)} entityId={entityId} folder="gallery" max={20} />
             </Field>
           )}
 
+          <WizardPartHeading page={step} part="contact" sections={sections} />
           {has("contact") && (
             <>
               <div className="grid gap-4 sm:grid-cols-2">
@@ -615,27 +631,6 @@ export function ArchitectWizard({ data, onDone, onCreated, mode = "setup" }: { d
                 </span>
               </label>
 
-              {readiness && (
-                <div className="rounded-2xl bg-slate-50 p-4 dark:bg-slate-800/50">
-                  <p className="mb-2 text-sm font-bold text-slate-900 dark:text-white">Checklist</p>
-                  <ul className="space-y-1.5">
-                    {readiness.items.map((i) => (
-                      <li key={i.id} className="flex items-center gap-2 text-sm">
-                        {i.done ? (
-                          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
-                        ) : i.required ? (
-                          <CircleAlert className="h-4 w-4 shrink-0 text-rose-600" />
-                        ) : (
-                          <CircleDot className="h-4 w-4 shrink-0 text-sky-500" />
-                        )}
-                        <span className={cn("flex-1", i.done ? "text-slate-500 line-through decoration-slate-300" : "text-slate-800 dark:text-slate-200")}>{i.label}</span>
-                        {!i.done && <span className={cn("text-[11px] font-semibold", i.required ? "text-rose-600" : "text-slate-400")}>{i.required ? "required" : "optional"}</span>}
-                      </li>
-                    ))}
-                  </ul>
-                  <p className="mt-2 text-xs text-slate-500">The checklist updates when you save. Optional items can be added later from your dashboard.</p>
-                </div>
-              )}
             </>
           )}
         </div>
