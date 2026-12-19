@@ -41,7 +41,7 @@ const SLIDES: Slide[] = [
     icon: PlusCircle,
     bg: "from-slate-950 via-slate-900 to-rose-800",
     accent: "text-amber-300",
-    chips: ["Property", "Hotel / Homestay", "PG / Flatmate", "Interiors", "Construction", "+ more"],
+    chips: ["Property", "Hotel / Homestay", "Flatmate", "Interiors", "Construction", "+ more"],
   },  {
     id: "free-credits",
     eyebrow: "Welcome bonus",

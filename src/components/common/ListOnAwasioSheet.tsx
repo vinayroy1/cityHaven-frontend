@@ -11,9 +11,9 @@ export type ListingType = { label: string; short: string; /** Shorter name for t
 
 /** Every kind of listing an owner or business can post, each linking to its free-listing landing page. */
 export const LISTING_TYPES: ListingType[] = [
-  { label: "Property", short: "Property", hint: "Rent or sell a flat, house or plot", href: "/post-property-free", icon: Home, gradient: "from-rose-500 to-pink-500", popular: true },
+  { label: "Property", short: "Property", hint: "Rent or sell a flat, house, plot or PG", href: "/post-property-free", icon: Home, gradient: "from-rose-500 to-pink-500", popular: true },
   { label: "Hotel / Homestay", short: "Hotel / Stay", hint: "Direct bookings, zero commission", href: "/list-your-hotel", icon: BedDouble, gradient: "from-sky-500 to-blue-500", popular: true },
-  { label: "PG / Flatmate", short: "Flatmate", hint: "Fill a room or find a flatmate", href: "/flatmates/post", icon: Users, gradient: "from-teal-500 to-emerald-500", popular: true },
+  { label: "Flatmate / Room", short: "Flatmate", hint: "Share your flat or find a room", href: "/flatmates/post", icon: Users, gradient: "from-teal-500 to-emerald-500", popular: true },
   { label: "Interior business", chip: "Interiors", short: "Interiors", hint: "Get homeowner leads", href: "/list-interior-business", icon: Paintbrush, gradient: "from-violet-500 to-fuchsia-500" },
   { label: "Construction company", chip: "Construction", short: "Construction", hint: "Win building projects", href: "/list-construction-company", icon: HardHat, gradient: "from-amber-500 to-orange-500" },
   { label: "Architect / Naksha", chip: "Architect", short: "Architect", hint: "House plans & 3D elevation", href: "/list-architect-naksha-business", icon: PencilRuler, gradient: "from-sky-500 to-indigo-500" },
