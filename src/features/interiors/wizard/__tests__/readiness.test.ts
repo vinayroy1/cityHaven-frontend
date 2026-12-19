@@ -135,10 +135,18 @@ describe("quick setup", () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { interiorSetupSteps, interiorSteps } = require("../steps") as typeof import("../steps");
   it("asks only the essentials and never shows an empty step", () => {
-    // 4 steps; location and pricing are merged into the steps before them.
-    expect(interiorSetupSteps.map((s) => s.id)).toEqual(["identity", "services", "portfolio", "contact"]);
+    // 3 steps; location, pricing and contact are merged into the steps before them.
+    expect(interiorSetupSteps.map((s) => s.id)).toEqual(["identity", "services", "portfolio"]);
     expect(interiorSetupSteps.flatMap((s) => [s.id, ...(s.aliases ?? [])])).toEqual(["identity", "location", "services", "pricing", "portfolio", "contact"]);
     for (const s of interiorSetupSteps) expect((s.sections ?? []).length).toBeGreaterThan(0);
+    // No review step in setup; owner-effort fields stay in the dashboard only.
+    const setupSections = interiorSetupSteps.flatMap((s) => (s.sections ?? []).map((sec) => sec.id));
+    expect(setupSections).not.toContain("readiness");
+    expect(setupSections).not.toContain("preview");
+    const setupFields = interiorSetupSteps.flatMap((s) => (s.sections ?? []).flatMap((sec) => sec.fields.map((f) => f.id)));
+    expect(setupFields).toContain("contact.phone");
+    expect(setupFields).not.toContain("identity.fullName");
+    expect(setupFields).not.toContain("contact.leadPreference");
     // The dashboard keeps every section editable.
     expect(interiorSteps.map((s) => s.id)).toContain("warranty");
   });

@@ -28,27 +28,57 @@ export const interiorSteps: StepConfig[] = [
 ];
 
 /**
- * First-time setup asks only what a homeowner needs to find and contact the studio, so a designer
- * can go live in a few minutes (mobile included). Everything else (pitch, links, travel radius,
- * styles, in-house capabilities, packages, room pricing, consultations, materials, team,
- * documents, warranty, working hours, detailed projects) is added later from the dashboard, where
- * every section of `interiorSteps` stays editable. Those items are RECOMMENDED in readiness, so they
- * never block going live.
+ * First-time setup asks only what a homeowner needs to find, judge and contact the studio, so a
+ * designer can go live in a few minutes (mobile included). Everything else (pitch, links, travel
+ * radius, styles, in-house capabilities, packages, room pricing, consultations, materials, team,
+ * documents, warranty, working hours, detailed projects, legal name, cover banner, privacy and lead
+ * preferences) is added later from the dashboard, where every section of `interiorSteps` stays
+ * editable. Those items are RECOMMENDED in readiness, so they never block going live.
+ * No separate review: the preview stays one tap away in the wizard header.
  */
 const SETUP_SECTIONS: Record<string, string[]> = {
   identity: ["providerType", "individualBasics", "companyBasics", "branding"],
-  location: ["primaryLocation", "branches"],
+  location: ["primaryLocation", "branches"], // branches: companies only (a Head Office is required)
   services: ["offerings"],
   pricing: ["startingPrice"],
   portfolio: ["gallery"],
-  contact: ["contactDetails", "readiness", "preview"],
+  contact: ["contactDetails"],
+};
+
+/** Fields inside the kept sections that only the dashboard asks for (owner effort, little value to a homeowner). */
+const SETUP_HIDDEN_FIELDS = new Set([
+  "identity.fullName", // ID-proof name: needed only for verification, asked in the dashboard
+  "identity.legalName",
+  "identity.yearEstablished",
+  "identity.teamSizeRange",
+  "identity.coverBanner",
+  "pricing.startingRateMaterialIncluded",
+  "pricing.startingRateLaborIncluded",
+  "contact.contactName",
+  "contact.showPhonePublicly",
+  "contact.isEmailPublic",
+  "contact.leadPreference",
+]);
+
+/** Section props for setup: ServiceCards drops its capacity questions (sq.ft range, projects at once). */
+const SETUP_SECTION_PROPS: Record<string, Record<string, unknown>> = {
+  offerings: { compact: true },
 };
 
 const setupStepsSeparate: StepConfig[] = interiorSteps
   .filter((s) => s.id in SETUP_SECTIONS)
   .map((s) => {
     const keep = SETUP_SECTIONS[s.id];
-    const step: StepConfig = { ...s, sections: (s.sections ?? []).filter((sec) => keep.includes(sec.id)) };
+    const step: StepConfig = {
+      ...s,
+      sections: (s.sections ?? [])
+        .filter((sec) => keep.includes(sec.id))
+        .map((sec) => ({
+          ...sec,
+          fields: sec.fields.filter((f) => !SETUP_HIDDEN_FIELDS.has(f.id)),
+          ...(SETUP_SECTION_PROPS[sec.id] ? { props: { ...sec.props, ...SETUP_SECTION_PROPS[sec.id] } } : {}),
+        })),
+    };
     if (s.id === "portfolio") {
       return {
         ...step,
@@ -100,7 +130,7 @@ function mergeSteps(a: StepConfig, b: StepConfig, label: string): StepConfig {
 }
 
 /**
- * First-time setup in 4 steps: About you & location -> Services & pricing -> Work photos -> Review & publish.
+ * First-time setup in 3 steps: About you & location -> Services & pricing -> Photos & contact (publish).
  * Section ids are unchanged (each edit still saves to its own section; readiness links use aliases).
  */
 export const interiorSetupSteps: StepConfig[] = (() => {
@@ -109,7 +139,10 @@ export const interiorSetupSteps: StepConfig[] = (() => {
   return [
     mergeSteps(get("identity"), get("location"), "About you & location"),
     mergeSteps(get("services"), get("pricing"), "Services & pricing"),
-    get("portfolio"),
-    get("contact"),
+    {
+      ...mergeSteps(get("portfolio"), get("contact"), "Photos & contact"),
+      title: "Photos of your work & contact",
+      description: "Photos are optional but get far more enquiries. Add the number clients should call, then go live.",
+    },
   ];
 })();

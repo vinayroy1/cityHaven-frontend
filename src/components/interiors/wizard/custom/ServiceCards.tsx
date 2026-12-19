@@ -42,8 +42,12 @@ const ICON: Record<string, LucideIcon> = {
   "Design Consultation Only": MessagesSquare,
 };
 
-/** Multi-select service cards; the selected set opens an inline panel with project types, size and capacity. */
-export default function ServiceCards({ values, form }: CustomStepProps<InteriorWizardValues>) {
+/**
+ * Multi-select service cards; the selected set opens an inline panel with project types, budgets and
+ * (outside quick setup, `props.compact`) project size and capacity.
+ */
+export default function ServiceCards({ values, form, props }: CustomStepProps<InteriorWizardValues>) {
+  const compact = Boolean(props?.compact);
   const selected = values.services?.servicesOffered ?? [];
   const [focus, setFocus] = useState<string | null>(null);
   const errs = form.formState.errors as Record<string, unknown>;
@@ -120,6 +124,7 @@ export default function ServiceCards({ values, form }: CustomStepProps<InteriorW
               />
             )}
           </Field>
+          {!compact && (
           <div className="grid gap-4 sm:grid-cols-3">
             <Field label="Smallest project" hint="sq.ft">
               {(id) => (
@@ -144,6 +149,7 @@ export default function ServiceCards({ values, form }: CustomStepProps<InteriorW
               )}
             </Field>
           </div>
+          )}
         </div>
       )}
     </div>

@@ -370,7 +370,21 @@ function ShellInner<V extends FormValues>({
 
   const required = step ? getRequiredFieldsForStep(step, values, { predicates }) : [];
   const missing = step ? missingRequiredForStep(step, values, { predicates }) : [];
-  const submitItemsLeft = readiness.items.filter((i) => i.level === "SUBMIT" && !i.done).length;
+  const submitItemsMissing = readiness.items.filter((i) => i.level === "SUBMIT" && !i.done);
+  // Last step: name what is still missing, each a link to where it is filled in (no separate review step needed).
+  const missingNote = (
+    <>
+      Before you can go live:{" "}
+      {submitItemsMissing.map((i, n) => (
+        <span key={i.id}>
+          {n > 0 && " · "}
+          <button type="button" onClick={() => goToStep(i.stepId, i.fieldPath)} className="font-semibold text-rose-600 underline underline-offset-2 dark:text-rose-400">
+            {i.label}
+          </button>
+        </span>
+      ))}
+    </>
+  );
   const statusPill = <SaveStatusPill status={autosave.status} lastSavedAt={autosave.lastSavedAt} onRetry={() => void autosave.flush()} />;
 
   const CustomStep = step?.kind === "custom" && step.component ? vertical.customComponents[step.component] : undefined;
@@ -557,11 +571,7 @@ function ShellInner<V extends FormValues>({
               </section>
 
               {actionBar}
-              {isLast && !readiness.canSubmit && (
-                <p className="mt-2 text-center text-xs text-slate-500">
-                  {submitItemsLeft} required {submitItemsLeft === 1 ? "item" : "items"} left before you can go live.
-                </p>
-              )}
+              {isLast && !readiness.canSubmit && <p className="mt-2 text-center text-xs text-slate-500">{missingNote}</p>}
               {exitHref && (
                 <p className="mt-3 text-center text-xs text-slate-500 sm:hidden">
                   <Link href={exitHref} onClick={() => void autosave.flush()} className="font-semibold underline underline-offset-2">
@@ -710,11 +720,7 @@ function ShellInner<V extends FormValues>({
                       : undefined
                   }
                 />
-                {isLast && !readiness.canSubmit && (
-                  <p className="mt-2 text-center text-xs text-slate-500 lg:text-right">
-                    {submitItemsLeft} required {submitItemsLeft === 1 ? "item" : "items"} left before you can go live.
-                  </p>
-                )}
+                {isLast && !readiness.canSubmit && <p className="mt-2 text-center text-xs text-slate-500 lg:text-right">{missingNote}</p>}
                 {exitHref && (
                   <p className="mt-3 text-center sm:hidden">
                     <Link href={exitHref} onClick={() => void autosave.flush()} className="text-xs font-medium text-slate-500 underline underline-offset-2">

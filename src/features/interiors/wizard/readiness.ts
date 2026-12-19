@@ -41,7 +41,8 @@ export const interiorReadinessRules: ReadinessRule<V>[] = [
     label: "Add your display / business name",
     levels: ["SUBMIT", "PUBLISH"],
     fieldPath: "identity.displayName",
-    check: (v) => (isCompany(v) ? filled(v.identity.businessName) : filled(v.identity.displayName) && filled(v.identity.fullName)),
+    // Same rule as the backend: the full (ID) name is asked later, for verification only.
+    check: (v) => (isCompany(v) ? filled(v.identity.businessName) : filled(v.identity.displayName)),
   },
   // About is optional: when left empty the server writes one from the owner's details.
   {
