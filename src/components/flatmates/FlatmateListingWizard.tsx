@@ -87,7 +87,7 @@ const SLEEP_SCHEDULE_OPTIONS = ["Flexible", "Early Bird", "Night Owl"];
 const FLATMATE_DRAFT_KEY = "awasio.flatmateDraft.v1";
 
 /** Intent -> Location & budget -> Room & lifestyle -> Preview & publish. */
-const LAST_STEP = 4;
+const LAST_STEP = 2;
 
 export function FlatmateListingWizard({
   onSaved,
@@ -280,8 +280,8 @@ export function FlatmateListingWizard({
   const { save: saveDraft, clear: clearDraft } = useBrowserDraft(
     FLATMATE_DRAFT_KEY,
     { ...draft, step },
-    // Drafts from the old 5-step flow: never restore past the last step.
-    { ...draftSetters, step: (v: number) => setStep(Math.min(Math.max(1, Number(v) || 1), LAST_STEP)) },
+    // Drafts from the old 4-step flow: steps 1–2 are now step 1, steps 3–4 are step 2.
+    { ...draftSetters, step: (v: number) => setStep(Math.min(Math.max(1, Math.ceil((Number(v) || 1) / 2)), LAST_STEP)) },
     !onSaved, // staff-assisted mode: no browser draft
   );
 
@@ -377,7 +377,7 @@ export function FlatmateListingWizard({
   };
 
   const handleNextStep = () => {
-    if (step === 2) {
+    if (step === 1) {
       if (!cityName) {
         toast.error("Please select a city");
         return;
@@ -511,7 +511,7 @@ export function FlatmateListingWizard({
     <div className="mx-auto max-w-4xl py-1 sm:py-6">
       {/* Step Indicator: compact "Step x of 4" + bar on mobile, full stepper from sm */}
       {(() => {
-        const STEP_LABELS = ["Intent", "Location & Budget", "Room & Lifestyle", "Preview & Publish"];
+        const STEP_LABELS = ["Listing & Location", "Details & Publish"];
         return (
           <div className="mb-5 rounded-2xl sm:mb-8 border border-slate-200/80 bg-white/80 p-4 shadow-sm backdrop-blur dark:border-slate-800 dark:bg-slate-900/80">
             <div className="sm:hidden">
@@ -643,8 +643,8 @@ export function FlatmateListingWizard({
         </div>
       )}
 
-      {/* STEP 2: Location & Budget */}
-      {step === 2 && (
+      {/* STEP 1 (cont.): Location & Budget, below the intent choice */}
+      {step === 1 && (
         <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300 rounded-3xl border border-slate-200/90 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
           <div className="space-y-1">
             <h2 className="text-xl font-bold text-slate-900 dark:text-white">
@@ -819,8 +819,8 @@ export function FlatmateListingWizard({
         </div>
       )}
 
-      {/* STEP 3: Room & Property Details */}
-      {step === 3 && (
+      {/* STEP 2: Room & Property Details */}
+      {step === 2 && (
         <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300 rounded-3xl border border-slate-200/90 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
           <div className="space-y-1">
             <h2 className="text-xl font-bold text-slate-900 dark:text-white">
@@ -970,8 +970,8 @@ export function FlatmateListingWizard({
         </div>
       )}
 
-      {/* Lifestyle & roomie compatibility: on the same step as room details (4 steps in all). */}
-      {step === 3 && (
+      {/* Lifestyle & roomie compatibility: on the same step as room details (2 steps in all). */}
+      {step === 2 && (
         <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300 rounded-3xl border border-slate-200/90 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
           <div className="space-y-1">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 text-xs font-semibold w-fit">
@@ -1187,8 +1187,8 @@ export function FlatmateListingWizard({
         </div>
       )}
 
-      {/* STEP 5: Photos & Preview & Publish */}
-      {step === 4 && (
+      {/* STEP 2 (cont.): Contact, about you, photos, then Publish */}
+      {step === 2 && (
         <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
           <div className="rounded-3xl border border-slate-200/90 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900 space-y-5">
             <div className="space-y-1">
@@ -1617,21 +1617,6 @@ export function FlatmateListingWizard({
                   className="rounded-2xl resize-none text-sm"
                 />
               </div>
-            </div>
-          </div>
-
-          {/* Quick Review Box */}
-          <div className="rounded-3xl border border-emerald-200 bg-emerald-50/50 dark:border-emerald-900/50 dark:bg-emerald-950/20 p-5 flex items-start gap-4">
-            <div className="w-10 h-10 rounded-2xl bg-emerald-500 text-white flex items-center justify-center shrink-0 shadow-md">
-              <ShieldCheck className="w-5 h-5" />
-            </div>
-            <div className="space-y-1 text-xs">
-              <h4 className="font-bold text-slate-900 dark:text-white text-sm">
-                Ready to find verified flatmates?
-              </h4>
-              <p className="text-slate-600 dark:text-slate-400">
-                Your listing will be published immediately on Awasio&apos;s Roomie network. Seekers can send you introduction notes and direct contact requests with no brokerage fees.
-              </p>
             </div>
           </div>
         </div>
