@@ -14,7 +14,7 @@ import type { PropertySearchItem } from "@/types/propertySearch.types";
 
 function SkeletonGrid({ count = 6 }: { count?: number }) {
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2 xl:grid-cols-3">
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
       {Array.from({ length: count }).map((_, i) => (
         <div key={i} className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
           <Skeleton className="aspect-[16/9] w-full rounded-none dark:bg-slate-800" />
@@ -98,7 +98,7 @@ export function ResultsList({ results }: { results: SearchResults }) {
 
   return (
     <div className="space-y-3">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {visible.map((item, idx) => (
           <React.Fragment key={item.id}>
             {isFlatmate ? (

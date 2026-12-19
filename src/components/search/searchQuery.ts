@@ -483,7 +483,7 @@ export function hasClientRefinements(state: SearchState): boolean {
     r.areaMin != null ||
     r.areaMax != null ||
     Boolean(r.food && r.food.length > 0 && r.food.length < 4) ||
-    Boolean(r.flatmateMode && r.flatmateMode.length > 0) ||
+    Boolean(r.flatmateMode && r.flatmateMode.length > 0 && r.flatmateMode.length < 3) ||
     Boolean(r.roomType && r.roomType.length > 0) ||
     Boolean(r.gender && r.gender.length > 0) ||
     Boolean(r.diet && r.diet.length > 0) ||
@@ -836,7 +836,8 @@ export function countActiveFilters(state: SearchState): number {
   if (r.areaMin != null || r.areaMax != null) n += 1;
   
   if (state.intent === "COMMERCIAL" && state.transaction) n += 1;
-  if (r.flatmateMode?.length) n += r.flatmateMode.length;
+  // All three modes selected is the default (no restriction).
+  if (r.flatmateMode?.length && r.flatmateMode.length < 3) n += r.flatmateMode.length;
   if (r.roomType?.length) n += r.roomType.length;
   if (r.gender?.length) n += r.gender.length;
   if (r.diet?.length) n += r.diet.length;
@@ -904,7 +905,7 @@ export function describeFilters(
       });
     }
   }
-  (state.refine.flatmateMode || []).forEach((v) => {
+  (state.refine.flatmateMode?.length === 3 ? [] : state.refine.flatmateMode || []).forEach((v) => {
     const labelMap: Record<string, string> = {
       HAVE_ROOM: "Room Available",
       NEED_ROOM: "Looking for Room",

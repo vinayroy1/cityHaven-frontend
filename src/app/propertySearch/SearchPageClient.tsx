@@ -345,7 +345,7 @@ function SearchPageView({
             onOpenFilters={() => openFilters()}
           />
           <div
-            className={`md:hidden overflow-hidden transition-[max-height,opacity,margin] duration-200 ease-out ${
+            className={`lg:hidden overflow-hidden transition-[max-height,opacity,margin] duration-200 ease-out ${
               isScrolledDown
                 ? "max-h-0 opacity-0 pointer-events-none -mt-1"
                 : "max-h-16 opacity-100 mt-2"
@@ -410,7 +410,7 @@ function SearchPageView({
       )}
 
       {/* Floating Bottom Filter Button (NoBroker / 99acres style on mobile) */}
-      <div className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom)+var(--signup-bar,0px))] right-4 transition-[bottom] duration-300 z-40 md:hidden">
+      <div className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom)+var(--signup-bar,0px))] right-4 transition-[bottom] duration-300 z-40 lg:hidden">
         <button
           type="button"
           onClick={() => openFilters()}

@@ -10,13 +10,10 @@ import {
   Loader2,
   SlidersHorizontal,
   ChevronRight,
-  Home,
-  UserPlus,
 } from "lucide-react";
 import dynamic from "next/dynamic";
 import { HeaderNav } from "@/app/homePage/components/HeaderNav";
-import { FlatmateCard } from "@/components/flatmates/FlatmateCard";
-import { FlatmateGridSkeleton } from "@/components/flatmates/FlatmateCardSkeleton";
+import { FlatmateModeLegend, FlatmateSearchCard, FlatmateSearchCardSkeleton } from "@/components/flatmates/FlatmateSearchCard";
 import { canonicalizeCity, CitySelectorDropdown } from "@/components/search/CitySelectorDropdown";
 import { LocationSearchInput } from "@/components/search/LocationSearchInput";
 import { FilterRail } from "@/components/search/FilterSheet";
@@ -53,17 +50,19 @@ type FlatmatesDiscoveryPageProps = {
 };
 
 const locationSlug = (value: string) => value.trim().toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
-const SINGLE_SELECT_FLATMATE_FILTERS = new Set(["flatmateMode", "roomType", "gender", "diet", "bhkTypes", "furnishing"]);
+const SINGLE_SELECT_FLATMATE_FILTERS = new Set(["roomType", "gender", "diet", "bhkTypes", "furnishing"]);
 
-const FLATMATE_MODE_TABS: Array<{
-  label: string;
-  mode: FlatmateListingMode;
-  icon: React.ComponentType<{ className?: string }>;
-}> = [
-  { label: "Room Available", mode: "HAVE_ROOM", icon: Home },
-  { label: "Room Seeker", mode: "NEED_ROOM", icon: Search },
-  { label: "Buddy Up", mode: "BUDDY_UP", icon: UserPlus },
-];
+/** Every listing type; all selected (the default) means no restriction. */
+const ALL_FLATMATE_MODES: FlatmateListingMode[] = ["HAVE_ROOM", "NEED_ROOM", "BUDDY_UP"];
+
+const modesLabel = (modes: string[]) =>
+  modes.length === 1
+    ? modes[0] === "HAVE_ROOM"
+      ? "rooms available"
+      : modes[0] === "NEED_ROOM"
+        ? "room seekers"
+        : "buddy-up teams"
+    : "flatmate listings";
 
 /** Filters live in the query string (`r.*` keys) so they survive reloads, sharing and back/forward. */
 const filtersFromQuery = (query: string): SearchState => {
@@ -72,14 +71,14 @@ const filtersFromQuery = (query: string): SearchState => {
   s.q = "";
   s.cityName = undefined;
   s.localities = [];
-  if (!s.refine.flatmateMode?.length) s.refine.flatmateMode = ["HAVE_ROOM"];
+  if (!s.refine.flatmateMode?.length) s.refine.flatmateMode = [...ALL_FLATMATE_MODES];
   return s;
 };
 
 const filtersToQuery = (state: SearchState): string => {
   const sp = buildSearchParams({ ...state, intent: "FLATMATE" });
   for (const key of ["q", "city", "locality", "intent"]) sp.delete(key);
-  if (sp.get("r.mode") === "HAVE_ROOM") sp.delete("r.mode");
+  if ((state.refine.flatmateMode?.length ?? 0) >= ALL_FLATMATE_MODES.length) sp.delete("r.mode");
   return sp.toString();
 };
 
@@ -109,13 +108,13 @@ export default function FlatmatesDiscoveryPage({
   const [filterState, setFilterState] = useState<SearchState>(() => {
     const s = initialSearchState("");
     s.intent = "FLATMATE";
-    s.refine.flatmateMode = ["HAVE_ROOM"];
+    s.refine.flatmateMode = [...ALL_FLATMATE_MODES];
     return s;
   });
   const [appliedFilterState, setAppliedFilterState] = useState<SearchState>(() => {
     const s = initialSearchState("");
     s.intent = "FLATMATE";
-    s.refine.flatmateMode = ["HAVE_ROOM"];
+    s.refine.flatmateMode = [...ALL_FLATMATE_MODES];
     return s;
   });
   const [page, setPage] = useState(1);
@@ -138,21 +137,8 @@ export default function FlatmatesDiscoveryPage({
   };
 
   const refine = appliedFilterState.refine;
-  const mode = (refine.flatmateMode?.[0] as FlatmateListingMode | undefined) || "HAVE_ROOM";
-
-  const handleSelectMode = (selectedMode: FlatmateListingMode) => {
-    const nextFilters: SearchState = {
-      ...filterState,
-      refine: {
-        ...filterState.refine,
-        flatmateMode: [selectedMode],
-      },
-    };
-    setFilterState(nextFilters);
-    setAppliedFilterState(nextFilters);
-    setPage(1);
-    pushFilters(window.location.pathname, nextFilters);
-  };
+  const modes = refine.flatmateMode?.length ? refine.flatmateMode : ALL_FLATMATE_MODES;
+  const allModes = modes.length >= ALL_FLATMATE_MODES.length;
   // "Any Gender" is no restriction; the API compares against a concrete gender.
   const gender = refine.gender?.[0]?.includes("Any") ? undefined : refine.gender?.[0]?.replace(" Only", "");
   const preferredDiet = refine.diet?.[0] === "Any Diet" ? undefined : refine.diet?.[0];
@@ -189,7 +175,7 @@ export default function FlatmatesDiscoveryPage({
   }, [initialCity, router, portalCountry]);
 
   const { data, isLoading, isFetching } = useSearchFlatmatesQuery({
-    mode,
+    mode: allModes ? undefined : modes.join(","),
     countryCode: portalCountry.code,
     city: city || undefined,
     locality: localities.length ? localities.join(",") : undefined,
@@ -228,7 +214,7 @@ export default function FlatmatesDiscoveryPage({
   };
 
   const hasInitialData = initialItems.length > 0;
-  const filteredInitialItems = initialItems.filter((item) => item.mode === mode);
+  const filteredInitialItems = initialItems.filter((item) => modes.includes(item.mode));
   const listings = data?.items ?? (hasInitialData ? (filteredInitialItems.length > 0 ? filteredInitialItems : initialItems) : []);
   const total = data?.total ?? (hasInitialData ? (filteredInitialItems.length > 0 ? filteredInitialItems.length : initialTotal) : 0);
   const showSkeleton = (isLoading || isFetching) && listings.length === 0;
@@ -304,34 +290,7 @@ export default function FlatmatesDiscoveryPage({
         {/* Filters and Controls */}
         <section className="mx-auto w-full max-w-7xl px-3 py-2 sm:px-6 sm:py-5 lg:px-8">
           <div className="flex flex-col gap-2.5 rounded-2xl border border-slate-200/90 bg-white p-3 shadow-xs dark:border-slate-800 dark:bg-slate-900 sm:gap-4 sm:rounded-3xl sm:p-5">
-            {/* Header Tabs for Flatmate Category Filter (Like Home Screen Buy / Rent / Commercial) */}
-            <div
-              className="no-scrollbar flex items-center gap-4 sm:gap-6 overflow-x-auto border-b border-slate-100 pb-1 dark:border-slate-800"
-              aria-label="Flatmate categories"
-            >
-              {FLATMATE_MODE_TABS.map((tab) => {
-                const isActive = mode === tab.mode;
-                const Icon = tab.icon;
-                return (
-                  <button
-                    key={tab.label}
-                    type="button"
-                    aria-pressed={isActive}
-                    onClick={() => handleSelectMode(tab.mode)}
-                    className={`shrink-0 flex items-center gap-1.5 border-b-2 pb-2.5 text-xs sm:text-sm font-bold transition-all ${
-                      isActive
-                        ? "border-rose-600 text-rose-600 dark:border-rose-400 dark:text-rose-400"
-                        : "border-transparent text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
-                    }`}
-                  >
-                    <Icon className={`h-3.5 w-3.5 sm:h-4 sm:w-4 ${isActive ? "text-rose-600 dark:text-rose-400" : "text-slate-400"}`} />
-                    <span>{tab.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-2 min-w-0 md:grid-cols-[auto_minmax(12rem,1fr)_auto]">
+            <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-2 min-w-0 lg:grid-cols-[auto_minmax(12rem,1fr)_auto]">
               <CitySelectorDropdown
                 compact
                 selectedCityName={cityDraft}
@@ -354,7 +313,7 @@ export default function FlatmatesDiscoveryPage({
                 type="button"
                 disabled={isLoading || isFetching}
                 onClick={() => runSearch()}
-                className={`hidden h-11 items-center justify-center gap-2 rounded-xl bg-rose-600 px-6 text-sm font-bold text-white shadow-md shadow-rose-600/20 transition hover:bg-rose-700 active:scale-[0.98] md:flex ${
+                className={`hidden h-11 items-center justify-center gap-2 rounded-xl bg-rose-600 px-6 text-sm font-bold text-white shadow-md shadow-rose-600/20 transition hover:bg-rose-700 active:scale-[0.98] lg:flex ${
                   isLoading || isFetching ? "opacity-75 cursor-not-allowed" : ""
                 }`}
               >
@@ -373,7 +332,7 @@ export default function FlatmatesDiscoveryPage({
             </div>
 
             {/* Mobile Actions: Filters & Search side-by-side to save height */}
-            <div className="grid grid-cols-2 gap-2 md:hidden">
+            <div className="grid grid-cols-2 gap-2 lg:hidden">
               <button
                 type="button"
                 onClick={() => setFiltersOpen(true)}
@@ -429,23 +388,13 @@ export default function FlatmatesDiscoveryPage({
                 <div>
                   <span className="sm:hidden">
                     <span className="font-bold text-slate-900 dark:text-white">{listings.length}</span>{" "}
-                    {mode === "HAVE_ROOM"
-                      ? "rooms available"
-                      : mode === "NEED_ROOM"
-                        ? "room seekers"
-                        : "buddy-up listings"}{" "}
+                    {modesLabel(modes)}{" "}
                     {city ? <span className="font-medium text-rose-600">in {city}</span> : ""}
                   </span>
                   <span className="hidden sm:inline">
                     Showing <span className="font-bold text-slate-900 dark:text-white">{listings.length}</span> of{" "}
                     <span className="font-bold text-slate-900 dark:text-white">{total}</span>{" "}
-                    {mode === "HAVE_ROOM"
-                      ? "rooms available"
-                      : mode === "NEED_ROOM"
-                        ? "room seekers"
-                        : mode === "BUDDY_UP"
-                          ? "buddy-up teams"
-                          : "flatmate listings"}{" "}
+                    {modesLabel(modes)}{" "}
                     in {city ? <span className="font-semibold text-rose-600">{city}</span> : <span>India</span>}
                   </span>
                 </div>
@@ -461,13 +410,23 @@ export default function FlatmatesDiscoveryPage({
 
           <CountryResultsBanner countryCode={city ? initialCountry ?? "IN" : null} what="listings" className="mb-3" />
 
+          {listings.length > 0 && (
+            <div className="mb-3 px-0.5">
+              <FlatmateModeLegend modes={modes} />
+            </div>
+          )}
+
           {/* Cards Grid */}
           {showSkeleton ? (
-            <FlatmateGridSkeleton count={6} />
+            <div className="flex flex-col gap-3 sm:gap-4">
+              {Array.from({ length: 4 }, (_, i) => (
+                <FlatmateSearchCardSkeleton key={i} />
+              ))}
+            </div>
           ) : listings.length > 0 ? (
-            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 sm:gap-4.5">
+            <div className="flex flex-col gap-3 sm:gap-4">
               {listings.map((item, idx) => (
-                <FlatmateCard key={item.id} listing={item} priority={idx < 2} />
+                <FlatmateSearchCard key={item.id} listing={item} priority={idx < 2} />
               ))}
               <div className="col-span-full">
                 <PagingLimitNote limit={pagingLimitOf(data)} />
@@ -480,7 +439,7 @@ export default function FlatmatesDiscoveryPage({
               </div>
               <div className="space-y-1">
                 <h3 className="text-lg font-bold text-slate-900 dark:text-white">
-                  No {mode === "HAVE_ROOM" ? "rooms available" : mode === "NEED_ROOM" ? "room seekers" : mode === "BUDDY_UP" ? "buddy-up listings" : "flatmate listings"} found in {city} {localities.length ? `(${localities.join(", ")})` : ""}
+                  No {modesLabel(modes)} found in {city} {localities.length ? `(${localities.join(", ")})` : ""}
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
                   Be the first one to post a room or your requirement in this area and connect with thousands of active room seekers!
@@ -499,7 +458,7 @@ export default function FlatmatesDiscoveryPage({
           )}
             </div>
 
-            <div className="hidden pt-5 md:block">
+            <div className="hidden pt-5 lg:block">
               <FilterRail
                 state={filterState}
                 singleSelectKeys={SINGLE_SELECT_FLATMATE_FILTERS}

@@ -48,6 +48,11 @@ function sectionActiveCount(section: FilterSection, s: SearchState): number {
       return s.refine.bathroomsMin != null ? 1 : 0;
     case "transaction":
       return s.transaction ? 1 : 0;
+    case "flatmateMode": {
+      // All three listing types ticked is the default, not a restriction.
+      const n = s.refine.flatmateMode?.length ?? 0;
+      return n >= 3 ? 0 : n;
+    }
     default:
       return ((s.refine[section.key] as string[]) || []).length;
   }
@@ -323,7 +328,7 @@ export function FilterRail({
   };
   const count = countActiveFilters(draft);
   return (
-    <aside className="sticky top-[8.5rem] hidden h-fit max-h-[calc(100vh-10rem)] w-[300px] shrink-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 md:flex">
+    <aside className="sticky top-[8.5rem] hidden h-fit max-h-[calc(100vh-10rem)] w-[300px] shrink-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 lg:flex">
       <div className="flex shrink-0 items-center justify-between border-b border-slate-100 px-5 py-4 dark:border-slate-800">
         <p className="text-base font-bold text-slate-900 dark:text-white">
           Filters {count > 0 && <span className="ml-1 text-rose-600 dark:text-rose-400">({count})</span>}

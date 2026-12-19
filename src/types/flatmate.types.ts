@@ -96,7 +96,8 @@ export interface FlatmateListing {
 }
 
 export interface FlatmateSearchParams {
-  mode?: FlatmateListingMode;
+  /** One mode or a comma list ("HAVE_ROOM,NEED_ROOM"); omitted = every mode. */
+  mode?: FlatmateListingMode | string;
   /** Portal country; the backend ignores it when a city/locality is given. */
   countryCode?: string;
   city?: string;

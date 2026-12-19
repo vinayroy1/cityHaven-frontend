@@ -246,7 +246,7 @@ export function AgentsDirectoryClient({ initialCity = "", initialLocality = "", 
               </div>
 
               {/* Desktop Filters & Dedicated Search Button */}
-              <div className="hidden md:flex items-center gap-1.5 shrink-0">
+              <div className="hidden lg:flex items-center gap-1.5 shrink-0">
                 <FilterSelect size="sm" className="w-40" ariaLabel="Filter by property type" value={specialtyDraft} onChange={setSpecialtyDraft}
                   options={SPECIALTIES.map((sp) => ({ value: sp, label: sp }))} />
 
@@ -266,7 +266,7 @@ export function AgentsDirectoryClient({ initialCity = "", initialLocality = "", 
             </div>
 
             {/* Row 2 on Mobile: Specialty + Sort Filters + Dedicated Mobile Search Button */}
-            <div className="flex md:hidden items-center gap-1.5 pt-0.5">
+            <div className="flex lg:hidden items-center gap-1.5 pt-0.5">
               <FilterSelect size="sm" className="h-9 flex-1" ariaLabel="Filter by property type" value={specialtyDraft} onChange={setSpecialtyDraft}
                 options={SPECIALTIES.map((sp) => ({ value: sp, label: sp }))} />
 
