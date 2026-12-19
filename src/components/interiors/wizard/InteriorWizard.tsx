@@ -21,8 +21,11 @@ const UNDER_REVIEW = new Set<InteriorListingStatus | undefined>([InteriorListing
 export function InteriorWizard({
   startNew = false,
   prefill,
+  belowSiteHeader = false,
 }: {
   startNew?: boolean;
+  /** The page renders the sticky site header above the wizard (desktop). */
+  belowSiteHeader?: boolean;
   /** City / locality page: where the new listing starts. */
   prefill?: ListingPlacePrefill;
 } = {}) {
@@ -93,6 +96,7 @@ export function InteriorWizard({
       vertical={config}
       layout="steps"
       bannerIcon={<Sofa className="h-8 w-8" />}
+      belowSiteHeader={belowSiteHeader}
       heading={profile?.id ? `Set up ${listingName}` : "List your interior studio on Awasio"}
       subheading="About 3 minutes. Saved as you go — add more details later from your dashboard."
       exitHref={exitHref}

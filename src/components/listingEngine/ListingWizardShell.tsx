@@ -60,6 +60,8 @@ export type ListingWizardShellProps<V extends FormValues> = {
   layout?: "rail" | "steps";
   /** "steps" layout: icon shown in the intro banner. */
   bannerIcon?: React.ReactNode;
+  /** The page shows the sticky site header above the wizard (lg+): desktop side panels stick below it. */
+  belowSiteHeader?: boolean;
 };
 
 const readStepParam = () => {
@@ -121,6 +123,7 @@ function ShellInner<V extends FormValues>({
   publishLabel = "Publish",
   layout = "rail",
   bannerIcon,
+  belowSiteHeader = false,
 }: ListingWizardShellProps<V>) {
   const form = useForm<V>({ defaultValues: vertical.initialValues as DefaultValues<V>, mode: "onTouched" });
   const loaded = vertical.load();
@@ -608,7 +611,7 @@ function ShellInner<V extends FormValues>({
 
             <div className="mt-4 grid gap-6 lg:mt-0 lg:grid-cols-[230px_minmax(0,1fr)] xl:grid-cols-[240px_minmax(0,1fr)_320px]">
               <aside className="hidden lg:block">
-                <div className="sticky top-6 space-y-4">
+                <div className={cn("sticky space-y-4", belowSiteHeader ? "top-24" : "top-6")}>
                   {heading && <p className="px-2 text-xs font-semibold uppercase tracking-wide text-rose-500">{heading}</p>}
                   <Stepper steps={visibleSteps} phases={vertical.phases} current={idx} maxVisited={maxVisited} onNavigate={goToIndex} statusFor={statusFor} errorStepId={errorStepId} />
                   {exitHref && (
@@ -731,7 +734,7 @@ function ShellInner<V extends FormValues>({
               </main>
 
               <aside className="hidden space-y-4 xl:block">
-                <div className="sticky top-6 max-h-[calc(100vh-3rem)] space-y-4 overflow-y-auto">
+                <div className={cn("sticky space-y-4 overflow-y-auto", belowSiteHeader ? "top-24 max-h-[calc(100vh-7.5rem)]" : "top-6 max-h-[calc(100vh-3rem)]")}>
                   <ScoreCard score={score} />
                   {vertical.renderPreview ? (
                     <section aria-label="Live preview" className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
