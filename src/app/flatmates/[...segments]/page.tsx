@@ -2,7 +2,7 @@
 
 import { useAutoAdvance } from "@/components/common/useAutoAdvance";
 import { cdnImageUrl } from "@/config/cdn";
-import React, { useState } from "react";
+import React from "react";
 import { useParams } from "next/navigation";
 import { flatmateSearchPath } from "@/features/flatmates/paths";
 import Link from "next/link";
@@ -11,7 +11,6 @@ import {
   MapPin,
   Users,
   ShieldCheck,
-  HeartHandshake,
   Share2,
   Utensils,
   PawPrint,
@@ -35,10 +34,8 @@ import {
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import dynamic from "next/dynamic";
 import { HeaderNav } from "@/app/homePage/components/HeaderNav";
 import { useGetFlatmateListingQuery } from "@/features/flatmates/api";
 import { BackButton } from "@/components/common/BackButton";
@@ -52,11 +49,7 @@ import { NearbyLandmarksCompact } from "@/components/nearby/NearbyLandmarksCompa
 import { ResponseBadge } from "@/components/leads/ResponseBadge";
 import { formatMoney as fm } from "@/lib/money";
 import { useAutoRevealOnReturn } from "@/lib/signupRedirect";
-
-const FlatmateContactModal = dynamic(
-  () => import("@/components/flatmates/FlatmateContactModal").then((mod) => mod.FlatmateContactModal),
-  { ssr: false }
-);
+import { FlatmateContactActions, useFlatmateContact } from "@/components/flatmates/FlatmateContactActions";
 
 const normalizeR2Url = (url?: string | null): string => {
   if (!url) return "";
@@ -71,16 +64,10 @@ export default function FlatmateDetailPage() {
     skip: !slug,
   });
 
-  const [isContactModalOpen, setIsContactModalOpen] = useState(false);
-  const [autoUnlock, setAutoUnlock] = useState(false);
-  // Back from signup / login: open the contact and unlock it without another tap.
-  useAutoRevealOnReturn(
-    () => {
-      setAutoUnlock(true);
-      setIsContactModalOpen(true);
-    },
-    { enabled: Boolean(listing) },
-  );
+  // One reveal state for the sidebar and the mobile bar; no popup (same as every other listing).
+  const contactState = useFlatmateContact(listing?.id);
+  // Back from signup / login: reveal without another tap.
+  useAutoRevealOnReturn(() => void contactState.reveal(), { enabled: Boolean(listing) });
 
   const handleShare = async () => {
     if (typeof window === "undefined") return;
@@ -819,32 +806,8 @@ export default function FlatmateDetailPage() {
                   )}
                 </div>
 
-                {/* Primary CTA */}
-                <Button
-                  type="button"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    setIsContactModalOpen(true);
-                  }}
-                  className={`w-full h-12 rounded-full text-white font-extrabold text-sm shadow-lg transition active:scale-95 ${
-                    isBuddyUp
-                      ? "bg-amber-600 hover:bg-amber-700 shadow-amber-600/30"
-                      : "bg-rose-600 hover:bg-rose-700 shadow-rose-600/30"
-                  }`}
-                >
-                  {isBuddyUp ? (
-                    <>
-                      <Users className="w-4 h-4 mr-2" />
-                      Team Up with {displayName}
-                    </>
-                  ) : (
-                    <>
-                      <HeartHandshake className="w-4 h-4 mr-2" />
-                      Connect with {displayName}
-                    </>
-                  )}
-                </Button>
+                {/* Primary CTA: same View Contact → Call / WhatsApp as every listing */}
+                <FlatmateContactActions listing={listing} state={contactState} />
 
                 {/* Trust and Safety Points */}
                 <div className="space-y-2 pt-1 border-t border-slate-100 dark:border-slate-800">
@@ -901,37 +864,11 @@ export default function FlatmateDetailPage() {
             {listing.mode === "HAVE_ROOM" ? "per month" : isBuddyUp ? "team target budget" : "target budget"}
           </p>
         </div>
-        <Button
-          type="button"
-          onClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            setIsContactModalOpen(true);
-          }}
-          className={`h-11 shrink-0 rounded-xl px-5 text-sm font-bold text-white ${
-            isBuddyUp ? "bg-amber-600 hover:bg-amber-700" : "bg-rose-600 hover:bg-rose-700"
-          }`}
-        >
-          {isBuddyUp ? (
-            <>
-              <Users className="mr-1.5 h-4 w-4" /> Team Up
-            </>
-          ) : (
-            <>
-              <HeartHandshake className="mr-1.5 h-4 w-4" /> Connect
-            </>
-          )}
-        </Button>
+        <div className={contactState.contact ? "min-w-0 flex-[1.6]" : "shrink-0"}>
+          <FlatmateContactActions listing={listing} state={contactState} compact />
+        </div>
       </div>
 
-      {isContactModalOpen && (
-        <FlatmateContactModal
-          listing={listing}
-          isOpen={isContactModalOpen}
-          onClose={() => setIsContactModalOpen(false)}
-          autoUnlock={autoUnlock}
-        />
-      )}
     </div>
   );
 }

@@ -2,7 +2,7 @@
 import { cdnImageUrl } from "@/config/cdn";
 import { flatmatePath } from "@/features/flatmates/paths";
 
-import React, { useState } from "react";
+import React from "react";
 import { useRouter } from "next/navigation";
 import { CardTitleLink } from "@/components/common/CardTitleLink";
 import {
@@ -10,7 +10,6 @@ import {
   Calendar,
   Sparkles,
   ShieldCheck,
-  HeartHandshake,
   Home,
   Search,
   Users,
@@ -32,9 +31,7 @@ import {
   CARD_CONTACT_BUTTON,
   CARD_CONTACT_LABEL,
 } from "@/components/common/cardContactStyle";
-import dynamic from "next/dynamic";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import type { FlatmateListing } from "@/types/flatmate.types";
 import { useCardImageSwipe } from "@/components/common/useCardImageSwipe";
 import { SeekerAvatarPlaceholder } from "./SeekerAvatarPlaceholder";
@@ -60,17 +57,13 @@ export const isRealUserPhoto = (url?: string | null): boolean => {
 import { FlatmateCardContactButton } from "./FlatmateCardContactButton";
 import { PhotoDots } from "@/components/common/PhotoDots";
 
-const FlatmateContactModal = dynamic(
-  () =>
-    import("./FlatmateContactModal").then((mod) => mod.FlatmateContactModal),
-  { ssr: false },
-);
 
 export interface FlatmateCardProps {
   listing: FlatmateListing;
   priority?: boolean;
   layout?: "auto" | "vertical" | "horizontal";
   /** The site-wide card "View Contact" button (CARD_CONTACT_BUTTON) instead of Connect / Team Up, e.g. on the homepage. */
+  /** @deprecated contact is always the inline reveal now */
   uniformContact?: boolean;
 }
 
@@ -83,10 +76,8 @@ export function FlatmateCard({
   listing,
   priority = false,
   layout = "auto",
-  uniformContact = true,
 }: FlatmateCardProps) {
   const router = useRouter();
-  const [isContactModalOpen, setIsContactModalOpen] = useState(false);
   const detailsHref = flatmatePath(listing);
 
   const isPlaceListing = listing.mode === "HAVE_ROOM";
@@ -489,7 +480,7 @@ export function FlatmateCard({
           {/* UNIFIED FOOTER: Always fixed h-11 on mobile, h-12 on desktop */}
           <div
             className={`flex items-center justify-between gap-2 border-t border-slate-100 px-3 sm:px-3.5 dark:border-slate-800/80 ${
-              uniformContact ? "min-h-14 py-2.5" : "h-11 sm:h-12"
+              "min-h-14 py-2.5"
             }`}
           >
             <div className="flex items-center gap-2 min-w-0">
@@ -531,33 +522,10 @@ export function FlatmateCard({
             </div>
 
             <div className="flex items-center gap-1.5 shrink-0">
-              {uniformContact ? (
-                <FlatmateCardContactButton listingId={listing.id} className={CARD_CONTACT_BUTTON.compact} />
-              ) : (
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    setIsContactModalOpen(true);
-                  }}
-                  className="h-7 rounded-full text-white font-semibold text-[11px] px-3 shadow-xs bg-rose-600 hover:bg-rose-700 transition-transform active:scale-95"
-                >
-                  <HeartHandshake className="w-3 h-3 mr-1" />
-                  Connect
-                </Button>
-              )}
+              <FlatmateCardContactButton listingId={listing.id} className={CARD_CONTACT_BUTTON.compact} />
             </div>
           </div>
         </article>
-
-        {isContactModalOpen && (
-          <FlatmateContactModal
-            listing={listing}
-            isOpen={isContactModalOpen}
-            onClose={() => setIsContactModalOpen(false)}
-          />
-        )}
       </>
     );
   }
@@ -826,9 +794,7 @@ export function FlatmateCard({
             className={`flex ${
               isVertical
                 ? "h-11 sm:h-12 mt-auto pt-1"
-                : uniformContact
-                  ? "mt-auto pt-2"
-                  : "h-7 sm:h-8 mt-auto pt-1"
+                : "mt-auto pt-2"
             } shrink-0 items-center justify-between border-t border-slate-100 dark:border-slate-800/80`}
           >
             <div className="flex items-center gap-1 text-[10px] sm:text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 truncate min-w-0 pr-1">
@@ -836,37 +802,10 @@ export function FlatmateCard({
               <span className="truncate">Verified</span>
             </div>
 
-            {uniformContact ? (
-              <FlatmateCardContactButton listingId={listing.id} className={CARD_CONTACT_BUTTON.compact} />
-            ) : (
-              <Button
-                type="button"
-                size="sm"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  setIsContactModalOpen(true);
-                }}
-                className={`h-6.5 sm:h-7 rounded-full text-white font-semibold text-[10px] sm:text-[11px] px-2.5 sm:px-3 shadow-xs shrink-0 transition-transform active:scale-95 ${
-                  listing.mode === "BUDDY_UP"
-                    ? "bg-amber-600 hover:bg-amber-700"
-                    : "bg-rose-600 hover:bg-rose-700"
-                }`}
-              >
-                <HeartHandshake className="w-2.5 h-2.5 sm:w-3 sm:h-3 mr-1" />
-                {listing.mode === "BUDDY_UP" ? "Team Up" : "Connect"}
-              </Button>
-            )}
+            <FlatmateCardContactButton listingId={listing.id} className={CARD_CONTACT_BUTTON.compact} />
           </div>
         </div>
       </article>
-
-      {isContactModalOpen && (
-        <FlatmateContactModal
-          listing={listing}
-          isOpen={isContactModalOpen}
-          onClose={() => setIsContactModalOpen(false)}
-        />
-      )}
     </>
   );
 }
