@@ -71,6 +71,10 @@ export type FieldConfig = {
   exclusive?: boolean;
   /** Don't print "(Optional)" next to the label (the section already says it is optional). */
   hideOptionalTag?: boolean;
+  /** Counter shown as a small tile in a dense grid (furnishing items); consecutive ones share one block. */
+  tile?: boolean;
+  /** Counter shown as one-tap number chips; the last one means "this many or more" (e.g. [1,2,3,4,5] → 5+). */
+  pills?: number[];
   min?: number;
   max?: number;
   step?: number;

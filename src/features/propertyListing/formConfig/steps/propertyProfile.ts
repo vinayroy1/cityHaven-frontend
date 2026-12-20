@@ -118,8 +118,9 @@ const allProfileSections: StepConfig["sections"] = [
           visibleWhen: preset("showBathrooms"),
           requiredWhen: { and: [preset("isResidential"), preset("isSellOrRent")] },
           max: 10,
+          pills: [1, 2, 3, 4, 5],
         }),
-        counter("details.balconies", "Balconies", { visibleWhen: preset("showBalconies"), max: 10 }),
+        counter("details.balconies", "Balconies", { visibleWhen: preset("showBalconies"), max: 10, pills: [0, 1, 2, 3, 4] }),
       ],
     },
 
@@ -237,6 +238,7 @@ const allProfileSections: StepConfig["sections"] = [
           id: `amenities.furnishingDetails.${item.key}`,
           label: item.label,
           type: "counter",
+          tile: true,
           min: 0,
           max: 20,
           visibleWhen: { field: "amenities.furnishing", in: item.modes },
@@ -355,10 +357,10 @@ const allProfileSections: StepConfig["sections"] = [
         { id: "details.acAvailable", label: "AC / Air cooler provided", type: "toggle" },
         { id: "details.attachedBalcony", label: "Attached balcony / window ventilation", type: "toggle" },
 
-        // Curfew & Rules
+        // Gate closing time & rules
         {
           id: "details.gateClosingTime",
-          label: "Main gate closing / curfew time",
+          label: "Gate closing time",
           type: "select",
           options: gateClosingTimeOptions,
         },
@@ -540,12 +542,13 @@ const allProfileSections: StepConfig["sections"] = [
 
     {
       id: "society",
-      title: "Society / project",
+      title: "Project details",
       visibleWhen: preset("showSociety"),
       fields: [
-        { id: "location.societyOrProjectName", label: "Society / project name", type: "text" },
-        num("location.totalTowers", "Total towers", { visibleWhen: preset("isApartmentOrBuilder") }),
-        num("location.totalUnits", "Total units", { visibleWhen: preset("isApartmentOrBuilder") }),
+        // Society name is asked on step 1 (Location). Towers / units only help a buyer judge a project,
+        // so they are shown for sale listings only; for rent the whole section disappears.
+        num("location.totalTowers", "Total towers", { visibleWhen: { and: [preset("isApartmentOrBuilder"), preset("isSell")] } }),
+        num("location.totalUnits", "Total units", { visibleWhen: { and: [preset("isApartmentOrBuilder"), preset("isSell")] } }),
         {
           id: "location.constructionStatus",
           label: "Construction status",

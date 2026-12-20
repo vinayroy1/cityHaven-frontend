@@ -100,7 +100,28 @@ export function SectionRenderer({
             section.title && "mt-4",
           )}
         >
-          {visibleFields.map((field, i) => (
+          {visibleFields.map((field, i) => {
+            // Furnishing items: one dense block of tiles instead of a tall column of counters.
+            if (field.tile) {
+              if (visibleFields[i - 1]?.tile) return null;
+              const run: typeof visibleFields = [];
+              for (let j = i; j < visibleFields.length && visibleFields[j].tile; j++) run.push(visibleFields[j]);
+              return (
+                <div key={`tiles:${field.id}`} className={cn(section.mobileColumns === 2 ? "col-span-2" : "sm:col-span-2", "min-w-0")}>
+                  <p className="mb-2 text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    Items included <span className="font-normal text-slate-400">(optional)</span>
+                  </p>
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+                    {run.map((f) => (
+                      <div key={f.id} id={`field-container-${f.id}`} className="min-w-0">
+                        <FieldRenderer field={f} values={values} />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            }
+            return (
             <div
               key={`${field.id}:${i}`}
               id={`field-container-${field.id}`}
@@ -115,7 +136,8 @@ export function SectionRenderer({
             >
               <FieldRenderer field={field} values={values} />
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </section>

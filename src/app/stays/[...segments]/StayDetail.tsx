@@ -328,7 +328,7 @@ export default function StayDetail({ slug }: { slug: string }) {
   const rules: Array<{ ok: boolean; label: string; icon: typeof Clock }> = [
     { ok: true, label: `Check-in ${stay.checkInTime || "12:00"} · Check-out ${stay.checkOutTime || "11:00"}`, icon: Clock },
     { ok: stay.idRequired, label: stay.idRequired ? "Valid photo ID required at check-in" : "ID not mandatory", icon: IdCard },
-    { ok: stay.coupleFriendly, label: stay.coupleFriendly ? "Unmarried couples welcome" : "Not couple friendly", icon: Users },
+    { ok: stay.coupleFriendly, label: stay.coupleFriendly ? "Couples welcome" : "Not couple friendly", icon: Users },
     { ok: true, label: stay.familyOnly ? "Families only" : "Families & solo guests welcome", icon: Baby },
     { ok: stay.petsAllowed, label: stay.petsAllowed ? "Pets allowed" : "No pets", icon: ShieldCheck },
     { ok: stay.alcoholAllowed, label: stay.alcoholAllowed ? "Alcohol allowed" : "No alcohol on premises", icon: ShieldCheck },

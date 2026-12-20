@@ -128,7 +128,7 @@ export const electricityTypeOptions: Option[] = [
 ];
 
 export const gateClosingTimeOptions: Option[] = [
-  { value: "NO_RESTRICTION", label: "No Curfew / 24x7 Entry" },
+  { value: "NO_RESTRICTION", label: "No closing time (24×7 entry)" },
   { value: "08:00_PM", label: "8:00 PM" },
   { value: "09:00_PM", label: "9:00 PM" },
   { value: "09:30_PM", label: "9:30 PM" },

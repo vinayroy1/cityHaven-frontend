@@ -511,6 +511,59 @@ export function FieldRenderer({ field: rawField, values }: Props) {
             const min = field.min ?? 0;
             const max = field.max ?? 99;
             const step = field.step ?? 1;
+            if (field.pills) {
+              const pills = field.pills;
+              const last = pills[pills.length - 1];
+              const has = rhf.value !== undefined && rhf.value !== null && rhf.value !== "";
+              return (
+                <Labelled label={field.label} required={required} error={error} helpText={field.helpText}>
+                  <div className="flex flex-wrap gap-1.5 sm:gap-2">
+                    {pills.map((n) => {
+                      // An older listing may hold more than the last chip: it lights the "+" chip.
+                      const active = has && (n === last ? val >= n : val === n);
+                      return (
+                        <Chip
+                          key={n}
+                          active={active}
+                          disabled={disabled}
+                          onClick={() => rhf.onChange(active && !required ? null : n)}
+                          className="min-w-11 justify-center px-3 sm:min-w-12"
+                        >
+                          {n === last ? `${n}+` : n}
+                        </Chip>
+                      );
+                    })}
+                  </div>
+                </Labelled>
+              );
+            }
+            if (field.tile) {
+              const btn =
+                "flex h-7 w-6 shrink-0 items-center justify-center rounded-full text-base sm:w-7 leading-none text-slate-600 transition hover:bg-slate-100 disabled:opacity-30 disabled:hover:bg-transparent dark:text-slate-300 dark:hover:bg-slate-800";
+              return (
+                <div
+                  className={cn(
+                    "flex h-11 items-center justify-between gap-1 rounded-xl border pl-2.5 pr-0.5 transition sm:gap-1.5 sm:pl-3 sm:pr-1",
+                    val > 0
+                      ? "border-rose-300 bg-rose-50/60 dark:border-rose-800 dark:bg-rose-950/30"
+                      : "border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900",
+                  )}
+                >
+                  <span className="min-w-0 break-words text-[11px] font-medium leading-tight text-slate-700 line-clamp-2 sm:text-xs dark:text-slate-200">
+                    {field.label}
+                  </span>
+                  <div className="flex shrink-0 items-center">
+                    <button type="button" aria-label={`Fewer ${field.label}`} className={btn} disabled={disabled || val <= min} onClick={() => rhf.onChange(Math.max(min, val - step))}>
+                      −
+                    </button>
+                    <span className="w-4 text-center text-sm font-semibold tabular-nums sm:w-5 text-slate-900 dark:text-white">{val}</span>
+                    <button type="button" aria-label={`More ${field.label}`} className={btn} disabled={disabled || val >= max} onClick={() => rhf.onChange(Math.min(max, val + step))}>
+                      +
+                    </button>
+                  </div>
+                </div>
+              );
+            }
             return (
               <Labelled label={field.label} required={required} error={error} helpText={field.helpText}>
                 <div className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white p-1">

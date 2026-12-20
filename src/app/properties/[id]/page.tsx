@@ -389,7 +389,7 @@ function buildHighlights(property: PropertyDetails) {
         detail:
           property.gateClosingTime && property.gateClosingTime !== "NO_RESTRICTION"
             ? `Gate closes at ${property.gateClosingTime.replace(/_/g, " ")}`
-            : "No Curfew / 24x7 Entry",
+            : "24×7 entry, no closing time",
         icon: CalendarClock,
       },
     ];
@@ -443,7 +443,7 @@ function buildDetailGroups(property: PropertyDetails): DetailGroup[] {
     const curfewDisplay =
       property.gateClosingTime && property.gateClosingTime !== "NO_RESTRICTION"
         ? property.gateClosingTime.replace(/_/g, " ")
-        : "24x7 Entry / No Curfew";
+        : "24×7 entry, no closing time";
 
     return [
       {
@@ -498,7 +498,7 @@ function buildDetailGroups(property: PropertyDetails): DetailGroup[] {
         items: [
           { label: "Food & mess", value: foodDisplay },
           { label: "Electricity billing", value: electricityDisplay },
-          { label: "Gate curfew", value: curfewDisplay },
+          { label: "Gate closing time", value: curfewDisplay },
           { label: "Study table & chair", value: property.hasStudyTable ? "Provided in room" : undefined },
           { label: "RO drinking water", value: property.hasRoWater ? "Clean RO Water" : undefined },
           { label: "Power backup", value: property.hasPowerBackup ? "Inverter / Full Backup" : undefined },
