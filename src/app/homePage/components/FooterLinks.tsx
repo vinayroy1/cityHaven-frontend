@@ -1,6 +1,6 @@
 import React from "react";
 import Link from "next/link";
-import { Mail, Linkedin, Youtube, Instagram, Facebook } from "lucide-react";
+import { Mail, Phone, Linkedin, Youtube, Instagram, Facebook } from "lucide-react";
 import { BrandLogo } from "@/components/common/BrandLogo";
 import { SOCIAL_LINKS } from "@/constants/seo";
 import { LISTING_SEO, LISTING_SEO_ORDER } from "@/constants/listingSeo";
@@ -69,6 +69,14 @@ export function FooterLinks() {
               >
                 <Mail className="h-3 w-3 text-rose-500 shrink-0" />
                 <span>contact@awasio.com</span>
+              </a>
+              <a
+                href="tel:+919818040629"
+                className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/90 bg-slate-50/80 px-2.5 py-1 text-[11px] font-semibold text-slate-700 shadow-2xs transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-300 dark:hover:text-rose-400"
+                aria-label="Call +91-9818040629"
+              >
+                <Phone className="h-3 w-3 text-rose-500 shrink-0" />
+                <span>+91-9818040629</span>
               </a>
             </div>
 

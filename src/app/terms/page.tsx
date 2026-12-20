@@ -20,7 +20,7 @@ export const metadata: Metadata = {
   },
 };
 
-const CONTACT_EMAIL = "contact@awasio.com";
+import { CONTACT_EMAIL, CONTACT_PHONE, CONTACT_PHONE_TEL } from "@/components/common/InfoPage";
 
 const termsSections = [
   {
@@ -152,11 +152,15 @@ export default function TermsPage() {
 
             <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6 dark:border-slate-800 dark:bg-slate-900">
               <h2 className="mb-3 text-base font-bold text-slate-900 sm:text-lg dark:text-white">8. Contact us</h2>
-              <p className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
+              <p className="flex flex-wrap items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
                 <Mail className="h-4 w-4 text-rose-600" aria-hidden />
                 Questions, complaints or requests to remove a listing:{" "}
                 <a href={`mailto:${CONTACT_EMAIL}`} className="font-semibold text-rose-600 hover:underline dark:text-rose-400">
                   {CONTACT_EMAIL}
+                </a>{" "}
+                or call{" "}
+                <a href={CONTACT_PHONE_TEL} className="font-semibold text-rose-600 hover:underline dark:text-rose-400">
+                  {CONTACT_PHONE}
                 </a>
               </p>
             </section>

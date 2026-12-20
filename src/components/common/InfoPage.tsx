@@ -7,6 +7,9 @@ import { PageBreadcrumbs } from "@/components/common/PageBreadcrumbs";
 
 /** The one public contact address for Awasio. */
 export const CONTACT_EMAIL = "contact@awasio.com";
+/** The public support phone number, as shown and as dialled. */
+export const CONTACT_PHONE = "+91-9818040629";
+export const CONTACT_PHONE_TEL = "tel:+919818040629";
 
 export type InfoSection = { id: string; title: string; content: React.ReactNode };
 
@@ -59,6 +62,10 @@ export function InfoPage({
                 {contactLine}{" "}
                 <a href={`mailto:${CONTACT_EMAIL}`} className="font-semibold text-rose-600 hover:underline dark:text-rose-400">
                   {CONTACT_EMAIL}
+                </a>{" "}
+                or call{" "}
+                <a href={CONTACT_PHONE_TEL} className="font-semibold text-rose-600 hover:underline dark:text-rose-400">
+                  {CONTACT_PHONE}
                 </a>
               </p>
             </section>

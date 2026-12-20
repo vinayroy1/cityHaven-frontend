@@ -2,19 +2,20 @@ import React from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { buildCanonical, SOCIAL_LINKS, OG_IMAGE_URL } from "@/constants/seo";
-import { Mail, ShieldCheck, ArrowLeft, Linkedin, Youtube } from "lucide-react";
+import { Mail, Phone, ShieldCheck, ArrowLeft, Linkedin, Youtube } from "lucide-react";
 import { HeaderNav } from "@/app/homePage/components/HeaderNav";
 import { FooterLinks } from "@/app/homePage/components/FooterLinks";
 import { ContactForm } from "./ContactForm";
 import { PageBreadcrumbs } from "@/components/common/PageBreadcrumbs";
+import { CONTACT_PHONE, CONTACT_PHONE_TEL } from "@/components/common/InfoPage";
 
 export const metadata: Metadata = {
   title: "Contact Awasio Support",
-  description: "Email Awasio for listings, payments, account help or to report a listing.",
+  description: "Call +91-9818040629 or email Awasio for listings, payments, account help or to report a listing.",
   alternates: { canonical: buildCanonical("/contact") },
   openGraph: {
     title: "Contact Awasio Support",
-    description: "Email Awasio for listings, payments, account help or to report a listing.",
+    description: "Call +91-9818040629 or email Awasio for listings, payments, account help or to report a listing.",
     url: buildCanonical("/contact"),
     type: "website",
     images: [{ url: OG_IMAGE_URL, width: 1200, height: 630, alt: "Awasio" }],
@@ -22,6 +23,14 @@ export const metadata: Metadata = {
 };
 
 const contacts = [
+  {
+    title: "Call us",
+    value: CONTACT_PHONE,
+    href: CONTACT_PHONE_TEL,
+    description: "Talk to our team about listings, payments or your account",
+    icon: Phone,
+    accent: "text-emerald-700 bg-emerald-50 border-emerald-100 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-300",
+  },
   {
     title: "Email us",
     value: "contact@awasio.com",
@@ -57,7 +66,7 @@ export default function ContactPage() {
             </div>
             <h1 className="mt-2 text-3xl font-semibold leading-tight sm:text-4xl text-slate-950 dark:text-white">Contact Awasio Support</h1>
             <p className="mt-2 max-w-3xl text-sm text-slate-700 dark:text-slate-300">
-              Write to us about listings, payments, your account, or to report a listing.
+              Call or write to us about listings, payments, your account, or to report a listing.
             </p>
             <div className="mt-3 flex flex-wrap gap-2 text-xs text-slate-700 dark:text-slate-300">
               {["7-day support", "Local experts", "Secure communication"].map((chip) => (

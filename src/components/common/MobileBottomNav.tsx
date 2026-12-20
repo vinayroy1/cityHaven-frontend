@@ -33,6 +33,7 @@ import { Ruler, Paintbrush,
   Shield,
   FileText,
   Mail,
+  Phone,
   BookOpenText,
   Zap,
   Linkedin,
@@ -118,6 +119,7 @@ const companyAndSupportLinks = [
   { label: "Search properties", href: "/buy", icon: Search },
   { label: "Saved properties", href: "/favorites", icon: Heart },
   { label: "Email support", href: "mailto:contact@awasio.com", icon: Mail },
+  { label: "Call support", href: "tel:+919818040629", icon: Phone },
 ];
 
 export function MobileBottomNav() {

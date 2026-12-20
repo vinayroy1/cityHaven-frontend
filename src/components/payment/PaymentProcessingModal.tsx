@@ -493,6 +493,10 @@ export function PaymentProcessingModal({
                 className="font-semibold underline hover:text-slate-700 dark:hover:text-slate-300"
               >
                 contact@awasio.com
+              </a>{" "}
+              or call{" "}
+              <a href="tel:+919818040629" className="font-semibold underline hover:text-slate-700 dark:hover:text-slate-300">
+                +91-9818040629
               </a>
             </p>
           </div>
