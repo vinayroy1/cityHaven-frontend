@@ -936,7 +936,7 @@ export default async function PropertyDetailPage({ params }: { params: Promise<{
                   </div>
                 </div>
                 <Link
-                  href={`/new-projects/${property.project.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
+                  href={`/new-projects/${(property.project as { slug?: string }).slug || property.project.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
                   className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-xs font-bold text-rose-600 shadow-sm transition hover:bg-rose-50 dark:bg-slate-900 dark:text-rose-400 dark:hover:bg-slate-800"
                 >
                   <span>View Project Brochure</span>
