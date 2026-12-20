@@ -108,7 +108,7 @@ export const PROPERTY_SUBTYPES = [
   { name: "Office", slug: "office", propertyTypeSlug: "commercial" },
   { name: "Retail", slug: "retail", propertyTypeSlug: "commercial" },
   { name: "Plot / Land", slug: "plot-land-com", propertyTypeSlug: "commercial" },
-  { name: "Storage", slug: "storage", propertyTypeSlug: "commercial" },
+  { name: "Warehouse / Godown", slug: "storage", propertyTypeSlug: "commercial" },
   { name: "Industry", slug: "industry", propertyTypeSlug: "commercial" },
   { name: "Hospitality", slug: "hospitality", propertyTypeSlug: "commercial" },
   { name: "Other", slug: "commercial-other", propertyTypeSlug: "commercial" },
