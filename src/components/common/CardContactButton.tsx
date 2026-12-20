@@ -10,6 +10,7 @@ import { isCreditGateError, requestQuickSignup } from "@/lib/quickSignup";
 import { useRevealConstructionContactMutation } from "@/features/construction/api";
 import { useRevealArchitectContactMutation } from "@/features/architect/api";
 import { useRevealPanditContactMutation } from "@/features/pandit/api";
+import { trackContactTap } from "@/lib/contactTracking";
 
 type Kind = "construction" | "architect" | "pandit";
 
@@ -49,7 +50,12 @@ export function CardContactButton({ kind, profileId, className }: { kind: Kind; 
   };
 
   return phone ? (
-    <a href={telHref(phone)} className={`${className} gap-1.5`} aria-label={`Call ${phone}`}>
+    <a
+      href={telHref(phone)}
+      onClick={() => trackContactTap(kind === "construction" ? "CONSTRUCTION" : kind === "architect" ? "ARCHITECT" : "PANDIT", profileId, "CALL_CLICK")}
+      className={`${className} gap-1.5`}
+      aria-label={`Call ${phone}`}
+    >
       <Phone className="h-4 w-4" aria-hidden /> {phone}
     </a>
   ) : (

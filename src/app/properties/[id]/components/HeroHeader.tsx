@@ -6,6 +6,7 @@ import dynamic from "next/dynamic";
 import { Calendar as CalendarIcon, MapPin, Phone, Share2, Sparkles } from "lucide-react";
 import { ContactAccessFlow } from "./ContactAccessFlow";
 import { WhatsAppShareButton } from "@/components/common/WhatsAppShareButton";
+import { trackContactTap } from "@/lib/contactTracking";
 
 const ScheduleVisitDialog = dynamic(
   () => import("@/components/property/ScheduleVisitDialog").then((m) => m.ScheduleVisitDialog),
@@ -154,6 +155,7 @@ export function HeroHeader({
                 <span className="text-slate-600 dark:text-slate-400">Owner Contact:</span>
                 <a
                   href={`tel:+${contactNumber}`}
+                  onClick={() => trackContactTap("PROPERTY", propertyId, "CALL_CLICK")}
                   className="font-mono text-sm font-bold text-emerald-700 hover:underline dark:text-emerald-400 tracking-wide"
                 >
                   +{contactNumber}
@@ -176,6 +178,7 @@ export function HeroHeader({
               {phone ? (
                 <a
                   href={`tel:+${contactNumber}`}
+                  onClick={() => trackContactTap("PROPERTY", propertyId, "CALL_CLICK")}
                   className="inline-flex h-10 sm:h-11 w-full sm:w-44 items-center justify-center gap-1.5 sm:gap-2 rounded-xl bg-emerald-700 px-2 sm:px-4 text-xs sm:text-sm font-bold text-white shadow-sm transition hover:bg-emerald-800 active:scale-[0.98] whitespace-nowrap"
                 >
                   <Phone className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />

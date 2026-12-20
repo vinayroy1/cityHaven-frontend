@@ -22,6 +22,7 @@ import { APP_CONFIG } from "@/constants/app-config";
 import { formatMoney, intlMobile } from "@/lib/money";
 import { stayTypeLabel } from "@/features/stays/options";
 import type { Stay } from "@/features/stays/types";
+import { trackContactTap } from "@/lib/contactTracking";
 
 /** Price headline for a stay: "Free stay", "Donation", or "₹1,200 / night". */
 export function stayPriceLabel(
@@ -172,6 +173,7 @@ function StayContactButton({ stay }: { stay: Stay }) {
     return (
       <a
         href={`tel:${intlMobile(phone)}`}
+        onClick={() => trackContactTap("STAY", stay.id, "CALL_CLICK")}
         className={CARD_CONTACT_BUTTON.full}
         aria-label={`Call ${phone}`}
       >

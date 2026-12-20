@@ -211,6 +211,14 @@ export const adminApi = {
     const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => [k, String(v)])).toString();
     return unwrap(await apiClient.get<AdminSignupsResponse>(API_ENDPOINTS.admin.signups(qs)));
   },
+  async ownerLeads(params: OwnerLeadsParams & { page?: number; export?: 1 }) {
+    const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => [k, String(v)])).toString();
+    return unwrap(await apiClient.get<OwnerLeadsResponse>(API_ENDPOINTS.admin.ownerLeads(qs)));
+  },
+  async ownerLeadsDetail(userId: number, params: Pick<OwnerLeadsParams, "days" | "from" | "to">) {
+    const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => [k, String(v)])).toString();
+    return unwrap(await apiClient.get<OwnerLeadsDetail>(API_ENDPOINTS.admin.ownerLeadsDetail(userId, qs)));
+  },
   async listPendingSignups(params: { days: number; status?: string; q?: string; page?: number }) {
     const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => [k, String(v)])).toString();
     return unwrap(await apiClient.get<AdminPendingSignupsResponse>(API_ENDPOINTS.admin.pendingSignups(qs)));
@@ -500,4 +508,62 @@ export type AdminSignupsResponse = {
   page: number;
   pageSize: number;
   hasMore: boolean;
+};
+
+// ----------------- Owner leads (are listers getting contacted?) -----------------
+export type OwnerLeadKind = "PROPERTY" | "PROJECT" | "STAY" | "FLATMATE" | "ADVISOR" | "ARCHITECT" | "CONSTRUCTION" | "PANDIT" | "INTERIOR";
+export type OwnerLeadsParams = { days?: number; from?: string; to?: string; kind?: string; city?: string; q?: string; show?: "all" | "zero" | "with" };
+export type OwnerLeadRow = {
+  userId: number;
+  name: string | null;
+  phone: string | null;
+  email: string | null;
+  joinedAt: string;
+  liveListings: number;
+  kinds: OwnerLeadKind[];
+  city: string | null;
+  leads: number;
+  unlocks: number;
+  calls: number;
+  whatsapp: number;
+  enquiries: number;
+  visits: number;
+  lastLeadAt: string | null;
+  lastLeadEver: string | null;
+};
+export type OwnerLeadsSummary = {
+  listers: number;
+  listersWithLeads: number;
+  liveListings: number;
+  leads: number;
+  buyers: number;
+  byType: Partial<Record<"UNLOCK" | "CALL_CLICK" | "WHATSAPP_CLICK" | "ENQUIRY" | "VISIT", number>>;
+  byKind: { kind: OwnerLeadKind; listers: number; live: number; listersWithLeads: number; leads: number }[];
+  daily: { day: string; leads: number; listers: number }[];
+};
+export type OwnerLeadsResponse = {
+  window: { from: string; to: string };
+  summary: OwnerLeadsSummary | null;
+  rows: OwnerLeadRow[];
+  matched: number;
+  page: number;
+  pageSize: number;
+  tracking: { since: string | null };
+};
+export type OwnerLeadsDetail = {
+  owner: { id: number; name: string | null; mobileNumber: string | null; email: string | null; createdAt: string; credits: number };
+  listings: { kind: OwnerLeadKind; listingId: number; title: string | null; city: string | null; leads: number; lastLeadEver: string | null }[];
+  events: {
+    id: number;
+    type: "UNLOCK" | "CALL_CLICK" | "WHATSAPP_CLICK" | "ENQUIRY" | "VISIT";
+    listingKind: OwnerLeadKind;
+    listingId: number;
+    listingTitle: string | null;
+    city: string | null;
+    platform: string | null;
+    createdAt: string;
+    actorUserId: number | null;
+    buyerName: string | null;
+    buyerPhone: string | null;
+  }[];
 };

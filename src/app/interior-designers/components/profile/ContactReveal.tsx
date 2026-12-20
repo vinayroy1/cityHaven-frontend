@@ -11,6 +11,7 @@ import { useRevealInteriorContactMutation } from "@/features/interiors/api";
 import { APP_CONFIG } from "@/constants/app-config";
 import type { InteriorProfile } from "@/types/interior.types";
 import { profileName, telHref, waHref } from "./utils";
+import { trackContactHref } from "@/lib/contactTracking";
 
 type Ctx = {
   phone: string | null;
@@ -21,6 +22,8 @@ type Ctx = {
   /** Fetches the number (login required). Resolves to the contact, or null if it couldn't be shown. */
   reveal: () => Promise<Revealed | null>;
   waText: string;
+  /** Logs a call / WhatsApp tap for the admin Owner leads report. */
+  track: (href: string) => void;
 };
 
 type Revealed = { phone: string | null; whatsapp: string | null; email: string | null; branches: { id: number; phone: string | null }[] };
@@ -73,6 +76,7 @@ export function InteriorContactProvider({ profile, children }: { profile: Interi
       loading: isLoading,
       reveal,
       waText: `Hi ${profileName(profile)}, I found you on Awasio and would like a quote.`,
+      track: (href: string) => trackContactHref("INTERIOR", profile.id, href),
     }),
     [phone, whatsapp, revealed, isLoading, reveal, profile],
   );
@@ -113,23 +117,29 @@ const STYLES: Record<Variant, { call: string; wa: string; wrap: string }> = {
 
 /** "View contact" (→ Call once revealed) + WhatsApp. Before login/reveal, both buttons fetch the number first. */
 export function ContactButtons({ variant }: { variant: Variant }) {
-  const { phone, whatsapp, loading, reveal, waText } = useContact();
+  const { phone, whatsapp, loading, reveal, waText, track } = useContact();
   const s = STYLES[variant];
 
   const onView = async () => {
     const c = await reveal();
-    if (c?.phone && variant === "bar") window.location.href = telHref(c.phone);
+    if (c?.phone && variant === "bar") {
+      track("tel:");
+      window.location.href = telHref(c.phone);
+    }
   };
   const onWa = async () => {
     const c = await reveal();
     const n = c?.whatsapp || c?.phone;
-    if (n) window.location.href = waHref(n, waText);
+    if (n) {
+      track("wa.me");
+      window.location.href = waHref(n, waText);
+    }
   };
 
   return (
     <div className={s.wrap}>
       {phone ? (
-        <a href={telHref(phone)} className={s.call} aria-label={`Call ${phone}`}>
+        <a href={telHref(phone)} onClick={() => track("tel:")} className={s.call} aria-label={`Call ${phone}`}>
           <Phone className="h-4 w-4" aria-hidden /> {variant === "bar" ? "Call" : phone}
         </a>
       ) : (
@@ -139,7 +149,7 @@ export function ContactButtons({ variant }: { variant: Variant }) {
         </button>
       )}
       {whatsapp ? (
-        <a href={waHref(whatsapp, waText)} target="_blank" rel="noopener noreferrer" className={s.wa} aria-label="WhatsApp">
+        <a href={waHref(whatsapp, waText)} onClick={() => track("wa.me")} target="_blank" rel="noopener noreferrer" className={s.wa} aria-label="WhatsApp">
           <MessageCircle className="h-4 w-4" aria-hidden /> {variant === "bar" ? null : "WhatsApp"}
         </a>
       ) : (
@@ -161,9 +171,9 @@ export function ViewContactButton({ profile, className }: { profile: InteriorPro
 }
 
 function ViewContactInner({ className }: { className?: string }) {
-  const { phone, loading, reveal } = useContact();
+  const { phone, loading, reveal, track } = useContact();
   return phone ? (
-    <a href={telHref(phone)} className={className} aria-label={`Call ${phone}`}>
+    <a href={telHref(phone)} onClick={() => track("tel:")} className={className} aria-label={`Call ${phone}`}>
       <Phone className="h-3.5 w-3.5" aria-hidden /> {phone}
     </a>
   ) : (
@@ -178,7 +188,7 @@ function ViewContactInner({ className }: { className?: string }) {
  * (one gated place to log the lead and, later, charge credits), then dials that branch.
  */
 export function BranchCallButton({ branchId, className }: { branchId: number; className?: string }) {
-  const { reveal, loading } = useContact();
+  const { reveal, loading, track } = useContact();
   const [shown, setShown] = useState<string | null>(null);
   const onClick = async () => {
     const c = await reveal();
@@ -186,10 +196,11 @@ export function BranchCallButton({ branchId, className }: { branchId: number; cl
     const n = c.branches.find((b) => b.id === branchId)?.phone || c.phone;
     if (!n) return toast.error("This branch hasn't added a number yet.");
     setShown(n);
+    track("tel:");
     window.location.href = telHref(n);
   };
   return shown ? (
-    <a href={telHref(shown)} className={className}>
+    <a href={telHref(shown)} onClick={() => track("tel:")} className={className}>
       <Phone className="h-4 w-4" aria-hidden /> {shown}
     </a>
   ) : (

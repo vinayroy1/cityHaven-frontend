@@ -4,6 +4,7 @@ import { useState } from "react";
 import { PhoneCall } from "lucide-react";
 import { toast } from "sonner";
 import { getCountry } from "@/config/countries";
+import { trackContactTap } from "@/lib/contactTracking";
 
 /**
  * Sales numbers come from many sources: "9876543210", "+91 98765 43210", "+9779801234567", and some
@@ -23,7 +24,7 @@ export function salesPhone(raw: string, countryCode?: string | null): { display:
 }
 
 /** Every sales desk number of a project: the primary as a big card, the rest as compact rows (Copy + Call). */
-export function SalesPhoneList({ phones, countryCode }: { phones: string[]; countryCode?: string | null }) {
+export function SalesPhoneList({ phones, countryCode, projectId }: { phones: string[]; countryCode?: string | null; projectId?: number | string }) {
   const [copied, setCopied] = useState<number | null>(null);
   if (!phones.length) return null;
 
@@ -56,6 +57,7 @@ export function SalesPhoneList({ phones, countryCode }: { phones: string[]; coun
         </div>
         <a
           href={`tel:${primary.tel}`}
+          onClick={() => trackContactTap("PROJECT", projectId, "CALL_CLICK")}
           className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-rose-600 py-2.5 text-xs font-bold text-white shadow-md shadow-rose-200 transition hover:bg-rose-700 active:scale-95 dark:shadow-none"
         >
           <PhoneCall className="h-4 w-4" />
@@ -78,6 +80,7 @@ export function SalesPhoneList({ phones, countryCode }: { phones: string[]; coun
                   {copyBtn(display, i)}
                   <a
                     href={`tel:${tel}`}
+                    onClick={() => trackContactTap("PROJECT", projectId, "CALL_CLICK")}
                     aria-label={`Call ${display}`}
                     className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-rose-200 bg-white text-rose-600 transition hover:bg-rose-50 active:scale-95 dark:border-rose-900 dark:bg-slate-900 dark:text-rose-300"
                   >

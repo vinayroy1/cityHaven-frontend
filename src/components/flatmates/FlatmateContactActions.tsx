@@ -11,6 +11,7 @@ import { loginUrlForCurrentPage } from "@/lib/auth/loginRedirect";
 import { displayMobile, intlMobile } from "@/lib/money";
 import { isCreditGateError, requestQuickSignup } from "@/lib/quickSignup";
 import type { FlatmateListing } from "@/types/flatmate.types";
+import { trackContactTap } from "@/lib/contactTracking";
 
 const noopSubscribe = () => () => {};
 
@@ -96,6 +97,7 @@ export function FlatmateContactActions({
         <div className="grid grid-cols-2 gap-2">
           <a
             href={`tel:${phone}`}
+            onClick={() => trackContactTap("FLATMATE", listing.id, "CALL_CLICK")}
             className={`inline-flex ${compact ? "h-11" : "h-12"} items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-2 text-sm font-bold text-white hover:bg-emerald-700`}
           >
             <Phone className="h-4 w-4 shrink-0" />
@@ -103,6 +105,7 @@ export function FlatmateContactActions({
           </a>
           <a
             href={`https://wa.me/${phone.replace(/^\+/, "")}?text=${encodeURIComponent(waText)}`}
+            onClick={() => trackContactTap("FLATMATE", listing.id, "WHATSAPP_CLICK")}
             target="_blank"
             rel="noopener noreferrer"
             className={`inline-flex ${compact ? "h-11" : "h-12"} items-center justify-center gap-1.5 rounded-xl border border-emerald-300 text-sm font-bold text-emerald-700 hover:bg-emerald-50 dark:border-emerald-800 dark:text-emerald-400 dark:hover:bg-emerald-950/40`}

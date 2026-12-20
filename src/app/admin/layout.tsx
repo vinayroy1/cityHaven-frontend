@@ -14,6 +14,7 @@ import {
   FileCheck2,
   Users2,
   UserPlus,
+  PhoneIncoming,
   CreditCard,
   History,
   LayoutDashboard,
@@ -221,6 +222,12 @@ const NAV_ITEMS = [
     allowedRoles: ["SUPER_ADMIN", "OPERATIONS_MANAGER", "SUPPORT_EXECUTIVE", "ANALYST_AUDITOR"],
   },
   {
+    label: "Owner Leads",
+    href: "/admin/owner-leads",
+    icon: PhoneIncoming,
+    allowedRoles: ["SUPER_ADMIN", "OPERATIONS_MANAGER", "SUPPORT_EXECUTIVE", "ANALYST_AUDITOR"],
+  },
+  {
     label: "Customer Accounts",
     href: "/admin/users",
     icon: Users2,
@@ -251,7 +258,7 @@ const NAV_ITEMS = [
 const NAV_GROUPS: { title: string; hrefs: string[] }[] = [
   { title: "Overview", hrefs: ["/admin", "/admin/analytics"] },
   { title: "Moderation", hrefs: ["/admin/properties", "/admin/organizations", "/admin/kyc", "/admin/project-claims"] },
-  { title: "Customers", hrefs: ["/admin/users", "/admin/signups", "/admin/notifications", "/admin/leads", "/admin/disputes"] },
+  { title: "Customers", hrefs: ["/admin/users", "/admin/signups", "/admin/owner-leads", "/admin/notifications", "/admin/leads", "/admin/disputes"] },
   { title: "Listings & catalogue", hrefs: ["/admin/property-listings", "/admin/flatmates", "/admin/stays", "/admin/projects", "/admin/listings/create", "/admin/project-contacts", "/admin/lead-finder"] },
   { title: "Businesses", hrefs: ["/admin/advisors", "/admin/interiors", "/admin/construction", "/admin/architects", "/admin/pandits"] },
   { title: "Locations", hrefs: ["/admin/cities", "/admin/localities"] },

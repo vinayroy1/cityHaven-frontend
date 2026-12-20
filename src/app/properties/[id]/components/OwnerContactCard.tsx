@@ -6,6 +6,7 @@ import React, { Suspense } from "react";
 import dynamic from "next/dynamic";
 import { Calendar as CalendarIcon, LockKeyhole, Phone, Sparkles } from "lucide-react";
 import { ContactAccessFlow } from "./ContactAccessFlow";
+import { trackContactTap } from "@/lib/contactTracking";
 
 const ScheduleVisitDialog = dynamic(
   () => import("@/components/property/ScheduleVisitDialog").then((m) => m.ScheduleVisitDialog),
@@ -130,7 +131,7 @@ export function OwnerContactCard({
                   )}
                 </div>
               )}
-              <a href={`tel:+${contactNumber}`} className={`${buttonClass} mt-4`}>
+              <a href={`tel:+${contactNumber}`} onClick={() => trackContactTap("PROPERTY", propertyId, "CALL_CLICK")} className={`${buttonClass} mt-4`}>
                 <Phone className="h-4 w-4" /> Call owner
               </a>
             </>

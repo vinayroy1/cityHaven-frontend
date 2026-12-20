@@ -197,6 +197,8 @@ export const API_ENDPOINTS = {
     },
     signups: (qs: string) => `${BASE}/admin/signups${qs ? `?${qs}` : ""}`,
     pendingSignups: (qs: string) => `${BASE}/admin/signups/pending${qs ? `?${qs}` : ""}`,
+    ownerLeads: (qs: string) => `${BASE}/admin/owner-leads${qs ? `?${qs}` : ""}`,
+    ownerLeadsDetail: (userId: number, qs: string) => `${BASE}/admin/owner-leads/${userId}${qs ? `?${qs}` : ""}`,
     pandits: {
       queue: (queue: string) => `${BASE}/admin/pandits?queue=${encodeURIComponent(queue)}`,
       review: (id: number) => `${BASE}/admin/pandits/${id}/review`,

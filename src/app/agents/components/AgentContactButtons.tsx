@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import type { Agent } from "@/data/agents";
 import { APP_CONFIG } from "@/constants/app-config";
 import { openContactLink, useGatedContact } from "@/lib/hooks/useGatedContact";
+import { trackContactTap } from "@/lib/contactTracking";
 
 type Variant = "card" | "hero" | "widget";
 
@@ -57,7 +58,10 @@ export function AgentContactButtons({ agent, variant, showWhatsapp = variant !==
 
   const call = async () => {
     const r = await reveal();
-    if (r?.phone) openContactLink(`tel:${r.phone.replace(/\s+/g, "")}`);
+    if (r?.phone) {
+      trackContactTap("ADVISOR", key, "CALL_CLICK");
+      openContactLink(`tel:${r.phone.replace(/\s+/g, "")}`);
+    }
     else if (r) toast.info("No phone number on this profile. Try email or book a visit.");
   };
   const mail = async () => {
@@ -68,7 +72,10 @@ export function AgentContactButtons({ agent, variant, showWhatsapp = variant !==
   const wa = async () => {
     const r = await reveal();
     const n = r?.whatsapp || r?.phone;
-    if (n) openContactLink(`https://wa.me/${n.replace(/\D/g, "")}?text=${encodeURIComponent(waText)}`, true);
+    if (n) {
+      trackContactTap("ADVISOR", key, "WHATSAPP_CLICK");
+      openContactLink(`https://wa.me/${n.replace(/\D/g, "")}?text=${encodeURIComponent(waText)}`, true);
+    }
   };
 
   return (

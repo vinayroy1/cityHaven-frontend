@@ -38,6 +38,7 @@ import type { Stay, StayRoom } from "@/features/stays/types";
 import { formatMoney, intlMobile, whatsappNumber } from "@/lib/money";
 import { openContactLink, useGatedContact } from "@/lib/hooks/useGatedContact";
 import { APP_CONFIG } from "@/constants/app-config";
+import { trackContactTap } from "@/lib/contactTracking";
 
 function roomPrice(room: StayRoom, cc: string) {
   if (room.isFree) return { main: "Free", sub: room.donationBased ? "donation welcome" : "" };
@@ -317,13 +318,19 @@ export default function StayDetail({ slug }: { slug: string }) {
   const waText = `Hi, I found ${stay.name} on Awasio. Is a room available?`;
   const callStay = async () => {
     const c = known?.phone ? known : await gated.reveal();
-    if (c?.phone) openContactLink(`tel:${intlMobile(c.phone)}`);
+    if (c?.phone) {
+      trackContactTap("STAY", stay.id, "CALL_CLICK");
+      openContactLink(`tel:${intlMobile(c.phone)}`);
+    }
     else if (c) toast.info("This stay has no phone number. Try WhatsApp or send an enquiry.");
   };
   const whatsappStay = async () => {
     const c = known?.whatsapp || known?.phone ? known : await gated.reveal();
     const n = c?.whatsapp || c?.phone;
-    if (n) openContactLink(`https://wa.me/${whatsappNumber(n)}?text=${encodeURIComponent(waText)}`, true);
+    if (n) {
+      trackContactTap("STAY", stay.id, "WHATSAPP_CLICK");
+      openContactLink(`https://wa.me/${whatsappNumber(n)}?text=${encodeURIComponent(waText)}`, true);
+    }
   };
   const rules: Array<{ ok: boolean; label: string; icon: typeof Clock }> = [
     { ok: true, label: `Check-in ${stay.checkInTime || "12:00"} · Check-out ${stay.checkOutTime || "11:00"}`, icon: Clock },

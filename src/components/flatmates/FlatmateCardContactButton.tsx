@@ -9,6 +9,7 @@ import { loginUrlForCurrentPage } from "@/lib/auth/loginRedirect";
 import { isCreditGateError, requestQuickSignup } from "@/lib/quickSignup";
 import { useUnlockFlatmateContactMutation } from "@/features/flatmates/api";
 import { intlMobile } from "@/lib/money";
+import { trackContactTap } from "@/lib/contactTracking";
 
 /**
  * "View Contact" on a flatmate card, same inline flow as every other card (CardContactButton):
@@ -43,7 +44,10 @@ export function FlatmateCardContactButton({ listingId, className }: { listingId:
   return phone ? (
     <a
       href={`tel:${intlMobile(phone)}`}
-      onClick={(e) => e.stopPropagation()}
+      onClick={(e) => {
+        e.stopPropagation();
+        trackContactTap("FLATMATE", listingId, "CALL_CLICK");
+      }}
       className={`${className} gap-1.5`}
       aria-label={`Call ${phone}`}
     >
