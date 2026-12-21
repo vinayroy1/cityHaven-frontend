@@ -1,7 +1,8 @@
 "use client";
 import { NumberInput } from "@/components/ui/number-input";
 import { useAutoAdvance } from "@/components/common/useAutoAdvance";
-import { CARD_CONTACT_BUTTON, CARD_CONTACT_LABEL } from "@/components/common/cardContactStyle";
+import { CARD_ACTION, CARD_CONTACT_LABEL, CARD_WHATSAPP_LABEL } from "@/components/common/cardContactStyle";
+import { WhatsAppIcon } from "@/components/common/WhatsAppShareButton";
 import { useEnquiryActionsEnabled } from "@/lib/featureFlags";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -20,7 +21,6 @@ import {
   IdCard,
   Images,
   MapPin,
-  MessageCircle,
   Phone,
   ShieldCheck,
   Snowflake,
@@ -507,23 +507,20 @@ export default function StayDetail({ slug }: { slug: string }) {
                 Check availability
               </button>
               )}
-              <div className="grid grid-cols-2 gap-2">
-                {hasCall && (
-                  <button type="button" disabled={gated.loading} onClick={callStay} className={`${CARD_CONTACT_BUTTON.full} h-11`}>
-                    <Phone className="h-4 w-4" /> {CARD_CONTACT_LABEL}
-                  </button>
-                )}
-                {hasWa && (
-                  <button
-                    type="button"
-                    disabled={gated.loading}
-                    onClick={whatsappStay}
-                    className="inline-flex h-11 items-center justify-center gap-1.5 rounded-2xl bg-emerald-600 text-sm font-bold text-white disabled:opacity-60"
-                  >
-                    <MessageCircle className="h-4 w-4" /> WhatsApp
-                  </button>
-                )}
-              </div>
+              {(hasCall || hasWa) && (
+                <div className={CARD_ACTION.row}>
+                  {hasCall && (
+                    <button type="button" disabled={gated.loading} onClick={callStay} className={CARD_ACTION.call}>
+                      <Phone className={CARD_ACTION.icon} /> {CARD_CONTACT_LABEL}
+                    </button>
+                  )}
+                  {hasWa && (
+                    <button type="button" disabled={gated.loading} onClick={whatsappStay} className={CARD_ACTION.whatsapp}>
+                      <WhatsAppIcon className={CARD_ACTION.icon} /> {CARD_WHATSAPP_LABEL}
+                    </button>
+                  )}
+                </div>
+              )}
               <BookingButtons stay={stay} />
               <p className="text-center text-[11px] text-slate-500">Awasio doesn&apos;t charge any booking fee.</p>
             </div>
@@ -540,11 +537,6 @@ export default function StayDetail({ slug }: { slug: string }) {
               {price.main} <span className="text-[11px] font-medium text-slate-500">{price.sub}</span>
             </p>
           </div>
-          {hasWa && (
-            <button type="button" disabled={gated.loading} onClick={whatsappStay} aria-label="WhatsApp" className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-600 text-white disabled:opacity-60">
-              <MessageCircle className="h-5 w-5" />
-            </button>
-          )}
           {stay.bookingLinks?.[0] ? (
             <a
               href={stay.bookingLinks[0].url}
@@ -560,6 +552,22 @@ export default function StayDetail({ slug }: { slug: string }) {
               Enquire
             </button>
           ) : null}
+        </div>
+        <div className="mt-2">
+          {(hasCall || hasWa) && (
+            <div className={CARD_ACTION.row}>
+              {hasCall && (
+                <button type="button" disabled={gated.loading} onClick={callStay} className={CARD_ACTION.call}>
+                  <Phone className={CARD_ACTION.icon} /> {CARD_CONTACT_LABEL}
+                </button>
+              )}
+              {hasWa && (
+                <button type="button" disabled={gated.loading} onClick={whatsappStay} className={CARD_ACTION.whatsapp}>
+                  <WhatsAppIcon className={CARD_ACTION.icon} /> {CARD_WHATSAPP_LABEL}
+                </button>
+              )}
+            </div>
+              )}
         </div>
         {(stay.bookingLinks?.length ?? 0) > 1 && (
           <div className="mt-2 flex gap-2 overflow-x-auto no-scrollbar">

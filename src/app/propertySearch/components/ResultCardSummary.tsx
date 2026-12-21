@@ -3,7 +3,7 @@
 import React from "react";
 import { Bath, BedDouble, Calendar, Heart, Loader2, MapPin, Phone, Ruler } from "lucide-react";
 import { WhatsAppIcon } from "@/components/common/WhatsAppShareButton";
-import { CARD_ACTION, CARD_CONTACT_BUTTON, CARD_CONTACT_LABEL, CARD_WHATSAPP_LABEL } from "@/components/common/cardContactStyle";
+import { CARD_ACTION, CARD_CONTACT_LABEL, CARD_WHATSAPP_LABEL } from "@/components/common/cardContactStyle";
 
 type ResultCardSummaryProps = {
   title?: string;
@@ -303,32 +303,28 @@ export function ResultCardSummary({
         )}
       </div>
 
-      <div className="mt-auto flex items-center justify-end gap-2 border-t border-zinc-100 pt-2.5 dark:border-slate-800 sm:gap-2.5 sm:pt-3">
-        <div className={`grid w-full ${onScheduleClick ? "grid-cols-2" : "grid-cols-1"} gap-1.5 sm:flex sm:w-auto sm:items-center`}>
+      <div className="mt-auto border-t border-zinc-100 pt-2.5 dark:border-slate-800 sm:pt-3">
+        <div className={CARD_ACTION.row}>
           {onScheduleClick && (
             <button
               type="button"
               title="Schedule a Site Visit"
-              className="relative z-20 inline-flex shrink-0 items-center justify-center gap-1 min-h-9 py-1.5 rounded-md border border-zinc-200 bg-white px-2.5 text-xs font-semibold text-zinc-700 shadow-sm transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 dark:border-slate-800 dark:bg-slate-850 dark:text-slate-200"
+              aria-label="Schedule a Site Visit"
+              className="relative z-20 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-zinc-200 bg-white text-rose-600 shadow-xs transition hover:border-rose-300 hover:bg-rose-50 dark:border-slate-700 dark:bg-slate-900 dark:text-rose-400"
               onClick={onScheduleClick}
             >
-              <Calendar className="h-3.5 w-3.5 text-rose-600 dark:text-rose-400" />
-              <span>Visit</span>
+              <Calendar className={CARD_ACTION.icon} />
             </button>
           )}
-          <button
-            type="button"
-            disabled={isContactChecking}
-            className={`${CARD_CONTACT_BUTTON.compact} h-9`}
-            onClick={onContactClick}
-          >
-            {isContactChecking ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <Phone className="h-3.5 w-3.5" />
-            )}
-            <span>{isContactChecking ? "Checking..." : "Contact"}</span>
+          <button type="button" disabled={isContactChecking} className={CARD_ACTION.call} onClick={onContactClick}>
+            {isContactChecking ? <Loader2 className={`${CARD_ACTION.icon} animate-spin`} /> : <Phone className={CARD_ACTION.icon} />}
+            <span>{isContactChecking ? "Checking..." : CARD_CONTACT_LABEL}</span>
           </button>
+          {onWhatsAppClick && (
+            <button type="button" disabled={isContactChecking} aria-label="Chat on WhatsApp" className={CARD_ACTION.whatsapp} onClick={onWhatsAppClick}>
+              <WhatsAppIcon className={CARD_ACTION.icon} /> {CARD_WHATSAPP_LABEL}
+            </button>
+          )}
         </div>
       </div>
     </div>

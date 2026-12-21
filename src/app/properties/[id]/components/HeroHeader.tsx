@@ -1,10 +1,11 @@
 "use client";
-import { CARD_CONTACT_BUTTON, CARD_CONTACT_LABEL } from "@/components/common/cardContactStyle";
+import { CARD_ACTION, CARD_CONTACT_LABEL, CARD_WHATSAPP_LABEL } from "@/components/common/cardContactStyle";
 import { useEnquiryActionsEnabled } from "@/lib/featureFlags";
 import React, { Suspense, useState, useEffect } from "react";
 import dynamic from "next/dynamic";
 import { Calendar as CalendarIcon, MapPin, Phone, Share2, Sparkles } from "lucide-react";
-import { ContactAccessFlow } from "./ContactAccessFlow";
+import { ContactAccessFlow, propertyWhatsAppHref } from "./ContactAccessFlow";
+import { WhatsAppIcon } from "@/components/common/WhatsAppShareButton";
 import { WhatsAppShareButton } from "@/components/common/WhatsAppShareButton";
 import { trackContactTap } from "@/lib/contactTracking";
 
@@ -163,7 +164,7 @@ export function HeroHeader({
               </div>
             )}
 
-            <div className={`grid ${showVisit ? "grid-cols-2" : "grid-cols-1"} gap-2 w-full sm:flex sm:w-auto sm:items-center sm:gap-2.5`}>
+            <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center sm:gap-2.5">
               {showVisit && (
               <button
                 type="button"
@@ -176,25 +177,18 @@ export function HeroHeader({
               )}
 
               {phone ? (
-                <a
-                  href={`tel:+${contactNumber}`}
-                  onClick={() => trackContactTap("PROPERTY", propertyId, "CALL_CLICK")}
-                  className="inline-flex h-10 sm:h-11 w-full sm:w-44 items-center justify-center gap-1.5 sm:gap-2 rounded-xl bg-emerald-700 px-2 sm:px-4 text-xs sm:text-sm font-bold text-white shadow-sm transition hover:bg-emerald-800 active:scale-[0.98] whitespace-nowrap"
-                >
-                  <Phone className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
-                  <span>Call Owner</span>
-                </a>
-              ) : (
-                <div className="w-full sm:w-auto shrink-0">
-                  <Suspense fallback={null}>
-                    <ContactAccessFlow
-                      propertyId={propertyId}
-                      onContact={setPhone}
-                      triggerLabel={CARD_CONTACT_LABEL}
-                      triggerClassName={`${CARD_CONTACT_BUTTON.full} sm:h-11 sm:w-44`}
-                    />
-                  </Suspense>
+                <div className={`${CARD_ACTION.row} sm:w-80`}>
+                  <a href={`tel:+${contactNumber}`} onClick={() => trackContactTap("PROPERTY", propertyId, "CALL_CLICK")} className={CARD_ACTION.call}>
+                    <Phone className={CARD_ACTION.icon} /> Call Owner
+                  </a>
+                  <a href={propertyWhatsAppHref(contactNumber)} target="_blank" rel="noopener noreferrer" onClick={() => trackContactTap("PROPERTY", propertyId, "WHATSAPP_CLICK")} className={CARD_ACTION.whatsapp}>
+                    <WhatsAppIcon className={CARD_ACTION.icon} /> {CARD_WHATSAPP_LABEL}
+                  </a>
                 </div>
+              ) : (
+                <Suspense fallback={null}>
+                  <ContactAccessFlow propertyId={propertyId} onContact={setPhone} triggerLabel={CARD_CONTACT_LABEL} triggerClassName="sm:w-80" />
+                </Suspense>
               )}
             </div>
           </div>

@@ -1,10 +1,13 @@
 "use client";
-import { CARD_CONTACT_BUTTON, CARD_CONTACT_LABEL } from "@/components/common/cardContactStyle";
+import { CARD_ACTION, CARD_CONTACT_BUTTON, CARD_CONTACT_LABEL, CARD_WHATSAPP_LABEL } from "@/components/common/cardContactStyle";
 import { useEnquiryActionsEnabled } from "@/lib/featureFlags";
 import { formatMoney, formatMoneyShort } from "@/lib/money";
 import { allSalesPhones, projectHasContact, useProjectCallback, useProjectContact, type ProjectContact } from "@/features/projects/useProjectContact";
 import { useAutoRevealOnReturn } from "@/lib/signupRedirect";
-import { SalesPhoneList } from "./SalesPhoneList";
+import { SalesPhoneList, salesWhatsAppHref } from "./SalesPhoneList";
+import { WhatsAppIcon } from "@/components/common/WhatsAppShareButton";
+import { openContactLink } from "@/lib/hooks/useGatedContact";
+import { trackContactTap } from "@/lib/contactTracking";
 
 import { sizedImageUrl } from "@/app/homePage/lib/homeImage";
 import React, { useEffect, useState } from "react";
@@ -55,6 +58,15 @@ export function ProjectDetailInteractive({ project }: { project: ProjectListing 
     if (!contact) return;
     setRevealed(contact);
     setContactModalOpen(true);
+  };
+  const openWhatsApp = async () => {
+    const contact = revealed ?? (await revealContact(project));
+    if (!contact) return;
+    setRevealed(contact);
+    const n = allSalesPhones({ salesPhone: contact.salesPhone || "", salesPhones: contact.salesPhones || [] })[0];
+    if (!n) return;
+    trackContactTap("PROJECT", project.id, "WHATSAPP_CLICK");
+    openContactLink(salesWhatsAppHref(n, project.countryCode, project.name), true);
   };
   // Back from signup / login: open the sales contact without another tap.
   useAutoRevealOnReturn(showContact, { enabled: projectHasContact(project) });
@@ -190,15 +202,14 @@ export function ProjectDetailInteractive({ project }: { project: ProjectListing 
             <div className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-1">
 
               {projectHasContact(project) && (
-                <button
-                  type="button"
-                  disabled={contactLoading}
-                  onClick={showContact}
-                  className={`${CARD_CONTACT_BUTTON.compact} h-11 w-full justify-center px-4 text-sm`}
-                >
-                  <Phone className="h-3.5 w-3.5" />
-                  <span>{CARD_CONTACT_LABEL}</span>
-                </button>
+                <div className={`${CARD_ACTION.row} sm:col-span-2 lg:col-span-1`}>
+                  <button type="button" disabled={contactLoading} onClick={showContact} className={CARD_ACTION.call}>
+                    <Phone className={CARD_ACTION.icon} /> {CARD_CONTACT_LABEL}
+                  </button>
+                  <button type="button" disabled={contactLoading} onClick={() => void openWhatsApp()} className={CARD_ACTION.whatsapp}>
+                    <WhatsAppIcon className={CARD_ACTION.icon} /> {CARD_WHATSAPP_LABEL}
+                  </button>
+                </div>
               )}
 
               {/* Every project: also catches wrong / unanswered builder numbers, so we can connect the buyer. */}

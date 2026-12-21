@@ -5,7 +5,9 @@ import { ResponseBadge } from "@/components/leads/ResponseBadge";
 import React, { Suspense } from "react";
 import dynamic from "next/dynamic";
 import { Calendar as CalendarIcon, LockKeyhole, Phone, Sparkles } from "lucide-react";
-import { ContactAccessFlow } from "./ContactAccessFlow";
+import { ContactAccessFlow, propertyWhatsAppHref } from "./ContactAccessFlow";
+import { WhatsAppIcon } from "@/components/common/WhatsAppShareButton";
+import { CARD_ACTION, CARD_WHATSAPP_LABEL } from "@/components/common/cardContactStyle";
 import { trackContactTap } from "@/lib/contactTracking";
 
 const ScheduleVisitDialog = dynamic(
@@ -131,9 +133,14 @@ export function OwnerContactCard({
                   )}
                 </div>
               )}
-              <a href={`tel:+${contactNumber}`} onClick={() => trackContactTap("PROPERTY", propertyId, "CALL_CLICK")} className={`${buttonClass} mt-4`}>
-                <Phone className="h-4 w-4" /> Call owner
-              </a>
+              <div className={`${CARD_ACTION.row} mt-4`}>
+                <a href={`tel:+${contactNumber}`} onClick={() => trackContactTap("PROPERTY", propertyId, "CALL_CLICK")} className={CARD_ACTION.call}>
+                  <Phone className={CARD_ACTION.icon} /> Call owner
+                </a>
+                <a href={propertyWhatsAppHref(contactNumber)} target="_blank" rel="noopener noreferrer" onClick={() => trackContactTap("PROPERTY", propertyId, "WHATSAPP_CLICK")} className={CARD_ACTION.whatsapp}>
+                  <WhatsAppIcon className={CARD_ACTION.icon} /> {CARD_WHATSAPP_LABEL}
+                </a>
+              </div>
             </>
           ) : (
             <>

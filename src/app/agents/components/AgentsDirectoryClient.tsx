@@ -449,7 +449,7 @@ export function AgentsDirectoryClient({ initialCity = "", initialLocality = "", 
 
                 {/* Actions */}
                 <div className="mt-2.5 sm:mt-4 space-y-1 sm:space-y-1.5 border-t border-slate-100 pt-2 sm:pt-2.5 dark:border-slate-800/80">
-                  <div className="flex items-center gap-1.5 sm:gap-2">
+                  <div className="flex flex-col gap-2">
                     <EnquiryOnly>
                       <button
                         type="button"

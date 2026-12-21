@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { getCountry } from "@/config/countries";
 import { trackContactTap } from "@/lib/contactTracking";
 import { WhatsAppIcon } from "@/components/common/WhatsAppShareButton";
+import { CARD_ACTION, CARD_WHATSAPP_LABEL } from "@/components/common/cardContactStyle";
 
 /**
  * Sales numbers come from many sources: "9876543210", "+91 98765 43210", "+9779801234567", and some
@@ -73,24 +74,20 @@ export function SalesPhoneList({
           <span className="text-lg font-black text-slate-950 dark:text-white">{primary.display}</span>
           {copyBtn(primary.display, 0)}
         </div>
-        <a
-          href={`tel:${primary.tel}`}
-          onClick={() => trackContactTap("PROJECT", projectId, "CALL_CLICK")}
-          className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-rose-600 py-2.5 text-xs font-bold text-white shadow-md shadow-rose-200 transition hover:bg-rose-700 active:scale-95 dark:shadow-none"
-        >
-          <PhoneCall className="h-4 w-4" />
-          <span>Call Sales Desk Now</span>
-        </a>
-        <a
-          href={salesWhatsAppHref(phones[0], countryCode, projectName)}
-          target="_blank"
-          rel="noopener noreferrer"
-          onClick={() => trackContactTap("PROJECT", projectId, "WHATSAPP_CLICK")}
-          className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#1fb75c] to-[#13924a] py-2.5 text-xs font-bold text-white shadow-md shadow-emerald-200 transition hover:from-[#1aa653] hover:to-[#0f7f3f] active:scale-95 dark:shadow-none"
-        >
-          <WhatsAppIcon className="h-4 w-4" />
-          <span>Chat on WhatsApp</span>
-        </a>
+        <div className={`${CARD_ACTION.row} mt-3`}>
+          <a href={`tel:${primary.tel}`} onClick={() => trackContactTap("PROJECT", projectId, "CALL_CLICK")} className={CARD_ACTION.call}>
+            <PhoneCall className={CARD_ACTION.icon} /> Call
+          </a>
+          <a
+            href={salesWhatsAppHref(phones[0], countryCode, projectName)}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => trackContactTap("PROJECT", projectId, "WHATSAPP_CLICK")}
+            className={CARD_ACTION.whatsapp}
+          >
+            <WhatsAppIcon className={CARD_ACTION.icon} /> {CARD_WHATSAPP_LABEL}
+          </a>
+        </div>
       </div>
 
       {others.length > 0 && (

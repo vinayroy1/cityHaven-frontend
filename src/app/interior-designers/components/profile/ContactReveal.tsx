@@ -6,7 +6,7 @@ import { signupRedirectPath, useAutoRevealOnReturn } from "@/lib/signupRedirect"
 import { interiorProfilePath } from "@/lib/interiors/profileUrl";
 import { toast } from "sonner";
 import { CARD_ACTION, CARD_CONTACT_BUTTON, CARD_CONTACT_LABEL, CARD_WHATSAPP_LABEL } from "@/components/common/cardContactStyle";
-import { Loader2, MessageCircle, Phone } from "lucide-react";
+import { Loader2, Phone } from "lucide-react";
 import { useRevealInteriorContactMutation } from "@/features/interiors/api";
 import { APP_CONFIG } from "@/constants/app-config";
 import type { InteriorProfile } from "@/types/interior.types";
@@ -98,23 +98,13 @@ function useContact() {
 
 type Variant = "hero" | "card" | "bar";
 
+// Every placement (hero, contact card, mobile bar) uses the listing-card pair: View Contact + WhatsApp in one row,
+// equal width, same colours and icons (cardContactStyle CARD_ACTION), a little taller on the profile page.
+const PAIR = { call: `${CARD_ACTION.call} !h-11 !text-sm`, wa: `${CARD_ACTION.whatsapp} !h-11 !text-sm` };
 const STYLES: Record<Variant, { call: string; wa: string; wrap: string }> = {
-  hero: {
-    wrap: "flex flex-wrap gap-2",
-    call: `${CARD_CONTACT_BUTTON.full} h-11 w-auto px-4`,
-    wa: "inline-flex min-h-11 items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 text-sm font-semibold text-emerald-800 hover:bg-emerald-100 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300",
-  },
-  card: {
-    // Stacked full-width: side by side, a revealed number ("+91 98765 43210") did not fit half a 340px card.
-    wrap: "mt-5 grid grid-cols-1 gap-2.5",
-    call: `${CARD_CONTACT_BUTTON.full} !h-12 whitespace-nowrap`,
-    wa: "inline-flex h-12 w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-emerald-200 bg-emerald-50/60 text-sm font-semibold text-emerald-800 hover:bg-emerald-50 dark:border-emerald-900 dark:text-emerald-300 dark:hover:bg-emerald-950/40",
-  },
-  bar: {
-    wrap: "flex shrink-0 gap-2",
-    call: `${CARD_CONTACT_BUTTON.full} h-12 w-auto flex-1`,
-    wa: "flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300",
-  },
+  hero: { wrap: CARD_ACTION.row, ...PAIR },
+  card: { wrap: `${CARD_ACTION.row} mt-5`, ...PAIR },
+  bar: { wrap: `${CARD_ACTION.row} flex-1`, ...PAIR },
 };
 
 /** "View contact" (→ Call once revealed) + WhatsApp. Before login/reveal, both buttons fetch the number first. */
@@ -142,21 +132,21 @@ export function ContactButtons({ variant }: { variant: Variant }) {
     <div className={s.wrap}>
       {phone ? (
         <a href={telHref(phone)} onClick={() => track("tel:")} className={s.call} aria-label={`Call ${phone}`}>
-          <Phone className="h-4 w-4" aria-hidden /> {variant === "bar" ? "Call" : phone}
+          <Phone className={CARD_ACTION.icon} aria-hidden /> <span className="truncate">{variant === "bar" ? "Call" : phone}</span>
         </a>
       ) : (
         <button type="button" onClick={onView} disabled={loading} className={s.call}>
-          {loading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Phone className="h-4 w-4" aria-hidden />}
+          {loading ? <Loader2 className={`${CARD_ACTION.icon} animate-spin`} aria-hidden /> : <Phone className={CARD_ACTION.icon} aria-hidden />}
           {CARD_CONTACT_LABEL}
         </button>
       )}
       {whatsapp ? (
         <a href={waHref(whatsapp, waText)} onClick={() => track("wa.me")} target="_blank" rel="noopener noreferrer" className={s.wa} aria-label="WhatsApp">
-          <MessageCircle className="h-4 w-4" aria-hidden /> {variant === "bar" ? null : "WhatsApp"}
+          <WhatsAppIcon className={CARD_ACTION.icon} /> {CARD_WHATSAPP_LABEL}
         </a>
       ) : (
         <button type="button" onClick={onWa} disabled={loading} className={s.wa} aria-label="WhatsApp">
-          <MessageCircle className="h-4 w-4" aria-hidden /> {variant === "bar" ? null : "WhatsApp"}
+          <WhatsAppIcon className={CARD_ACTION.icon} /> {CARD_WHATSAPP_LABEL}
         </button>
       )}
     </div>

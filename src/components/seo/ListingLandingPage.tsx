@@ -10,7 +10,6 @@ import {
   Flame,
   HardHat,
   Hotel,
-  MessageCircle,
   Paintbrush,
   PencilRuler,
   Phone,
@@ -20,6 +19,8 @@ import {
   Users,
 } from "lucide-react";
 import { HeaderNav } from "@/app/homePage/components/HeaderNav";
+import { CARD_ACTION, CARD_CONTACT_LABEL, CARD_WHATSAPP_LABEL } from "@/components/common/cardContactStyle";
+import { WhatsAppIcon } from "@/components/common/WhatsAppShareButton";
 import { FooterLinks } from "@/app/homePage/components/FooterLinks";
 import { PageBreadcrumbs } from "@/components/common/PageBreadcrumbs";
 import { LISTING_SEO, type ListingSeoKey } from "@/constants/listingSeo";
@@ -131,12 +132,12 @@ function PreviewCard({ seoKey }: { seoKey: ListingSeoKey }) {
             ))}
           </div>
           <p className="mt-3 text-sm font-semibold text-slate-900 dark:text-white">{t.preview.price}</p>
-          <div className="mt-4 grid grid-cols-2 gap-2">
-            <span className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 dark:border-slate-700 dark:text-slate-200">
-              <Phone className="h-4 w-4" /> Call
+          <div className={`${CARD_ACTION.row} mt-4`}>
+            <span className={CARD_ACTION.call}>
+              <Phone className={CARD_ACTION.icon} /> {CARD_CONTACT_LABEL}
             </span>
-            <span className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 text-sm font-semibold text-white">
-              <MessageCircle className="h-4 w-4" /> WhatsApp
+            <span className={CARD_ACTION.whatsapp}>
+              <WhatsAppIcon className={CARD_ACTION.icon} /> {CARD_WHATSAPP_LABEL}
             </span>
           </div>
         </div>

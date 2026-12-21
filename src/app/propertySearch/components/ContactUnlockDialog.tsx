@@ -6,6 +6,7 @@ import type { ContactPlan, ContactStep } from "./resultCardTypes";
 import { useModalBackHandler } from "@/lib/navigation/useModalBackHandler";
 import { displayMobile, intlMobile, whatsappNumber } from "@/lib/money";
 import { WhatsAppIcon } from "@/components/common/WhatsAppShareButton";
+import { CARD_ACTION, CARD_WHATSAPP_LABEL } from "@/components/common/cardContactStyle";
 import { trackContactHref } from "@/lib/contactTracking";
 import { useLocalPrice } from "@/lib/fx/useLocalPrice";
 import { formatCredits, useSignupBonus } from "@/features/contactVerify/useSignupBonus";
@@ -593,35 +594,13 @@ export function UnlockedContactStep({
     : undefined;
   const track = (href?: string) => href && propertyId != null && trackContactHref("PROPERTY", propertyId, href);
   const callBtn = (
-    <a
-      key="call"
-      href={telHref}
-      onClick={() => track(telHref)}
-      className={`flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-center text-sm font-bold transition active:scale-98 ${
-        preferWhatsApp
-          ? "border border-emerald-300 bg-white text-emerald-700 hover:bg-emerald-50 dark:border-emerald-800 dark:bg-slate-900 dark:text-emerald-300"
-          : "bg-emerald-600 text-white shadow-md hover:bg-emerald-700"
-      }`}
-    >
-      <PhoneCall className="h-4 w-4" />
-      <span>Call Owner Now</span>
+    <a key="call" href={telHref} onClick={() => track(telHref)} className={CARD_ACTION.call}>
+      <PhoneCall className={CARD_ACTION.icon} /> Call
     </a>
   );
   const waBtn = (
-    <a
-      key="wa"
-      href={waHref}
-      target="_blank"
-      rel="noopener noreferrer"
-      onClick={() => track(waHref)}
-      className={`flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-center text-sm font-bold transition active:scale-98 ${
-        preferWhatsApp
-          ? "bg-gradient-to-b from-[#1fb75c] to-[#13924a] text-white shadow-md hover:from-[#1aa653] hover:to-[#0f7f3f]"
-          : "border border-[#13924a] bg-white text-[#128C7E] hover:bg-emerald-50 dark:bg-slate-900"
-      }`}
-    >
-      <WhatsAppIcon className="h-4 w-4" />
-      <span>Chat on WhatsApp</span>
+    <a key="wa" href={waHref} target="_blank" rel="noopener noreferrer" onClick={() => track(waHref)} className={CARD_ACTION.whatsapp}>
+      <WhatsAppIcon className={CARD_ACTION.icon} /> {CARD_WHATSAPP_LABEL}
     </a>
   );
   return (
@@ -647,7 +626,7 @@ export function UnlockedContactStep({
           </div>
         </div>
       </div>
-      <div className="grid gap-2">{preferWhatsApp ? [waBtn, callBtn] : [callBtn, waBtn]}</div>
+      <div className={CARD_ACTION.row}>{preferWhatsApp ? [waBtn, callBtn] : [callBtn, waBtn]}</div>
     </div>
   );
 }

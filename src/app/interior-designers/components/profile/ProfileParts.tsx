@@ -353,8 +353,8 @@ export function MobileCtaBar({ onQuote }: { profile: InteriorProfile; onQuote?: 
     };
   }, []);
   return (
-    <div className="fixed inset-x-0 bottom-[calc(4rem+1px+env(safe-area-inset-bottom,0px))] z-40 border-t border-stone-200 bg-white/95 px-4 py-3 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] backdrop-blur lg:hidden dark:border-slate-800 dark:bg-slate-900/95">
-      <div className="mx-auto flex max-w-xl gap-2">
+    <div className="fixed inset-x-0 bottom-[calc(4rem+1px+env(safe-area-inset-bottom,0px))] z-40 border-t border-stone-200 bg-white/95 px-4 pb-5 pt-2.5 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] backdrop-blur lg:hidden dark:border-slate-800 dark:bg-slate-900/95">
+      <div className="mx-auto flex w-full max-w-xl gap-2">
         <ContactButtons variant="bar" />
         {onQuote && (
         <button

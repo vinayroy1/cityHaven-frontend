@@ -1,5 +1,9 @@
 "use client";
-import { CARD_CONTACT_BUTTON, CARD_CONTACT_LABEL } from "@/components/common/cardContactStyle";
+import { CARD_ACTION, CARD_CONTACT_LABEL, CARD_WHATSAPP_LABEL } from "@/components/common/cardContactStyle";
+import { WhatsAppIcon } from "@/components/common/WhatsAppShareButton";
+import { openContactLink } from "@/lib/hooks/useGatedContact";
+import { trackContactTap } from "@/lib/contactTracking";
+import { whatsappNumber } from "@/lib/money";
 
 import React from "react";
 import { signupRedirectPath } from "@/lib/signupRedirect";
@@ -37,9 +41,15 @@ function errorMessage(error: unknown) {
   return value?.data?.message || value?.message || "Unable to continue. Please try again.";
 }
 
+/** wa.me link to a property owner with a short opening message. */
+export function propertyWhatsAppHref(phone: string) {
+  return `https://wa.me/${whatsappNumber(phone)}?text=${encodeURIComponent("Hi, I found your property on Awasio and I'm interested. Is it still available?")}`;
+}
+
 type ContactAccessFlowProps = {
   propertyId: number | string;
   onContact: (phone: string) => void;
+  /** Extra classes for the View Contact + WhatsApp row. */
   triggerClassName?: string;
   triggerLabel?: string;
 };
@@ -51,6 +61,8 @@ export function ContactAccessFlow({
   triggerLabel = CARD_CONTACT_LABEL,
 }: ContactAccessFlowProps) {
   const [open, setOpen] = React.useState(false);
+  // WhatsApp tapped before the number was unlocked: open the chat once it is.
+  const waAfter = React.useRef(false);
   const [step, setStep] = React.useState<Step>("plans");
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -104,6 +116,11 @@ export function ContactAccessFlow({
   const notifyContact = React.useCallback(
     (phone: string, extra?: { exactAddress?: string | null; mapsLink?: string | null }) => {
       onContact(phone);
+      if (waAfter.current) {
+        waAfter.current = false;
+        trackContactTap("PROPERTY", propertyId, "WHATSAPP_CLICK");
+        openContactLink(propertyWhatsAppHref(phone), true);
+      }
       if (typeof window !== "undefined") {
         window.dispatchEvent(
           new CustomEvent("awasio:contact-unlocked", {
@@ -304,22 +321,15 @@ export function ContactAccessFlow({
 
   return (
     <>
-      <button
-        type="button"
-        onClick={begin}
-        disabled={busy}
-        className={
-          triggerClassName ??
-          `${CARD_CONTACT_BUTTON.full} mt-5 h-11`
-        }
-      >
-        {busy ? (
-          <Loader2 className="h-4 w-4 animate-spin shrink-0" />
-        ) : (
-          <Phone className="h-4 w-4 shrink-0" />
-        )}
-        <span>{busy ? "Checking access..." : triggerLabel}</span>
-      </button>
+      <div className={triggerClassName ? `${CARD_ACTION.row} ${triggerClassName}` : `${CARD_ACTION.row} mt-5`}>
+        <button type="button" onClick={() => { waAfter.current = false; begin(); }} disabled={busy} className={CARD_ACTION.call}>
+          {busy ? <Loader2 className={`${CARD_ACTION.icon} animate-spin`} /> : <Phone className={CARD_ACTION.icon} />}
+          <span className="truncate">{triggerLabel}</span>
+        </button>
+        <button type="button" onClick={() => { waAfter.current = true; begin(); }} disabled={busy} className={CARD_ACTION.whatsapp}>
+          <WhatsAppIcon className={CARD_ACTION.icon} /> {CARD_WHATSAPP_LABEL}
+        </button>
+      </div>
 
       <Dialog
         open={open}

@@ -806,7 +806,7 @@ export default function FlatmateDetailPage() {
             {listing.mode === "HAVE_ROOM" ? "per month" : "target budget"}
           </p>
         </div>
-        <div className={contactState.contact ? "min-w-0 flex-[1.6]" : "shrink-0"}>
+        <div className="min-w-0 flex-[2.4]">
           <FlatmateContactActions listing={listing} state={contactState} compact />
         </div>
       </div>

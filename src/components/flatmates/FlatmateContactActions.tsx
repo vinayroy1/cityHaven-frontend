@@ -2,8 +2,10 @@
 
 import React from "react";
 import { toast } from "sonner";
-import { Loader2, Mail, MessageCircle, Phone } from "lucide-react";
-import { CARD_CONTACT_BUTTON, CARD_CONTACT_LABEL } from "@/components/common/cardContactStyle";
+import { Loader2, Mail, Phone } from "lucide-react";
+import { CARD_ACTION, CARD_CONTACT_LABEL, CARD_WHATSAPP_LABEL } from "@/components/common/cardContactStyle";
+import { WhatsAppIcon } from "@/components/common/WhatsAppShareButton";
+import { openContactLink } from "@/lib/hooks/useGatedContact";
 import { APP_CONFIG } from "@/constants/app-config";
 import { useGetUnlockedFlatmateContactQuery, useUnlockFlatmateContactMutation } from "@/features/flatmates/api";
 import { getStoredUserContact } from "@/lib/auth/storedUser";
@@ -37,7 +39,7 @@ export function useFlatmateContact(listingId: number | undefined) {
   const already = unlocked?.data?.unlocked ? unlocked.data : null;
   const contact = revealed ?? already;
 
-  const reveal = React.useCallback(async () => {
+  const reveal = React.useCallback(async (): Promise<FlatmateContact | undefined> => {
     if (!listingId || isLoading) return;
     if (!getStoredUserContact() && !(await requestQuickSignup({ what: "the contact", fallbackHref: loginUrlForCurrentPage() }))) {
       return;
@@ -49,6 +51,7 @@ export function useFlatmateContact(listingId: number | undefined) {
         return;
       }
       setRevealed(res.data);
+      return res.data;
     } catch (err) {
       if (isCreditGateError((err as { data?: unknown })?.data)) return; // verify / buy-credits popup already open
       toast.error((err as { data?: { message?: string } })?.data?.message || "Couldn't load the contact. Please try again.");
@@ -75,46 +78,35 @@ export function FlatmateContactActions({
   const { contact, loading, reveal } = state;
   const posterName = listing.profile?.displayName?.split(" ")[0] || "there";
 
-  if (!contact) {
-    return (
-      <button
-        type="button"
-        onClick={() => void reveal()}
-        disabled={loading}
-        className={`${CARD_CONTACT_BUTTON.full} ${compact ? "h-11" : "h-12"} gap-1.5 disabled:opacity-60`}
-      >
-        {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Phone className="h-4 w-4" />} {CARD_CONTACT_LABEL}
-      </button>
-    );
-  }
-
-  const phone = contact.mobileNumber ? intlMobile(contact.mobileNumber) : null;
+  const phone = contact?.mobileNumber ? intlMobile(contact.mobileNumber) : null;
   const waText = `Hi ${posterName}, I saw your listing "${listing.title}" on Awasio and would love to connect!`;
+  const waHref = (n: string) => `https://wa.me/${n.replace(/^\+/, "")}?text=${encodeURIComponent(waText)}`;
+  const openWhatsApp = async () => {
+    const c = contact ?? (await reveal());
+    const n = c?.mobileNumber ? intlMobile(c.mobileNumber) : null;
+    if (!n) return;
+    trackContactTap("FLATMATE", listing.id, "WHATSAPP_CLICK");
+    openContactLink(waHref(n), true);
+  };
 
   return (
     <div className="space-y-2">
-      {phone && (
-        <div className="grid grid-cols-2 gap-2">
-          <a
-            href={`tel:${phone}`}
-            onClick={() => trackContactTap("FLATMATE", listing.id, "CALL_CLICK")}
-            className={`inline-flex ${compact ? "h-11" : "h-12"} items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-2 text-sm font-bold text-white hover:bg-emerald-700`}
-          >
-            <Phone className="h-4 w-4 shrink-0" />
-            <span className="truncate">{displayMobile(contact.mobileNumber!)}</span>
+      <div className={CARD_ACTION.row}>
+        {phone ? (
+          <a href={`tel:${phone}`} onClick={() => trackContactTap("FLATMATE", listing.id, "CALL_CLICK")} className={CARD_ACTION.call}>
+            <Phone className={CARD_ACTION.icon} />
+            <span className="truncate">{displayMobile(contact!.mobileNumber!)}</span>
           </a>
-          <a
-            href={`https://wa.me/${phone.replace(/^\+/, "")}?text=${encodeURIComponent(waText)}`}
-            onClick={() => trackContactTap("FLATMATE", listing.id, "WHATSAPP_CLICK")}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={`inline-flex ${compact ? "h-11" : "h-12"} items-center justify-center gap-1.5 rounded-xl border border-emerald-300 text-sm font-bold text-emerald-700 hover:bg-emerald-50 dark:border-emerald-800 dark:text-emerald-400 dark:hover:bg-emerald-950/40`}
-          >
-            <MessageCircle className="h-4 w-4" /> WhatsApp
-          </a>
-        </div>
-      )}
-      {contact.email && !compact && (
+        ) : (
+          <button type="button" onClick={() => void reveal()} disabled={loading} className={CARD_ACTION.call}>
+            {loading ? <Loader2 className={`${CARD_ACTION.icon} animate-spin`} /> : <Phone className={CARD_ACTION.icon} />} {CARD_CONTACT_LABEL}
+          </button>
+        )}
+        <button type="button" onClick={() => void openWhatsApp()} disabled={loading} className={CARD_ACTION.whatsapp}>
+          <WhatsAppIcon className={CARD_ACTION.icon} /> {CARD_WHATSAPP_LABEL}
+        </button>
+      </div>
+      {contact?.email && !compact && (
         <a
           href={`mailto:${contact.email}?subject=${encodeURIComponent(`About your listing "${listing.title}" on Awasio`)}`}
           className="flex items-center justify-center gap-1.5 truncate text-xs font-semibold text-slate-600 hover:text-rose-600 dark:text-slate-300"

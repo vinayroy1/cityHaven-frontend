@@ -1,8 +1,10 @@
 "use client";
-import { CARD_CONTACT_BUTTON, CARD_CONTACT_LABEL } from "@/components/common/cardContactStyle";
+import { CARD_CONTACT_LABEL, CARD_ACTION, CARD_WHATSAPP_LABEL } from "@/components/common/cardContactStyle";
+import { WhatsAppIcon } from "@/components/common/WhatsAppShareButton";
+import { openContactLink } from "@/lib/hooks/useGatedContact";
 
 import React from "react";
-import { CheckCircle2, Loader2, MessageCircle, Phone, Send } from "lucide-react";
+import { CheckCircle2, Loader2, Phone, Send } from "lucide-react";
 import { getStoredUserContact } from "@/lib/auth/storedUser";
 import { loginUrlForCurrentPage } from "@/lib/auth/loginRedirect";
 import { isCreditGateError, requestQuickSignup } from "@/lib/quickSignup";
@@ -171,33 +173,39 @@ export function ContactButton({ profileId }: { profileId: number }) {
     ) {
       return;
     }
+    if (contact) return contact;
     setError(null);
     try {
-      setContact(await reveal(profileId).unwrap());
+      const c = await reveal(profileId).unwrap();
+      setContact(c);
+      return c;
     } catch (e) {
       if (isCreditGateError((e as { data?: unknown })?.data)) return; // verify popup / buy-credits toast already shown
       setError((e as { data?: { message?: string } })?.data?.message || "Couldn't load the number. Please try again.");
     }
   };
+  const openWhatsApp = async () => {
+    const c = await onClick();
+    const n = (c?.whatsapp || c?.phone || "").replace(/\D/g, "").slice(-10);
+    if (n) openContactLink(`https://wa.me/91${n}`, true);
+  };
 
-  if (contact) {
-    const wa = contact.whatsapp.replace(/\D/g, "").slice(-10);
-    return (
-      <div className="grid grid-cols-2 gap-2">
-        <a href={`tel:+91${contact.phone.replace(/\D/g, "").slice(-10)}`} className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 text-sm font-bold text-white hover:bg-emerald-700">
-          <Phone className="h-4 w-4" /> {contact.phone}
-        </a>
-        <a href={`https://wa.me/91${wa}`} target="_blank" rel="noopener noreferrer" className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border border-emerald-300 text-sm font-bold text-emerald-700 hover:bg-emerald-50 dark:border-emerald-800">
-          <MessageCircle className="h-4 w-4" /> WhatsApp
-        </a>
-      </div>
-    );
-  }
   return (
     <div>
-      <button type="button" onClick={() => void onClick()} disabled={isLoading} className={`${CARD_CONTACT_BUTTON.full} h-11`}>
-        {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Phone className="h-4 w-4" />} {CARD_CONTACT_LABEL}
-      </button>
+      <div className={CARD_ACTION.row}>
+        {contact ? (
+          <a href={`tel:+91${contact.phone.replace(/\D/g, "").slice(-10)}`} className={CARD_ACTION.call}>
+            <Phone className={CARD_ACTION.icon} /> <span className="truncate">{contact.phone}</span>
+          </a>
+        ) : (
+          <button type="button" onClick={() => void onClick()} disabled={isLoading} className={CARD_ACTION.call}>
+            {isLoading ? <Loader2 className={`${CARD_ACTION.icon} animate-spin`} /> : <Phone className={CARD_ACTION.icon} />} {CARD_CONTACT_LABEL}
+          </button>
+        )}
+        <button type="button" onClick={() => void openWhatsApp()} disabled={isLoading} className={CARD_ACTION.whatsapp}>
+          <WhatsAppIcon className={CARD_ACTION.icon} /> {CARD_WHATSAPP_LABEL}
+        </button>
+      </div>
       {error && <p className="mt-1.5 text-xs text-rose-600">{error}</p>}
     </div>
   );
