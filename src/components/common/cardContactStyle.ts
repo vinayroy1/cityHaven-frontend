@@ -11,3 +11,19 @@ export const CARD_CONTACT_BUTTON = {
 } as const;
 
 export const CARD_CONTACT_LABEL = "View Contact";
+
+// Card footer pair, used on every listing card (search results, homepage rails, directories): View Contact + WhatsApp
+// side by side, equal width, identical size. Icons are fixed (shrink-0) and labels never wrap, so every card reads alike.
+// The row is a size container: when it is narrower than 18rem (two buttons under ~140px: homepage rails, a flatmate card's right column)
+// the pair steps down one size (12px text, 14px icon, tighter padding) instead of the label touching the edges.
+const ACTION =
+  "relative z-20 inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2 text-[13px] font-semibold text-white shadow-xs transition active:scale-[0.98] disabled:opacity-60 @max-[18rem]:gap-1 @max-[18rem]:px-1.5 @max-[18rem]:text-xs";
+
+export const CARD_ACTION = {
+  row: "@container relative z-10 flex w-full items-center gap-2",
+  call: `${ACTION} bg-rose-600 hover:bg-rose-700 dark:bg-rose-600 dark:hover:bg-rose-700`,
+  whatsapp: `${ACTION} bg-gradient-to-b from-[#1fb75c] to-[#13924a] hover:from-[#1aa653] hover:to-[#0f7f3f]`,
+  icon: "h-4 w-4 shrink-0 @max-[18rem]:h-3.5 @max-[18rem]:w-3.5",
+} as const;
+
+export const CARD_WHATSAPP_LABEL = "WhatsApp";

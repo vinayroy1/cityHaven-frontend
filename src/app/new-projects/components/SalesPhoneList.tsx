@@ -5,6 +5,7 @@ import { PhoneCall } from "lucide-react";
 import { toast } from "sonner";
 import { getCountry } from "@/config/countries";
 import { trackContactTap } from "@/lib/contactTracking";
+import { WhatsAppIcon } from "@/components/common/WhatsAppShareButton";
 
 /**
  * Sales numbers come from many sources: "9876543210", "+91 98765 43210", "+9779801234567", and some
@@ -23,8 +24,25 @@ export function salesPhone(raw: string, countryCode?: string | null): { display:
   return { display: `${c.phoneCode} ${d}`, tel: `${c.phoneCode}${d}` };
 }
 
+/** wa.me link to a sales number, with a short opening message naming the project. */
+export function salesWhatsAppHref(raw: string, countryCode?: string | null, projectName?: string) {
+  const digits = salesPhone(raw, countryCode).tel.replace(/\D/g, "");
+  const msg = `Hi, I found ${projectName ? `${projectName} ` : "your project "}on Awasio and would like price details and availability.`;
+  return `https://wa.me/${digits}?text=${encodeURIComponent(msg)}`;
+}
+
 /** Every sales desk number of a project: the primary as a big card, the rest as compact rows (Copy + Call). */
-export function SalesPhoneList({ phones, countryCode, projectId }: { phones: string[]; countryCode?: string | null; projectId?: number | string }) {
+export function SalesPhoneList({
+  phones,
+  countryCode,
+  projectId,
+  projectName,
+}: {
+  phones: string[];
+  countryCode?: string | null;
+  projectId?: number | string;
+  projectName?: string;
+}) {
   const [copied, setCopied] = useState<number | null>(null);
   if (!phones.length) return null;
 
@@ -62,6 +80,16 @@ export function SalesPhoneList({ phones, countryCode, projectId }: { phones: str
         >
           <PhoneCall className="h-4 w-4" />
           <span>Call Sales Desk Now</span>
+        </a>
+        <a
+          href={salesWhatsAppHref(phones[0], countryCode, projectName)}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={() => trackContactTap("PROJECT", projectId, "WHATSAPP_CLICK")}
+          className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#1fb75c] to-[#13924a] py-2.5 text-xs font-bold text-white shadow-md shadow-emerald-200 transition hover:from-[#1aa653] hover:to-[#0f7f3f] active:scale-95 dark:shadow-none"
+        >
+          <WhatsAppIcon className="h-4 w-4" />
+          <span>Chat on WhatsApp</span>
         </a>
       </div>
 

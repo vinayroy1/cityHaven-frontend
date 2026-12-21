@@ -473,7 +473,7 @@ export function FlatmateCard({
           <div
             className={`flex items-center justify-between gap-2 border-t border-slate-100 px-3 sm:px-3.5 dark:border-slate-800/80 min-h-14 py-2.5`}
           >
-            <div className="flex items-center gap-2 min-w-0">
+            <div className="hidden items-center gap-2 min-w-0">
               <div className="relative h-7 w-7 shrink-0 overflow-hidden rounded-full bg-gradient-to-tr from-rose-500 to-amber-500 font-bold text-white shadow-inner flex items-center justify-center text-[11px]">
                 {hostPhoto && isRealUserPhoto(hostPhoto) ? (
                   <img
@@ -511,9 +511,7 @@ export function FlatmateCard({
               </div>
             </div>
 
-            <div className="flex items-center gap-1.5 shrink-0">
-              <FlatmateCardContactButton listingId={listing.id} className={CARD_CONTACT_BUTTON.compact} />
-            </div>
+            <FlatmateCardContactButton listingId={listing.id} className={CARD_CONTACT_BUTTON.compact} fill />
           </div>
         </article>
       </>
@@ -779,12 +777,7 @@ export function FlatmateCard({
                 : "mt-auto pt-2"
             } shrink-0 items-center justify-between border-t border-slate-100 dark:border-slate-800/80`}
           >
-            <div className="flex items-center gap-1 text-[10px] sm:text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 truncate min-w-0 pr-1">
-              <ShieldCheck className="h-3 w-3 shrink-0" />
-              <span className="truncate">Verified</span>
-            </div>
-
-            <FlatmateCardContactButton listingId={listing.id} className={CARD_CONTACT_BUTTON.compact} />
+            <FlatmateCardContactButton listingId={listing.id} className={CARD_CONTACT_BUTTON.compact} fill />
           </div>
         </div>
       </article>

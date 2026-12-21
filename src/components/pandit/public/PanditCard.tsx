@@ -121,7 +121,7 @@ export function PanditCard({
           </div>
           {badge && <RatingPill avg={p.ratingAvg} count={p.ratingCount} />}
         </div>
-        <div className="relative z-10 mt-3 flex gap-2 [&>*]:flex-1">
+        <div className="@container relative z-10 mt-3 flex gap-2 [&>*]:flex-1">
           {actions ?? (
             <>
               <CardContactButton kind="pandit" profileId={p.id} className={CARD_CONTACT_BUTTON.full} />

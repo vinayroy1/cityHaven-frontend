@@ -89,6 +89,8 @@ export function ResultCard({
   const [contactOpen, setContactOpen] = React.useState(false);
   const [contactStep, setContactStep] = React.useState<ContactStep>("plans");
   const [checkingContact, setCheckingContact] = React.useState(false);
+  /** Which card button opened the contact flow; WhatsApp puts the WhatsApp action first once revealed. */
+  const [contactIntent, setContactIntent] = React.useState<"call" | "whatsapp">("call");
   const contactCheckInFlight = React.useRef(false);
   const contactUnlockInFlight = React.useRef(false);
   const getToken = () => (typeof window !== "undefined" ? localStorage.getItem(APP_CONFIG.AUTH.TOKEN_KEY) ?? "" : "");
@@ -365,7 +367,16 @@ export function ResultCard({
       fallbackHref: signupRedirectPath(`/properties/${slug || id}?autoUnlock=true`),
     });
 
-  const openContactFlow = async (event: React.MouseEvent<HTMLButtonElement>) => {
+  const openWhatsAppFlow = (event: React.MouseEvent<HTMLButtonElement>) => {
+    setContactIntent("whatsapp");
+    return runContactFlow(event);
+  };
+  const openContactFlow = (event: React.MouseEvent<HTMLButtonElement>) => {
+    setContactIntent("call");
+    return runContactFlow(event);
+  };
+
+  const runContactFlow = async (event: React.MouseEvent<HTMLButtonElement>) => {
     event.preventDefault();
     event.stopPropagation();
     if (contactCheckInFlight.current) return;
@@ -623,6 +634,7 @@ export function ResultCard({
         }
         onContactClick={openContactFlow}
         onScheduleClick={contactOnly || !showVisit ? undefined : openScheduleFlow}
+        onWhatsAppClick={openWhatsAppFlow}
         uniformContact={contactOnly}
         compact={compact}
         isContactChecking={checkingContact}
@@ -677,6 +689,8 @@ export function ResultCard({
             setWalletOpen(true);
           }}
           contactCost={contactCost}
+          propertyId={id}
+          preferWhatsApp={contactIntent === "whatsapp"}
         />
       )}
       {walletOpen && (

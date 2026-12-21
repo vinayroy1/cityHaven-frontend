@@ -4,7 +4,11 @@ import { cdnImageUrl } from "@/config/cdn";
 import { ProjectImagePlaceholder } from "@/components/projects/ProjectImagePlaceholder";
 import { projectDetailPath } from "@/app/new-projects/lib/projectUrls";
 import { allSalesPhones, projectHasContact, useProjectContact } from "@/features/projects/useProjectContact";
-import { CARD_CONTACT_BUTTON, CARD_CONTACT_LABEL } from "@/components/common/cardContactStyle";
+import { CARD_ACTION, CARD_CONTACT_LABEL, CARD_WHATSAPP_LABEL } from "@/components/common/cardContactStyle";
+import { WhatsAppIcon } from "@/components/common/WhatsAppShareButton";
+import { openContactLink } from "@/lib/hooks/useGatedContact";
+import { trackContactTap } from "@/lib/contactTracking";
+import { salesWhatsAppHref } from "@/app/new-projects/components/SalesPhoneList";
 import { toast } from "sonner";
 
 import React from "react";
@@ -754,31 +758,56 @@ function FeaturedProjectCard({ project, priority = false }: { project: any; prio
   );
 }
 
-/** "View Contact" on a homepage project card: same login (quick signup popup) + reveal as the project page, then dials. */
+/** "View Contact" + WhatsApp on a homepage project card: same login (quick signup popup) + reveal as the project page. */
 function ProjectCardContact({ project }: { project: ProjectListing }) {
   const { reveal, loading: isLoading } = useProjectContact();
   const [phone, setPhone] = React.useState<string | null>(null);
 
-  const onClick = async (e: React.MouseEvent) => {
+  const getPhone = async (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation(); // the card itself opens the project
+    if (phone) return phone;
     const c = await reveal(project);
     const n = allSalesPhones(c)[0];
     if (n) setPhone(n);
     else if (c) toast.error("This project hasn't added a number yet. Open it to send an enquiry.");
+    return n ?? null;
+  };
+  const onWhatsApp = async (e: React.MouseEvent) => {
+    const n = await getPhone(e);
+    if (!n) return;
+    trackContactTap("PROJECT", project.id, "WHATSAPP_CLICK");
+    openContactLink(salesWhatsAppHref(n, project.countryCode, project.name), true);
   };
 
+  const callClass = CARD_ACTION.call;
   return (
-    <div className="mt-auto pt-3">
+    <div className={`${CARD_ACTION.row} mt-auto pt-3`}>
       {phone ? (
-        <a href={`tel:${phone.replace(/[^\d+]/g, "")}`} onClick={(e) => e.stopPropagation()} className={CARD_CONTACT_BUTTON.full}>
-          <Phone className="h-4 w-4" aria-hidden /> {phone}
+        <a
+          href={`tel:${phone.replace(/[^\d+]/g, "")}`}
+          onClick={(e) => {
+            e.stopPropagation();
+            trackContactTap("PROJECT", project.id, "CALL_CLICK");
+          }}
+          className={callClass}
+        >
+          <Phone className={CARD_ACTION.icon} aria-hidden /> <span className="truncate">{phone}</span>
         </a>
       ) : (
-        <button type="button" onClick={onClick} disabled={isLoading} className={CARD_CONTACT_BUTTON.full}>
-          {isLoading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Phone className="h-4 w-4" aria-hidden />} {CARD_CONTACT_LABEL}
+        <button type="button" onClick={(e) => void getPhone(e)} disabled={isLoading} className={callClass}>
+          {isLoading ? <Loader2 className={`${CARD_ACTION.icon} animate-spin`} aria-hidden /> : <Phone className={CARD_ACTION.icon} aria-hidden />} {CARD_CONTACT_LABEL}
         </button>
       )}
+      <button
+        type="button"
+        onClick={onWhatsApp}
+        disabled={isLoading}
+        aria-label="Chat on WhatsApp"
+        className={CARD_ACTION.whatsapp}
+      >
+        <WhatsAppIcon className={CARD_ACTION.icon} /> {CARD_WHATSAPP_LABEL}
+      </button>
     </div>
   );
 }

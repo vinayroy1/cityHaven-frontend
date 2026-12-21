@@ -5,13 +5,15 @@ import { isCreditGateError, requestQuickSignup } from "@/lib/quickSignup";
 import { signupRedirectPath, useAutoRevealOnReturn } from "@/lib/signupRedirect";
 import { interiorProfilePath } from "@/lib/interiors/profileUrl";
 import { toast } from "sonner";
-import { CARD_CONTACT_BUTTON, CARD_CONTACT_LABEL } from "@/components/common/cardContactStyle";
+import { CARD_ACTION, CARD_CONTACT_BUTTON, CARD_CONTACT_LABEL, CARD_WHATSAPP_LABEL } from "@/components/common/cardContactStyle";
 import { Loader2, MessageCircle, Phone } from "lucide-react";
 import { useRevealInteriorContactMutation } from "@/features/interiors/api";
 import { APP_CONFIG } from "@/constants/app-config";
 import type { InteriorProfile } from "@/types/interior.types";
 import { profileName, telHref, waHref } from "./utils";
 import { trackContactHref } from "@/lib/contactTracking";
+import { WhatsAppIcon } from "@/components/common/WhatsAppShareButton";
+import { openContactLink } from "@/lib/hooks/useGatedContact";
 
 type Ctx = {
   phone: string | null;
@@ -162,11 +164,46 @@ export function ContactButtons({ variant }: { variant: Variant }) {
 }
 
 /** Single "View contact" button for directory cards: same login + reveal flow, then shows / dials the number. */
-export function ViewContactButton({ profile, className }: { profile: InteriorProfile; className?: string }) {
+export function ViewContactButton({
+  profile,
+  className,
+  withWhatsApp = false,
+}: {
+  profile: InteriorProfile;
+  className?: string;
+  /** Add a green WhatsApp button beside it (list cards); it reveals first, then opens the chat. */
+  withWhatsApp?: boolean;
+}) {
   return (
     <InteriorContactProvider profile={profile}>
       <ViewContactInner className={className} />
+      {withWhatsApp && <CardWhatsAppInner />}
     </InteriorContactProvider>
+  );
+}
+
+const CARD_WA_CLASS = CARD_ACTION.whatsapp;
+
+function CardWhatsAppInner() {
+  const { whatsapp, loading, reveal, waText, track } = useContact();
+  if (whatsapp) {
+    return (
+      <a href={waHref(whatsapp, waText)} onClick={() => track("wa.me")} target="_blank" rel="noopener noreferrer" className={CARD_WA_CLASS} aria-label="Chat on WhatsApp">
+        <WhatsAppIcon className={CARD_ACTION.icon} /> {CARD_WHATSAPP_LABEL}
+      </a>
+    );
+  }
+  const onClick = async () => {
+    const c = await reveal();
+    const n = c?.whatsapp || c?.phone;
+    if (!n) return;
+    track("wa.me");
+    openContactLink(waHref(n, waText), true);
+  };
+  return (
+    <button type="button" onClick={onClick} disabled={loading} className={CARD_WA_CLASS} aria-label="Chat on WhatsApp">
+      <WhatsAppIcon className={CARD_ACTION.icon} /> {CARD_WHATSAPP_LABEL}
+    </button>
   );
 }
 
@@ -174,11 +211,11 @@ function ViewContactInner({ className }: { className?: string }) {
   const { phone, loading, reveal, track } = useContact();
   return phone ? (
     <a href={telHref(phone)} onClick={() => track("tel:")} className={className} aria-label={`Call ${phone}`}>
-      <Phone className="h-3.5 w-3.5" aria-hidden /> {phone}
+      <Phone className={CARD_ACTION.icon} aria-hidden /> <span className="truncate">{phone}</span>
     </a>
   ) : (
     <button type="button" onClick={() => void reveal()} disabled={loading} className={className}>
-      {loading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Phone className="h-4 w-4" aria-hidden />} {CARD_CONTACT_LABEL}
+      {loading ? <Loader2 className={`${CARD_ACTION.icon} animate-spin`} aria-hidden /> : <Phone className={CARD_ACTION.icon} aria-hidden />} {CARD_CONTACT_LABEL}
     </button>
   );
 }

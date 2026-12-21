@@ -4,7 +4,9 @@ import { CheckCircle2, PhoneCall, ShieldCheck, UserCheck, Zap, Building2, User, 
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { ContactPlan, ContactStep } from "./resultCardTypes";
 import { useModalBackHandler } from "@/lib/navigation/useModalBackHandler";
-import { displayMobile, intlMobile } from "@/lib/money";
+import { displayMobile, intlMobile, whatsappNumber } from "@/lib/money";
+import { WhatsAppIcon } from "@/components/common/WhatsAppShareButton";
+import { trackContactHref } from "@/lib/contactTracking";
 import { useLocalPrice } from "@/lib/fx/useLocalPrice";
 import { formatCredits, useSignupBonus } from "@/features/contactVerify/useSignupBonus";
 
@@ -52,6 +54,10 @@ type ContactUnlockDialogProps = {
   purchaseEnabled?: boolean;
   onOpenWallet?: () => void;
   contactCost?: number;
+  /** For call / WhatsApp tap tracking on the revealed contact. */
+  propertyId?: number | string;
+  /** Opened from a card's WhatsApp button: WhatsApp is the main action. */
+  preferWhatsApp?: boolean;
 };
 
 export function ContactUnlockDialog({
@@ -75,6 +81,8 @@ export function ContactUnlockDialog({
   purchaseEnabled = false,
   onOpenWallet,
   contactCost = 5,
+  propertyId,
+  preferWhatsApp = false,
 }: ContactUnlockDialogProps) {
   useModalBackHandler({
     isOpen: open,
@@ -232,6 +240,8 @@ export function ContactUnlockDialog({
               owner={owner}
               credits={credits}
               scopeName={isOrgScope ? activeScopeObj?.name : "Personal Account"}
+              propertyId={propertyId}
+              preferWhatsApp={preferWhatsApp}
             />
           )}
         </div>
@@ -566,12 +576,54 @@ export function PlanSelectionStep(props: {
 export function UnlockedContactStep({
   ownerContact,
   owner,
+  propertyId,
+  preferWhatsApp = false,
 }: {
   ownerContact: OwnerContact;
   owner?: string;
   credits?: number;
   scopeName?: string;
+  propertyId?: number | string;
+  preferWhatsApp?: boolean;
 }) {
+  const phone = ownerContact?.phone;
+  const telHref = phone ? `tel:${intlMobile(phone)}` : undefined;
+  const waHref = phone
+    ? `https://wa.me/${whatsappNumber(phone)}?text=${encodeURIComponent("Hi, I found your property on Awasio and I'm interested. Is it still available?")}`
+    : undefined;
+  const track = (href?: string) => href && propertyId != null && trackContactHref("PROPERTY", propertyId, href);
+  const callBtn = (
+    <a
+      key="call"
+      href={telHref}
+      onClick={() => track(telHref)}
+      className={`flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-center text-sm font-bold transition active:scale-98 ${
+        preferWhatsApp
+          ? "border border-emerald-300 bg-white text-emerald-700 hover:bg-emerald-50 dark:border-emerald-800 dark:bg-slate-900 dark:text-emerald-300"
+          : "bg-emerald-600 text-white shadow-md hover:bg-emerald-700"
+      }`}
+    >
+      <PhoneCall className="h-4 w-4" />
+      <span>Call Owner Now</span>
+    </a>
+  );
+  const waBtn = (
+    <a
+      key="wa"
+      href={waHref}
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={() => track(waHref)}
+      className={`flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-center text-sm font-bold transition active:scale-98 ${
+        preferWhatsApp
+          ? "bg-gradient-to-b from-[#1fb75c] to-[#13924a] text-white shadow-md hover:from-[#1aa653] hover:to-[#0f7f3f]"
+          : "border border-[#13924a] bg-white text-[#128C7E] hover:bg-emerald-50 dark:bg-slate-900"
+      }`}
+    >
+      <WhatsAppIcon className="h-4 w-4" />
+      <span>Chat on WhatsApp</span>
+    </a>
+  );
   return (
     <div className="space-y-4">
       <div className="rounded-2xl border border-emerald-200 bg-emerald-50/80 p-4 dark:border-emerald-900/60 dark:bg-emerald-950/40">
@@ -595,13 +647,7 @@ export function UnlockedContactStep({
           </div>
         </div>
       </div>
-      <a
-        href={ownerContact?.phone ? `tel:${intlMobile(ownerContact.phone)}` : undefined}
-        className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-center text-sm font-bold text-white shadow-md hover:bg-emerald-700 active:scale-98 transition"
-      >
-        <PhoneCall className="h-4 w-4" />
-        <span>Call Owner Now</span>
-      </a>
+      <div className="grid gap-2">{preferWhatsApp ? [waBtn, callBtn] : [callBtn, waBtn]}</div>
     </div>
   );
 }

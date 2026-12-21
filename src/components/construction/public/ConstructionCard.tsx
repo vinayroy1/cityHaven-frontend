@@ -176,7 +176,7 @@ export function ConstructionCard({
             </div>
           </div>
         )}
-        <div className="relative z-10 mt-auto flex gap-2 pt-3 [&>*]:flex-1">
+        <div className="@container relative z-10 mt-auto flex gap-2 pt-3 [&>*]:flex-1">
           {actions ??
             (contactOnly ? (
               <CardContactButton kind="construction" profileId={p.id} className={CARD_CONTACT_BUTTON.full} />

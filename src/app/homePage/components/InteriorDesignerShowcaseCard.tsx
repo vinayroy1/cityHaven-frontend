@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { CARD_CONTACT_BUTTON } from "@/components/common/cardContactStyle";
+import { CARD_ACTION } from "@/components/common/cardContactStyle";
 import { ViewContactButton } from "@/app/interior-designers/components/profile/ContactReveal";
 import { sizedImageUrl } from "../lib/homeImage";
 import { BadgeCheck, MapPin, Palette } from "lucide-react";
@@ -120,10 +120,11 @@ export function InteriorDesignerShowcaseCard({ profile }: { profile: InteriorPro
 
       </div>
     </Link>
-      <div className="px-4 pb-3">
+      <div className={`${CARD_ACTION.row} px-4 pb-3`}>
         <ViewContactButton
           profile={profile}
-          className={CARD_CONTACT_BUTTON.full}
+          className={CARD_ACTION.call}
+          withWhatsApp
         />
       </div>
     </div>

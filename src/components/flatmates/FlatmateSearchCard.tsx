@@ -31,8 +31,8 @@ import { SeekerAvatarPlaceholder } from "./SeekerAvatarPlaceholder";
 
 /** Mode → label, icon and accent; one place so rooms, seekers and teams read alike in a mixed list. */
 /**
- * Mode → label and colour. Each type owns one colour across the whole card (stripe, tint,
- * label, price) so a mixed list reads at a glance: green = room available, violet = looking
+ * Mode → label and colour. Each type owns one colour (photo pill,
+ * label, price; the card itself stays neutral white) so a mixed list reads at a glance: green = room available, violet = looking
  * for a room, amber = team up. Rose stays the brand/button colour, so no type uses it.
  */
 export const FLATMATE_MODE_STYLE = {
@@ -44,7 +44,7 @@ export const FLATMATE_MODE_STYLE = {
     accent: "text-emerald-700 dark:text-emerald-400",
     price: "text-emerald-700 dark:text-emerald-400",
     stripe: "bg-emerald-500",
-    card: "border-emerald-200 bg-gradient-to-r from-emerald-50/80 via-white to-white hover:border-emerald-400 dark:border-emerald-900/60 dark:from-emerald-950/30 dark:via-slate-900 dark:to-slate-900",
+    card: "border-slate-200/80 bg-white hover:border-emerald-300 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-emerald-800",
     dot: "bg-emerald-500",
   },
   NEED_ROOM: {
@@ -55,7 +55,7 @@ export const FLATMATE_MODE_STYLE = {
     accent: "text-violet-700 dark:text-violet-400",
     price: "text-violet-700 dark:text-violet-400",
     stripe: "bg-violet-500",
-    card: "border-violet-200 bg-gradient-to-r from-violet-50/80 via-white to-white hover:border-violet-400 dark:border-violet-900/60 dark:from-violet-950/30 dark:via-slate-900 dark:to-slate-900",
+    card: "border-slate-200/80 bg-white hover:border-violet-300 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-violet-800",
     dot: "bg-violet-500",
   },
 } as const;
@@ -244,17 +244,12 @@ export function FlatmateSearchCard({
           }
         }}
         onMouseEnter={handleMouseEnter}
-        className={`group relative flex w-full cursor-pointer gap-3 overflow-hidden rounded-2xl border p-2.5 pl-3.5 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 @xl:gap-5 @xl:p-3 @xl:pl-4 ${mode.card} ${
+        className={`group relative flex w-full cursor-pointer gap-3 overflow-hidden rounded-3xl border p-2.5 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_-12px_rgba(15,23,42,0.12)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_2px_4px_rgba(15,23,42,0.05),0_16px_32px_-12px_rgba(15,23,42,0.18)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 @xl:gap-5 @xl:p-3 ${mode.card} ${
           listing.isBoosted
             ? "border-amber-400 ring-2 ring-amber-200/60 dark:border-amber-600 dark:ring-amber-900/40"
             : ""
         }`}
       >
-        {/* Colour stripe: the listing type at a glance */}
-        <span
-          aria-hidden
-          className={`absolute inset-y-0 left-0 w-1.5 ${mode.stripe}`}
-        />
         {/* Photos */}
         <div
           ref={containerRef}
@@ -262,7 +257,7 @@ export function FlatmateSearchCard({
           onTouchStart={handleCardTouchStart}
           onTouchMove={handleCardTouchMove}
           onTouchEnd={handleCardTouchEnd}
-          className="relative aspect-[4/5] w-28 shrink-0 select-none touch-pan-y overflow-hidden rounded-xl bg-slate-100 dark:bg-slate-800 @xl:aspect-[4/3] @xl:w-48 @3xl:w-60"
+          className="relative aspect-[4/5] w-28 shrink-0 select-none touch-pan-y overflow-hidden rounded-2xl bg-slate-100 dark:bg-slate-800 @xl:aspect-[4/3] @xl:w-48 @3xl:w-60"
         >
           {image ? (
             <img
@@ -436,7 +431,8 @@ export function FlatmateSearchCard({
 
           {/* Footer: who posted, when, and contact */}
           <div className="mt-auto flex items-center justify-between gap-2 pt-3">
-            <div className="flex min-w-0 items-center gap-2">
+            {/* Host: desktop only; on mobile the row goes to the two contact buttons. */}
+            <div className="hidden min-w-0 items-center gap-2 @xl:flex">
               <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-tr from-rose-500 to-amber-500 text-xs font-bold text-white ring-2 ring-white dark:ring-slate-900">
                 {realHost ? (
                   <img
@@ -466,10 +462,13 @@ export function FlatmateSearchCard({
                 </span>
               </span>
             </div>
-            <FlatmateCardContactButton
-              listingId={listing.id}
-              className={CARD_CONTACT_BUTTON.compact}
-            />
+            <div className="flex min-w-0 flex-1 @xl:flex-none">
+              <FlatmateCardContactButton
+                listingId={listing.id}
+                className={CARD_CONTACT_BUTTON.compact}
+                fill
+              />
+            </div>
           </div>
         </div>
       </article>

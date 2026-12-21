@@ -1,8 +1,9 @@
 "use client";
 
 import React from "react";
-import { Bath, BedDouble, Calendar, Heart, Loader2, MapPin, Phone, PhoneCall, Ruler } from "lucide-react";
-import { CARD_CONTACT_BUTTON, CARD_CONTACT_LABEL } from "@/components/common/cardContactStyle";
+import { Bath, BedDouble, Calendar, Heart, Loader2, MapPin, Phone, Ruler } from "lucide-react";
+import { WhatsAppIcon } from "@/components/common/WhatsAppShareButton";
+import { CARD_ACTION, CARD_CONTACT_BUTTON, CARD_CONTACT_LABEL, CARD_WHATSAPP_LABEL } from "@/components/common/cardContactStyle";
 
 type ResultCardSummaryProps = {
   title?: string;
@@ -23,6 +24,8 @@ type ResultCardSummaryProps = {
   posterBadge?: string;
   onContactClick: (event: React.MouseEvent<HTMLButtonElement>) => void;
   onScheduleClick?: (event: React.MouseEvent<HTMLButtonElement>) => void;
+  /** Same unlock flow as View Contact, then offers WhatsApp first. */
+  onWhatsAppClick?: (event: React.MouseEvent<HTMLButtonElement>) => void;
   compact?: boolean;
   isContactChecking?: boolean;
   /** The site-wide card "View Contact" button (CARD_CONTACT_BUTTON), e.g. on homepage rails. */
@@ -147,6 +150,7 @@ export function ResultCardSummary({
   posterBadge,
   onContactClick,
   onScheduleClick,
+  onWhatsAppClick,
   compact = false,
   isContactChecking = false,
   uniformContact = false,
@@ -171,10 +175,10 @@ export function ResultCardSummary({
     const perSqft = listingType?.toUpperCase() === "SELL" ? pricePerSqft(price, compactArea) : null;
     const kicker = [owner ? `By ${owner}` : null, saleLabel].filter(Boolean).join(" · ");
     return (
-      <div className="relative z-0 flex flex-1 flex-col p-3">
+      <div className="relative z-0 flex flex-1 flex-col p-3.5">
         {/* Category & Poster Indicator */}
         <div className="flex min-w-0 items-center justify-between gap-2">
-          <p className="truncate text-[10px] font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400">
+          <p className="min-w-0 truncate rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-rose-700 dark:bg-rose-950/50 dark:text-rose-300">
             {kicker || type || "Property"}
           </p>
           {perSqft && <p className="shrink-0 text-[10px] font-semibold text-slate-500 dark:text-slate-400">{perSqft}</p>}
@@ -183,7 +187,7 @@ export function ResultCardSummary({
         {/* Title */}
         <h3
           title={title}
-          className="line-clamp-1 text-[15px] font-bold leading-snug text-slate-950 group-hover:text-rose-600 transition dark:text-white mt-0.5"
+          className="mt-1.5 line-clamp-1 text-base font-bold leading-snug text-slate-950 transition group-hover:text-rose-600 dark:text-white"
         >
           {href ? <CardTitleLink href={href}>{headline}</CardTitleLink> : headline}
         </h3>
@@ -224,41 +228,30 @@ export function ResultCardSummary({
         </div>
 
         {/* Action Buttons: Visit & Contact (Anchored to bottom across all cards) */}
-        {uniformContact ? (
-          <div className="mt-auto pt-2.5 border-t border-slate-100 dark:border-slate-800/80">
-            <button type="button" disabled={isContactChecking} className={CARD_CONTACT_BUTTON.full} onClick={onContactClick}>
-              {isContactChecking ? <Loader2 className="h-4 w-4 animate-spin" /> : <Phone className="h-4 w-4" />}
-              <span>{CARD_CONTACT_LABEL}</span>
-            </button>
-          </div>
-        ) : (
-        <div className="mt-auto pt-2.5 flex items-center gap-1.5 border-t border-slate-100 dark:border-slate-800/80">
-          {onScheduleClick && (
+        {/* Footer: the shared card action pair (cardContactStyle), same on every card. */}
+        <div className={`${CARD_ACTION.row} mt-auto border-t border-slate-100 pt-2.5 dark:border-slate-800/80`}>
+          {!uniformContact && onScheduleClick && (
             <button
               type="button"
-              title="Schedule a Site Visit"
-              className="relative z-20 flex-1 inline-flex items-center justify-center gap-1 h-7.5 rounded-lg border border-slate-200 bg-white px-2 text-[11px] font-semibold text-slate-700 shadow-xs transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 dark:border-slate-700 dark:bg-slate-850 dark:text-slate-200"
+              title="Schedule a site visit"
+              aria-label="Schedule a site visit"
+              className="relative z-20 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-rose-600 shadow-xs transition hover:border-rose-300 hover:bg-rose-50 active:scale-[0.97] dark:border-slate-700 dark:bg-slate-900 dark:text-rose-400"
               onClick={onScheduleClick}
             >
-              <Calendar className="h-3 w-3 text-rose-600 dark:text-rose-400" />
-              <span>Visit</span>
+              <Calendar className={CARD_ACTION.icon} />
             </button>
           )}
-          <button
-            type="button"
-            disabled={isContactChecking}
-            className="relative z-20 flex-1 inline-flex items-center justify-center gap-1 h-7.5 rounded-lg bg-rose-600 px-2 text-[11px] font-semibold text-white shadow-xs shadow-rose-200 transition hover:bg-rose-700 disabled:opacity-75 dark:shadow-none"
-            onClick={onContactClick}
-          >
-            {isContactChecking ? (
-              <Loader2 className="h-3 w-3 animate-spin" />
-            ) : (
-              <PhoneCall className="h-3 w-3" />
-            )}
-            <span>{isContactChecking ? "Checking..." : "Contact"}</span>
+          <button type="button" disabled={isContactChecking} className={CARD_ACTION.call} onClick={onContactClick}>
+            {isContactChecking ? <Loader2 className={`${CARD_ACTION.icon} animate-spin`} /> : <Phone className={CARD_ACTION.icon} />}
+            <span>{CARD_CONTACT_LABEL}</span>
           </button>
+          {onWhatsAppClick && (
+            <button type="button" disabled={isContactChecking} aria-label="Chat on WhatsApp" className={CARD_ACTION.whatsapp} onClick={onWhatsAppClick}>
+              <WhatsAppIcon className={CARD_ACTION.icon} />
+              <span>{CARD_WHATSAPP_LABEL}</span>
+            </button>
+          )}
         </div>
-        )}
       </div>
     );
   }

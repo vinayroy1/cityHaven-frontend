@@ -1,5 +1,5 @@
 "use client";
-import { CARD_CONTACT_BUTTON, CARD_CONTACT_LABEL } from "@/components/common/cardContactStyle";
+import { CARD_ACTION, CARD_CONTACT_BUTTON, CARD_CONTACT_LABEL } from "@/components/common/cardContactStyle";
 import { PagingLimitNote, pagingLimitOf } from "@/components/common/PagingLimitNote";
 import { formatMoneyShort } from "@/lib/money";
 import { ProjectImagePlaceholder } from "@/components/projects/ProjectImagePlaceholder";
@@ -7,7 +7,10 @@ import { ProjectImagePlaceholder } from "@/components/projects/ProjectImagePlace
 import { CardTitleLink } from "@/components/common/CardTitleLink";
 import { X as XIcon, Phone } from "lucide-react";
 import { allSalesPhones, projectHasContact, useProjectCallback, useProjectContact } from "@/features/projects/useProjectContact";
-import { SalesPhoneList } from "./SalesPhoneList";
+import { SalesPhoneList, salesWhatsAppHref } from "./SalesPhoneList";
+import { WhatsAppIcon } from "@/components/common/WhatsAppShareButton";
+import { openContactLink } from "@/lib/hooks/useGatedContact";
+import { trackContactTap } from "@/lib/contactTracking";
 import React, { useCallback, useMemo, useRef, useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -70,14 +73,28 @@ const normalizeR2Url = (url?: string | null): string => {
   return cdnImageUrl(url);
 };
 
+/** "₹4.50 Cr" + "₹8.50 Cr" -> "₹4.50 – 8.50 Cr" (unit once); different units keep both: "₹85 L – ₹1.20 Cr". */
+function priceRangeLabel(min: number, max: number | null | undefined, countryCode?: string | null) {
+  const lo = formatPrice(min, countryCode);
+  if (!max || max <= min) return lo;
+  const hi = formatPrice(max, countryCode);
+  const unit = (v: string) => v.match(/\s*[A-Za-z]+$/)?.[0] ?? "";
+  const symbol = hi.match(/^[^\d]*/)?.[0] ?? "";
+  if (unit(lo) && unit(lo) === unit(hi)) return `${lo.slice(0, lo.length - unit(lo).length)} – ${hi.slice(symbol.length)}`;
+  return `${lo} – ${hi}`;
+}
+
 function ProjectGridCard({
   project,
   idx,
   onContactClick,
+  onWhatsAppClick,
 }: {
   project: ProjectListing;
   idx: number;
   onContactClick: (project: ProjectListing) => void;
+  /** Same reveal as View Contact, then opens WhatsApp to the sales desk. */
+  onWhatsAppClick: (project: ProjectListing) => void;
 }) {
   const router = useRouter();
   // Resized renditions (cards are ~400px wide), not the full-size originals.
@@ -188,9 +205,13 @@ function ProjectGridCard({
 
         <div className="absolute inset-x-2.5 bottom-2.5 z-10 flex items-end justify-between gap-2 pointer-events-none sm:inset-x-3 sm:bottom-3">
           {project.priceMin ? (
-            <div className="rounded-xl bg-slate-950/85 px-3 py-1.5 text-white shadow-lg backdrop-blur-md">
-              <p className="text-[8px] font-semibold uppercase tracking-wider text-slate-300">Starting from</p>
-              <p className="text-base font-black leading-tight sm:text-lg">{formatPrice(project.priceMin, project.countryCode)}</p>
+            <div className="rounded-lg bg-black/55 px-2.5 py-1 text-white ring-1 ring-white/15 backdrop-blur-md">
+              <p className="text-[9px] font-medium uppercase tracking-wide text-white/70">
+                {project.priceMax && project.priceMax > project.priceMin ? "Price" : "Starting from"}
+              </p>
+              <p className="text-[15px] font-extrabold leading-tight tracking-tight sm:text-base">
+                {priceRangeLabel(project.priceMin, project.priceMax, project.countryCode)}
+              </p>
             </div>
           ) : (
             // No price yet: a small pill, not the big price block.
@@ -253,19 +274,16 @@ function ProjectGridCard({
         )}
 
         {/* Price & Action CTA */}
-        <div className="mt-2.5 flex items-center justify-between gap-3 border-t border-slate-100 pt-2 dark:border-slate-800 sm:mt-auto">
-          <div className="min-w-0">
-            <span className="flex items-center gap-1 text-[9px] font-semibold text-slate-500 sm:text-[10px]">
+        {/* Possession and price ceiling on their own row; the buttons get a full-width footer below. */}
+        <div className="mt-2.5 border-t border-slate-100 pt-2 dark:border-slate-800 sm:mt-auto">
+          <div className="flex min-w-0 items-center justify-between gap-2">
+            <span className="flex min-w-0 items-center gap-1 truncate text-[10px] font-semibold text-slate-500 sm:text-[11px]">
               <CalendarDays className="h-3 w-3 text-slate-400" /> {project.possessionDate ? `Possession ${project.possessionDate}` : project.status.replace(/_/g, " ").toLowerCase()}
             </span>
-            {project.priceMax && project.priceMin && project.priceMax > project.priceMin ? (
-              <span className="mt-0.5 block truncate text-[10px] font-bold text-slate-700 dark:text-slate-300">
-                Up to {formatPrice(project.priceMax, project.countryCode)}
-              </span>
-            ) : null}
+            {/* Min and max price sit on the photo. */}
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className={`${CARD_ACTION.row} mt-2.5`}>
             {projectHasContact(project) && (
               <button
                 type="button"
@@ -274,13 +292,30 @@ function ProjectGridCard({
                   e.stopPropagation();
                   onContactClick(project);
                 }}
-                className={CARD_CONTACT_BUTTON.compact}
+                className={CARD_ACTION.call}
               >
-                <Phone className="h-3.5 w-3.5" />
+                <Phone className={CARD_ACTION.icon} />
                 <span>{CARD_CONTACT_LABEL}</span>
               </button>
             )}
-            <ProjectCallbackButton project={project} iconOnly={projectHasContact(project)} />
+            {projectHasContact(project) && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  onWhatsAppClick(project);
+                }}
+                aria-label="Chat on WhatsApp"
+                title="Chat on WhatsApp"
+                className={CARD_ACTION.whatsapp}
+              >
+                <WhatsAppIcon className="h-4 w-4 shrink-0" />
+                <span>WhatsApp</span>
+              </button>
+            )}
+            {/* Callback only when there is no number to reveal; beside View Contact it read as a second call button. */}
+            {!projectHasContact(project) && <ProjectCallbackButton project={project} />}
           </div>
         </div>
       </div>
@@ -781,6 +816,17 @@ export function NewProjectsClient({
                     const contact = await revealContact(p);
                     if (contact) setContactModalProject({ ...p, ...contact });
                   }}
+                  onWhatsAppClick={async (p) => {
+                    const contact = await revealContact(p);
+                    if (!contact) return;
+                    const phone = allSalesPhones({ ...p, ...contact })[0];
+                    if (!phone) {
+                      setContactModalProject({ ...p, ...contact });
+                      return;
+                    }
+                    trackContactTap("PROJECT", p.id, "WHATSAPP_CLICK");
+                    openContactLink(salesWhatsAppHref(phone, p.countryCode, p.name), true);
+                  }}
                 />
               </React.Fragment>
             ))}
@@ -885,7 +931,7 @@ export function NewProjectsClient({
               By {contactModalProject.developerName}
             </p>
 
-            <SalesPhoneList phones={allSalesPhones(contactModalProject)} countryCode={contactModalProject.countryCode} projectId={contactModalProject.id} />
+            <SalesPhoneList phones={allSalesPhones(contactModalProject)} countryCode={contactModalProject.countryCode} projectId={contactModalProject.id} projectName={contactModalProject.name} />
 
             {contactModalProject.salesEmail && (
               <div className="mt-3 rounded-2xl border border-slate-100 bg-slate-50 p-3 text-xs dark:border-slate-800 dark:bg-slate-800/40">

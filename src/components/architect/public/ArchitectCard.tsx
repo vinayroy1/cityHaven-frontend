@@ -154,7 +154,7 @@ export function ArchitectCard({
             </div>
           </div>
         )}
-        <div className="relative z-10 mt-auto flex gap-2 pt-4 [&>*]:flex-1">
+        <div className="@container relative z-10 mt-auto flex gap-2 pt-4 [&>*]:flex-1">
           {actions ?? (
             <>
               <CardContactButton kind="architect" profileId={p.id} className={CARD_CONTACT_BUTTON.full} />

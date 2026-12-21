@@ -1,5 +1,5 @@
 "use client";
-import { CARD_CONTACT_BUTTON } from "@/components/common/cardContactStyle";
+import { CARD_ACTION } from "@/components/common/cardContactStyle";
 import { EnquiryOnly } from "@/components/common/EnquiryOnly";
 
 import Image from "next/image";
@@ -43,7 +43,7 @@ export function InteriorDesignerCard({ profile, onOpenInquiry, priority = false 
   return (
     <div className="group relative flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs transition duration-200 hover:-translate-y-1 hover:shadow-xl dark:border-slate-800 dark:bg-slate-900">
       {/* Photo Carousel Container */}
-      <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-100 dark:bg-slate-800">
+      <div className="relative aspect-[16/9] w-full overflow-hidden bg-slate-100 dark:bg-slate-800 sm:aspect-[3/2]">
         <Link href={profileUrl} className="block h-full w-full">
           <InteriorPhotoCarousel
             photos={safePhotos}
@@ -74,22 +74,22 @@ export function InteriorDesignerCard({ profile, onOpenInquiry, priority = false 
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-slate-950/20" />
 
         {/* Badges on Top */}
-        <div className="absolute left-3 top-3 flex flex-wrap gap-1.5 pointer-events-none">
+        <div className="pointer-events-none absolute left-2.5 right-12 top-2.5 flex gap-1 overflow-hidden">
           <span
-            className="inline-flex items-center gap-1 rounded-full bg-slate-900/90 px-2.5 py-0.5 text-[11px] font-bold text-white shadow-xs backdrop-blur-md dark:bg-white/90 dark:text-slate-950"
+            className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-slate-900/90 px-2 py-0.5 text-[10px] font-bold text-white shadow-xs backdrop-blur-md dark:bg-white/90 dark:text-slate-950"
           >
             {isCompany ? <Building2 className="h-3 w-3" /> : <User className="h-3 w-3" />}
-            {isCompany ? "Design Studio" : "Independent designer"}
+            {isCompany ? "Studio" : "Independent"}
           </span>
 
           {profile.isVerified && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600/90 px-2.5 py-0.5 text-[11px] font-bold text-white shadow-xs backdrop-blur-md">
+            <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-emerald-600/90 px-2 py-0.5 text-[10px] font-bold text-white shadow-xs backdrop-blur-md">
               <ShieldCheck className="h-3 w-3" />
-              Verified Pro
+              Verified
             </span>
           )}
           {(profile.isSponsored || profile.isFeatured) && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/95 px-2.5 py-0.5 text-[11px] font-bold text-amber-950 shadow-xs backdrop-blur-md">
+            <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-amber-400/95 px-2 py-0.5 text-[10px] font-bold text-amber-950 shadow-xs backdrop-blur-md">
               <Sparkles className="h-3 w-3" />
               {profile.isSponsored ? "Sponsored" : "Featured"}
             </span>
@@ -114,11 +114,11 @@ export function InteriorDesignerCard({ profile, onOpenInquiry, priority = false 
 
       {/* Card Content Body: the name link's ::after stretches over this whole area, so a click anywhere
           in it opens the profile (the photo is its own link; buttons sit above with z-10). */}
-      <div className="relative flex flex-1 flex-col p-4">
+      <div className="relative flex flex-1 flex-col p-3 sm:p-3.5">
         <div className="flex items-start justify-between gap-2">
           <div>
             <Link href={profileUrl} className="after:absolute after:inset-0 after:content-['']">
-              <h3 className="line-clamp-1 text-base font-bold text-slate-900 transition hover:text-rose-600 dark:text-white dark:hover:text-rose-400">
+              <h3 className="line-clamp-1 text-[15px] font-bold text-slate-900 transition hover:text-rose-600 dark:text-white dark:hover:text-rose-400">
                 {name}
               </h3>
             </Link>
@@ -138,13 +138,13 @@ export function InteriorDesignerCard({ profile, onOpenInquiry, priority = false 
               height={36}
               sizes="36px"
               unoptimized={!isOptimizableImage(profile.logo)}
-              className="h-9 w-9 rounded-full border border-slate-200 object-cover shrink-0 dark:border-slate-700"
+              className="h-8 w-8 rounded-full border border-slate-200 object-cover shrink-0 dark:border-slate-700"
             />
           )}
         </div>
 
         {/* Stats strip */}
-        <div className="mt-3 flex items-center gap-3 border-y border-slate-100 py-2 text-xs text-slate-600 dark:border-slate-800 dark:text-slate-400">
+        <div className="mt-2 flex items-center gap-3 text-xs text-slate-600 dark:border-slate-800 dark:text-slate-400">
           <div>
             <span className="font-bold text-slate-900 dark:text-white">{experienceYearsOf(profile)}y</span> Exp
           </div>
@@ -167,28 +167,30 @@ export function InteriorDesignerCard({ profile, onOpenInquiry, priority = false 
         </div>
 
         {/* Key Services & Material Tags (Clean & un-cluttered) */}
-        <div className="mt-2.5 flex flex-wrap gap-1">
-          {profile.servicesOffered?.slice(0, 3).map((service, idx) => (
+        <div className="mt-2 flex gap-1 overflow-hidden whitespace-nowrap [mask-image:linear-gradient(to_right,black_85%,transparent)]">
+          {profile.servicesOffered?.slice(0, 2).map((service, idx) => (
             <span
               key={idx}
-              className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300"
+              className="shrink-0 rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300"
             >
               {service}
             </span>
           ))}
           {profile.hardwareBrands?.length > 0 && (
-            <span className="inline-flex items-center gap-1 rounded-md bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
               <Sparkles className="h-2.5 w-2.5" />
               {profile.hardwareBrands[0]} Partner
             </span>
           )}
         </div>
 
+        <div className="h-3" aria-hidden />
         {/* Action Button */}
-        <div className="relative z-10 mt-4 pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center gap-2">
+        <div className={`${CARD_ACTION.row} mt-auto border-t border-slate-100 pt-2.5 dark:border-slate-800`}>
           <ViewContactButton
             profile={profile}
-            className={`${CARD_CONTACT_BUTTON.full} flex-1`}
+            className={CARD_ACTION.call}
+            withWhatsApp
           />
           <EnquiryOnly>
             <button

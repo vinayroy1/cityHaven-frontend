@@ -14,12 +14,14 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import {
-  CARD_CONTACT_BUTTON,
+  CARD_ACTION,
   CARD_CONTACT_LABEL,
+  CARD_WHATSAPP_LABEL,
 } from "@/components/common/cardContactStyle";
-import { useGatedContact } from "@/lib/hooks/useGatedContact";
+import { openContactLink, useGatedContact } from "@/lib/hooks/useGatedContact";
+import { WhatsAppIcon } from "@/components/common/WhatsAppShareButton";
 import { APP_CONFIG } from "@/constants/app-config";
-import { formatMoney, intlMobile } from "@/lib/money";
+import { formatMoney, intlMobile, whatsappNumber } from "@/lib/money";
 import { stayTypeLabel } from "@/features/stays/options";
 import type { Stay } from "@/features/stays/types";
 import { trackContactTap } from "@/lib/contactTracking";
@@ -156,51 +158,64 @@ export function StayCard({
   );
 }
 
-/** "View Contact" on a stay card: same login-gated reveal as the stay page, then tap to call. */
+/** "View Contact" + WhatsApp on a stay card: same login-gated reveal as the stay page, then call / chat. */
 function StayContactButton({ stay }: { stay: Stay }) {
   const gated = useGatedContact(
     `${APP_CONFIG.API.BASE_URL}/v1/stays/${stay.id}/contact`,
     "the stay's contact number",
     stayPath(stay),
   );
-  const known =
-    gated.contact ??
-    (stay.phone || stay.whatsapp
-      ? { phone: stay.phone ?? null, whatsapp: stay.whatsapp ?? null }
-      : null);
-  const phone = gated.contact ? known?.phone || known?.whatsapp : null;
-  if (phone)
-    return (
-      <a
-        href={`tel:${intlMobile(phone)}`}
-        onClick={() => trackContactTap("STAY", stay.id, "CALL_CLICK")}
-        className={CARD_CONTACT_BUTTON.full}
-        aria-label={`Call ${phone}`}
-      >
-        <Phone className="h-4 w-4" aria-hidden /> {phone}
-      </a>
-    );
-  const onClick = async () => {
+  const phone = gated.contact ? gated.contact.phone || gated.contact.whatsapp : null;
+  const wa = gated.contact ? gated.contact.whatsapp || gated.contact.phone : null;
+  const waText = `Hi, I found ${stay.name || "your stay"} on Awasio. Is it available?`;
+
+  const reveal = async () => {
     const c = await gated.reveal();
-    if (c && !c.phone && !c.whatsapp)
-      toast.info(
-        "This stay hasn't added a number yet. Open it to send an enquiry.",
-      );
+    if (c && !c.phone && !c.whatsapp) toast.info("This stay hasn't added a number yet. Open it to send an enquiry.");
+    return c;
   };
+  const onWhatsApp = async () => {
+    const c = await reveal();
+    const n = c?.whatsapp || c?.phone;
+    if (!n) return;
+    trackContactTap("STAY", stay.id, "WHATSAPP_CLICK");
+    openContactLink(`https://wa.me/${whatsappNumber(n)}?text=${encodeURIComponent(waText)}`, true);
+  };
+
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={gated.loading}
-      className={CARD_CONTACT_BUTTON.full}
-    >
-      {gated.loading ? (
-        <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+    <div className={CARD_ACTION.row}>
+      {phone ? (
+        <a
+          href={`tel:${intlMobile(phone)}`}
+          onClick={() => trackContactTap("STAY", stay.id, "CALL_CLICK")}
+          className={CARD_ACTION.call}
+          aria-label={`Call ${phone}`}
+        >
+          <Phone className={CARD_ACTION.icon} aria-hidden /> <span className="truncate">{phone}</span>
+        </a>
       ) : (
-        <Phone className="h-4 w-4" aria-hidden />
-      )}{" "}
-      {CARD_CONTACT_LABEL}
-    </button>
+        <button type="button" onClick={() => void reveal()} disabled={gated.loading} className={CARD_ACTION.call}>
+          {gated.loading ? <Loader2 className={`${CARD_ACTION.icon} animate-spin`} aria-hidden /> : <Phone className={CARD_ACTION.icon} aria-hidden />}
+          {CARD_CONTACT_LABEL}
+        </button>
+      )}
+      {wa ? (
+        <a
+          href={`https://wa.me/${whatsappNumber(wa)}?text=${encodeURIComponent(waText)}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={() => trackContactTap("STAY", stay.id, "WHATSAPP_CLICK")}
+          className={CARD_ACTION.whatsapp}
+          aria-label="Chat on WhatsApp"
+        >
+          <WhatsAppIcon className={CARD_ACTION.icon} /> {CARD_WHATSAPP_LABEL}
+        </a>
+      ) : (
+        <button type="button" onClick={onWhatsApp} disabled={gated.loading} className={CARD_ACTION.whatsapp} aria-label="Chat on WhatsApp">
+          <WhatsAppIcon className={CARD_ACTION.icon} /> {CARD_WHATSAPP_LABEL}
+        </button>
+      )}
+    </div>
   );
 }
 
