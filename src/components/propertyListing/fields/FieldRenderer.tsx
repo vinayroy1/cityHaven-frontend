@@ -43,9 +43,10 @@ const numberBoxCls =
   "border-input flex h-9 w-full min-w-0 rounded-md border px-3 py-1 text-base bg-input-background dark:bg-input/30 placeholder:text-muted-foreground outline-none transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] disabled:opacity-50 md:text-sm";
 
 
-const compactChipGrid = "grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap sm:gap-2";
+/** Mobile: two compact chips per row with readable 13px text; long labels wrap to two lines. */
+const chipGrid = (_options: unknown[]) => "grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap sm:gap-2";
 const compactChip =
-  "min-h-9 w-full justify-center px-2 py-1.5 text-center text-[11px] leading-tight sm:min-h-0 sm:w-auto sm:px-4 sm:py-2 sm:text-sm";
+  "min-h-11 w-full justify-start px-3 py-2 text-left text-sm leading-tight sm:min-h-0 sm:w-auto sm:px-4 sm:py-2";
 
 const Labelled = ({
   label,
@@ -69,7 +70,7 @@ const Labelled = ({
       <label htmlFor={htmlFor} className={fieldLabel}>
         {label}
         {required ? (
-          <span className="ml-1.5 inline-flex items-center rounded-md border border-rose-200/90 bg-rose-50 px-1.5 py-0.5 text-[10px] font-bold tracking-tight text-rose-600 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-400">
+          <span className="ml-1.5 inline-flex items-center rounded-md border border-rose-200/90 bg-rose-50 px-1.5 py-0.5 text-[11px] font-bold tracking-tight text-rose-600 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-400">
             Mandatory
           </span>
         ) : hideOptionalTag ? null : (
@@ -110,8 +111,16 @@ const Chip = ({
     onClick={onClick}
     className={cn(chipCls.base, active ? chipCls.active : chipCls.idle, disabled && chipCls.disabled, className)}
   >
-    {active && <Check className="h-3.5 w-3.5" />}
-    {children}
+    <span className="min-w-0 flex-1">{children}</span>
+    <span
+      aria-hidden
+      className={cn(
+        "flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition",
+        active ? "border-rose-600 bg-rose-600 text-white" : "border-slate-300 dark:border-slate-600",
+      )}
+    >
+      {active && <Check className="h-3 w-3" strokeWidth={3} />}
+    </span>
   </button>
 );
 
@@ -204,7 +213,7 @@ export function FieldRenderer({ field: rawField, values }: Props) {
                 <label className={fieldLabel}>
                   {field.label}
                   {required ? (
-                    <span className="ml-1.5 inline-flex items-center rounded-md border border-rose-200/90 bg-rose-50 px-1.5 py-0.5 text-[10px] font-bold tracking-tight text-rose-600 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-400">
+                    <span className="ml-1.5 inline-flex items-center rounded-md border border-rose-200/90 bg-rose-50 px-1.5 py-0.5 text-[11px] font-bold tracking-tight text-rose-600 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-400">
                       Mandatory
                     </span>
                   ) : (
@@ -301,34 +310,20 @@ export function FieldRenderer({ field: rawField, values }: Props) {
           render={({ field: rhf }) => (
             <div className="space-y-1">
               <div className="flex min-w-0 items-center gap-1.5">
-                <p className={cn(fieldLabel, "min-w-0 text-[11px] leading-tight sm:text-sm")}>{field.label}</p>
+                <p className={cn(fieldLabel, "min-w-0 text-sm leading-tight")}>{field.label}</p>
                 {required && (
-                  <span className="shrink-0 rounded-md border border-rose-200/90 bg-rose-50 px-1 py-0.5 text-[9px] font-bold leading-none text-rose-600 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-400">
+                  <span className="shrink-0 rounded-md border border-rose-200/90 bg-rose-50 px-1.5 py-0.5 text-[11px] font-bold leading-none text-rose-600 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-400">
                     Required
                   </span>
                 )}
               </div>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+              <div className={chipGrid(options)}>
                 {options.map((o) => {
                   const active = String(rhf.value ?? "") === String(o.value);
                   return (
-                    <label
-                      key={String(o.value)}
-                      className={cn(
-                        "inline-flex min-h-8 cursor-pointer items-center gap-1.5 text-[11px] font-medium text-slate-700 sm:text-sm dark:text-slate-300",
-                        (disabled || optDisabled(o)) && "cursor-not-allowed opacity-40",
-                      )}
-                    >
-                      <input
-                        type="radio"
-                        name={field.id}
-                        checked={active}
-                        disabled={disabled || optDisabled(o)}
-                        onChange={() => rhf.onChange(o.value)}
-                        className="h-3.5 w-3.5 accent-slate-900 dark:accent-white"
-                      />
-                      <span>{o.label}</span>
-                    </label>
+                    <Chip key={String(o.value)} active={active} disabled={disabled || optDisabled(o)} onClick={() => rhf.onChange(o.value)} className={compactChip}>
+                      {o.label}
+                    </Chip>
                   );
                 })}
               </div>
@@ -347,7 +342,7 @@ export function FieldRenderer({ field: rawField, values }: Props) {
           render={({ field: rhf }) => (
             <Labelled label={field.label} required={required} error={error} helpText={field.helpText}>
               <div
-                className={compactChipGrid}
+                className={chipGrid(options)}
               >
                 {options.map((o) => {
                   const active = String(rhf.value ?? "") === String(o.value);
@@ -406,7 +401,7 @@ export function FieldRenderer({ field: rawField, values }: Props) {
             const arr: (string | number)[] = Array.isArray(rhf.value) ? rhf.value : [];
             return (
               <Labelled label={field.label} required={required} error={error} helpText={field.helpText} hideOptionalTag={field.hideOptionalTag}>
-                <div className={compactChipGrid}>
+                <div className={chipGrid(options)}>
                   {options.map((o) => {
                     const active = arr.includes(o.value as string | number);
                     return (
@@ -446,7 +441,7 @@ export function FieldRenderer({ field: rawField, values }: Props) {
               rhf.value && typeof rhf.value === "object" ? rhf.value : {};
             return (
               <Labelled label={field.label} required={required} error={error} helpText={field.helpText}>
-                <div className={compactChipGrid}>
+                <div className={chipGrid(options)}>
                   {options.map((o) => {
                     const key = String(o.value);
                     const active = !!rec[key];
@@ -549,7 +544,7 @@ export function FieldRenderer({ field: rawField, values }: Props) {
                       : "border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900",
                   )}
                 >
-                  <span className="min-w-0 break-words text-[11px] font-medium leading-tight text-slate-700 line-clamp-2 sm:text-xs dark:text-slate-200">
+                  <span className="min-w-0 break-words text-[13px] font-medium leading-tight text-slate-700 line-clamp-2 sm:text-xs dark:text-slate-200">
                     {field.label}
                   </span>
                   <div className="flex shrink-0 items-center">

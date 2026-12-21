@@ -16,7 +16,7 @@ export const mediaReviewStep: StepConfig = {
           id: "media.mediaIds",
           label: "Add photos and a video",
           type: "media",
-          helpText: "Listings with photos get up to 5× more responses.",
+          helpText: "At least 1 photo is required. Listings with photos get up to 5× more responses.",
         },
       ],
     },

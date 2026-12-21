@@ -271,8 +271,8 @@ const allProfileSections: StepConfig["sections"] = [
           type: "chip-radio",
           options: [
             { value: "STUDENTS", label: "Students" },
-            { value: "WORKING_PROFESSIONALS", label: "Working Professionals" },
-            { value: "ANY", label: "Anyone (Students or Working)" },
+            { value: "WORKING_PROFESSIONALS", label: "Working pros" },
+            { value: "ANY", label: "Anyone" },
           ],
         },
         {

@@ -103,10 +103,10 @@ export const pgForOptions: Option[] = [
 ];
 
 export const accommodationTypeOptions: Option[] = [
-  { value: "LODGE", label: "Lodge / Student Rooms" },
+  { value: "LODGE", label: "Lodge / Student" },
   { value: "PG", label: "Paying Guest (PG)" },
   { value: "HOSTEL", label: "Hostel" },
-  { value: "STUDENT_ROOM", label: "Independent Room for Students" },
+  { value: "STUDENT_ROOM", label: "Student room" },
 ];
 
 export const pricingBasisOptions: Option[] = [
@@ -115,20 +115,20 @@ export const pricingBasisOptions: Option[] = [
 ];
 
 export const foodOptionOptions: Option[] = [
-  { value: "INCLUDED", label: "Food / Meals Included in Rent" },
-  { value: "OPTIONAL_MESS", label: "Optional Mess Available (Extra Charge)" },
-  { value: "SELF_COOKING", label: "Self Cooking Allowed (Kitchen / Gas Provided)" },
-  { value: "NO_FOOD", label: "No Food / Outside Tiffin Allowed" },
+  { value: "INCLUDED", label: "Meals included" },
+  { value: "OPTIONAL_MESS", label: "Mess (extra charge)" },
+  { value: "SELF_COOKING", label: "Self cooking (kitchen)" },
+  { value: "NO_FOOD", label: "No food (tiffin OK)" },
 ];
 
 export const electricityTypeOptions: Option[] = [
-  { value: "INCLUDED", label: "Electricity Included in Rent" },
-  { value: "SUB_METER", label: "Sub-Meter (As per reading ₹/unit)" },
-  { value: "FIXED_MONTHLY", label: "Fixed Monthly Surcharge" },
+  { value: "INCLUDED", label: "Included in rent" },
+  { value: "SUB_METER", label: "Sub-meter (per unit)" },
+  { value: "FIXED_MONTHLY", label: "Fixed monthly" },
 ];
 
 export const gateClosingTimeOptions: Option[] = [
-  { value: "NO_RESTRICTION", label: "No closing time (24×7 entry)" },
+  { value: "NO_RESTRICTION", label: "24×7 entry" },
   { value: "08:00_PM", label: "8:00 PM" },
   { value: "09:00_PM", label: "9:00 PM" },
   { value: "09:30_PM", label: "9:30 PM" },
@@ -141,14 +141,14 @@ export const mealTypeOptions: Option[] = [
   { value: "BREAKFAST", label: "Breakfast Only" },
   { value: "DINNER", label: "Dinner Only" },
   { value: "BOTH", label: "Breakfast & Dinner" },
-  { value: "ALL_MEALS", label: "All 3 Meals (Breakfast, Lunch & Dinner)" },
+  { value: "ALL_MEALS", label: "All 3 meals" },
 ];
 
 export const sharingTypeOptions: Option[] = [
-  { value: "SINGLE", label: "1 Sharing (Single Seater)" },
-  { value: "DOUBLE", label: "2 Sharing (Double Seater)" },
-  { value: "TRIPLE", label: "3 Sharing (Triple Seater)" },
-  { value: "QUAD", label: "4+ Sharing (Dormitory/Hall)" },
+  { value: "SINGLE", label: "Single (1 sharing)" },
+  { value: "DOUBLE", label: "2 sharing" },
+  { value: "TRIPLE", label: "3 sharing" },
+  { value: "QUAD", label: "4+ sharing / Dorm" },
 ];
 
 export const washroomTypeOptions: Option[] = [

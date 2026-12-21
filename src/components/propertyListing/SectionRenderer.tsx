@@ -33,6 +33,10 @@ export function SectionRenderer({
     (f) => f.required || (f.requiredWhen ? evaluateCondition(values, f.requiredWhen) : false),
   );
   const missingInThisSection = requiredFields.filter((f) => !isFieldFilled(values, f.id));
+  // Photos live in meta.draftState (not the field value): at least one is required to publish.
+  const isPhotoSection = visibleFields.some((f) => f.type === "media");
+  const photoAdded = ((values as { meta?: { draftState?: { mediaUploads?: Array<{ type?: string; error?: string }> } } }).meta?.draftState?.mediaUploads ?? [])
+    .some((m) => !m.error && !String(m.type || "").startsWith("video"));
 
   return (
     <section className={sectionCard}>
@@ -54,7 +58,17 @@ export function SectionRenderer({
                 {section.title && (
                   <h3 className="text-[15px] font-semibold text-slate-900 dark:text-white">{section.title}</h3>
                 )}
-                {requiredFields.length === 0 ? (
+                {isPhotoSection ? (
+                  photoAdded ? (
+                    <span className="rounded-full border border-emerald-200/90 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300">
+                      ✓ Photo added
+                    </span>
+                  ) : (
+                    <span className="rounded-full border border-rose-200/90 bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300">
+                      Mandatory · min 1 photo
+                    </span>
+                  )
+                ) : requiredFields.length === 0 ? (
                   <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-500 dark:bg-slate-800 dark:text-slate-400">
                     Optional section
                   </span>

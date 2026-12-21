@@ -6,10 +6,21 @@ import {
 import type { Option, StepConfig } from "../types";
 import { preset } from "../conditions";
 
+/** Short button labels for the listing form (full names stay in the schema for titles and search). */
+const SHORT_SUBTYPE: Record<string, string> = {
+  "independent-house-villa": "House / Villa (Kothi)",
+  "independent-builder-floor": "Builder Floor",
+  "1rk-studio-apartment": "1 RK / Studio",
+  "serviced-apartment": "Serviced Flat",
+  "plot-land-res": "Plot / Land",
+  "farmhouse": "Farmhouse",
+  "residential-other": "Other",
+};
+
 const subtypesFor = (typeSlug: "residential" | "commercial" | "pg"): Option[] =>
   PROPERTY_SUBTYPES.filter((s) => s.propertyTypeSlug === typeSlug).map((s) => ({
     value: s.slug,
-    label: s.name,
+    label: SHORT_SUBTYPE[s.slug] ?? s.name,
   }));
 
 const subCategoryOptions: Option[] = PROPERTY_SUBCATEGORIES.map((c) => ({
@@ -130,15 +141,15 @@ export const basicDetailsStep: StepConfig = {
         {
           id: "context.postedAs",
           label: "Who are you listing for?",
-          helpText: "Listing as an employee or family member? Choose who you're listing for.",
+          helpText: "Family member, staff or sales team? Pick who you're listing for.",
           type: "chip-radio",
           required: true,
           options: [
-            { value: "OWNER", label: "Owner (or owner's family / staff)" },
+            { value: "OWNER", label: "Owner / Family" },
             { value: "AGENT", label: "Broker / Agent" },
-            { value: "BUILDER", label: "Builder / Developer (or sales team)" },
+            { value: "BUILDER", label: "Builder / Developer" },
             // Co-working centres are usually listed by the operator who runs them, not the building owner.
-            { value: "OPERATOR", label: "Co-working operator (or centre staff)", visibleWhen: preset("isCoworking") },
+            { value: "OPERATOR", label: "Co-working Operator", visibleWhen: preset("isCoworking") },
           ],
         },
       ],

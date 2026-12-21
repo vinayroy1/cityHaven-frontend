@@ -171,7 +171,10 @@ export function MediaField({ field }: { field: FieldConfig }) {
 
       <label
         className={cn(
-          "flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-slate-300 bg-slate-50/60 px-4 py-10 text-center transition hover:border-slate-500 hover:bg-slate-50",
+          "flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed px-4 py-10 text-center transition",
+          items.some((m) => !m.error && !m.type.startsWith("video"))
+            ? "border-slate-300 bg-slate-50/60 hover:border-slate-500 hover:bg-slate-50"
+            : "border-rose-400 bg-rose-50/70 shadow-[0_0_0_4px_rgba(244,63,94,0.12)] hover:border-rose-500 hover:bg-rose-50 dark:border-rose-700 dark:bg-rose-950/30",
           isCompressing && "opacity-80 pointer-events-none border-rose-300 bg-rose-50/30"
         )}
       >
@@ -188,8 +191,13 @@ export function MediaField({ field }: { field: FieldConfig }) {
           </>
         ) : (
           <>
-            <UploadCloud className="h-7 w-7 text-rose-500" />
-            <span className="text-sm font-semibold text-slate-800">Tap to add photos</span>
+            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-rose-600 text-white shadow-md shadow-rose-200 dark:shadow-none">
+              <UploadCloud className="h-6 w-6" />
+            </span>
+            <span className="text-base font-bold text-slate-900 dark:text-white">Tap to add photos</span>
+            {!items.some((m) => !m.error && !m.type.startsWith("video")) && (
+              <span className="rounded-full bg-rose-600 px-2.5 py-0.5 text-[11px] font-bold text-white">Required · add at least 1 photo</span>
+            )}
             <span className="text-xs text-slate-500">
               JPG, PNG or WEBP · We optimise them automatically
             </span>

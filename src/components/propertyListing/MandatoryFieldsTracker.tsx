@@ -50,7 +50,7 @@ export function MandatoryFieldsTracker({
               </h4>
               <span
                 className={cn(
-                  "rounded-full px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider",
+                  "rounded-full px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider",
                   isAllDone
                     ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-300"
                     : "bg-rose-100 text-rose-800 dark:bg-rose-900/60 dark:text-rose-300",

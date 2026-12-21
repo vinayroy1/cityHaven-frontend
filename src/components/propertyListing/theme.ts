@@ -14,8 +14,8 @@ export const helpText = "text-xs text-slate-500 dark:text-slate-400";
 export const errorText = "text-xs font-medium text-rose-600 dark:text-rose-400";
 
 export const chip = {
-  base: "inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-sm font-medium transition",
-  active: "border-rose-600 bg-rose-600 text-white shadow-xs dark:border-rose-500 dark:bg-rose-600 dark:text-white",
+  base: "inline-flex items-center gap-1.5 rounded-xl border px-4 py-2 text-sm font-medium transition active:scale-[0.98]",
+  active: "border-rose-500 bg-rose-50 text-rose-700 ring-1 ring-rose-500 font-semibold dark:border-rose-500 dark:bg-rose-950/40 dark:text-rose-300",
   idle: "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-slate-700 dark:hover:bg-slate-800",
   disabled: "cursor-not-allowed opacity-40",
 };

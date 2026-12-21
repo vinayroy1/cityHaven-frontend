@@ -345,7 +345,7 @@ export default function StayDetail({ slug }: { slug: string }) {
   return (
     <div className="min-h-screen bg-slate-50 pb-32 dark:bg-slate-950 lg:pb-12">
       <HeaderNav />
-      <main className="mx-auto max-w-6xl px-4 pt-4">
+      <main className="mx-auto max-w-6xl px-4 pt-4 pb-64 lg:pb-10">
         <Link href="/stays" className="mb-3 inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-rose-600 dark:text-slate-300">
           <ArrowLeft className="h-4 w-4" /> All stays
         </Link>
@@ -529,7 +529,7 @@ export default function StayDetail({ slug }: { slug: string }) {
       </main>
 
       {/* Mobile bottom bar */}
-      <div className="fixed inset-x-0 bottom-[64px] z-40 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur lg:hidden dark:border-slate-800 dark:bg-slate-900/95">
+      <div className="fixed inset-x-0 bottom-[calc(4rem+1px+env(safe-area-inset-bottom,0px)+var(--signup-bar,0px))] z-40 transition-[bottom] duration-300 border-t border-slate-200 bg-white/95 px-4 pt-2.5 pb-5 backdrop-blur lg:hidden dark:border-slate-800 dark:bg-slate-900/95">
         <div className="flex items-center gap-2">
           <div className="min-w-0 flex-1">
             <p className="text-[11px] text-slate-500">From</p>

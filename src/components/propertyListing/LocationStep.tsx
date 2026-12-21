@@ -135,8 +135,30 @@ const Field = ({
   </div>
 );
 
+/**
+ * Which unit-level address fields fit a property sub-type. Building, sector, sub-locality,
+ * pincode and street always show; unknown or "other" sub-types show everything.
+ */
+const FLAT_LIKE = ["apartment", "1rk-studio-apartment", "serviced-apartment", "independent-builder-floor", "office", "retail", "hospitality", "pg-bed", "pg-private-room", "pg-shared-room"];
+const HOUSE_LIKE = ["independent-house-villa", "farmhouse", "independent-builder-floor", "pg-bed", "pg-private-room", "pg-shared-room"];
+const TOWER_LIKE = ["apartment", "1rk-studio-apartment", "serviced-apartment", "office", "retail"];
+const PLOT_LIKE = ["plot-land-res", "plot-land-com", "independent-house-villa", "independent-builder-floor", "farmhouse", "industry", "storage"];
+const NO_SOCIETY = ["farmhouse", "plot-land-com", "industry", "storage", "hospitality"];
+function addressFieldsFor(subType: string) {
+  if (!subType || subType.endsWith("-other")) return { flat: true, house: true, tower: true, plot: true, society: true };
+  return {
+    flat: FLAT_LIKE.includes(subType),
+    house: HOUSE_LIKE.includes(subType),
+    tower: TOWER_LIKE.includes(subType),
+    plot: PLOT_LIKE.includes(subType),
+    society: !NO_SOCIETY.includes(subType),
+  };
+}
+
 export function LocationStep() {
   const form = useFormContext<PropertyListingFormValues>();
+  const subType = form.watch("context.propertySubTypeSlug") || "";
+  const show = addressFieldsFor(subType);
   const errors = form.formState.errors.location ?? {};
 
   const countryCode = (form.watch("location.countryCode") || "IN").toUpperCase();
@@ -857,21 +879,31 @@ export function LocationStep() {
 
       {/* Detail Location Fields */}
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Flat / Unit No.">
-          <Input {...form.register("location.flatNumber")} placeholder="e.g. Flat 205, Apt 4B" />
-        </Field>
-        <Field label="House / Villa No.">
-          <Input {...form.register("location.houseNumber")} placeholder="e.g. House No. 12 or Villa 4" />
-        </Field>
-        <Field label="Tower / Block No.">
-          <Input {...form.register("location.towerNumber")} placeholder="e.g. Tower B or Block 2" />
-        </Field>
-        <Field label="Plot No.">
-          <Input {...form.register("location.plotNumber")} placeholder="e.g. Plot 15 or Site 4" />
-        </Field>
-        <Field label="Society / Project Name">
-          <Input {...form.register("location.societyOrProjectName")} placeholder="e.g. DLF Phase 5, Ram Colony" />
-        </Field>
+        {show.flat && (
+          <Field label="Flat / Unit No.">
+            <Input {...form.register("location.flatNumber")} placeholder="e.g. Flat 205, Apt 4B" />
+          </Field>
+        )}
+        {show.house && (
+          <Field label="House / Villa No.">
+            <Input {...form.register("location.houseNumber")} placeholder="e.g. House No. 12 or Villa 4" />
+          </Field>
+        )}
+        {show.tower && (
+          <Field label="Tower / Block No.">
+            <Input {...form.register("location.towerNumber")} placeholder="e.g. Tower B or Block 2" />
+          </Field>
+        )}
+        {show.plot && (
+          <Field label="Plot No.">
+            <Input {...form.register("location.plotNumber")} placeholder="e.g. Plot 15 or Site 4" />
+          </Field>
+        )}
+        {show.society && (
+          <Field label="Society / Project Name">
+            <Input {...form.register("location.societyOrProjectName")} placeholder="e.g. DLF Phase 5, Ram Colony" />
+          </Field>
+        )}
         <Field label="Building / Landmark Name">
           <Input {...form.register("location.buildingName")} placeholder="e.g. Apex Heights, Near Metro Gate 2" />
         </Field>

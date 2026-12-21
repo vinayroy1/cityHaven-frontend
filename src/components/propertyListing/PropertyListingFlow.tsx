@@ -123,6 +123,17 @@ function placeLocation(
   };
 }
 
+
+/** At least one photo (not a video, not a failed upload) is required to publish. */
+const PHOTO_FIELD = "media.mediaIds";
+function hasPhoto(values: PropertyListingFormValues): boolean {
+  const uploads = (values.meta?.draftState as { mediaUploads?: Array<{ type?: string; error?: string }> } | undefined)?.mediaUploads;
+  return Array.isArray(uploads) && uploads.some((m) => !m.error && !String(m.type || "").startsWith("video"));
+}
+const stepHasPhotos = (s: { sections?: Array<{ fields: Array<{ type: string }> }> }) =>
+  (s.sections ?? []).some((sec) => sec.fields.some((f) => f.type === "media"));
+const PHOTO_ERROR = "Please add at least 1 photo of the property.";
+
 export function PropertyListingFlow({
   propertyId: propIdOverride,
   adminMode = false,
@@ -633,6 +644,11 @@ export function PropertyListingFlow({
       toast.error(anyMissing[0].label);
       return;
     }
+    if (stepHasPhotos(step) && !hasPhoto(form.getValues())) {
+      scrollToField(PHOTO_FIELD);
+      toast.error(PHOTO_ERROR);
+      return;
+    }
     dispatch(saveDraft(form.getValues()));
     goToStep(Math.min(listingSteps.length - 1, stepIndex + 1));
   };
@@ -670,6 +686,13 @@ export function PropertyListingFlow({
     if (anyStepIndex !== -1) {
       toast.error(unmetAnySections(listingSteps[anyStepIndex], form.getValues())[0].label);
       if (anyStepIndex !== stepIndex) goToStep(anyStepIndex);
+      return;
+    }
+    if (!hasPhoto(form.getValues())) {
+      const photoStep = listingSteps.findIndex(stepHasPhotos);
+      toast.error(PHOTO_ERROR);
+      if (photoStep !== -1 && photoStep !== stepIndex) goToStep(photoStep);
+      else scrollToField(PHOTO_FIELD);
       return;
     }
     const payload = form.getValues();
