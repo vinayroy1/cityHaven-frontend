@@ -745,7 +745,7 @@ export default function DashboardFlatmatesPage() {
                   </p>
                   <div className="pt-2">
                     <Link
-                      href="/flatmates?mode=NEED_ROOM"
+                      href="/flatmate/room-seekers"
                       className="inline-flex items-center gap-1 rounded-full bg-rose-600 px-5 py-2 text-xs font-bold text-white shadow-md shadow-rose-600/20"
                     >
                       Explore Flatmates

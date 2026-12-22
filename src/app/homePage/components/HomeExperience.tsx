@@ -1076,7 +1076,7 @@ function FeaturedFlatAvailableSection({ selectedCity }: { selectedCity: string }
           </h2>
         </div>
         <Link
-          href="/flatmates?mode=HAVE_ROOM"
+          href="/flatmate/rooms"
           prefetch={false}
           className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-rose-600 hover:text-rose-700 dark:text-rose-400 shrink-0"
         >
@@ -1103,7 +1103,7 @@ function FeaturedFlatAvailableSection({ selectedCity }: { selectedCity: string }
             </div>
           ))}
           <div className="flex w-[78vw] max-w-[310px] shrink-0 snap-start sm:w-[calc((100%-0.75rem)/2)] sm:max-w-none lg:w-[calc((100%-2.25rem)/4)]">
-            <ViewAllCard href="/flatmates?mode=HAVE_ROOM" title="View all rooms" subtitle="Flats with a room available to share" />
+            <ViewAllCard href="/flatmate/rooms" title="View all rooms" subtitle="Flats with a room available to share" />
           </div>
         </div>
       )}
@@ -1161,7 +1161,7 @@ function FeaturedSeekersSection({ selectedCity }: { selectedCity: string }) {
           </h2>
         </div>
         <Link
-          href="/flatmates?mode=NEED_ROOM"
+          href="/flatmate/room-seekers"
           prefetch={false}
           className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-rose-600 hover:text-rose-700 dark:text-rose-400 shrink-0"
         >
@@ -1188,7 +1188,7 @@ function FeaturedSeekersSection({ selectedCity }: { selectedCity: string }) {
             </div>
           ))}
           <div className="flex h-[174px] w-[88vw] max-w-[370px] shrink-0 snap-start sm:w-[calc((100%-1rem)/2)] sm:max-w-none lg:w-[calc((100%-1.5rem)/3)]">
-            <ViewAllCard href="/flatmates?mode=NEED_ROOM" title="View all flatmate seekers" subtitle="People looking for a room" compact />
+            <ViewAllCard href="/flatmate/room-seekers" title="View all flatmate seekers" subtitle="People looking for a room" compact />
           </div>
         </div>
       )}

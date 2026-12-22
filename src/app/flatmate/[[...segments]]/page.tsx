@@ -8,7 +8,28 @@ import { fromSearchSlug } from "@/components/search/searchQuery";
 import { toInternalApiUrl } from "@/lib/api/internalApi";
 import type { FlatmateListing } from "@/types/flatmate.types";
 import { splitCountry } from "@/lib/seo/countryPath";
-import { flatmateSearchPath } from "@/features/flatmates/paths";
+import { flatmateModeFromSegment, flatmateSearchPath } from "@/features/flatmates/paths";
+import type { FlatmateListingMode } from "@/types/flatmate.types";
+
+/** /flatmate/rooms/... and /flatmate/room-seekers/... narrow the page to one listing type. */
+function splitSegments(raw: string[]) {
+  const mode = flatmateModeFromSegment(raw[0]);
+  const { country, rest } = splitCountry(mode ? raw.slice(1) : raw);
+  return { mode, country, segments: rest };
+}
+
+const MODE_COPY: Record<FlatmateListingMode, { title: (l: string) => string; description: (l: string) => string }> = {
+  HAVE_ROOM: {
+    title: (l) => `Rooms for Rent in Shared Flats in ${l}`,
+    description: (l) =>
+      `Rooms available in shared flats in ${l}. Compare rent, deposit, furnishing and flatmate preferences, then contact owners directly with zero brokerage.`,
+  },
+  NEED_ROOM: {
+    title: (l) => `Flatmates & Room Seekers in ${l}`,
+    description: (l) =>
+      `People looking for a room or a flatmate in ${l}. See budget, move-in date and lifestyle, then connect directly to fill your room with zero brokerage.`,
+  },
+};
 
 export const revalidate = 60;
 
@@ -26,12 +47,13 @@ const normalizeR2Url = (url?: string | null): string => {
   return cdnImageUrl(url);
 };
 
-const getInitialFlatmates = cache(async (city?: string, locality?: string) => {
+const getInitialFlatmates = cache(async (city?: string, locality?: string, mode?: FlatmateListingMode | null) => {
   try {
     const apiBase = process.env.NEXT_PUBLIC_API_URL || "https://awasio.com/api";
     let query = "pageSize=12";
     if (city && city !== "India") query += `&city=${encodeURIComponent(city)}`;
     if (locality) query += `&locality=${encodeURIComponent(locality)}`;
+    if (mode) query += `&mode=${mode}`;
     const endpoint = toInternalApiUrl(`${apiBase}/v1/flatmates?${query}`);
     const res = await fetch(endpoint, { next: { revalidate: 60 } });
     if (!res.ok) return { items: [] as FlatmateListing[], total: 0 };
@@ -48,18 +70,20 @@ const getInitialFlatmates = cache(async (city?: string, locality?: string) => {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { segments: rawSegments = [] } = await params;
-  const { country, rest: segments } = splitCountry(rawSegments);
+  const { mode, country, segments } = splitSegments(rawSegments);
   const city = segments[0] ? fromSearchSlug(segments[0]) : "India";
   const locality = segments[1] ? fromSearchSlug(segments[1]) : "";
   const location = [locality, city].filter(Boolean).join(", ");
-  const pageTitle = `Find Rooms & Compatible Flatmates in ${location}`;
-  const description = `Browse rooms offered and room seekers in ${location}. Compare budget, move-in date and lifestyle compatibility before connecting.`;
-  const canonicalUrl = buildCanonical(flatmateSearchPath(segments[0] ? city : null, locality || null, country));
+  const pageTitle = mode ? MODE_COPY[mode].title(location) : `Find Rooms & Compatible Flatmates in ${location}`;
+  const description = mode
+    ? MODE_COPY[mode].description(location)
+    : `Browse rooms offered and room seekers in ${location}. Compare budget, move-in date and lifestyle compatibility before connecting.`;
+  const canonicalUrl = buildCanonical(flatmateSearchPath(segments[0] ? city : null, locality || null, country, mode));
   const socialImage = OG_IMAGE_URL;
 
   let hasResults = true;
   if (segments.length > 0) {
-    const initialData = await getInitialFlatmates(city !== "India" ? city : undefined, locality || undefined);
+    const initialData = await getInitialFlatmates(city !== "India" ? city : undefined, locality || undefined, mode);
     if (initialData.total === 0) hasResults = false;
   }
 
@@ -98,19 +122,19 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function FlatmateSearchPage({ params }: Props) {
   const { segments: rawSegments = [] } = await params;
   // /flatmate[/cc]/city[/locality]: India has no country segment, other countries their ISO code.
-  const { country, rest: segments } = splitCountry(rawSegments);
+  const { mode, country, segments } = splitSegments(rawSegments);
   if (segments.length > 2) notFound();
   const alias = segments[0] && CITY_ALIASES[segments[0].toLowerCase()];
-  if (alias) permanentRedirect(flatmateSearchPath(alias, segments[1] ?? null, country));
+  if (alias) permanentRedirect(flatmateSearchPath(alias, segments[1] ?? null, country, mode));
 
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://awasio.com";
   const city = segments[0] ? fromSearchSlug(segments[0]) : "";
   const locality = segments[1] ? fromSearchSlug(segments[1]) : "";
 
-  const initialData = await getInitialFlatmates(city || undefined, locality || undefined);
+  const initialData = await getInitialFlatmates(city || undefined, locality || undefined, mode);
   // The results decide the real country (an unprefixed Dubai page moves to /flatmate/ae/dubai).
   if (city) {
-    const canonical = flatmateSearchPath(city, locality || null, initialData.items[0]?.countryCode ?? country);
+    const canonical = flatmateSearchPath(city, locality || null, initialData.items[0]?.countryCode ?? country, mode);
     if (canonical !== `/flatmate/${rawSegments.join("/")}`) permanentRedirect(canonical);
   }
   const getCardImage = (item?: FlatmateListing) => {
@@ -130,7 +154,7 @@ export default async function FlatmateSearchPage({ params }: Props) {
       "@type": "ListItem",
       position: 3,
       name: city,
-      item: buildCanonical(flatmateSearchPath(city, null, country)),
+      item: buildCanonical(flatmateSearchPath(city, null, country, mode)),
     });
   }
   if (locality && segments[1]) {
@@ -138,7 +162,7 @@ export default async function FlatmateSearchPage({ params }: Props) {
       "@type": "ListItem",
       position: 4,
       name: locality,
-      item: buildCanonical(flatmateSearchPath(city, locality, country)),
+      item: buildCanonical(flatmateSearchPath(city, locality, country, mode)),
     });
   }
 
@@ -161,6 +185,8 @@ export default async function FlatmateSearchPage({ params }: Props) {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
       />
       <FlatmatesDiscoveryPage
+        key={mode ?? "ALL"}
+        initialMode={mode}
         initialCity={city}
         initialLocality={locality}
         initialCountry={country}

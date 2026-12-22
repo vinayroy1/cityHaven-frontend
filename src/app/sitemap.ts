@@ -293,18 +293,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.8,
   }));
 
-  // C. Active Flatmate cities (20 cities with confirmed active listings)
-  const activeFlatmateCities = [
-    "bengaluru", "mumbai", "pune", "new-delhi", "gurugram", "noida", "hyderabad",
-    "chennai", "kolkata", "ahmedabad", "jaipur", "lucknow", "indore", "bhopal",
-    "chandigarh", "patna", "kochi", "thane", "navi-mumbai", "vadodara",
-  ];
-  const flatmateCityRoutes: MetadataRoute.Sitemap = activeFlatmateCities.map((city) => ({
-    url: `${SITE_URL}/flatmate/${city}`,
-    lastModified: now,
-    changeFrequency: "daily" as const,
-    priority: 0.85,
-  }));
+  // C. Flatmate city pages: every Indian city, in /sitemaps/flatmate-cities-in.xml (lib/seo/listingSitemap).
 
   // D. Co-working city pages (/coworking-space/city), only where centres are listed. Their locality
   // pages come from the clusters below like every other intent.
@@ -468,7 +457,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...intentLandingRoutes,
     ...citySearchRoutes,
     ...pgCityRoutes,
-    ...flatmateCityRoutes,
     ...coworkingCityRoutes,
     ...localitySearchRoutes,
     ...agentRoutes,
