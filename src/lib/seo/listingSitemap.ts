@@ -12,7 +12,6 @@ import {
   TOP_LISTING_CITY_PATHS,
   type ListingCity,
 } from "@/constants/listingCities";
-import { flatmateSearchPath } from "@/features/flatmates/paths";
 import { ALL_LOCALITIES_COUNTRIES, getListingLocalities, LOCALITIES_PER_CITY } from "@/lib/seo/listingLocalities";
 
 /**
@@ -22,8 +21,6 @@ import { ALL_LOCALITIES_COUNTRIES, getListingLocalities, LOCALITIES_PER_CITY } f
  *                                      Submitted in Search Console on its own: keep its URLs here.
  *   listing-cities-in-<n>.xml          city pages of every other Indian city (LISTING_CITIES_INDIA_EXTRA,
  *                                      ~7,000 incl. small towns), all page types; no locality pages for these.
- *   flatmate-cities-in.xml             flatmate search pages of every Indian city: /flatmate/<city>,
- *                                      /flatmate/rooms/<city> and /flatmate/room-seekers/<city> (~21,000 URLs).
  *   listing-cities-ae-1.xml            city pages of every other UAE city (LISTING_CITIES_AE_EXTRA, 103), all page types.
  *   listing-cities-np-1.xml            city pages of every other Nepal city (LISTING_CITIES_NP_EXTRA, 252), all page
  *                                      types; no locality pages for these (cityOnly).
@@ -109,12 +106,9 @@ const WORLD_CITY_FILES: ReadonlyArray<{ file: string; cities: readonly ListingCi
   { file: "listing-cities-au-1.xml", cities: LISTING_CITIES_AU_EXTRA },
 ];
 
-const FLATMATE_CITY_FILE = "flatmate-cities-in.xml";
-
 /** Every listing sitemap file, in the order they are listed in the sitemap index. */
 export const LISTING_SITEMAP_FILES: readonly string[] = [
   LISTING_SITEMAP_FILE,
-  FLATMATE_CITY_FILE,
   ...Array.from({ length: EXTRA_PARTS }, (_, i) => extraCityFile(i + 1)),
   ...WORLD_CITY_FILES.map((f) => f.file),
   ...LISTING_SITEMAP_COUNTRIES.flatMap(({ cc, country }) =>
@@ -175,29 +169,10 @@ async function localityUrls(country: ListingCity["country"], part: number): Prom
   );
 }
 
-/** Flatmate search pages of every Indian city: all listings, rooms only, room seekers only. */
-function flatmateCityUrls(): SitemapUrl[] {
-  const out: SitemapUrl[] = [];
-  const seen = new Set<string>();
-  const top = LISTING_CITIES.filter((c) => c.city && c.country === "India");
-  for (const [cities, priority] of [[top, 0.8], [LISTING_CITIES_INDIA_EXTRA.filter((c) => c.city), 0.5]] as const) {
-    for (const c of cities) {
-      for (const mode of [null, "HAVE_ROOM", "NEED_ROOM"] as const) {
-        const path = flatmateSearchPath(c.city, null, null, mode);
-        if (seen.has(path)) continue;
-        seen.add(path);
-        out.push({ path, priority });
-      }
-    }
-  }
-  return out;
-}
-
 /** XML for one listing sitemap file, or null when the name is not one of LISTING_SITEMAP_FILES. */
 export async function listingSitemapXml(file: string): Promise<string | null> {
   const name = file.toLowerCase();
   if (name === LISTING_SITEMAP_FILE) return urlset(landingAndCityUrls());
-  if (name === FLATMATE_CITY_FILE) return urlset(flatmateCityUrls());
   for (let part = 1; part <= EXTRA_PARTS; part++) {
     if (name === extraCityFile(part)) return urlset(extraCityUrls(part));
   }

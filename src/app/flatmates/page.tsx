@@ -47,8 +47,6 @@ type FlatmatesDiscoveryPageProps = {
   initialCountry?: string | null;
   initialItems?: FlatmateListing[];
   initialTotal?: number;
-  /** /flatmate/rooms/... or /flatmate/room-seekers/...: the page is about one listing type. */
-  initialMode?: FlatmateListingMode | null;
 };
 
 const locationSlug = (value: string) => value.trim().toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
@@ -65,21 +63,20 @@ const modesLabel = (modes: string[]) =>
     : "flatmate listings";
 
 /** Filters live in the query string (`r.*` keys) so they survive reloads, sharing and back/forward. */
-const filtersFromQuery = (query: string, defaultModes: FlatmateListingMode[]): SearchState => {
+const filtersFromQuery = (query: string): SearchState => {
   const s = parseSearchParams(new URLSearchParams(query));
   s.intent = "FLATMATE";
   s.q = "";
   s.cityName = undefined;
   s.localities = [];
-  if (!s.refine.flatmateMode?.length) s.refine.flatmateMode = [...defaultModes];
+  if (!s.refine.flatmateMode?.length) s.refine.flatmateMode = [...ALL_FLATMATE_MODES];
   return s;
 };
 
 const filtersToQuery = (state: SearchState): string => {
   const sp = buildSearchParams({ ...state, intent: "FLATMATE" });
   for (const key of ["q", "city", "locality", "intent"]) sp.delete(key);
-  // The listing type lives in the path (/flatmate/rooms/...), never in the query.
-  sp.delete("r.mode");
+  if ((state.refine.flatmateMode?.length ?? 0) >= ALL_FLATMATE_MODES.length) sp.delete("r.mode");
   return sp.toString();
 };
 
@@ -98,9 +95,7 @@ export default function FlatmatesDiscoveryPage({
   initialCountry = null,
   initialItems = [],
   initialTotal = 0,
-  initialMode = null,
 }: FlatmatesDiscoveryPageProps) {
-  const defaultModes: FlatmateListingMode[] = initialMode ? [initialMode] : ALL_FLATMATE_MODES;
   const router = useRouter();
   useUrlCountry(initialCountry);
   const [city, setCity] = useState(initialCity);
@@ -111,27 +106,27 @@ export default function FlatmatesDiscoveryPage({
   const [filterState, setFilterState] = useState<SearchState>(() => {
     const s = initialSearchState("");
     s.intent = "FLATMATE";
-    s.refine.flatmateMode = [...defaultModes];
+    s.refine.flatmateMode = [...ALL_FLATMATE_MODES];
     return s;
   });
   const [appliedFilterState, setAppliedFilterState] = useState<SearchState>(() => {
     const s = initialSearchState("");
     s.intent = "FLATMATE";
-    s.refine.flatmateMode = [...defaultModes];
+    s.refine.flatmateMode = [...ALL_FLATMATE_MODES];
     return s;
   });
   const [page, setPage] = useState(1);
   const appliedQueryRef = React.useRef(filtersToQuery(appliedFilterState));
 
   const handleQuery = React.useCallback((query: string) => {
-    const next = filtersFromQuery(query, initialMode ? [initialMode] : ALL_FLATMATE_MODES);
+    const next = filtersFromQuery(query);
     const normalized = filtersToQuery(next);
     if (normalized === appliedQueryRef.current) return;
     appliedQueryRef.current = normalized;
     setFilterState(next);
     setAppliedFilterState(next);
     setPage(1);
-  }, [initialMode]);
+  }, []);
 
   const pushFilters = (path: string, nextFilters: SearchState) => {
     const query = filtersToQuery(nextFilters);
@@ -159,7 +154,7 @@ export default function FlatmatesDiscoveryPage({
       const normalized = canonicalizeCity({ id: 0, name: rawCity.trim(), slug: locationSlug(rawCity) }).name;
       setCity(normalized);
       setCityDraft(normalized);
-      router.replace(`${flatmateSearchPath(normalized, null, getSelectedCountry(), initialMode)}${window.location.search}`);
+      router.replace(`${flatmateSearchPath(normalized, null, getSelectedCountry())}${window.location.search}`);
     };
 
     const preferredCity = getUserPreferredCity();
@@ -175,7 +170,7 @@ export default function FlatmatesDiscoveryPage({
 
     void detectUserLocation().then((profile) => applyDetectedCity(profile.city));
     return () => { cancelled = true; };
-  }, [initialCity, initialMode, router, portalCountry]);
+  }, [initialCity, router, portalCountry]);
 
   const { data, isLoading, isFetching } = useSearchFlatmatesQuery({
     mode: allModes ? undefined : modes.join(","),
@@ -203,9 +198,7 @@ export default function FlatmatesDiscoveryPage({
   const navigateToLocation = (nextCity: string, nextLocalities: string[], nextFilters: SearchState) => {
     // Same city keeps the URL's country; a newly picked city belongs to the site's selected country.
     const cc = nextCity && nextCity.toLowerCase() === initialCity.toLowerCase() ? initialCountry : getSelectedCountry();
-    const nextModes = nextFilters.refine.flatmateMode ?? [];
-    const mode = nextModes.length === 1 ? (nextModes[0] as FlatmateListingMode) : null;
-    pushFilters(flatmateSearchPath(nextCity || null, nextLocalities[0] || null, cc, mode), nextFilters);
+    pushFilters(flatmateSearchPath(nextCity || null, nextLocalities[0] || null, cc), nextFilters);
   };
 
   const runSearch = (nextFilters = filterState) => {
@@ -271,11 +264,7 @@ export default function FlatmatesDiscoveryPage({
                 </div>
                 <CountryContextChip what="Flatmates" className="w-fit" />
                 <h1 className="text-base font-extrabold leading-snug tracking-tight text-slate-900 dark:text-white sm:text-3xl md:text-4xl">
-                  {initialMode === "HAVE_ROOM"
-                    ? `Rooms for Rent in Shared Flats${city ? ` in ${localities[0] ? `${localities[0]}, ` : ""}${city}` : ""}`
-                    : initialMode === "NEED_ROOM"
-                      ? `Flatmates & Room Seekers${city ? ` in ${localities[0] ? `${localities[0]}, ` : ""}${city}` : ""}`
-                      : "Find Roommates Who Share Your Vibes & Lifestyle"}
+                  Find Roommates Who Share Your Vibes & Lifestyle
                 </h1>
                 <p className="hidden max-w-xl text-sm leading-5 text-slate-600 dark:text-slate-400 sm:line-clamp-2">
                   Search rooms available in flats, or connect with people looking for a room, with 100% zero brokerage.
