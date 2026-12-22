@@ -1,6 +1,5 @@
 import React, { Suspense } from "react";
-import Link from "next/link";
-import { Building2, ShieldCheck, Users } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
 import { HeaderNav } from "@/app/homePage/components/HeaderNav";
 import { PropertyListingFlow } from "@/components/propertyListing/PropertyListingFlow";
 import { ListingSeoDetails, ListingSeoHero } from "@/components/seo/ListingSeoContent";
@@ -86,94 +85,6 @@ export async function PropertyListingLanding({
           </div>
 
           <ListingSeoHero seoKey={seoKey} compact cityContext={placeContext} />
-
-          {/* Mobile View: Ultra-Compact 2-Column Quick Portal Switcher (~44px height) */}
-          <div className="sm:hidden mb-3 grid grid-cols-2 gap-2">
-            <Link
-              href="/post-project"
-              className="flex items-center gap-2 rounded-xl border border-rose-200/90 bg-gradient-to-r from-rose-50/90 via-white to-amber-50/60 p-2 shadow-2xs active:scale-[0.98] transition dark:border-rose-900/40 dark:bg-slate-900/90 dark:from-slate-900 dark:to-slate-900"
-            >
-              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-rose-500 text-white shadow-2xs">
-                <Building2 className="h-3.5 w-3.5" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <span className="block text-[11px] font-bold text-slate-900 dark:text-white truncate leading-tight">
-                  Post Project
-                </span>
-                <span className="block text-[9px] font-semibold text-rose-600 dark:text-rose-400 truncate mt-0.5">
-                  For Builders →
-                </span>
-              </div>
-            </Link>
-
-            <Link
-              href="/flatmates/post"
-              className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white p-2 shadow-2xs active:scale-[0.98] transition hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900"
-            >
-              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-rose-600 text-white shadow-2xs">
-                <Users className="h-3.5 w-3.5" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <span className="block text-[11px] font-bold text-slate-900 dark:text-white truncate leading-tight">
-                  Post Flatmate
-                </span>
-                <span className="block text-[9px] font-semibold text-rose-600 dark:text-rose-400 truncate mt-0.5">
-                  Find Roommate →
-                </span>
-              </div>
-            </Link>
-          </div>
-
-          {/* Desktop View: Symmetrical Side-by-Side 2-Column Banner Grid */}
-          <div className="hidden sm:grid sm:grid-cols-2 sm:gap-4 mb-6">
-            {/* Builder / Project Owner Card */}
-            <div className="flex items-center justify-between gap-3 rounded-2xl border border-rose-200/90 bg-gradient-to-r from-rose-50/80 via-white to-amber-50/50 p-3.5 shadow-2xs dark:border-rose-900/40 dark:bg-slate-900 dark:from-slate-900 dark:to-slate-900">
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-600 dark:bg-rose-950 dark:text-rose-400">
-                  <Building2 className="h-4 w-4" />
-                </div>
-                <div className="min-w-0">
-                  <h3 className="text-xs font-bold text-slate-900 dark:text-white truncate">
-                    Listing a Project or Township?
-                  </h3>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1">
-                    For builders, towers, floor plans & RERA.
-                  </p>
-                </div>
-              </div>
-              <Link
-                href="/post-project"
-                className="inline-flex items-center justify-center gap-1 rounded-xl bg-slate-900 px-3.5 py-1.5 text-xs font-bold text-white shadow-2xs transition hover:bg-slate-800 dark:bg-white dark:text-slate-950 shrink-0"
-              >
-                <span>Project Portal</span>
-                <span aria-hidden="true">&rarr;</span>
-              </Link>
-            </div>
-
-            {/* Flatmate / Roommate Card */}
-            <div className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400">
-                  <Users className="h-4 w-4" />
-                </div>
-                <div className="min-w-0">
-                  <h3 className="text-xs font-bold text-slate-900 dark:text-white truncate">
-                    Looking for Flatmates or Sharing?
-                  </h3>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1">
-                    Post room requirements with habits & 0 brokerage.
-                  </p>
-                </div>
-              </div>
-              <Link
-                href="/flatmates/post"
-                className="inline-flex items-center justify-center gap-1 rounded-xl bg-slate-900 px-3.5 py-1.5 text-xs font-bold text-white shadow-2xs transition hover:bg-slate-800 dark:bg-white dark:text-slate-950 shrink-0"
-              >
-                <span>Post Flatmate</span>
-                <span aria-hidden="true">&rarr;</span>
-              </Link>
-            </div>
-          </div>
 
           {/* Form Wizard Flow */}
           <Suspense

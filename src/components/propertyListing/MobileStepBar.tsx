@@ -59,7 +59,7 @@ export function MobileStepBar({
           <span className="absolute text-[10px] font-bold text-slate-900">{pct}</span>
         </div>
       </div>
-      <div className="mt-2 flex gap-1">
+      <div className="mt-2 flex gap-1.5">
         {steps.map((s, i) => {
           const done = i < current;
           const active = i === current;
@@ -68,14 +68,27 @@ export function MobileStepBar({
             <button
               key={s.id}
               type="button"
-              aria-label={s.label}
+              aria-label={`Step ${i + 1}: ${s.label}`}
+              aria-current={active ? "step" : undefined}
               disabled={!reachable}
               onClick={() => reachable && onNavigate(i)}
-              className={cn(
-                "h-1.5 flex-1 rounded-full transition",
-                done ? "bg-emerald-400" : active ? "bg-slate-900" : "bg-slate-200",
-              )}
-            />
+              className="flex min-w-0 flex-1 flex-col gap-1 text-center disabled:cursor-default"
+            >
+              <span
+                className={cn(
+                  "h-1.5 w-full rounded-full transition",
+                  done ? "bg-emerald-400" : active ? "bg-slate-900" : "bg-slate-200",
+                )}
+              />
+              <span
+                className={cn(
+                  "truncate text-[10px] font-semibold",
+                  done ? "text-emerald-600" : active ? "text-slate-900" : "text-slate-400",
+                )}
+              >
+                {s.label}
+              </span>
+            </button>
           );
         })}
       </div>

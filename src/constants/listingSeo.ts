@@ -107,7 +107,7 @@ export const LISTING_SEO: Record<ListingSeoKey, ListingSeo> = {
       "प्रॉपर्टी लिस्टिंग", "फ्री प्रॉपर्टी लिस्टिंग", "मकान किराये पर दें", "फ्लैट किराये पर दें", "प्रॉपर्टी बेचें",
       "मकान बेचना है", "किराये के लिए मकान पोस्ट करें", "बिना ब्रोकर के प्रॉपर्टी", "makan kiraye par dena hai", "property bechni hai",
     ],
-    h1: "Post Free Property Ads Online: Sell or Rent Without Broker",
+    h1: "Post Free Property Ads Online: Sell or Rent",
     cityH1: "Free Property Listing in {city}: Post Ads for Rent or Sale",
     stepsHeading: "Post Free Property Ads for Rent or Sale Online",
     benefitsHeading: "Rent or Sell Your Property Without a Broker",
