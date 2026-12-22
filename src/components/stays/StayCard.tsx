@@ -25,6 +25,7 @@ import { formatMoney, intlMobile, whatsappNumber } from "@/lib/money";
 import { stayTypeLabel } from "@/features/stays/options";
 import type { Stay } from "@/features/stays/types";
 import { trackContactTap } from "@/lib/contactTracking";
+import { InteriorPhotoCarousel } from "@/components/interiors/InteriorPhotoCarousel";
 
 /** Price headline for a stay: "Free stay", "Donation", or "₹1,200 / night". */
 export function stayPriceLabel(
@@ -51,10 +52,14 @@ export function StayCard({
   stay: Stay;
   priority?: boolean;
 }) {
-  const cover =
-    stay.coverImage ||
-    stay.photos?.[0] ||
-    stay.rooms?.find((r) => r.photos?.length)?.photos[0];
+  // Cover first, then property photos, then room photos; de-duplicated.
+  const photos = Array.from(
+    new Set(
+      [stay.coverImage, ...(stay.photos ?? []), ...(stay.rooms ?? []).flatMap((r) => r.photos ?? [])].filter(
+        (u): u is string => Boolean(u),
+      ),
+    ),
+  );
   const price = stayPriceLabel(stay);
   const hasAc = stay.rooms?.some((r) => r.ac);
   const roomTypes = stay.rooms?.length ?? 0;
@@ -68,20 +73,25 @@ export function StayCard({
         className="flex flex-1 flex-col"
       >
         <div className="relative aspect-[16/10] overflow-hidden bg-gradient-to-br from-rose-100 via-amber-50 to-sky-100 dark:from-slate-800 dark:to-slate-900">
-          {cover ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={cover}
-              alt={stay.name}
-              loading={priority ? "eager" : "lazy"}
-              className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-            />
-          ) : (
-            <div className="flex h-full items-center justify-center text-rose-300">
-              <BedDouble className="h-12 w-12" />
-            </div>
-          )}
-          <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/60 to-transparent" />
+          <InteriorPhotoCarousel
+            photos={photos}
+            alt={stay.name}
+            renderImage={(src, i) => (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={src}
+                alt={stay.name}
+                loading={priority || i > 0 ? "eager" : "lazy"}
+                className="pointer-events-none h-full w-full object-cover transition duration-500 group-hover:scale-105"
+              />
+            )}
+            fallback={
+              <div className="flex h-full items-center justify-center text-rose-300">
+                <BedDouble className="h-12 w-12" />
+              </div>
+            }
+          />
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/60 to-transparent" />
           <span className="absolute left-3 top-3 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-bold text-slate-800 shadow-sm backdrop-blur">
             {stayTypeLabel(stay.type)}
           </span>
