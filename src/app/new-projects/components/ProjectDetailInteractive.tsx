@@ -223,6 +223,19 @@ export function ProjectDetailInteractive({ project }: { project: ProjectListing 
                 <span className="whitespace-nowrap">{callbackDone ? "Callback requested" : "Get price & callback"}</span>
               </button>
 
+              {project.brochureUrl && (
+                <a
+                  href={project.brochureUrl}
+                  target="_blank"
+                  rel="noopener"
+                  download
+                  className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-sm font-bold text-slate-800 transition hover:border-slate-400 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800"
+                >
+                  <Download className="h-4 w-4" />
+                  <span className="whitespace-nowrap">Download Brochure</span>
+                </a>
+              )}
+
               {PROJECT_ENQUIRY_ENABLED && (
               <button
                 onClick={() => handleOpenInquiry()}
@@ -290,6 +303,18 @@ export function ProjectDetailInteractive({ project }: { project: ProjectListing 
             <p className="text-xs text-slate-500">
               Browse available unit layouts, carpet area specifications, and price brackets.
             </p>
+            {project.brochureUrl && (
+              <a
+                href={project.brochureUrl}
+                target="_blank"
+                rel="noopener"
+                download
+                className="mt-2 inline-flex items-center gap-1.5 text-xs font-bold text-rose-600 hover:underline dark:text-rose-400"
+              >
+                <Download className="h-3.5 w-3.5" />
+                Download full brochure (PDF)
+              </a>
+            )}
           </div>
 
           {/* BHK Filter Tabs */}
