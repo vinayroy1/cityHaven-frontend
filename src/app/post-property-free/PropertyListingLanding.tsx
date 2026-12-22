@@ -6,7 +6,7 @@ import { ListingSeoDetails, ListingSeoHero } from "@/components/seo/ListingSeoCo
 import { BackButton } from "@/components/common/BackButton";
 import { PageBreadcrumbs } from "@/components/common/PageBreadcrumbs";
 import { LISTING_SEO, type ListingSeoKey } from "@/constants/listingSeo";
-import type { ListingCity } from "@/constants/listingCities";
+import { listingPlaceName, type ListingCity } from "@/constants/listingCities";
 import {
   getListingCityInsights,
   getListingLocalityInsights,
@@ -34,7 +34,7 @@ export async function PropertyListingLanding({
 }) {
   const s = LISTING_SEO[seoKey];
   // Headings, FAQs and copy say "Kharadi, Pune" on a locality page; the form keeps the real city.
-  const placeContext = cityContext && locality ? { ...cityContext, city: `${locality.name}, ${cityContext.city}` } : cityContext;
+  const placeContext = cityContext && { ...cityContext, city: locality ? `${locality.name}, ${listingPlaceName(cityContext)}` : listingPlaceName(cityContext) };
   const [insights, localityInsights, localities] = await Promise.all([
     cityContext && !locality ? getListingCityInsights(seoKey, cityContext) : null,
     cityContext && locality ? getListingLocalityInsights(seoKey, cityContext, locality) : null,
@@ -43,9 +43,9 @@ export async function PropertyListingLanding({
   const action = listingAction(seoKey);
   const linkNoun = action.charAt(0).toUpperCase() + action.slice(1);
   const cityCrumbs = cityContext && locality
-    ? [{ label: cityContext.city, href: `${s.path}/${cityContext.slug}` }, { label: locality.name }]
+    ? [{ label: listingPlaceName(cityContext), href: `${s.path}/${cityContext.slug}` }, { label: locality.name }]
     : cityContext
-      ? [{ label: cityContext.city }]
+      ? [{ label: listingPlaceName(cityContext) }]
       : [];
   const crumbs =
     seoKey === "property"
@@ -137,9 +137,9 @@ export async function PropertyListingLanding({
             seoKey={seoKey}
             showCta={false}
             extraFaqs={localityInsights?.faqs ?? insights?.faqs}
-            city={locality?.name ?? cityContext?.city}
+            city={locality?.name ?? (cityContext && listingPlaceName(cityContext))}
             parentCity={
-              cityContext && locality ? { name: cityContext.city, href: `${s.path}/${cityContext.slug}` } : undefined
+              cityContext && locality ? { name: listingPlaceName(cityContext), href: `${s.path}/${cityContext.slug}` } : undefined
             }
           />
         </div>

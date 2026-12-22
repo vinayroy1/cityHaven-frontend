@@ -414,3 +414,6 @@ export const TOP_LISTING_CITY_PATHS = [
   "/list-pandit-services",
   "/become-property-advisor",
 ] as const;
+
+/** Name to show for a listing place: state/province slugs (e.g. /delhi) have an empty city. */
+export const listingPlaceName = (c: ListingCity): string => c.city || c.state;

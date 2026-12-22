@@ -9,7 +9,7 @@ import { ListingCtaLink } from "./ListingCtaLink";
 import { buildCanonical, OG_IMAGE_URL } from "@/constants/seo";
 import { LISTING_IMAGES } from "@/constants/listingImages";
 import { LISTING_SEO, LISTING_SEO_ORDER, listingCities, type ListingSeo, type ListingSeoKey } from "@/constants/listingSeo";
-import type { ListingCity } from "@/constants/listingCities";
+import { listingPlaceName, type ListingCity } from "@/constants/listingCities";
 import { PROPERTY_CATEGORY_ORDER } from "@/constants/propertyListingPages";
 import { listingAction } from "./ListingCityInsights";
 import { fitTitle, TITLE_MAX } from "@/lib/seo/fitMeta";
@@ -69,7 +69,7 @@ export function listingMetadata(
   locality?: { name: string; key: string },
 ): Metadata {
   const s = LISTING_SEO[key];
-  const place = cityContext ? (locality ? `${locality.name}, ${cityContext.city}` : cityContext.city) : "";
+  const place = cityContext ? (locality ? `${locality.name}, ${listingPlaceName(cityContext)}` : listingPlaceName(cityContext)) : "";
   const fullTitle = cityContext
     ? // Long "Locality, City" names fall back to the locality alone before anything is cut.
       fitListingTitle([...placeTitles(s, place), ...(locality ? placeTitles(s, locality.name).slice(-1) : [])])
@@ -77,7 +77,7 @@ export function listingMetadata(
   const description = cityContext
     ? s.cityDescription
       ? fitDescription(s.cityDescription, place, locality?.name)
-      : `${s.description} Available in ${cityContext.city}, ${cityContext.state}, ${cityContext.country}.`
+      : `${s.description} Available in ${cityContext.city ? `${cityContext.city}, ` : ""}${cityContext.state}, ${cityContext.country}.`
     : s.description;
   const url = buildCanonical(
     cityContext ? `${s.path}/${cityContext.slug}${locality ? `/${locality.key}` : ""}` : s.path,
@@ -119,7 +119,7 @@ export function ListingPostSeo({
   parentCity?: { name: string; href: string };
 }) {
   const s = LISTING_SEO[seoKey];
-  const heading = fitHeading(cityContext ? cityHeading(s.h1, s.cityH1, cityContext.city) : s.h1);
+  const heading = fitHeading(cityContext ? cityHeading(s.h1, s.cityH1, listingPlaceName(cityContext)) : s.h1);
   return (
     <div className="border-t border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950">
       <div className="mx-auto w-full max-w-6xl px-4 pt-10 sm:px-6 lg:px-8">
@@ -127,7 +127,7 @@ export function ListingPostSeo({
         <p className="mt-3 max-w-3xl text-sm leading-relaxed text-slate-600 dark:text-slate-300">{s.intro}</p>
       </div>
       {children}
-      <ListingSeoDetails seoKey={seoKey} showCta={false} city={cityContext?.city} extraFaqs={extraFaqs} parentCity={parentCity} />
+      <ListingSeoDetails seoKey={seoKey} showCta={false} city={cityContext && listingPlaceName(cityContext)} extraFaqs={extraFaqs} parentCity={parentCity} />
     </div>
   );
 }
@@ -145,7 +145,7 @@ export function ListingSeoHero({
   cityContext?: ListingCity;
 }) {
   const s = LISTING_SEO[seoKey];
-  const heading = fitHeading(cityContext ? cityHeading(s.h1, s.cityH1, cityContext.city) : s.h1);
+  const heading = fitHeading(cityContext ? cityHeading(s.h1, s.cityH1, listingPlaceName(cityContext)) : s.h1);
   return (
     <div className={compact ? "mb-3 sm:mb-4" : "py-8 sm:py-12"}>
       <h1
