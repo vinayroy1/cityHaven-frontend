@@ -71,6 +71,9 @@ function targetPathFromClick(event: MouseEvent): string | null {
   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return null;
   const anchor = (event.target as Element | null)?.closest?.("a");
   if (!anchor || !anchor.href) return null;
+  // A control inside a link card (photo arrows, save, call) handles its own click and cancels the navigation.
+  const control = (event.target as Element).closest("button, [role='button'], input, select, textarea, label");
+  if (control && anchor.contains(control)) return null;
   if (anchor.target && anchor.target !== "_self") return null;
   if (anchor.hasAttribute("download")) return null;
   // Links that open a popup instead (aria-haspopup, e.g. the header's List Free): their own onClick
