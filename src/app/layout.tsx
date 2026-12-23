@@ -2,6 +2,7 @@ import { NumberInputGuard } from "@/components/common/NumberInputGuard";
 import type { Metadata, Viewport } from "next";
 import { Geist } from "next/font/google";
 import { GoogleAdsenseDeferred } from "@/components/common/GoogleAdsenseDeferred";
+import { MicrosoftClarity } from "@/components/common/MicrosoftClarity";
 import "../styles/globals.css";
 import { Providers } from "./providers";
 import { MobileBottomNav } from "@/components/common/MobileBottomNav";
@@ -123,6 +124,7 @@ export default function RootLayout({
           <AppPushBridge />
         </Providers>
         <GoogleAdsenseDeferred />
+        <MicrosoftClarity />
       </body>
     </html>
   );
