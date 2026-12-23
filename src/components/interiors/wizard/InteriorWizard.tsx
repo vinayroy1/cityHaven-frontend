@@ -95,6 +95,7 @@ export function InteriorWizard({
       topNav={topNav}
       vertical={config}
       layout="steps"
+      funnelForm="interior"
       bannerIcon={<Sofa className="h-8 w-8" />}
       belowSiteHeader={belowSiteHeader}
       heading={profile?.id ? `Set up ${listingName}` : "List your interior studio on Awasio"}

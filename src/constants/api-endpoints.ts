@@ -3,6 +3,10 @@ import { APP_CONFIG } from "./app-config";
 const BASE = `${APP_CONFIG.API.BASE_URL}/v1`;
 
 export const API_ENDPOINTS = {
+  analytics: {
+    listingEvents: `${BASE}/analytics/listing-events`,
+    listingFunnel: `${BASE}/admin/listing-funnel`,
+  },
   auth: {
     requestOtp: `${BASE}/auth/request-otp`,
     verifyOtp: `${BASE}/auth/verify-otp`,

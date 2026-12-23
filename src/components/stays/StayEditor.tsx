@@ -1,5 +1,6 @@
 "use client";
 
+import { useListingFunnel } from "@/lib/listingFunnel";
 import { NumberInput } from "@/components/ui/number-input";
 import { stageUpload } from "@/lib/deferredUpload";
 import { IMAGE_ACCEPT, imagesOnly } from "@/lib/media/imageOnly";
@@ -429,6 +430,8 @@ export function StayEditor({
 }) {
   const router = useRouter();
   const save = useSaveStay();
+  // Single-page form: funnel tracks open / blockers / publish for new public listings only.
+  const funnel = useListingFunnel("stay", { disabled: Boolean(stay) || Boolean(onSaved) });
   // New stays start in the portal country (header switcher); editing keeps the stay's own country.
   const [v, setV] = useState<StayInput>(() => ({
     ...fromStay(stay),
@@ -477,6 +480,8 @@ export function StayEditor({
       // The editor can stay open after a save (admin-assisted "Save draft"): later saves must update this stay, not create another.
       if (!stay?.id && saved?.id) createdId.current = saved.id;
       toast.success(publish ? "Your stay is live 🎉" : "Draft saved");
+      if (publish) funnel.published(saved?.id);
+      else funnel.draftSaved();
       if (onSaved) onSaved(saved, publish);
       else router.push(publish ? stayPath(saved) : `/dashboard/stays`);
     } catch (e) {

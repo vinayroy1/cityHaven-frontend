@@ -1,5 +1,6 @@
 "use client";
 
+import { useListingFunnel } from "@/lib/listingFunnel";
 import { requestListingSignup, isCreditGateError } from "@/lib/quickSignup";
 import type { ListingPreset } from "@/constants/listingSeo";
 import type { ListingCity } from "@/constants/listingCities";
@@ -552,6 +553,9 @@ export function PropertyListingFlow({
   const displaySteps = useMemo(() => (isCoworking ? withCoworkingText(listingSteps) : listingSteps), [isCoworking]);
   const step = displaySteps[stepIndex];
   const isLast = stepIndex === listingSteps.length - 1;
+  const stepLabels = useMemo(() => displaySteps.map((s) => s.label), [displaySteps]);
+  // Funnel tracking for new listings by the public (not edits, admin or staff-assisted listings).
+  const funnel = useListingFunnel("property", { steps: stepLabels, stepIndex, disabled: adminMode || isAssisted || Boolean(propertyId) });
   const busy = submitState.isLoading || updateState.isLoading;
 
   const requiredFieldsMeta = useMemo(() => {
@@ -584,6 +588,7 @@ export function PropertyListingFlow({
     persistDraft({ form: form.getValues(), step: resumeStep }, storageKey);
     // Login page (back to this page, where the saved draft restores) only if the popup can't open.
     const fallback = `/login?redirect=${encodeURIComponent(window.location.pathname || "/post-property-free")}`;
+    funnel.loginWall();
     void requestListingSignup("your property", fallback).then((ok) => {
       if (ok) onSignedIn?.();
     });
@@ -790,6 +795,7 @@ export function PropertyListingFlow({
           );
         } else {
           clearPersistedDraft(storageKey);
+          funnel.published(Number(created?.id) || undefined);
           if (!Number.isFinite(Number(created?.id))) {
             toast.success("Listing submitted.");
             router.push("/dashboard/properties");
@@ -846,6 +852,7 @@ export function PropertyListingFlow({
       };
       form.reset(resumed);
       const s = resume.step && resume.step > 0 ? resume.step : 0;
+      funnel.draftResumed();
       setStepIndex(s);
       setMaxVisited(adminMode ? listingSteps.length - 1 : s);
     }

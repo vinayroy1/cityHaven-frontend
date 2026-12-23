@@ -1,4 +1,5 @@
 "use client";
+import { useListingFunnel } from "@/lib/listingFunnel";
 import { agentPath } from "@/features/advisors/paths";
 
 import React, { useState, useEffect, useRef } from "react";
@@ -130,6 +131,8 @@ export function AdvisorProfileEditor({
   prefill?: ListingPlacePrefill;
 } = {}) {
   const authed = useAuthed();
+  // Funnel tracking on the public /become-property-advisor form only (not the dashboard editor).
+  const funnel = useListingFunnel("advisor", { disabled: !publicPage });
   const { data: serverAdvisor, isSuccess: hasServerAdvisor } = useGetMyAdvisorProfileQuery(undefined, { skip: !authed });
   const [createAdvisor, { isLoading: isCreating }] = useCreateAdvisorProfileMutation();
   const [updateAdvisor, { isLoading: isUpdating }] = useUpdateMyAdvisorProfileMutation();
@@ -332,6 +335,7 @@ export function AdvisorProfileEditor({
         await updateAdvisor(body).unwrap();
       } else {
         const created = await createAdvisor(body).unwrap();
+        funnel.published((created as { id?: number | string })?.id);
         const createdId = (created as unknown as { data?: { id?: number | string } })?.data?.id ?? created?.id;
         if (createdId != null) {
           const id = String(createdId);
@@ -343,7 +347,9 @@ export function AdvisorProfileEditor({
     } catch (err) {
       if (isCreditGateError((err as { data?: unknown })?.data)) return false; // verify popup / buy-credits message already shown
       const e = err as { data?: { message?: string; errors?: { message?: string }[] } };
-      showToast(e?.data?.errors?.[0]?.message || e?.data?.message || "Could not save your profile. Please try again.");
+      const msg = e?.data?.errors?.[0]?.message || e?.data?.message || "Could not save your profile. Please try again.";
+      funnel.publishError(msg);
+      showToast(msg);
       return false;
     }
   };
@@ -356,6 +362,7 @@ export function AdvisorProfileEditor({
   const handleSubmitVerification = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!profile.name?.trim()) {
+      funnel.error({ fields: ["name"], message: "Please enter your Full Name." });
       showToast("Please enter your Full Name.");
       return;
     }

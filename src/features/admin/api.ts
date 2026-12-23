@@ -211,6 +211,10 @@ export const adminApi = {
     const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => [k, String(v)])).toString();
     return unwrap(await apiClient.get<AdminSignupsResponse>(API_ENDPOINTS.admin.signups(qs)));
   },
+  async listingFunnel(params: ListingFunnelParams) {
+    const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => [k, String(v)])).toString();
+    return unwrap(await apiClient.get<ListingFunnelResponse>(`${API_ENDPOINTS.analytics.listingFunnel}?${qs}`));
+  },
   async ownerLeads(params: OwnerLeadsParams & { page?: number; export?: 1 }) {
     const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => [k, String(v)])).toString();
     return unwrap(await apiClient.get<OwnerLeadsResponse>(API_ENDPOINTS.admin.ownerLeads(qs)));
@@ -566,4 +570,20 @@ export type OwnerLeadsDetail = {
     buyerName: string | null;
     buyerPhone: string | null;
   }[];
+};
+
+// ---- Listing-form funnel (/admin/listing-funnel) ----
+export type ListingFunnelParams = { days?: number; from?: string; to?: string; form?: string; device?: string; source?: string };
+type FunnelBucket = { key: string; sessions: number; published: number };
+export type ListingFunnelResponse = {
+  window: { from: string; to: string };
+  totals: { sessions: number; published: number; loginWall: number };
+  funnel: Array<{ stepIndex: number; step: string; sessions: number; pct: number }>;
+  leftAt: Array<{ form: string; step: string | null; stepIndex: number | null; sessions: number }>;
+  blockers: Array<{ form: string; step: string | null; reason: string; event: string; times: number; sessions: number }>;
+  timing: Array<{ form: string; step: string | null; stepIndex: number | null; medianSeconds: number | null; completions: number }>;
+  byForm: FunnelBucket[];
+  byDevice: FunnelBucket[];
+  bySource: FunnelBucket[];
+  daily: Array<{ day: string; sessions: number; published: number }>;
 };

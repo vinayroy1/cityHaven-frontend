@@ -1,5 +1,6 @@
 "use client";
 
+import { useListingFunnel } from "@/lib/listingFunnel";
 import { submitCopy, toastSubmitOutcome } from "@/lib/listingReview";
 import React from "react";
 import { registerBackHandler } from "@/lib/navigation/backNavigation";
@@ -114,6 +115,13 @@ export function PanditWizard({ data, onDone, onCreated, mode = "setup" }: { data
     services: `${sections[2].label}, ${sections[3].label.toLowerCase()} & photos`,
   });
   const step = STEPS[stepIdx];
+  // Funnel tracking for first-time setup (not edits); inline field errors are recorded as blockers.
+  const funnelSteps = STEPS.map((s) => s.label);
+  const funnel = useListingFunnel("pandit", { steps: funnelSteps, stepIndex: stepIdx, disabled: mode === "edit" });
+  React.useEffect(() => {
+    const fields = Object.keys(errors);
+    if (fields.length) funnel.error({ fields });
+  }, [errors, funnel]);
   const has = (id: StepId) => step.parts.includes(id);
   const set = <K extends keyof PanditSave>(k: K, v: PanditSave[K]) => {
     setForm((x) => ({ ...x, [k]: v }));
@@ -208,6 +216,7 @@ export function PanditWizard({ data, onDone, onCreated, mode = "setup" }: { data
     }
     try {
       toastSubmitOutcome(await submit(saved.profile!.id).unwrap());
+      funnel.published(saved.profile!.id);
       onDone?.();
     } catch (err) {
       if (isCreditGateError((err as { data?: unknown })?.data)) return; // verify popup / buy-credits message already shown

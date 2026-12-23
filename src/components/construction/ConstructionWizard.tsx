@@ -1,5 +1,6 @@
 "use client";
 
+import { useListingFunnel } from "@/lib/listingFunnel";
 import { submitCopy, toastSubmitOutcome } from "@/lib/listingReview";
 import { SearchableSelect } from "@/components/propertyListing/SearchableSelect";
 import React from "react";
@@ -144,6 +145,13 @@ export function ConstructionWizard({ data, onDone, onCreated, mode = "setup" }: 
   const sections = infra ? INFRA_STEPS : STEPS;
   const steps = groupWizardSections(sections, CONSTRUCTION_PAGE_GROUPS, { basics: `${sections[0].label} & contact` });
   const step = steps[stepIdx];
+  // Funnel tracking for first-time setup (not edits); inline field errors are recorded as blockers.
+  const funnelSteps = steps.map((s) => s.label);
+  const funnel = useListingFunnel("construction", { steps: funnelSteps, stepIndex: stepIdx, disabled: mode === "edit" });
+  React.useEffect(() => {
+    const fields = Object.keys(errors);
+    if (fields.length) funnel.error({ fields });
+  }, [errors, funnel]);
   const has = (id: StepId) => step.parts.includes(id);
   const set = <K extends keyof ConstructionSave>(k: K, v: ConstructionSave[K]) => {
     setForm((x) => ({ ...x, [k]: v }));
@@ -239,6 +247,7 @@ export function ConstructionWizard({ data, onDone, onCreated, mode = "setup" }: 
     }
     try {
       toastSubmitOutcome(await submit(saved.profile!.id).unwrap());
+      funnel.published(saved.profile!.id);
       onDone?.();
     } catch (err) {
       if (isCreditGateError((err as { data?: unknown })?.data)) return; // verify popup / buy-credits message already shown

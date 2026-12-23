@@ -1,5 +1,6 @@
 "use client";
 
+import { useListingFunnel } from "@/lib/listingFunnel";
 import { submitCopy, toastSubmitOutcome } from "@/lib/listingReview";
 import React from "react";
 import { registerBackHandler } from "@/lib/navigation/backNavigation";
@@ -125,6 +126,13 @@ export function ArchitectWizard({ data, onDone, onCreated, mode = "setup" }: { d
   const steps = groupWizardSections(sections, ARCHITECT_PAGE_GROUPS, { basics: `${sections[0].label} & contact`, services: "Services, pricing & portfolio" });
   const isArchitect = form.providerType === "ARCHITECT";
   const step = steps[stepIdx];
+  // Funnel tracking for first-time setup (not edits); inline field errors are recorded as blockers.
+  const funnelSteps = steps.map((s) => s.label);
+  const funnel = useListingFunnel("architect", { steps: funnelSteps, stepIndex: stepIdx, disabled: mode === "edit" });
+  React.useEffect(() => {
+    const fields = Object.keys(errors);
+    if (fields.length) funnel.error({ fields });
+  }, [errors, funnel]);
   const has = (id: StepId) => step.parts.includes(id);
   const set = <K extends keyof ArchitectSave>(k: K, v: ArchitectSave[K]) => {
     setForm((x) => ({ ...x, [k]: v }));
@@ -220,6 +228,7 @@ export function ArchitectWizard({ data, onDone, onCreated, mode = "setup" }: { d
     }
     try {
       toastSubmitOutcome(await submit(saved.profile!.id).unwrap());
+      funnel.published(saved.profile!.id);
       onDone?.();
     } catch (err) {
       if (isCreditGateError((err as { data?: unknown })?.data)) return; // verify popup / buy-credits message already shown

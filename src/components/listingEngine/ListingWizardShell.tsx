@@ -1,5 +1,6 @@
 "use client";
 
+import { useListingFunnel, type ListingFormKind } from "@/lib/listingFunnel";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { AlertTriangle, Eye, History, X } from "lucide-react";
@@ -62,6 +63,8 @@ export type ListingWizardShellProps<V extends FormValues> = {
   bannerIcon?: React.ReactNode;
   /** The page shows the sticky site header above the wizard (lg+): desktop side panels stick below it. */
   belowSiteHeader?: boolean;
+  /** Listing-funnel tracking (lib/listingFunnel) under this form name; omit to not track. */
+  funnelForm?: ListingFormKind;
 };
 
 const readStepParam = () => {
@@ -124,6 +127,7 @@ function ShellInner<V extends FormValues>({
   layout = "rail",
   bannerIcon,
   belowSiteHeader = false,
+  funnelForm,
 }: ListingWizardShellProps<V>) {
   const form = useForm<V>({ defaultValues: vertical.initialValues as DefaultValues<V>, mode: "onTouched" });
   const loaded = vertical.load();
@@ -151,6 +155,8 @@ function ShellInner<V extends FormValues>({
     return sectionIds.has(top) ? top : undefined;
   }, [sectionIds]);
   const isLast = idx === visibleSteps.length - 1;
+  const funnelSteps = useMemo(() => visibleSteps.map((s) => s.label), [visibleSteps]);
+  const funnel = useListingFunnel(funnelForm ?? "interior", { steps: funnelSteps, stepIndex: idx, disabled: !funnelForm });
 
   // ---- hydrate once from server data / local shadow copy ----
   useEffect(() => {
@@ -276,11 +282,14 @@ function ShellInner<V extends FormValues>({
   const checkStep = useCallback(
     (s: StepConfig) => {
       const list = validateStep(s, form.getValues(), { predicates, schema: vertical.stepSchemas?.[s.id] });
-      if (list.length) applyIssues(list);
+      if (list.length) {
+        applyIssues(list);
+        funnel.error({ fields: list.map((i) => i.path).filter(Boolean) });
+      }
       setErrorStepId(list.length ? s.id : undefined);
       return list.length === 0;
     },
-    [form, predicates, vertical.stepSchemas, applyIssues],
+    [form, predicates, vertical.stepSchemas, applyIssues, funnel],
   );
 
   const next = () => {
@@ -335,10 +344,12 @@ function ShellInner<V extends FormValues>({
       if (kind === "submit") {
         await vertical.submit(v);
         toast.success("Submitted for review. We’ll let you know once it’s approved.");
+        funnel.published();
         onSubmitted?.(v);
       } else {
         await vertical.publish(v);
         toast.success("Your listing is live.");
+        funnel.published();
         onPublished?.(v);
       }
       storage.clear();

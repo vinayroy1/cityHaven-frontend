@@ -1,4 +1,5 @@
 "use client";
+import { useListingFunnel } from "@/lib/listingFunnel";
 import { stageUpload } from "@/lib/deferredUpload";
 import { imagesOnly } from "@/lib/media/imageOnly";
 import { requestListingSignup, isCreditGateError } from "@/lib/quickSignup";
@@ -88,6 +89,7 @@ const FLATMATE_DRAFT_KEY = "awasio.flatmateDraft.v1";
 
 /** Intent -> Location & budget -> Room & lifestyle -> Preview & publish. */
 const LAST_STEP = 2;
+const FLATMATE_FUNNEL_STEPS = ["Listing & Location", "Details & Publish"];
 
 export function FlatmateListingWizard({
   onSaved,
@@ -108,6 +110,8 @@ export function FlatmateListingWizard({
   const [getPresignedUploadUrl] = useGetPresignedUploadUrlMutation();
 
   const [step, setStep] = useState(1);
+  // Funnel tracking (public posts only; staff-assisted posts pass onSaved).
+  const funnel = useListingFunnel("flatmate", { steps: FLATMATE_FUNNEL_STEPS, stepIndex: step - 1, disabled: Boolean(onSaved) });
 
   // Intercept back presses in Expo WebView or browser to decrement wizard step
   React.useEffect(() => {
@@ -292,6 +296,7 @@ export function FlatmateListingWizard({
   const redirectToLoginIfNeeded = (_why: string, onSignedIn?: () => void) => {
     if (getAuthToken()) return false;
     saveDraft();
+    funnel.loginWall();
     void requestListingSignup("your listing", `/login?redirect=${encodeURIComponent("/flatmates/post")}`).then((ok) => {
       if (ok) onSignedIn?.();
     });
@@ -354,6 +359,7 @@ export function FlatmateListingWizard({
         }),
       );
       setPhotos((current) => [...current, ...uploaded].slice(0, maxAllowed));
+      funnel.photo(true, { count: uploaded.length });
       toast.success(
         mode === "HAVE_ROOM"
           ? `${uploaded.length} photo${uploaded.length === 1 ? "" : "s"} added`
@@ -478,6 +484,7 @@ export function FlatmateListingWizard({
 
       const res = await createListing(payload).unwrap();
       clearDraft();
+      funnel.published((res as { id?: number })?.id);
 
       // Update local storage user if phone/email/name changed (not for staff-assisted posts)
       if (!onSaved && typeof window !== "undefined") {

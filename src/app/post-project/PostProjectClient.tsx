@@ -1,4 +1,5 @@
 "use client";
+import { useListingFunnel } from "@/lib/listingFunnel";
 import { requestListingSignup } from "@/lib/quickSignup";
 import { isStagedUrl } from "@/lib/deferredUpload";
 import { projectDetailPath } from "@/app/new-projects/lib/projectUrls";
@@ -182,11 +183,14 @@ const AVAILABLE_AMENITIES = [
 const BHK_OPTIONS = ["1 RK", "1 BHK", "2 BHK", "2.5 BHK", "3 BHK", "3.5 BHK", "4 BHK", "Penthouse", "Duplex", "Villa"];
 
 /** The new-project listing form; the page around it adds the search copy and footer. */
+const PROJECT_FUNNEL_STEPS = ["Project & location", "Configurations & media"];
+
 export default function PostProjectClient({ prefill }: { prefill?: ListingPlacePrefill } = {}) {
   const router = useRouter();
   const [createProject, { isLoading: isPublishing }] = useCreateProjectMutation();
   // 2 pages: 1 = identity & location + sales contact, 2 = configurations & price + amenities & media (publish).
   const [currentStep, setCurrentStep] = useState<1 | 2>(1);
+  const funnel = useListingFunnel("project", { steps: PROJECT_FUNNEL_STEPS, stepIndex: currentStep - 1 });
   /** Which form sections (the old 4 steps) the current page shows. */
   const showSection = (n: 1 | 2 | 3 | 4) => (currentStep === 1 ? n === 1 || n === 4 : n === 2 || n === 3);
 
@@ -485,6 +489,7 @@ export default function PostProjectClient({ prefill }: { prefill?: ListingPlaceP
     if (brochureFile && !brochureFile.uploadedToR2) return toast.error("Please retry the brochure upload before publishing");
     if (!getAuthToken()) {
       saveDraft();
+      funnel.loginWall();
       // Sign up in the popup here, then publish (login page only if the popup can't open).
       if (await requestListingSignup("your project", `/login?redirect=${encodeURIComponent("/post-project")}`)) void handleSubmit();
       return;
@@ -531,6 +536,7 @@ export default function PostProjectClient({ prefill }: { prefill?: ListingPlaceP
     try {
       const created = await createProject(newProject).unwrap();
       clearDraft();
+      funnel.published(created.id);
       toast.success("Project submitted successfully.");
       router.push(created.slug ? projectDetailPath(created) : `/new-projects/${created.id}`);
     } catch {
