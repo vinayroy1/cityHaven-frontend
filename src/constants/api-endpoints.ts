@@ -132,6 +132,8 @@ export const API_ENDPOINTS = {
     list: `${BASE}/notifications`,
     markRead: (id: number | string) => `${BASE}/notifications/${id}/read`,
     markAllRead: `${BASE}/notifications/read-all`,
+    unreadCount: `${BASE}/notifications/unread-count`,
+    preferences: `${BASE}/notifications/preferences`,
   },
   messaging: {
     conversations: `${BASE}/conversations`,

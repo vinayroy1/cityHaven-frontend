@@ -1,5 +1,6 @@
 "use client";
 
+import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { ListOnAwasioSheet } from "@/components/common/ListOnAwasioSheet";
 import { serverLogout } from "@/lib/auth/serverLogout";
 import { clearListingDrafts } from "@/lib/auth/listingDrafts";
@@ -641,6 +642,9 @@ export function HeaderNav({ isMobileHidden = false, hideOnPhone = false }: Heade
           <div className="hidden sm:block">
             <ThemeToggle />
           </div>
+
+          {/* Notifications bell (logged in only) */}
+          {isAuthed && <NotificationBell />}
 
           {/* Sleek Floating Credit Badge Pill */}
           {isAuthed ? (
