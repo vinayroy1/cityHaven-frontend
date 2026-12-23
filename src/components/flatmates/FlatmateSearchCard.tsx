@@ -462,7 +462,7 @@ export function FlatmateSearchCard({
                 </span>
               </span>
             </div>
-            <div className="flex min-w-0 flex-1 @xl:flex-none">
+            <div className="flex min-w-0 flex-1 @xl:w-72 @xl:flex-none">
               <FlatmateCardContactButton
                 listingId={listing.id}
                 className={CARD_CONTACT_BUTTON.compact}
