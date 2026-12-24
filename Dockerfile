@@ -25,6 +25,9 @@ ENV NODE_OPTIONS=--max-old-space-size=3584
 # next build already type-checks; "npm run build" would run tsc a second time (~85s).
 # Turbopack (Next's default bundler): ~3.5 min against ~9 min with --webpack on the 12-core VPS,
 # and it reuses its filesystem cache in /app/.next/cache across builds.
+# The country registry is generated from the backend; a hand-edited copy stops the build.
+RUN node scripts/check-country-registry.mjs
+
 RUN --mount=type=cache,target=/app/.next/cache \
     npx next build
 

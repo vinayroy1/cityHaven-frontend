@@ -50,7 +50,7 @@ const FlatmateCard = dynamic(() => import("@/components/flatmates/FlatmateCard")
 import { InteriorDesignerShowcaseCard } from "./InteriorDesignerShowcaseCard";
 import { useCardImageSwipe } from "@/components/common/useCardImageSwipe";
 import { getSelectedCountry, useCountry } from "@/lib/country/countryStore";
-import { getCountry } from "@/config/countries";
+import { getCountry, isDefaultCountry } from "@/config/countries";
 
 const portalCountryName = () => getCountry(typeof document !== "undefined" ? getSelectedCountry() : "IN").name;
 import { formatMoney, formatMoneyShort } from "@/lib/money";
@@ -104,9 +104,9 @@ export function HomeExperience({
   const [isGeoCity, setIsGeoCity] = React.useState(false);
   const [belowFoldRef, isBelowFoldNear] = useNearViewport<HTMLDivElement>();
   const [searchState, setSearchState] = React.useState<SearchState>(() => initialSearchState(""));
-  // Portal country (header switcher / auto-detected). India keeps the original behaviour.
+  // Portal country (header switcher / auto-detected). The default country (India) gets the server-rendered listings.
   const country = useCountry();
-  const isIndia = country.code === "IN";
+  const isIndia = isDefaultCountry(country.code);
 
   const isExplicitCityRef = React.useRef(false);
 
@@ -149,7 +149,7 @@ export function HomeExperience({
     if (!isIdle) return;
 
     void detectUserLocation().then((profile) => {
-      if (!cancelled && !isExplicitCityRef.current && profile?.city && profile.city.trim() && (profile.country || "IN") === "IN") {
+      if (!cancelled && !isExplicitCityRef.current && profile?.city && profile.city.trim() && isDefaultCountry(profile.country)) {
         const matched = profile.city.trim();
         setIsGeoCity(true);
         setSelectedCity(matched);

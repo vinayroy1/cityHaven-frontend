@@ -55,7 +55,7 @@ import type { FlatmateListingMode, FlatmateListingInput } from "@/types/flatmate
 import { useLocalityLandmarks } from "@/components/nearby/NearbyLandmarksCompact";
 import { registerBackHandler } from "@/lib/navigation/backNavigation";
 import { SeekerAvatarPlaceholder } from "./SeekerAvatarPlaceholder";
-import { COUNTRY_LIST, getCountry, type CountryCode } from "@/config/countries";
+import { COUNTRY_LIST, getCountry, type CountryCode, isDefaultCountry } from "@/config/countries";
 import { ListingContactCard, checkListingContact, loadListingContact, saveListingContact, type ListingContactErrors } from "@/components/propertyListing/ListingContactCard";
 import { getSelectedCountry } from "@/lib/country/countryStore";
 import { SearchableSelect } from "@/components/propertyListing/SearchableSelect";
@@ -186,15 +186,17 @@ export function FlatmateListingWizard({
     const next = getCountry(code || "IN");
     if (next.code === countryCode) return;
     setCountryCode(next.code);
-    setCityName(next.code === "IN" ? "Bengaluru" : next.defaultCity);
-    setStateName(next.code === "IN" ? "Karnataka" : "");
+    // Flatmates opens on Bengaluru in the default country, the capital elsewhere.
+    const home = isDefaultCountry(next.code);
+    setCityName(home ? "Bengaluru" : next.defaultCity);
+    setStateName(home ? "Karnataka" : "");
     setLocality("");
     setPreferredLocalities([]);
   };
   React.useEffect(() => {
     if (prefill) return; // the page's place decides the country
     const portal = getSelectedCountry();
-    if (portal !== "IN") changeCountry(portal);
+    if (!isDefaultCountry(portal)) changeCountry(portal);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const [locality, setLocality] = useState(prefill?.locality ?? "");
@@ -728,7 +730,7 @@ export function FlatmateListingWizard({
                 searchPlaceholder="Search Country..."
                 emptyMessage="No matching country found"
               />
-              {country.code !== "IN" && (
+              {!isDefaultCountry(country.code) && (
                 <p className="text-[11px] text-slate-500">Rent and budget will be in {country.currency} ({sym}).</p>
               )}
             </div>

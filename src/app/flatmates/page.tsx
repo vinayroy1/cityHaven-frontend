@@ -34,6 +34,7 @@ import { flatmateSearchPath } from "@/features/flatmates/paths";
 import { CountryResultsBanner, useUrlCountry } from "@/components/country/CountryResultsBanner";
 import { CountryContextChip } from "@/components/country/CountryContextChip";
 import { FooterLinks } from "@/app/homePage/components/FooterLinks";
+import { getCountryProfile } from "@/config/countries";
 
 const FilterSheet = dynamic(
   () => import("@/components/search/FilterSheet").then((mod) => mod.FilterSheet),
@@ -162,8 +163,8 @@ export default function FlatmatesDiscoveryPage({
       applyDetectedCity(preferredCity);
       return () => { cancelled = true; };
     }
-    // Outside India: open the portal country's main city instead of a geo-detected Indian one.
-    if (portalCountry.code !== "IN") {
+    // Without full city data, open the portal country's main city instead of a geo-detected Indian one.
+    if (getCountryProfile(portalCountry.code).address.cityData !== "full") {
       applyDetectedCity(portalCountry.defaultCity);
       return () => { cancelled = true; };
     }

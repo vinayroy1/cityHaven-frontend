@@ -23,6 +23,8 @@ export interface JurisdictionPack {
   regions: string[];
   regionLabel: string;
   relationLabel: string;
+  /** Example shown in the relation field. */
+  relationPlaceholder: string;
   idLabel: string;
   /** Steps shown after download. */
   validity: string[];
@@ -44,6 +46,7 @@ const BASE: Omit<JurisdictionPack, "money" | "regions" | "regionLabel"> = {
   indianWords: false,
   defaults: { durationMonths: 12, noticeMonths: 1, depositMonths: 1, escalationPct: 0, lockInMonths: 0 },
   relationLabel: "Father's / guardian's name (optional)",
+  relationPlaceholder: "",
   idLabel: "ID number (optional)",
   validity: [
     "Read the full draft together and correct anything that does not match your deal.",
@@ -60,6 +63,7 @@ const OVERRIDES: Partial<Record<CountryCode, Partial<JurisdictionPack>>> = {
     defaults: { durationMonths: 11, noticeMonths: 1, depositMonths: 2, escalationPct: 5, lockInMonths: 0 },
     regions: INDIA_STATES,
     relationLabel: "S/o, D/o or W/o (optional)",
+    relationPlaceholder: "S/o Ramesh Kumar",
     idLabel: "PAN / Aadhaar (last 4 digits) (optional)",
     validity: [
       "Print the agreement on non-judicial stamp paper, or buy an e-stamp certificate, of the value applicable in your state.",

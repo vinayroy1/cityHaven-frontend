@@ -35,7 +35,7 @@ import {
   type LocalitySelection,
 } from "@/components/propertyListing/PropertyListingLocalitySelector";
 import { getSelectedCountry, useCountry } from "@/lib/country/countryStore";
-import { getCountry } from "@/config/countries";
+import { getCountry, isDefaultCountry } from "@/config/countries";
 import { listingPath } from "@/lib/seo/countryPath";
 import { CountryResultsBanner, useUrlCountry } from "@/components/country/CountryResultsBanner";
 import { NameSearchInput } from "@/components/common/NameSearchInput";
@@ -106,7 +106,7 @@ export function DirectoryClient({ initialCity, initialState, initialData, initia
   const sym = pageCountry.currencySymbol;
   // The server render is the URL's city, or India's list without one; other site countries fetch their own.
   const isInitialQuery =
-    (!!selectedCity || portalCountry.code === "IN") &&
+    (!!selectedCity || isDefaultCountry(portalCountry.code)) &&
     !!initialData &&
     selectedCity === initialCity &&
     locality === initialLocality &&

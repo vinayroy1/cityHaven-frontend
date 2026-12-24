@@ -8,7 +8,7 @@
     "dev:qa": "dotenv -e .env.qa -- next dev",
     "dev:uat": "dotenv -e .env.uat -- next dev",
     "dev:prod": "dotenv -e .env.production -- next dev",
-    "build": "tsc --noEmit && next build",
+    "build": "node scripts/check-country-registry.mjs && tsc --noEmit && next build",
     "build:sit": "dotenv -e .env.sit -- next build",
     "build:qa": "dotenv -e .env.qa -- next build",
     "build:uat": "dotenv -e .env.uat -- next build",
@@ -27,7 +27,8 @@
     "test:stress-5000": "k6 run load-tests/stress-5000-rps.js",
     "seo:crawl": "node scripts/force-crawl.mjs",
     "seo:indexnow": "node scripts/force-crawl.mjs",
-    "seo:google": "node scripts/google-indexing.mjs"
+    "seo:google": "node scripts/google-indexing.mjs",
+    "check:countries": "node scripts/check-country-registry.mjs"
   },
   "dependencies": {
     "@cashfreepayments/cashfree-js": "^1.0.7",

@@ -8,6 +8,7 @@ import {
   type AwasioSuggestion,
 } from "@/lib/awasioSuggestions";
 import { APP_CONFIG } from "@/constants/app-config";
+import { getCountryProfile, isDefaultCountry } from "@/config/countries";
 
 const PAGE_SIZE = 30;
 
@@ -105,8 +106,9 @@ export function PropertyListingCitySelector({
   const [loadingMore, setLoadingMore] = useState(false);
 
   const containerRef = useRef<HTMLDivElement>(null);
-  const isIndia = countryCode === "IN";
-  const defaultQuery = isIndia ? "all" : "all";
+  // Full city data (India): state-scoped search and a curated fallback list.
+  const isIndia = getCountryProfile(countryCode).address.cityData === "full";
+  const defaultQuery = "all";
 
   // On small screens the list can open under the bottom nav: scroll the field up so it fits.
   useEffect(() => {
@@ -135,7 +137,7 @@ export function PropertyListingCitySelector({
         // If no search and no selectedState, load curated top popular cities for India or active country
         if (!query) {
           try {
-            const qs = countryCode && countryCode !== "IN" ? `?country=${encodeURIComponent(countryCode)}` : "";
+            const qs = countryCode && !isDefaultCountry(countryCode) ? `?country=${encodeURIComponent(countryCode)}` : "";
             const guideRes = await fetch(`${APP_CONFIG.API.BASE_URL}/v1/locations/locality-guide/cities${qs}`);
             if (guideRes.ok) {
               const guideData = await guideRes.json();

@@ -28,7 +28,7 @@ import {
 import { toast } from "sonner";
 import { HeaderNav } from "@/app/homePage/components/HeaderNav";
 import indiaCitiesData from "@/data/india-cities-by-state.json";
-import { COUNTRY_LIST, getCountry } from "@/config/countries";
+import { COUNTRY_LIST, getCountry, getCountryProfile } from "@/config/countries";
 import { getSelectedCountry } from "@/lib/country/countryStore";
 import { currencySymbol, formatMoneyShort } from "@/lib/money";
 import { SearchableSelect } from "@/components/propertyListing/SearchableSelect";
@@ -211,7 +211,9 @@ export default function PostProjectClient({ prefill }: { prefill?: ListingPlaceP
   // Starts on the portal country; India keeps its states/cities list and RERA, others use their own regions.
   const [countryCode, setCountryCode] = useState<string>(() => (prefill ? prefillCountryCode(prefill) : getSelectedCountry()));
   const country = getCountry(countryCode);
-  const isIndia = country.code === "IN";
+  // What differs by country (city data, fixed lists, postal rules) comes from the registry.
+  const place = getCountryProfile(country.code).address;
+  const fullCityData = place.cityData === "full";
   const cur = currencySymbol(country.code);
   const [status, setStatus] = useState<ProjectStatus>("UNDER_CONSTRUCTION");
   const [possessionDate, setPossessionDate] = useState("");
@@ -232,13 +234,13 @@ export default function PostProjectClient({ prefill }: { prefill?: ListingPlaceP
 
   // States list from JSON
   const statesList = useMemo(() => {
-    if (!isIndia) return country.regions ?? [];
+    if (!fullCityData) return country.regions ?? [];
     return (indiaCitiesData.states || []).map((s) => s.state).sort();
-  }, [isIndia, country.regions]);
+  }, [fullCityData, country.regions]);
 
   // Filtered Cities list based on selected state
   const citiesList = useMemo(() => {
-    if (!isIndia) return country.popularCities;
+    if (!fullCityData) return country.popularCities;
     if (!selectedState) {
       return Array.from(
         new Set(
@@ -250,7 +252,7 @@ export default function PostProjectClient({ prefill }: { prefill?: ListingPlaceP
     }
     const match = (indiaCitiesData.states || []).find((s) => s.state === selectedState);
     return match ? [...match.cities].sort() : [];
-  }, [selectedState, isIndia, country.popularCities]);
+  }, [selectedState, fullCityData, country.popularCities]);
 
   const handleCountryChange = (code: string) => {
     if (code === countryCode) return;
@@ -453,7 +455,7 @@ export default function PostProjectClient({ prefill }: { prefill?: ListingPlaceP
       if (!possessionDate.trim()) return toast.error("Please enter possession timeline (e.g. December 2026 or Ready)");
       if (!city.trim()) return toast.error("Please select a city");
       if (!locality.trim()) return toast.error("Please enter locality or sector");
-      if (isIndia && !pincode.trim()) return toast.error("Please enter the project pincode");
+      if (place.postalRequired && !pincode.trim()) return toast.error(`Please enter the project ${place.postalLabel.toLowerCase()}`);
       if (!pageOneContactOk()) return;
       setCurrentStep(2);
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -763,12 +765,12 @@ export default function PostProjectClient({ prefill }: { prefill?: ListingPlaceP
                           />
                         </div>
                         <div>
-                          <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">{country.regionLabel}{isIndia ? " *" : ""}</label>
+                          <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">{country.regionLabel}{place.closedLists ? " *" : ""}</label>
                           <SearchableSelect
                             value={selectedState}
                             onChange={(v) => v !== "__CUSTOM__" && handleStateChange(v)}
                             options={statesList}
-                            allowCustom={!isIndia}
+                            allowCustom={!place.closedLists}
                             customLabel={`+ Use typed ${country.regionLabel.toLowerCase()}`}
                             onCustomSelect={handleStateChange}
                             placeholder={`Select ${country.regionLabel.toLowerCase()}...`}
@@ -781,7 +783,7 @@ export default function PostProjectClient({ prefill }: { prefill?: ListingPlaceP
                             value={city}
                             onChange={(v) => v !== "__CUSTOM__" && handleCityChange(v)}
                             options={citiesList}
-                            allowCustom={!isIndia}
+                            allowCustom={!place.closedLists}
                             customLabel="+ Use typed city"
                             onCustomSelect={handleCityChange}
                             placeholder="Select city..."
@@ -805,11 +807,11 @@ export default function PostProjectClient({ prefill }: { prefill?: ListingPlaceP
                           <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">{country.postalLabel}</label>
                           <input
                             type="text"
-                            inputMode={isIndia ? "numeric" : undefined}
-                            maxLength={isIndia ? 6 : 10}
+                            inputMode={place.postalNumeric ? "numeric" : undefined}
+                            maxLength={place.postalMaxLength}
                             value={pincode}
-                            onChange={(e) => setPincode(isIndia ? e.target.value.replace(/\D/g, "") : e.target.value.toUpperCase())}
-                            placeholder={isIndia ? "e.g. 201301" : "optional"}
+                            onChange={(e) => setPincode(place.postalNumeric ? e.target.value.replace(/\D/g, "") : e.target.value.toUpperCase())}
+                            placeholder={place.postalExample ? `e.g. ${place.postalExample}` : place.postalRequired ? "" : "optional"}
                             className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:border-rose-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                           />
                         </div>

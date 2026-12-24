@@ -7,6 +7,7 @@ import { useGetCitiesQuery } from "@/features/locations/api";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchPopularCities } from "@/features/locations/slice";
 import { useCountry } from "@/lib/country/countryStore";
+import { getCountryProfile } from "@/config/countries";
 
 export interface CityItem {
   id: number;
@@ -103,7 +104,8 @@ export function usePopularCities(): CityItem[] {
   const indiaPopular = useAppSelector((state) => state.locations?.popularCities || DEFAULT_POPULAR_CITIES);
   const popularCities = React.useMemo<CityItem[]>(
     () =>
-      country.code === "IN"
+      // Countries with full city data use the API list; others their popular cities.
+      getCountryProfile(country.code).address.cityData === "full"
         ? indiaPopular
         : country.popularCities.map((name, i) => ({
             id: -(i + 1),

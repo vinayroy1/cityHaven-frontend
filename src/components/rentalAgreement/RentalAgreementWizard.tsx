@@ -6,7 +6,7 @@ import {
   AlertTriangle, ArrowLeft, ArrowRight, Check, CheckCircle2, Download, Eye, FileText, Home, Loader2,
   Plus, RotateCcw, Trash2, X,
 } from "lucide-react";
-import { COUNTRY_LIST, getCountry, type CountryCode } from "@/config/countries";
+import { COUNTRY_LIST, getCountry, type CountryCode, DEFAULT_COUNTRY, PROFILE_LIST, getCountryProfile } from "@/config/countries";
 import { getSelectedCountry } from "@/lib/country/countryStore";
 import { buildAgreement, endDate, formatDate } from "@/features/rentalAgreement/buildAgreement";
 import { getJurisdiction } from "@/features/rentalAgreement/jurisdictions";
@@ -17,7 +17,8 @@ import { PropertyListingCitySelector } from "@/components/propertyListing/Proper
 
 const DRAFT_KEY = "awasio_rental_agreement_draft_v1";
 const STEPS = ["Basics", "Parties", "Rent & dates", "Rules", "Review"] as const;
-const SUPPORTED: CountryCode[] = ["IN", "NP", "BD", "LK", "SG", "AE", "GB", "IE", "AU", "NZ"];
+// Countries with a rental agreement pack (switched on in the country registry).
+const SUPPORTED: CountryCode[] = PROFILE_LIST.filter((p) => p.legal.rentalAgreement).map((p) => p.code);
 const FIXTURE_SUGGESTIONS = ["Fans", "Lights", "Geyser", "Air conditioner", "Wardrobe", "Bed", "Sofa", "Refrigerator", "Washing machine", "Modular kitchen", "Curtains", "TV"];
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -65,7 +66,7 @@ function defaultInput(country: CountryCode): AgreementInput {
 }
 
 function loadDraft(): AgreementInput {
-  const country = SUPPORTED.includes(getSelectedCountry()) ? getSelectedCountry() : "IN";
+  const country = SUPPORTED.includes(getSelectedCountry()) ? getSelectedCountry() : DEFAULT_COUNTRY;
   try {
     const raw = localStorage.getItem(DRAFT_KEY);
     if (raw) return { ...defaultInput(country), ...(JSON.parse(raw) as Partial<AgreementInput>) };
@@ -194,6 +195,8 @@ export function RentalAgreementWizard() {
   const [clauseDraft, setClauseDraft] = useState("");
 
   const pack = getJurisdiction(input.country);
+  // Long agreements that need registration (India: 12 months); null where no such rule is shown.
+  const registrationMonths = getCountryProfile(input.country).legal.rentalRegistrationMonths;
   const country = getCountry(input.country);
   const doc = useMemo(() => buildAgreement(input), [input]);
 
@@ -329,7 +332,7 @@ export function RentalAgreementWizard() {
               <input className={inputCls} value={p.name} onChange={(e) => setParty(list, i, { name: e.target.value })} placeholder="As on ID proof" autoComplete="off" />
             </Field>
             <Field label={pack.relationLabel}>
-              <input className={inputCls} value={p.relation ?? ""} onChange={(e) => setParty(list, i, { relation: e.target.value })} placeholder={input.country === "IN" ? "S/o Ramesh Kumar" : ""} />
+              <input className={inputCls} value={p.relation ?? ""} onChange={(e) => setParty(list, i, { relation: e.target.value })} placeholder={pack.relationPlaceholder} />
             </Field>
             <div className="sm:col-span-2">
               <Field label={list === "tenants" ? "Permanent address" : "Address"} error={err(`${list}.${i}.address`)}>
@@ -496,9 +499,9 @@ export function RentalAgreementWizard() {
           <input className={inputCls} value={input.escalationPct} onChange={(e) => set("escalationPct", num(e.target.value))} inputMode="decimal" />
         </Field>
       </div>
-      {input.country === "IN" && input.durationMonths >= 12 && (
+      {registrationMonths !== null && input.durationMonths >= registrationMonths && (
         <p className="rounded-xl bg-amber-50 p-3 text-xs text-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
-          Agreements of 12 months or more generally need registration at the Sub-Registrar office. Choose 11 months to avoid this, if that suits you.
+          Agreements of {registrationMonths} months or more generally need registration at the Sub-Registrar office. Choose {registrationMonths - 1} months to avoid this, if that suits you.
         </p>
       )}
       <Field label="Society / building maintenance">
@@ -519,7 +522,7 @@ export function RentalAgreementWizard() {
           onChange={(v) => set("paymentMethod", v)}
           options={[
             { value: "BANK", label: "Bank transfer" },
-            ...(input.country === "IN" ? [{ value: "UPI" as const, label: "UPI" }] : []),
+            ...(getCountryProfile(input.country).payments.upi ? [{ value: "UPI" as const, label: "UPI" }] : []),
             { value: "CHEQUE", label: "Cheque" },
             { value: "CASH", label: "Cash" },
             { value: "ANY", label: "Any" },

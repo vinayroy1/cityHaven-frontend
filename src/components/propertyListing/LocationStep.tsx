@@ -9,50 +9,14 @@ import {
   type AwasioSuggestion,
 } from "@/lib/awasioSuggestions";
 import type { PropertyListingFormValues } from "@/types/propertyListing.types";
-import { COUNTRY_LIST, getCountry } from "@/config/countries";
+import { COUNTRY_LIST, getCountry, getCountryProfile, isDefaultCountry } from "@/config/countries";
 import { errorText, fieldLabel } from "./theme";
 import { SearchableSelect } from "./SearchableSelect";
 import { PropertyListingCitySelector, type CitySelection } from "./PropertyListingCitySelector";
 import { PropertyListingLocalitySelector, type LocalitySelection } from "./PropertyListingLocalitySelector";
 
-export const INDIAN_STATES_AND_UTS: string[] = [
-  "Andaman and Nicobar Islands",
-  "Andhra Pradesh",
-  "Arunachal Pradesh",
-  "Assam",
-  "Bihar",
-  "Chandigarh",
-  "Chhattisgarh",
-  "Dadra and Nagar Haveli and Daman and Diu",
-  "Delhi",
-  "Goa",
-  "Gujarat",
-  "Haryana",
-  "Himachal Pradesh",
-  "Jammu and Kashmir",
-  "Jharkhand",
-  "Karnataka",
-  "Kerala",
-  "Ladakh",
-  "Lakshadweep",
-  "Madhya Pradesh",
-  "Maharashtra",
-  "Manipur",
-  "Meghalaya",
-  "Mizoram",
-  "Nagaland",
-  "Odisha",
-  "Puducherry",
-  "Punjab",
-  "Rajasthan",
-  "Sikkim",
-  "Tamil Nadu",
-  "Telangana",
-  "Tripura",
-  "Uttar Pradesh",
-  "Uttarakhand",
-  "West Bengal",
-];
+/** India's states and UTs, from the country registry (kept as an export for existing imports). */
+export const INDIAN_STATES_AND_UTS: string[] = getCountryProfile("IN").address.regions ?? [];
 
 // Known static metadata for popular Indian localities (Pincode + Lat/Lng)
 const KNOWN_LOCALITY_METADATA: Record<string, { pincode: string; lat: number; lng: number }> = {
@@ -184,7 +148,7 @@ export function LocationStep() {
 
   const countryCode = (form.watch("location.countryCode") || "IN").toUpperCase();
   const country = getCountry(countryCode);
-  const isIndia = country.code === "IN";
+  const place = getCountryProfile(country.code).address;
   const geoCountry = `&country=${country.code.toLowerCase()}`;
   const watchedState = (form.watch("location") as { state?: string } | undefined)?.state;
   const [selectedState, setSelectedState] = useState<string>(watchedState || "");
@@ -395,7 +359,8 @@ export function LocationStep() {
     () => COUNTRY_LIST.map((c) => ({ value: c.code, label: `${c.flag} ${c.name}`, badge: c.currency })),
     [],
   );
-  const statesList = useMemo(() => (isIndia ? INDIAN_STATES_AND_UTS : country.regions ?? []), [isIndia, country]);
+  // A fixed array from the country registry, so it keeps its identity between renders.
+  const statesList = place.regions ?? [];
 
   // Sync state if city is pre-filled on initial edit
   useEffect(() => {
@@ -788,14 +753,14 @@ export function LocationStep() {
           </Field>
 
           {/* 1. State Dropdown */}
-          <Field label={isIndia ? "State / Union Territory" : country.regionLabel}>
+          <Field label={place.formRegionLabel}>
             <SearchableSelect
               value={selectedState}
               onChange={handleStateChange}
               options={statesList}
-              placeholder={isIndia ? "Select State / UT" : `Select ${country.regionLabel}`}
-              searchPlaceholder={isIndia ? "Search State / Union Territory..." : `Search ${country.regionLabel}...`}
-              emptyMessage={isIndia ? "No matching state found" : `No matching ${country.regionLabel.toLowerCase()} found`}
+              placeholder={`Select ${place.formRegionShort}`}
+              searchPlaceholder={`Search ${place.formRegionLabel}...`}
+              emptyMessage={`No matching ${place.regionLabel.toLowerCase()} found`}
             />
           </Field>
 
@@ -824,7 +789,7 @@ export function LocationStep() {
           </Field>
         </div>
 
-        {!isIndia && (
+        {!isDefaultCountry(country.code) && (
           <p className="text-[11px] text-slate-500">
             Prices will be in {country.currency} ({country.currencySymbol}). Owner phone uses {country.phoneCode}.
           </p>
@@ -915,7 +880,7 @@ export function LocationStep() {
         <Field label={country.postalLabel}>
           <Input
             {...form.register("location.pincode")}
-            placeholder={isIndia ? "6-digit pincode" : ""}
+            placeholder={place.postalNumeric ? `${place.postalMaxLength}-digit ${place.postalLabel.toLowerCase()}` : ""}
             inputMode="numeric"
             className="h-11 rounded-xl border-slate-200 bg-white shadow-2xs dark:border-slate-700 dark:bg-slate-900"
           />

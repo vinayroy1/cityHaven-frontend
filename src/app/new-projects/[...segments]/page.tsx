@@ -3,7 +3,7 @@ import { fitProjectDescription, fitProjectTitle } from "@/lib/seo/fitMeta";
 import { cdnImageUrl } from "@/config/cdn";
 import { sizedImageUrl } from "@/app/homePage/lib/homeImage";
 import { formatMoneyShort } from "@/lib/money";
-import { getCountry } from "@/config/countries";
+import { getCountry, isDefaultCountry } from "@/config/countries";
 import React, { cache } from "react";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -115,7 +115,7 @@ async function loadLocation(country: string | null, city: string, localities: st
   const result = await getInitialProjects(city, localities, country ?? "IN", status);
   if (status || country || !result.ok || result.total > 0) return { ...result, moveTo: null as string | null };
   const anywhere = await getInitialProjects(city, localities);
-  const other = anywhere.items.find((p) => p.countryCode && p.countryCode !== "IN")?.countryCode;
+  const other = anywhere.items.find((p) => p.countryCode && !isDefaultCountry(p.countryCode))?.countryCode;
   return { ...result, moveTo: other ? projectSearchPath(city, localities, other) : null };
 }
 

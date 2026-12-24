@@ -6,6 +6,7 @@ import { useMeQuery } from "@/features/auth/api";
 import { detectUserLocation } from "@/lib/geo/geoService";
 import { splitStoredMobile } from "@/lib/money";
 import { getCountrySource, hasCountryDecision, setSelectedCountry } from "@/lib/country/countryStore";
+import { isDefaultCountry } from "@/config/countries";
 
 /**
  * Decides the portal country once per visit, without overriding a choice:
@@ -31,7 +32,7 @@ export function CountryBootstrap() {
     const user = me;
     const profile = user.countryCode?.toUpperCase();
     const mobile = user.mobileNumber && !user.mobileNumber.startsWith("g_") ? splitStoredMobile(user.mobileNumber).countryCode : null;
-    const code = profile && profile !== "IN" ? profile : mobile;
+    const code = profile && !isDefaultCountry(profile) ? profile : mobile;
     if (code) setSelectedCountry(code, "profile");
   }, [me]);
 

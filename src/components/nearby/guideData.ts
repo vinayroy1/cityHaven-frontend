@@ -1,5 +1,6 @@
 /** Server-side fetchers for the locality guide SEO scope (top 100 cities + indexable localities). */
 import { toInternalApiUrl } from "@/lib/api/internalApi";
+import { isDefaultCountry } from "@/config/countries";
 
 /**
  * Server-only header that identifies our Next.js server to the backend, which then returns full
@@ -25,7 +26,7 @@ export const guideCityKey = (c: GuideCity) =>
 
 export async function getGuideCities(countryCode = "IN"): Promise<GuideCity[]> {
   try {
-    const qs = countryCode && countryCode !== "IN" ? `?country=${encodeURIComponent(countryCode)}` : "";
+    const qs = countryCode && !isDefaultCountry(countryCode) ? `?country=${encodeURIComponent(countryCode)}` : "";
     const res = await fetch(toInternalApiUrl(`/v1/locations/locality-guide/cities${qs}`), { next: { revalidate: 86400 }, headers: internalHeaders() });
     if (!res.ok) return [];
     return (await res.json()).data ?? [];

@@ -1,8 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { COUNTRY_LIST, getCountry, type CountryConfig } from "@/config/countries";
-import { INDIAN_STATES_AND_UTS } from "./LocationStep";
+import { COUNTRY_LIST, getCountry, getCountryProfile, type CountryConfig } from "@/config/countries";
 import { SearchableSelect } from "./SearchableSelect";
 
 /** Country config from a stored country name ("India") or code ("IN"); India when unknown. */
@@ -32,10 +31,10 @@ export function CountryStateSelects({
   renderField: (label: string, control: React.ReactNode) => React.ReactNode;
 }) {
   const current = countryFromName(country);
-  const isIndia = current.code === "IN";
+  const place = getCountryProfile(current.code).address;
   const countryOptions = useMemo(() => COUNTRY_LIST.map((c) => ({ value: c.code, label: `${c.flag} ${c.name}` })), []);
-  const states = isIndia ? INDIAN_STATES_AND_UTS : current.regions ?? [];
-  const regionLabel = isIndia ? "State / Union Territory" : current.regionLabel;
+  const states = place.regions ?? [];
+  const regionLabel = place.formRegionLabel;
 
   return (
     <>
@@ -62,7 +61,7 @@ export function CountryStateSelects({
           value={state ?? ""}
           onChange={(v) => onStateChange(v || "")}
           options={states}
-          placeholder={`Select ${isIndia ? "State / UT" : regionLabel}`}
+          placeholder={`Select ${place.formRegionShort}`}
           searchPlaceholder={`Search ${regionLabel}...`}
           emptyMessage={`No matching ${regionLabel.toLowerCase()} found`}
         />,

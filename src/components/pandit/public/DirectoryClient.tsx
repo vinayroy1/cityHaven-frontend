@@ -18,6 +18,7 @@ import { useCountryCode } from "@/lib/country/useCountry";
 import { CountryResultsBanner, useUrlCountry } from "@/components/country/CountryResultsBanner";
 import type { PanditProfile, PanditSegment, PanditSort } from "@/features/pandit/types";
 import { PanditCard } from "./PanditCard";
+import { DEFAULT_COUNTRY, isDefaultCountry } from "@/config/countries";
 
 const PAGE_SIZE = 12;
 /** Shared look for every search/filter box: same height, font, left icon and chevron as the city picker. */
@@ -115,10 +116,10 @@ export function DirectoryClient({
 
   const filters = { locality, segment, service, language, tradition, online, verified, sort, query };
   // Without a city the server renders India's list; another site country loads its own.
-  const otherCountry = !city && portalCountry !== "IN";
+  const otherCountry = !city && !isDefaultCountry(portalCountry);
   const filtered = !!(otherCountry || segment || service || language || tradition || online || verified || sort !== "relevance" || query);
   const key = JSON.stringify({ city, portalCountry: city ? "" : portalCountry, ...filters });
-  const baseKey = JSON.stringify({ city, portalCountry: city ? "" : "IN", locality, segment: "", service: "", language: "", tradition: "", online: false, verified: false, sort: "relevance", query: "" });
+  const baseKey = JSON.stringify({ city, portalCountry: city ? "" : DEFAULT_COUNTRY, locality, segment: "", service: "", language: "", tradition: "", online: false, verified: false, sort: "relevance", query: "" });
   const params = (page: number) => ({
     city: city || undefined,
     locality: (city && locality) || undefined,

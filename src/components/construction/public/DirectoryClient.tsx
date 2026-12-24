@@ -21,6 +21,7 @@ import { CountryResultsBanner, useUrlCountry } from "@/components/country/Countr
 const BASE = "/construction-companies";
 import type { BuildingType, ConstructionProfile, ConstructionSegment, ConstructionService, InfraSector } from "@/features/construction/types";
 import { ConstructionCard } from "./ConstructionCard";
+import { isDefaultCountry } from "@/config/countries";
 
 const PAGE_SIZE = 12;
 
@@ -72,7 +73,7 @@ export function DirectoryClient({
     setBuildingType("");
   };
   // Without a city the server renders India's list; another site country loads its own.
-  const otherCountry = !city && portalCountry !== "IN";
+  const otherCountry = !city && !isDefaultCountry(portalCountry);
   const filtered = !!(otherCountry || segment || sector || service || buildingType || query);
   const key = JSON.stringify({ city, locality, portalCountry: city ? "" : portalCountry, segment, sector, service, buildingType, query });
   const baseKey = JSON.stringify({ city, locality, portalCountry: city ? "" : "IN", segment: "", sector: "", service: "", buildingType: "", query: "" });

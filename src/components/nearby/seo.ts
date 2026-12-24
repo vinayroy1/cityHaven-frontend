@@ -8,6 +8,7 @@ import { OG_IMAGE_URL, SITE_URL } from "@/constants/seo";
 import { fitDescription, fitTitle } from "@/lib/seo/fitMeta";
 import { PREFIX_TO_COUNTRY } from "@/app/nearby/_views/prefix";
 import { CATEGORY_META, categoryOf, fmtKm, travel, type CategoryKey, type ExplorerItem } from "./nearbyCategories";
+import { getCountryProfile } from "@/config/countries";
 
 export type LocalitySeoInput = {
   name: string;
@@ -109,7 +110,7 @@ export function localityMetadata(p: LocalitySeoInput): Metadata {
   const place = `${p.name}, ${p.city}`;
 
   const cc = countryOfSlug(p.slug);
-  const codeLabel = cc === "IN" ? "Pincode" : "Postcode";
+  const codeLabel = getCountryProfile(cc).seo.postalWord;
   // Only promise a metro when there is one nearby.
   const what = metro ? "Metro, Hospitals & Schools" : "Hospitals, Schools & Malls";
   const title = fitTitle([
@@ -156,7 +157,7 @@ export function localityMetadata(p: LocalitySeoInput): Metadata {
       title: `What's near ${place}? ${metro ? "Metro, hospitals" : "Hospitals"}, schools & more`,
       description,
       siteName: "Awasio",
-      locale: cc === "IN" ? "en_IN" : cc === "GB" ? "en_GB" : "en",
+      locale: getCountryProfile(cc).seo.ogLocale,
       images: [{ url: OG_IMAGE_URL, width: 1200, height: 630, alt: `${place} locality guide` }],
     },
     twitter: { card: "summary_large_image", title: `What's near ${place}?`, description },

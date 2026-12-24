@@ -10,7 +10,7 @@ import { PropertyListingCitySelector } from "@/components/propertyListing/Proper
 import { PropertyListingLocalitySelector } from "@/components/propertyListing/PropertyListingLocalitySelector";
 import { useCountryCode } from "@/lib/country/useCountry";
 import { setSelectedCountry } from "@/lib/country/countryStore";
-import { COUNTRY_LIST } from "@/config/countries";
+import { COUNTRY_LIST, getCountryProfile } from "@/config/countries";
 
 export function NearbyFinder({
   defaultCity = "",
@@ -156,6 +156,6 @@ function cityUrlKey(name: string) {
 
 /** /nearby URL prefix of a country (India has none). Must match guideCountryPrefix() in the backend. */
 function cityPrefix(cc: string) {
-  const c = cc.toUpperCase();
-  return c === "IN" ? "" : `${c === "GB" ? "uk" : c.toLowerCase()}/`;
+  const p = getCountryProfile(cc).seo.urlPrefix;
+  return p ? `${p}/` : "";
 }

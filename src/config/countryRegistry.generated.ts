@@ -1,0 +1,546 @@
+// GENERATED from awasio-backend/src/config/countryRegistry.ts. Do not edit by hand:
+// change the backend file, then run `npm run countries:sync` in awasio-backend.
+// registry-sha256: a23cedddb5e1ec32c7b64b2652c667c481e0a492819d46c6b0ee9d22bac64a46
+
+/**
+ * Country registry: the MASTER copy. Everything that differs by country (money, phone,
+ * address, legal rules, which products are open, SEO and tax) is read from here.
+ * Adding a country = adding one entry to PROFILES.
+ *
+ * The backend owns this file. The frontend copy (awasio-frontend/src/config/countryRegistry.generated.ts)
+ * is generated from it: edit here, then run `npm run countries:sync` in awasio-backend.
+ * `npm run countries:seed` writes the database Country table from it.
+ *
+ * Keep this file free of imports so it can be copied as-is.
+ * India ("IN") is the default everywhere, so existing data behaves exactly as before.
+ */
+
+export type CountryCode = "IN" | "NP" | "BD" | "LK" | "AE" | "AU" | "GB" | "SG" | "IE" | "NZ" | "MY" | "SA" | "QA" | "KW" | "OM" | "BH";
+
+/** Products that can be switched on or off per country. */
+export type CountryFeature =
+  | "property"
+  | "pg"
+  | "flatmate"
+  | "projects"
+  | "advisors"
+  | "interiors"
+  | "construction"
+  | "architect"
+  | "pandit"
+  | "stay";
+
+export interface CountryProfile {
+  code: CountryCode;
+  name: string;
+  flag: string;
+  timeZone: string;
+  money: {
+    currency: string; // ISO 4217
+    symbol: string;
+    /** Intl locale used for digit grouping (en-IN groups as 12,34,567). */
+    locale: string;
+    /** "lakh" = short prices as L / Cr, "million" = K / M. */
+    bigNumbers: "lakh" | "million";
+  };
+  phone: {
+    code: string; // "+91"
+    /** Local mobile number without country code or leading trunk 0. */
+    pattern: RegExp;
+    example: string;
+    digits: number;
+  };
+  address: {
+    regionLabel: string; // State / Province / Division
+    /** First-level regions for the listing forms. */
+    regions?: string[];
+    /** Region field label in forms ("State / Union Territory"); defaults to regionLabel. */
+    formRegionLabel: string;
+    /** Short form for placeholders ("State / UT"); defaults to regionLabel. */
+    formRegionShort: string;
+    /** "full": we hold every city (India, API + data files); "popular": only popularCities, typing others is allowed. */
+    cityData: "full" | "popular";
+    /** State and city must be picked from the lists (no free typing). */
+    closedLists: boolean;
+    postalLabel: string;
+    postalPattern: RegExp;
+    /** Postal code is mandatory where a form asks for it. */
+    postalRequired: boolean;
+    /** Digits only (numeric keypad); otherwise letters are upper-cased. */
+    postalNumeric: boolean;
+    postalMaxLength: number;
+    /** Placeholder example, e.g. "201301". */
+    postalExample?: string;
+  };
+  legal: {
+    /** RERA fields in the listing form (India only). */
+    rera: boolean;
+    /** The rental agreement wizard has a jurisdiction pack for this country. */
+    rentalAgreement: boolean;
+    /** Rental agreements this long (months) or longer need registration; null = no such rule shown. */
+    rentalRegistrationMonths: number | null;
+  };
+  features: Record<CountryFeature, boolean>;
+  seo: {
+    /** URL prefix for country pages ("" = no prefix; India keeps its existing URLs). */
+    urlPrefix: string;
+    hreflang: string;
+    /** City pages fall back to this when the visitor has not picked one. */
+    defaultCity: string;
+    /** Shown first in city pickers (India keeps its API-driven list). */
+    popularCities: string[];
+    /** Open Graph locale ("en_IN"). */
+    ogLocale: string;
+    /** Word for postal code in page titles and descriptions. */
+    postalWord: string;
+  };
+  payments: {
+    /** Name of the sales tax shown on invoices; null where there is none. */
+    taxLabel: string | null;
+    /** UPI is offered as a payment method. */
+    upi: boolean;
+  };
+}
+
+/** What each entry below writes: the fields with a default may be left out. */
+type CountryEntry = Omit<CountryProfile, "address" | "legal" | "seo" | "payments"> & {
+  address: Omit<CountryProfile["address"], "formRegionLabel" | "formRegionShort" | "cityData" | "closedLists" | "postalRequired" | "postalNumeric" | "postalMaxLength"> &
+    Partial<CountryProfile["address"]>;
+  legal: Omit<CountryProfile["legal"], "rentalRegistrationMonths"> & Partial<CountryProfile["legal"]>;
+  seo: Omit<CountryProfile["seo"], "ogLocale" | "postalWord"> & Partial<CountryProfile["seo"]>;
+  payments: Omit<CountryProfile["payments"], "upi"> & Partial<CountryProfile["payments"]>;
+};
+
+function withDefaults(e: CountryEntry): CountryProfile {
+  return {
+    ...e,
+    address: {
+      formRegionLabel: e.address.regionLabel,
+      formRegionShort: e.address.regionLabel,
+      cityData: "popular",
+      closedLists: false,
+      postalRequired: false,
+      postalNumeric: false,
+      postalMaxLength: 10,
+      ...e.address,
+    },
+    legal: { rentalRegistrationMonths: null, ...e.legal },
+    seo: { ogLocale: "en", postalWord: "Postcode", ...e.seo },
+    payments: { upi: false, ...e.payments },
+  };
+}
+
+/** Every product is open in every country today; switch one off here to close it. */
+const ALL_FEATURES: Record<CountryFeature, boolean> = {
+  property: true,
+  pg: true,
+  flatmate: true,
+  projects: true,
+  advisors: true,
+  interiors: true,
+  construction: true,
+  architect: true,
+  pandit: true,
+  stay: true,
+};
+
+export const DEFAULT_COUNTRY: CountryCode = "IN";
+
+const ENTRIES: Record<CountryCode, CountryEntry> = {
+  IN: {
+    code: "IN",
+    name: "India",
+    flag: "🇮🇳",
+    timeZone: "Asia/Kolkata",
+    money: { currency: "INR", symbol: "₹", locale: "en-IN", bigNumbers: "lakh" },
+    phone: { code: "+91", pattern: /^[6-9]\d{9}$/, example: "98765 43210", digits: 10 },
+    address: {
+      regionLabel: "State",
+      regions: ["Andaman and Nicobar Islands", "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chandigarh", "Chhattisgarh", "Dadra and Nagar Haveli and Daman and Diu", "Delhi", "Goa", "Gujarat", "Haryana", "Himachal Pradesh", "Jammu and Kashmir", "Jharkhand", "Karnataka", "Kerala", "Ladakh", "Lakshadweep", "Madhya Pradesh", "Maharashtra", "Manipur", "Meghalaya", "Mizoram", "Nagaland", "Odisha", "Puducherry", "Punjab", "Rajasthan", "Sikkim", "Tamil Nadu", "Telangana", "Tripura", "Uttar Pradesh", "Uttarakhand", "West Bengal"],
+      formRegionLabel: "State / Union Territory",
+      formRegionShort: "State / UT",
+      cityData: "full",
+      closedLists: true,
+      postalLabel: "Pincode",
+      postalPattern: /^\d{6}$/,
+      postalRequired: true,
+      postalNumeric: true,
+      postalMaxLength: 6,
+      postalExample: "201301",
+    },
+    legal: { rera: true, rentalAgreement: true, rentalRegistrationMonths: 12 },
+    features: ALL_FEATURES,
+    seo: { urlPrefix: "", hreflang: "en-IN", defaultCity: "New Delhi", popularCities: [], ogLocale: "en_IN", postalWord: "Pincode" },
+    payments: { taxLabel: "GST", upi: true },
+  },
+  NP: {
+    code: "NP",
+    name: "Nepal",
+    flag: "🇳🇵",
+    timeZone: "Asia/Kathmandu",
+    money: { currency: "NPR", symbol: "Rs.", locale: "en-IN", bigNumbers: "lakh" },
+    phone: { code: "+977", pattern: /^9[678]\d{8}$/, example: "98012 34567", digits: 10 },
+    address: {
+      regionLabel: "Province",
+      regions: ["Koshi","Madhesh","Bagmati","Gandaki","Lumbini","Karnali","Sudurpashchim"],
+      postalLabel: "Postal code",
+      postalPattern: /^\d{5}$/,
+    },
+    legal: { rera: false, rentalAgreement: true },
+    features: ALL_FEATURES,
+    seo: { urlPrefix: "np", hreflang: "en-NP", defaultCity: "Kathmandu", popularCities: ["Kathmandu","Lalitpur","Bhaktapur","Pokhara","Biratnagar","Bharatpur","Butwal","Birgunj"] },
+    payments: { taxLabel: "VAT" },
+  },
+  BD: {
+    code: "BD",
+    name: "Bangladesh",
+    flag: "🇧🇩",
+    timeZone: "Asia/Dhaka",
+    money: { currency: "BDT", symbol: "৳", locale: "en-IN", bigNumbers: "lakh" },
+    phone: { code: "+880", pattern: /^1[3-9]\d{8}$/, example: "1712 345678", digits: 10 },
+    address: {
+      regionLabel: "Division",
+      regions: ["Barishal Division","Chattogram Division","Dhaka Division","Khulna Division","Mymensingh Division","Rajshahi Division","Rangpur Division","Sylhet Division"],
+      postalLabel: "Postal code",
+      postalPattern: /^\d{4}$/,
+    },
+    legal: { rera: false, rentalAgreement: true },
+    features: ALL_FEATURES,
+    seo: { urlPrefix: "bd", hreflang: "en-BD", defaultCity: "Dhaka", popularCities: ["Dhaka","Chattogram","Khulna","Rajshahi","Sylhet","Gazipur","Narayanganj","Cumilla"] },
+    payments: { taxLabel: "VAT" },
+  },
+  LK: {
+    code: "LK",
+    name: "Sri Lanka",
+    flag: "🇱🇰",
+    timeZone: "Asia/Colombo",
+    money: { currency: "LKR", symbol: "Rs.", locale: "en-US", bigNumbers: "million" },
+    phone: { code: "+94", pattern: /^7\d{8}$/, example: "71 234 5678", digits: 9 },
+    address: {
+      regionLabel: "Province",
+      regions: ["Western Province","Central Province","Southern Province","Northern Province","Eastern Province","North Western Province","North Central Province","Uva Province","Sabaragamuwa Province"],
+      postalLabel: "Postal code",
+      postalPattern: /^\d{5}$/,
+    },
+    legal: { rera: false, rentalAgreement: true },
+    features: ALL_FEATURES,
+    seo: { urlPrefix: "lk", hreflang: "en-LK", defaultCity: "Colombo", popularCities: ["Colombo","Negombo","Kandy","Galle","Moratuwa","Dehiwala-Mount Lavinia","Jaffna","Kurunegala"] },
+    payments: { taxLabel: "VAT" },
+  },
+  AE: {
+    code: "AE",
+    name: "United Arab Emirates",
+    flag: "🇦🇪",
+    timeZone: "Asia/Dubai",
+    money: { currency: "AED", symbol: "AED", locale: "en-AE", bigNumbers: "million" },
+    phone: { code: "+971", pattern: /^5[024568]\d{7}$/, example: "50 123 4567", digits: 9 },
+    address: {
+      regionLabel: "Emirate",
+      regions: ["Abu Dhabi","Dubai","Sharjah","Ajman","Umm al-Quwain","Ras al-Khaimah","Fujairah"],
+      postalLabel: "PO Box",
+      postalPattern: /^\d{0,6}$/,
+    },
+    legal: { rera: false, rentalAgreement: true },
+    features: ALL_FEATURES,
+    seo: { urlPrefix: "ae", hreflang: "en-AE", defaultCity: "Dubai", popularCities: ["Dubai","Abu Dhabi","Sharjah","Ajman","Al Ain","Ras al-Khaimah","Fujairah"] },
+    payments: { taxLabel: "VAT" },
+  },
+  AU: {
+    code: "AU",
+    name: "Australia",
+    flag: "🇦🇺",
+    timeZone: "Australia/Sydney",
+    money: { currency: "AUD", symbol: "A$", locale: "en-AU", bigNumbers: "million" },
+    phone: { code: "+61", pattern: /^4\d{8}$/, example: "412 345 678", digits: 9 },
+    address: {
+      regionLabel: "State",
+      regions: ["New South Wales","Victoria","Queensland","Western Australia","South Australia","Tasmania","Australian Capital Territory","Northern Territory"],
+      postalLabel: "Postcode",
+      postalPattern: /^\d{4}$/,
+    },
+    legal: { rera: false, rentalAgreement: true },
+    features: ALL_FEATURES,
+    seo: { urlPrefix: "au", hreflang: "en-AU", defaultCity: "Sydney", popularCities: ["Sydney","Melbourne","Brisbane","Perth","Adelaide","Gold Coast","Canberra"] },
+    payments: { taxLabel: "GST" },
+  },
+  GB: {
+    code: "GB",
+    name: "United Kingdom",
+    flag: "🇬🇧",
+    timeZone: "Europe/London",
+    money: { currency: "GBP", symbol: "£", locale: "en-GB", bigNumbers: "million" },
+    phone: { code: "+44", pattern: /^7\d{9}$/, example: "7400 123456", digits: 10 },
+    address: {
+      regionLabel: "Nation",
+      regions: ["England","Scotland","Wales","Northern Ireland"],
+      postalLabel: "Postcode",
+      postalPattern: /^[A-Za-z]{1,2}\d[A-Za-z\d]?( ?\d[A-Za-z]{2})?$/,
+    },
+    legal: { rera: false, rentalAgreement: true },
+    features: ALL_FEATURES,
+    seo: { urlPrefix: "uk", hreflang: "en-GB", defaultCity: "London", popularCities: ["London","Manchester","Birmingham","Leeds","Glasgow","Edinburgh","Bristol","Leicester"], ogLocale: "en_GB" },
+    payments: { taxLabel: "VAT" },
+  },
+  SG: {
+    code: "SG",
+    name: "Singapore",
+    flag: "🇸🇬",
+    timeZone: "Asia/Singapore",
+    money: { currency: "SGD", symbol: "S$", locale: "en-SG", bigNumbers: "million" },
+    phone: { code: "+65", pattern: /^[89]\d{7}$/, example: "8123 4567", digits: 8 },
+    address: {
+      regionLabel: "Region",
+      regions: ["Central Region","East Region","North Region","North-east Region","West Region"],
+      postalLabel: "Postal code",
+      postalPattern: /^\d{6}$/,
+    },
+    legal: { rera: false, rentalAgreement: true },
+    features: ALL_FEATURES,
+    seo: { urlPrefix: "sg", hreflang: "en-SG", defaultCity: "Singapore", popularCities: ["Singapore"] },
+    payments: { taxLabel: "GST" },
+  },
+  IE: {
+    code: "IE",
+    name: "Ireland",
+    flag: "🇮🇪",
+    timeZone: "Europe/Dublin",
+    money: { currency: "EUR", symbol: "€", locale: "en-IE", bigNumbers: "million" },
+    phone: { code: "+353", pattern: /^8[35-9]\d{7}$/, example: "85 123 4567", digits: 9 },
+    address: {
+      regionLabel: "County",
+      regions: ["County Carlow","County Cavan","County Clare","County Cork","County Donegal","County Dublin","County Galway","County Kerry","County Kildare","County Kilkenny","County Laois","County Leitrim","County Limerick","County Longford","County Louth","County Mayo","County Meath","County Monaghan","County Offaly","County Roscommon","County Sligo","County Tipperary","County Waterford","County Westmeath","County Wexford","County Wicklow"],
+      postalLabel: "Eircode",
+      postalPattern: /^[A-Za-z]\d[\dWw] ?[A-Za-z\d]{4}$/,
+    },
+    legal: { rera: false, rentalAgreement: true },
+    features: ALL_FEATURES,
+    seo: { urlPrefix: "ie", hreflang: "en-IE", defaultCity: "Dublin", popularCities: ["Dublin","Cork","Galway","Limerick","Waterford"] },
+    payments: { taxLabel: "VAT" },
+  },
+  NZ: {
+    code: "NZ",
+    name: "New Zealand",
+    flag: "🇳🇿",
+    timeZone: "Pacific/Auckland",
+    money: { currency: "NZD", symbol: "NZ$", locale: "en-NZ", bigNumbers: "million" },
+    phone: { code: "+64", pattern: /^2\d{7,9}$/, example: "21 123 4567", digits: 9 },
+    address: {
+      regionLabel: "Region",
+      regions: ["Auckland","Bay of Plenty","Canterbury","Chatham Islands","Gisborne","Hawke's Bay","Manawatū-Whanganui","Marlborough","Nelson","Northland","Otago","Southland","Taranaki","Tasman","Waikato","Wellington","West Coast"],
+      postalLabel: "Postcode",
+      postalPattern: /^\d{4}$/,
+    },
+    legal: { rera: false, rentalAgreement: true },
+    features: ALL_FEATURES,
+    seo: { urlPrefix: "nz", hreflang: "en-NZ", defaultCity: "Auckland", popularCities: ["Auckland","Wellington","Christchurch","Hamilton","Tauranga","Dunedin"] },
+    payments: { taxLabel: "GST" },
+  },
+  MY: {
+    code: "MY",
+    name: "Malaysia",
+    flag: "🇲🇾",
+    timeZone: "Asia/Kuala_Lumpur",
+    money: { currency: "MYR", symbol: "RM", locale: "en-MY", bigNumbers: "million" },
+    phone: { code: "+60", pattern: /^1\d{8,9}$/, example: "12 345 6789", digits: 10 },
+    address: {
+      regionLabel: "State",
+      regions: ["Johor","Kedah","Kelantan","Kuala Lumpur","Labuan","Melaka","Negeri Sembilan","Pahang","Penang","Perak","Perlis","Putrajaya","Sabah","Sarawak","Selangor","Terengganu"],
+      postalLabel: "Postcode",
+      postalPattern: /^\d{5}$/,
+    },
+    legal: { rera: false, rentalAgreement: false },
+    features: ALL_FEATURES,
+    seo: { urlPrefix: "my", hreflang: "en-MY", defaultCity: "Kuala Lumpur", popularCities: ["Kuala Lumpur","Johor Bahru","George Town","Petaling Jaya","Shah Alam","Ipoh","Kota Kinabalu","Kuching"] },
+    payments: { taxLabel: "SST" },
+  },
+  SA: {
+    code: "SA",
+    name: "Saudi Arabia",
+    flag: "🇸🇦",
+    timeZone: "Asia/Riyadh",
+    money: { currency: "SAR", symbol: "SAR", locale: "en-SA", bigNumbers: "million" },
+    phone: { code: "+966", pattern: /^5\d{8}$/, example: "50 123 4567", digits: 9 },
+    address: {
+      regionLabel: "Region",
+      regions: ["Al Jawf","Al-Bahah","Al-Qassim","Asir","Eastern","Ha'il","Jazan","Makkah","Medina","Najran","Northern Borders","Riyadh","Tabuk"],
+      postalLabel: "Postal code",
+      postalPattern: /^\d{5}$/,
+    },
+    legal: { rera: false, rentalAgreement: false },
+    features: ALL_FEATURES,
+    seo: { urlPrefix: "sa", hreflang: "en-SA", defaultCity: "Riyadh", popularCities: ["Riyadh","Jeddah","Dammam","Mecca","Medina","Khobar","Dhahran"] },
+    payments: { taxLabel: "VAT" },
+  },
+  QA: {
+    code: "QA",
+    name: "Qatar",
+    flag: "🇶🇦",
+    timeZone: "Asia/Qatar",
+    money: { currency: "QAR", symbol: "QAR", locale: "en-QA", bigNumbers: "million" },
+    phone: { code: "+974", pattern: /^[3567]\d{7}$/, example: "5512 3456", digits: 8 },
+    address: {
+      regionLabel: "Municipality",
+      regions: ["Al Khor and Al Thakhira","Al Rayyan","Al Shahaniya","Al Wakrah","Al-Daayen","Ash Shamal","Doha","Umm Salal"],
+      postalLabel: "PO Box",
+      postalPattern: /^\d{0,6}$/,
+    },
+    legal: { rera: false, rentalAgreement: false },
+    features: ALL_FEATURES,
+    seo: { urlPrefix: "qa", hreflang: "en-QA", defaultCity: "Doha", popularCities: ["Doha","Al Wakrah","Al Rayyan","Lusail"] },
+    payments: { taxLabel: null },
+  },
+  KW: {
+    code: "KW",
+    name: "Kuwait",
+    flag: "🇰🇼",
+    timeZone: "Asia/Kuwait",
+    money: { currency: "KWD", symbol: "KWD", locale: "en-KW", bigNumbers: "million" },
+    phone: { code: "+965", pattern: /^[569]\d{7}$/, example: "5012 3456", digits: 8 },
+    address: {
+      regionLabel: "Governorate",
+      regions: ["Ahmadi","Capital","Farwaniya","Hawalli","Jahra","Mubarak al-Kabir"],
+      postalLabel: "Postal code",
+      postalPattern: /^\d{5}$/,
+    },
+    legal: { rera: false, rentalAgreement: false },
+    features: ALL_FEATURES,
+    seo: { urlPrefix: "kw", hreflang: "en-KW", defaultCity: "Kuwait City", popularCities: ["Kuwait City","Salmiya","Hawalli","Farwaniya","Jahra"] },
+    payments: { taxLabel: null },
+  },
+  OM: {
+    code: "OM",
+    name: "Oman",
+    flag: "🇴🇲",
+    timeZone: "Asia/Muscat",
+    money: { currency: "OMR", symbol: "OMR", locale: "en-OM", bigNumbers: "million" },
+    phone: { code: "+968", pattern: /^[79]\d{7}$/, example: "9212 3456", digits: 8 },
+    address: {
+      regionLabel: "Governorate",
+      regions: ["Ad Dakhiliyah","Ad Dhahirah","Al Batinah North","Al Batinah South","Al Buraimi","Al Wusta","Ash Sharqiyah North","Ash Sharqiyah South","Dhofar","Musandam","Muscat"],
+      postalLabel: "Postal code",
+      postalPattern: /^\d{3}$/,
+    },
+    legal: { rera: false, rentalAgreement: false },
+    features: ALL_FEATURES,
+    seo: { urlPrefix: "om", hreflang: "en-OM", defaultCity: "Muscat", popularCities: ["Muscat","Seeb","Salalah","Sohar","Nizwa"] },
+    payments: { taxLabel: "VAT" },
+  },
+  BH: {
+    code: "BH",
+    name: "Bahrain",
+    flag: "🇧🇭",
+    timeZone: "Asia/Bahrain",
+    money: { currency: "BHD", symbol: "BHD", locale: "en-BH", bigNumbers: "million" },
+    phone: { code: "+973", pattern: /^[36]\d{7}$/, example: "3612 3456", digits: 8 },
+    address: {
+      regionLabel: "Governorate",
+      regions: ["Capital","Muharraq","Northern","Southern"],
+      postalLabel: "Postal code",
+      postalPattern: /^\d{3,4}$/,
+    },
+    legal: { rera: false, rentalAgreement: false },
+    features: ALL_FEATURES,
+    seo: { urlPrefix: "bh", hreflang: "en-BH", defaultCity: "Manama", popularCities: ["Manama","Riffa","Muharraq","Hamad Town","Isa Town"] },
+    payments: { taxLabel: "VAT" },
+  },
+};
+
+export const PROFILES = Object.fromEntries(
+  Object.entries(ENTRIES).map(([code, e]) => [code, withDefaults(e)]),
+) as Record<CountryCode, CountryProfile>;
+
+export const PROFILE_LIST: CountryProfile[] = Object.values(PROFILES);
+
+/** The country pages are rendered for on the server and data defaults to (India). */
+export function isDefaultCountry(code?: string | null): boolean {
+  return (code || DEFAULT_COUNTRY).toUpperCase() === DEFAULT_COUNTRY;
+}
+
+export function isCountryCode(v: unknown): v is CountryCode {
+  return typeof v === "string" && v.toUpperCase() in PROFILES;
+}
+
+/** Never throws: unknown / empty codes fall back to India. */
+export function getCountryProfile(code?: string | null): CountryProfile {
+  const c = (code || "").toUpperCase();
+  return PROFILES[c as CountryCode] ?? PROFILES[DEFAULT_COUNTRY];
+}
+
+/** Is this product open in the country? Use instead of `country === "IN"` checks. */
+export function hasFeature(code: string | null | undefined, feature: CountryFeature): boolean {
+  return getCountryProfile(code).features[feature];
+}
+
+export function countryByUrlPrefix(prefix?: string | null): CountryProfile | undefined {
+  const p = (prefix || "").toLowerCase();
+  return p ? PROFILE_LIST.find((c) => c.seo.urlPrefix === p) : undefined;
+}
+
+// ---------------------------------------------------------------------------
+// Flat view: the shape the app used before the registry was grouped. Existing code
+// reads these fields; new code should prefer getCountryProfile().
+// ---------------------------------------------------------------------------
+
+export interface CountryConfig {
+  code: CountryCode;
+  name: string;
+  flag: string;
+  currency: string;
+  currencySymbol: string;
+  locale: string;
+  bigNumbers: "lakh" | "million";
+  phoneCode: string;
+  phonePattern: RegExp;
+  phoneExample: string;
+  phoneDigits: number;
+  timeZone: string;
+  regionLabel: string;
+  regions?: string[];
+  postalLabel: string;
+  postalPattern: RegExp;
+  hasRera: boolean;
+  defaultCity: string;
+  popularCities: string[];
+}
+
+function flat(p: CountryProfile): CountryConfig {
+  return {
+    code: p.code,
+    name: p.name,
+    flag: p.flag,
+    currency: p.money.currency,
+    currencySymbol: p.money.symbol,
+    locale: p.money.locale,
+    bigNumbers: p.money.bigNumbers,
+    phoneCode: p.phone.code,
+    phonePattern: p.phone.pattern,
+    phoneExample: p.phone.example,
+    phoneDigits: p.phone.digits,
+    timeZone: p.timeZone,
+    regionLabel: p.address.regionLabel,
+    ...(p.address.regions ? { regions: p.address.regions } : {}),
+    postalLabel: p.address.postalLabel,
+    postalPattern: p.address.postalPattern,
+    hasRera: p.legal.rera,
+    defaultCity: p.seo.defaultCity,
+    popularCities: p.seo.popularCities,
+  };
+}
+
+export const COUNTRIES = Object.fromEntries(PROFILE_LIST.map((p) => [p.code, flat(p)])) as Record<CountryCode, CountryConfig>;
+
+export const COUNTRY_LIST: CountryConfig[] = Object.values(COUNTRIES);
+
+const CURRENCY_TO_COUNTRY: Record<string, CountryCode> = Object.fromEntries(
+  COUNTRY_LIST.map((c) => [c.currency, c.code]),
+) as Record<string, CountryCode>;
+
+/** Never throws: unknown / empty codes fall back to India. */
+export function getCountry(code?: string | null): CountryConfig {
+  const c = (code || "").toUpperCase();
+  return COUNTRIES[c as CountryCode] ?? COUNTRIES[DEFAULT_COUNTRY];
+}
+
+export function countryForCurrency(currency?: string | null): CountryConfig {
+  return getCountry(CURRENCY_TO_COUNTRY[(currency || "").toUpperCase()]);
+}
