@@ -1,5 +1,6 @@
 "use client";
 
+import { countryCodeFromName } from "@/lib/listingPlacePrefill";
 import { useListingFunnel } from "@/lib/listingFunnel";
 import { requestListingSignup, isCreditGateError, isLoggedIn } from "@/lib/quickSignup";
 import type { CountryCode } from "@/config/countries";
@@ -81,7 +82,7 @@ const AdminDeduplicationAlert = dynamic(
   () => import("./AdminDeduplicationAlert").then((m) => m.AdminDeduplicationAlert),
   { ssr: false },
 );
-import { getSelectedCountry } from "@/lib/country/countryStore";
+import { getSelectedCountry, useCountryCode } from "@/lib/country/countryStore";
 import { CreditCostNote } from "@/components/billing/CreditCostNote";
 
 const PG_SUBTYPES = ["pg-private-room", "pg-shared-room", "pg-bed"];
@@ -94,17 +95,6 @@ const subtypeFitsCategory = (subType: string | undefined, resCom: string | undef
 /** Where the admin store keeps the signed-in staff profile. */
 const STAFF_KEY = "awasio_admin_current_staff";
 
-const COUNTRY_CODE_MAP: Record<string, string> = {
-  India: "IN",
-  Nepal: "NP",
-  Bangladesh: "BD",
-  "Sri Lanka": "LK",
-  UAE: "AE",
-  "United Kingdom": "GB",
-  Malaysia: "MY",
-  Ireland: "IE",
-  Australia: "AU",
-};
 
 /**
  * Location pre-filled from a city / locality landing page. A locality page sets the locality, pincode and map
@@ -121,7 +111,7 @@ function placeLocation(
     cityName: city.city,
     state: city.state,
     country: city.country,
-    countryCode: COUNTRY_CODE_MAP[city.country] ?? "IN",
+    countryCode: countryCodeFromName(city.country),
     ...(locality
       ? {
           locality: locality.name,
@@ -252,6 +242,31 @@ export function PropertyListingFlow({
     if (portal !== (form.getValues("location.countryCode") || "IN")) form.setValue("location.countryCode", portal);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // New listing: picking another country in the header moves the form there too (its address is cleared,
+  // as cities, regions and postcodes differ). Editing a listing never follows the header.
+  const portalCountry = useCountryCode();
+  const [locationKey, setLocationKey] = useState(0);
+  const lastPortalRef = useRef(portalCountry);
+  useEffect(() => {
+    if (lastPortalRef.current === portalCountry) return;
+    lastPortalRef.current = portalCountry;
+    if (propertyId || duplicateOf) return;
+    if ((form.getValues("location.countryCode") || "IN") === portalCountry) return;
+    form.setValue("location", {
+      ...form.getValues("location"),
+      countryCode: portalCountry,
+      cityName: "",
+      locality: "",
+      pincode: "",
+      latitude: null,
+      longitude: null,
+      state: "",
+    } as PropertyLocationBlock);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- remount the location step so its own state follows
+    setLocationKey((k) => k + 1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [portalCountry]);
 
   const values = useWatch({ control: form.control }) as PropertyListingFormValues;
   const score = useMemo(() => computeListingScore(listingSteps, values ?? {}), [values]);
@@ -942,11 +957,12 @@ export function PropertyListingFlow({
         qcRequired: !adminMode,
       },
       // City / locality landing pages keep their place after "start fresh".
-      ...(cityContext
-        ? { location: placeLocation(initialPropertyListingFormValues.location, cityContext, localityPrefill) }
-        : {}),
+      location: cityContext
+        ? placeLocation(initialPropertyListingFormValues.location, cityContext, localityPrefill)
+        : { ...initialPropertyListingFormValues.location, countryCode: getSelectedCountry() },
     };
     form.reset(fresh);
+    setLocationKey((k) => k + 1);
     dispatch(hydrateDraft(fresh));
     clearPersistedDraft(storageKey);
     prevClassificationRef.current = {
@@ -1210,7 +1226,7 @@ export function PropertyListingFlow({
                     </h3>
                   )}
                   {adminMode && <AdminDeduplicationAlert />}
-                  <LocationStep />
+                  <LocationStep key={locationKey} />
                 </div>
               )}
 

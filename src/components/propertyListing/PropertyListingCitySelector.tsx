@@ -8,7 +8,7 @@ import {
   type AwasioSuggestion,
 } from "@/lib/awasioSuggestions";
 import { APP_CONFIG } from "@/constants/app-config";
-import { getCountryProfile, isDefaultCountry } from "@/config/countries";
+import { getCountry, getCountryProfile, isDefaultCountry } from "@/config/countries";
 
 const PAGE_SIZE = 30;
 
@@ -352,7 +352,7 @@ export function PropertyListingCitySelector({
 
   const dynamicPlaceholder =
     placeholder ||
-    (selectedState ? `Select City in ${selectedState}` : "Select City (or search across India)");
+    (selectedState ? `Select City in ${selectedState}` : `Select City (or search across ${getCountry(countryCode).name})`);
 
   return (
     <div className="relative min-w-0" ref={containerRef}>
@@ -424,7 +424,7 @@ export function PropertyListingCitySelector({
               placeholder={
                 selectedState
                   ? `Search cities in ${selectedState}...`
-                  : "Search city across India..."
+                  : `Search city across ${getCountry(countryCode).name}...`
               }
               className="w-full bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-400 dark:text-slate-100 dark:placeholder:text-slate-500"
             />

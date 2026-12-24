@@ -1,3 +1,4 @@
+import { COUNTRY_LIST, DEFAULT_COUNTRY } from "@/config/countries";
 // Where a city / locality listing page (/list-pandit-services/pune/kharadi) puts its listing form: the form
 // starts with this place filled in, and the owner can still change it.
 export type ListingPlacePrefill = {
@@ -10,6 +11,10 @@ export type ListingPlacePrefill = {
   lng?: number;
 };
 
-const COUNTRY_CODES: Record<string, string> = { India: "IN", Nepal: "NP", Bangladesh: "BD", "Sri Lanka": "LK", UAE: "AE", "United Kingdom": "GB", Malaysia: "MY", Ireland: "IE", Australia: "AU" };
-/** "India" → "IN" (forms that store a country code). */
-export const prefillCountryCode = (p: ListingPlacePrefill) => COUNTRY_CODES[p.country] ?? "IN";
+/** Country code from a listing page's country name ("India", "UAE", "United States"); India when unknown. */
+export function countryCodeFromName(name?: string | null): string {
+  const v = (name || "").trim().toLowerCase();
+  if (v === "uae") return "AE";
+  return COUNTRY_LIST.find((c) => c.name.toLowerCase() === v || c.code.toLowerCase() === v)?.code ?? DEFAULT_COUNTRY;
+}
+export const prefillCountryCode = (p: ListingPlacePrefill) => countryCodeFromName(p.country);
