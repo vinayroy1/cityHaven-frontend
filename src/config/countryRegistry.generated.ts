@@ -1,6 +1,6 @@
 // GENERATED from awasio-backend/src/config/countryRegistry.ts. Do not edit by hand:
 // change the backend file, then run `npm run countries:sync` in awasio-backend.
-// registry-sha256: a23cedddb5e1ec32c7b64b2652c667c481e0a492819d46c6b0ee9d22bac64a46
+// registry-sha256: 6ee6c6680203894feec1b82f719568b5e1f233be1c5398f6a1ea82304e5996dc
 
 /**
  * Country registry: the MASTER copy. Everything that differs by country (money, phone,
@@ -15,7 +15,7 @@
  * India ("IN") is the default everywhere, so existing data behaves exactly as before.
  */
 
-export type CountryCode = "IN" | "NP" | "BD" | "LK" | "AE" | "AU" | "GB" | "SG" | "IE" | "NZ" | "MY" | "SA" | "QA" | "KW" | "OM" | "BH";
+export type CountryCode = "IN" | "NP" | "BD" | "LK" | "AE" | "AU" | "GB" | "SG" | "IE" | "NZ" | "MY" | "SA" | "QA" | "KW" | "OM" | "BH" | "US";
 
 /** Products that can be switched on or off per country. */
 export type CountryFeature =
@@ -442,6 +442,24 @@ const ENTRIES: Record<CountryCode, CountryEntry> = {
     features: ALL_FEATURES,
     seo: { urlPrefix: "bh", hreflang: "en-BH", defaultCity: "Manama", popularCities: ["Manama","Riffa","Muharraq","Hamad Town","Isa Town"] },
     payments: { taxLabel: "VAT" },
+  },
+  US: {
+    code: "US",
+    name: "United States",
+    flag: "🇺🇸",
+    timeZone: "America/New_York",
+    money: { currency: "USD", symbol: "$", locale: "en-US", bigNumbers: "million" },
+    phone: { code: "+1", pattern: /^[2-9]\d{2}[2-9]\d{6}$/, example: "212 555 0123", digits: 10 },
+    address: {
+      regionLabel: "State",
+      regions: ["Alabama","Alaska","Arizona","Arkansas","California","Colorado","Connecticut","Delaware","District of Columbia","Florida","Georgia","Hawaii","Idaho","Illinois","Indiana","Iowa","Kansas","Kentucky","Louisiana","Maine","Maryland","Massachusetts","Michigan","Minnesota","Mississippi","Missouri","Montana","Nebraska","Nevada","New Hampshire","New Jersey","New Mexico","New York","North Carolina","North Dakota","Ohio","Oklahoma","Oregon","Pennsylvania","Rhode Island","South Carolina","South Dakota","Tennessee","Texas","Utah","Vermont","Virginia","Washington","West Virginia","Wisconsin","Wyoming"],
+      postalLabel: "ZIP code",
+      postalPattern: /^\d{5}(-\d{4})?$/,
+    },
+    legal: { rera: false, rentalAgreement: false },
+    features: ALL_FEATURES,
+    seo: { urlPrefix: "us", hreflang: "en-US", defaultCity: "New York City", popularCities: ["New York City","Los Angeles","Chicago","Houston","Miami","San Francisco","Seattle","Austin"], ogLocale: "en_US" },
+    payments: { taxLabel: "Sales tax" },
   },
 };
 

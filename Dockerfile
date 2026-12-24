@@ -27,7 +27,8 @@ ENV NODE_OPTIONS=--max-old-space-size=3584
 # and it reuses its filesystem cache in /app/.next/cache across builds.
 # The country registry is generated from the backend; a hand-edited copy stops the build.
 # The country guard stops new hard-coded country values (₹, en-IN, === "IN", +91 …).
-RUN node scripts/check-country-registry.mjs && node scripts/country-guard/check.mjs
+# ...and the every-country tests (money, phone, labels for each country in the registry) must pass.
+RUN npm run -s check:countries-all
 
 RUN --mount=type=cache,target=/app/.next/cache \
     npx next build
