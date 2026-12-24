@@ -49,42 +49,42 @@ export function SectionRenderer({
         >
           <div className="flex items-start gap-3">
             {typeof index === "number" && (
-              <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-900 text-[11px] font-semibold text-white">
+              <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-900 text-xs font-semibold text-white">
                 {index}
               </span>
             )}
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 {section.title && (
-                  <h3 className="text-[15px] font-semibold text-slate-900 dark:text-white">{section.title}</h3>
+                  <h3 className="text-base font-semibold text-slate-900 dark:text-white">{section.title}</h3>
                 )}
                 {isPhotoSection ? (
                   photoAdded ? (
-                    <span className="rounded-full border border-emerald-200/90 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300">
+                    <span className="rounded-full border border-emerald-200/90 bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300">
                       ✓ Photo added
                     </span>
                   ) : (
-                    <span className="rounded-full border border-rose-200/90 bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300">
+                    <span className="rounded-full border border-rose-200/90 bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300">
                       Mandatory · min 1 photo
                     </span>
                   )
                 ) : requiredFields.length === 0 ? (
-                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-500 dark:bg-slate-800 dark:text-slate-400">
                     Optional section
                   </span>
                 ) : missingInThisSection.length > 0 ? (
-                  <span className="rounded-full border border-amber-200/90 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">
+                  <span className="rounded-full border border-amber-200/90 bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">
                     {missingInThisSection.length} mandatory {missingInThisSection.length === 1 ? "field" : "fields"}
                   </span>
                 ) : (
-                  <span className="rounded-full border border-emerald-200/90 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300">
+                  <span className="rounded-full border border-emerald-200/90 bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300">
                     ✓ Mandatory filled
                   </span>
                 )}
               </div>
               {section.requiredHint &&
                 (typeof section.requireAny !== "object" || evaluateCondition(values, section.requireAny)) && (
-                <p className="mt-0.5 text-xs font-medium text-rose-500">{section.requiredHint}</p>
+                <p className="mt-0.5 text-sm font-medium text-rose-500">{section.requiredHint}</p>
               )}
               {section.description && (
                 <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">{section.description}</p>
@@ -122,10 +122,10 @@ export function SectionRenderer({
               for (let j = i; j < visibleFields.length && visibleFields[j].tile; j++) run.push(visibleFields[j]);
               return (
                 <div key={`tiles:${field.id}`} className={cn(section.mobileColumns === 2 ? "col-span-2" : "sm:col-span-2", "min-w-0")}>
-                  <p className="mb-2 text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  <p className="mb-2.5 text-sm font-semibold text-slate-800 dark:text-slate-200">
                     Items included <span className="font-normal text-slate-400">(optional)</span>
                   </p>
-                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+                  <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
                     {run.map((f) => (
                       <div key={f.id} id={`field-container-${f.id}`} className="min-w-0">
                         <FieldRenderer field={f} values={values} />
@@ -199,7 +199,7 @@ function TabbedFields({
               aria-selected={on}
               onClick={() => onTab(i)}
               className={cn(
-                "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-semibold transition",
+                "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-2 text-sm font-semibold transition",
                 on
                   ? "border-slate-900 bg-slate-900 text-white dark:border-white dark:bg-white dark:text-slate-900"
                   : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300",
@@ -209,7 +209,7 @@ function TabbedFields({
               {n > 0 && (
                 <span
                   className={cn(
-                    "min-w-4 rounded-full px-1 text-[10px] leading-4",
+                    "min-w-5 rounded-full px-1 text-xs leading-5",
                     on ? "bg-rose-500 text-white" : "bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300",
                   )}
                 >

@@ -24,7 +24,11 @@ import type { FieldConfig, FormValues, Option } from "@/features/propertyListing
 import { suggestDescription, suggestTitle } from "@/features/propertyListing/formConfig/derive";
 import type { PropertyListingFormValues } from "@/types/propertyListing.types";
 import type { FieldPath } from "react-hook-form";
-import { chip as chipCls, errorText, fieldLabel, helpText as helpCls } from "../theme";
+import { chip as chipCls, fieldLabel } from "../theme";
+
+// Property form: help and error text one step larger than the shared theme (12px read too small here).
+const helpCls = "text-[13px] leading-snug text-slate-500 dark:text-slate-400";
+const errorText = "text-sm font-medium text-rose-600 dark:text-rose-400";
 import { amountToWords } from "./numberToWords";
 import { getCountry } from "@/config/countries";
 import { formatMoney } from "@/lib/money";
@@ -71,11 +75,11 @@ const Labelled = ({
       <label htmlFor={htmlFor} className={fieldLabel}>
         {label}
         {required ? (
-          <span className="ml-1.5 inline-flex items-center rounded-md border border-rose-200/90 bg-rose-50 px-1.5 py-0.5 text-[11px] font-bold tracking-tight text-rose-600 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-400">
+          <span className="ml-1.5 inline-flex items-center rounded-md border border-rose-200/90 bg-rose-50 px-1.5 py-0.5 text-xs font-bold tracking-tight text-rose-600 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-400">
             Mandatory
           </span>
         ) : hideOptionalTag ? null : (
-          <span className="ml-1.5 text-[11px] font-normal text-slate-400 dark:text-slate-500">
+          <span className="ml-1.5 text-xs font-normal text-slate-400 dark:text-slate-500">
             (Optional)
           </span>
         )}
@@ -83,7 +87,7 @@ const Labelled = ({
     </div>
     {children}
     {error ? (
-      <p className="flex items-center gap-1 text-xs font-semibold text-rose-600 dark:text-rose-400">
+      <p className="flex items-center gap-1 text-sm font-semibold text-rose-600 dark:text-rose-400">
         <span className="inline-block h-1.5 w-1.5 rounded-full bg-rose-500" />
         {error}
       </p>
@@ -214,11 +218,11 @@ export function FieldRenderer({ field: rawField, values }: Props) {
                 <label className={fieldLabel}>
                   {field.label}
                   {required ? (
-                    <span className="ml-1.5 inline-flex items-center rounded-md border border-rose-200/90 bg-rose-50 px-1.5 py-0.5 text-[11px] font-bold tracking-tight text-rose-600 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-400">
+                    <span className="ml-1.5 inline-flex items-center rounded-md border border-rose-200/90 bg-rose-50 px-1.5 py-0.5 text-xs font-bold tracking-tight text-rose-600 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-400">
                       Mandatory
                     </span>
                   ) : (
-                    <span className="ml-1.5 text-[11px] font-normal text-slate-400 dark:text-slate-500">
+                    <span className="ml-1.5 text-xs font-normal text-slate-400 dark:text-slate-500">
                       (Optional)
                     </span>
                   )}
@@ -233,7 +237,7 @@ export function FieldRenderer({ field: rawField, values }: Props) {
                         toast.success("Suggested title generated from your property details!");
                       }
                     }}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-rose-600 hover:text-rose-700 hover:underline"
+                    className="inline-flex items-center gap-1.5 text-sm font-semibold text-rose-600 hover:text-rose-700 hover:underline"
                   >
                     <Sparkles className="h-3.5 w-3.5" />
                     Suggest Title
@@ -247,7 +251,7 @@ export function FieldRenderer({ field: rawField, values }: Props) {
                       rhf.onChange(aiDesc);
                       toast.success("AI Description generated based on your property details!");
                     }}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-rose-600 hover:text-rose-700 hover:underline"
+                    className="inline-flex items-center gap-1.5 text-sm font-semibold text-rose-600 hover:text-rose-700 hover:underline"
                   >
                     <Sparkles className="h-3.5 w-3.5" />
                     Auto-Generate with AI
@@ -326,7 +330,7 @@ export function FieldRenderer({ field: rawField, values }: Props) {
               <div className="flex min-w-0 items-center gap-1.5">
                 <p className={cn(fieldLabel, "min-w-0 text-sm leading-tight")}>{field.label}</p>
                 {required && (
-                  <span className="shrink-0 rounded-md border border-rose-200/90 bg-rose-50 px-1.5 py-0.5 text-[11px] font-bold leading-none text-rose-600 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-400">
+                  <span className="shrink-0 rounded-md border border-rose-200/90 bg-rose-50 px-1.5 py-0.5 text-xs font-bold leading-none text-rose-600 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-400">
                     Required
                   </span>
                 )}
@@ -357,7 +361,7 @@ export function FieldRenderer({ field: rawField, values }: Props) {
             <Labelled label={field.label} required={required} error={error} helpText={field.helpText}>
               {(options.some((o) => o.group) ? groupOptions(options) : [{ group: "", items: options }]).map(({ group, items }, gi) => (
               <div key={group || "all"} className={cn(group && gi > 0 && "mt-5 border-t border-slate-100 pt-4 dark:border-slate-800")}>
-              {group && <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">{group}</p>}
+              {group && <p className="mb-2 text-[13px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">{group}</p>}
               <div
                 className={chipGrid(items)}
               >
@@ -592,24 +596,24 @@ export function FieldRenderer({ field: rawField, values }: Props) {
             }
             if (field.tile) {
               const btn =
-                "flex h-7 w-6 shrink-0 items-center justify-center rounded-full text-base sm:w-7 leading-none text-slate-600 transition hover:bg-slate-100 disabled:opacity-30 disabled:hover:bg-transparent dark:text-slate-300 dark:hover:bg-slate-800";
+                "flex h-8 w-7 shrink-0 items-center justify-center rounded-full text-lg sm:w-8 leading-none text-slate-600 transition hover:bg-slate-100 disabled:opacity-30 disabled:hover:bg-transparent dark:text-slate-300 dark:hover:bg-slate-800";
               return (
                 <div
                   className={cn(
-                    "flex h-11 items-center justify-between gap-1 rounded-xl border pl-2.5 pr-0.5 transition sm:gap-1.5 sm:pl-3 sm:pr-1",
+                    "flex h-12 items-center justify-between gap-1 rounded-xl border pl-3 pr-0.5 transition sm:gap-1.5 sm:pl-3.5 sm:pr-1",
                     val > 0
                       ? "border-rose-300 bg-rose-50/60 dark:border-rose-800 dark:bg-rose-950/30"
                       : "border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900",
                   )}
                 >
-                  <span className="min-w-0 break-words text-[13px] font-medium leading-tight text-slate-700 line-clamp-2 sm:text-xs dark:text-slate-200">
+                  <span className="min-w-0 break-words text-sm font-medium leading-tight text-slate-800 line-clamp-2 dark:text-slate-200">
                     {field.label}
                   </span>
                   <div className="flex shrink-0 items-center">
                     <button type="button" aria-label={`Fewer ${field.label}`} className={btn} disabled={disabled || val <= min} onClick={() => rhf.onChange(Math.max(min, val - step))}>
                       −
                     </button>
-                    <span className="w-4 text-center text-sm font-semibold tabular-nums sm:w-5 text-slate-900 dark:text-white">{val}</span>
+                    <span className="w-5 text-center text-base font-semibold tabular-nums sm:w-6 text-slate-900 dark:text-white">{val}</span>
                     <button type="button" aria-label={`More ${field.label}`} className={btn} disabled={disabled || val >= max} onClick={() => rhf.onChange(Math.min(max, val + step))}>
                       +
                     </button>
@@ -862,7 +866,7 @@ function PriceField({
         )}
       </div>
       {words && (
-        <p className="text-xs font-medium text-slate-500">
+        <p className="text-sm font-medium text-slate-500">
           {country.bigNumbers === "lakh" ? `${country.currencySymbol} ${words}` : words}
         </p>
       )}

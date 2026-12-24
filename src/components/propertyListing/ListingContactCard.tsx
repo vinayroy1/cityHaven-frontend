@@ -63,11 +63,11 @@ export function ListingContactCard({
   return (
     <section id="listing-contact" className="scroll-mt-24 space-y-4 rounded-2xl border border-slate-200/90 bg-slate-50/50 p-4 sm:p-5 dark:border-slate-800 dark:bg-slate-900/40">
       <div>
-        <h3 className="flex items-center gap-2 text-[15px] font-semibold text-slate-900 dark:text-white">
+        <h3 className="flex items-center gap-2 text-base font-semibold text-slate-900 dark:text-white">
           <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
           Your contact details
         </h3>
-        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
           Interested people reach you here. Your number stays hidden until you allow it.
         </p>
       </div>

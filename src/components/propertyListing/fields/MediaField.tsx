@@ -166,7 +166,7 @@ export function MediaField({ field }: { field: FieldConfig }) {
     <div className="space-y-3">
       <div>
         <p className="text-sm font-medium text-slate-800">{field.label}</p>
-        {field.helpText && <p className="text-xs text-slate-500">{field.helpText}</p>}
+        {field.helpText && <p className="text-sm text-slate-500">{field.helpText}</p>}
       </div>
 
       <label
@@ -184,7 +184,7 @@ export function MediaField({ field }: { field: FieldConfig }) {
             <span className="text-sm font-semibold text-slate-800">
               Optimizing photos ({compressProgress?.current} of {compressProgress?.total})...
             </span>
-            <span className="text-xs text-rose-600 font-medium flex items-center gap-1">
+            <span className="text-sm text-rose-600 font-medium flex items-center gap-1">
               <Sparkles className="h-3 w-3" />
               Making them load fast for buyers
             </span>
@@ -196,9 +196,9 @@ export function MediaField({ field }: { field: FieldConfig }) {
             </span>
             <span className="text-base font-bold text-slate-900 dark:text-white">Tap to add photos</span>
             {!items.some((m) => !m.error && !m.type.startsWith("video")) && (
-              <span className="rounded-full bg-rose-600 px-2.5 py-0.5 text-[11px] font-bold text-white">Required · add at least 1 photo</span>
+              <span className="rounded-full bg-rose-600 px-3 py-1 text-xs font-bold text-white">Required · add at least 1 photo</span>
             )}
-            <span className="text-xs text-slate-500">
+            <span className="text-sm text-slate-500">
               JPG, PNG or WEBP · We optimise them automatically
             </span>
           </>
@@ -309,7 +309,7 @@ export function MediaField({ field }: { field: FieldConfig }) {
       )}
 
       {items.length > 0 && (
-        <p className="text-xs text-slate-500">
+        <p className="text-sm text-slate-500">
           Tip: the cover photo is what buyers see first. Use a bright living-room or front view.
         </p>
       )}
