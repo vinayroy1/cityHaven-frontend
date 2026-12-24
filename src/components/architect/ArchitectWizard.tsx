@@ -1,6 +1,7 @@
 "use client";
 
 import { StepTrack } from "@/components/listingEngine/StepTrack";
+import { StepEndCard, useInView } from "@/components/listingEngine/StepEndCard";
 import { useListingFunnel } from "@/lib/listingFunnel";
 import { submitCopy, toastSubmitOutcome } from "@/lib/listingReview";
 import React from "react";
@@ -121,6 +122,7 @@ export function ArchitectWizard({ data, onDone, onCreated, mode = "setup" }: { d
   const [stepIdx, setStepIdx] = React.useState(0);
   const [errors, setErrors] = React.useState<Record<string, string>>({});
   const [save, { isLoading: saving }] = useSaveMyArchitectMutation();
+  const [endRef, endInView] = useInView();
   const [submit, { isLoading: submitting }] = useSubmitMyArchitectMutation();
   // 6 sections on 4 pages: About you + Location, Services + Pricing, Photos, Contact.
   const sections = STEPS;
@@ -634,8 +636,21 @@ export function ArchitectWizard({ data, onDone, onCreated, mode = "setup" }: { d
       </section>
 
       {/* Footer actions: fixed to the bottom on mobile, inline on desktop */}
+      {/* Mobile: end-of-step card right under the form; the fixed bar steps aside while it is on screen. */}
+      <StepEndCard
+        innerRef={endRef}
+        className="sm:hidden"
+        step={stepIdx + 1}
+        total={steps.length}
+        isLast={stepIdx === steps.length - 1}
+        primary={
+          stepIdx < steps.length - 1
+            ? { label: has("photos") && !(form.workGallery ?? []).length ? "Skip for now" : "Save & continue", onClick: () => void next(), busy: saving, disabled: busy }
+            : { label: mode === "edit" ? "Save changes" : copy.button, onClick: () => void finish(), busy, disabled: busy }
+        }
+      />
       <div aria-hidden className="h-24 sm:hidden" />
-      <div className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-2 border-t border-slate-200 bg-white/95 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 backdrop-blur dark:border-slate-800 dark:bg-slate-950/95 sm:static sm:z-auto sm:mt-4 sm:border-0 sm:bg-transparent sm:px-0 sm:pb-0 sm:pt-0 sm:backdrop-blur-none dark:sm:bg-transparent">
+      <div className={cn(endInView && "max-sm:pointer-events-none max-sm:translate-y-full", "fixed inset-x-0 bottom-0 z-40 flex items-center gap-2 border-t border-slate-200 bg-white/95 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 backdrop-blur dark:border-slate-800 dark:bg-slate-950/95 sm:static sm:z-auto sm:mt-4 sm:border-0 sm:bg-transparent sm:px-0 sm:pb-0 sm:pt-0 sm:backdrop-blur-none dark:sm:bg-transparent transition-transform duration-200")}>
         <button type="button" className={cn(secondaryBtn, "hidden sm:inline-flex")} onClick={() => go(Math.max(0, stepIdx - 1))} disabled={stepIdx === 0 || busy}>
           <ArrowLeft className="h-4 w-4" /> <span className="hidden sm:inline">Back</span>
         </button>

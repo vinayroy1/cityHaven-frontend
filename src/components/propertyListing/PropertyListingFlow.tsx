@@ -555,6 +555,19 @@ export function PropertyListingFlow({
   const displaySteps = useMemo(() => (isCoworking ? withCoworkingText(listingSteps) : listingSteps), [isCoworking]);
   const step = displaySteps[stepIndex];
   const isLast = stepIndex === listingSteps.length - 1;
+  // The sticky bar hides while the end-of-step block is on screen (one clear Continue at a time).
+  const [endEl, setEndEl] = useState<HTMLDivElement | null>(null);
+  const [endInView, setEndInView] = useState(false);
+  useEffect(() => {
+    const el = endEl;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([e]) => setEndInView(e.isIntersecting), { threshold: 0.4 });
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      setEndInView(false);
+    };
+  }, [endEl]);
   const stepLabels = useMemo(() => displaySteps.map((s) => s.label), [displaySteps]);
   // Funnel tracking for new listings by the public (not edits, admin or staff-assisted listings).
   const funnel = useListingFunnel("property", { steps: stepLabels, stepIndex, disabled: adminMode || isAssisted || Boolean(propertyId) });
@@ -950,6 +963,88 @@ export function PropertyListingFlow({
     );
   }
 
+  const saveDraftNow = () => {
+    const currentVals = form.getValues();
+    dispatch(saveDraft(currentVals));
+    if (!propertyId) persistDraft({ form: currentVals, step: stepIndex }, storageKey);
+    toast.success("Draft saved.");
+  };
+  const primaryLabel = isLast ? (busy ? "Saving…" : propertyId ? "Update listing" : "Post listing") : "Save & continue";
+  const primaryAction = isLast ? handlePublish : handleNext;
+  const primaryDisabled = isLast ? busy || isViewerInSelectedOrg : isViewerInSelectedOrg;
+  const remaining = step.kind !== "custom" && !isLast ? missingRequiredFields.length : 0;
+  const primaryClass =
+    "bg-rose-600 font-bold text-white shadow-xs hover:bg-rose-700 dark:bg-rose-600 dark:text-white dark:hover:bg-rose-700";
+
+  /** Buttons in the sticky bar. */
+  const renderActions = () => (
+    <>
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        disabled={stepIndex === 0}
+        onClick={() => goToStep(Math.max(0, stepIndex - 1))}
+        className="hidden px-4 lg:inline-flex"
+      >
+        Back
+      </Button>
+      <div className="flex items-center gap-1.5 sm:gap-2">
+        {remaining > 0 && (
+          <span className="mr-1 hidden items-center gap-1.5 rounded-full border border-amber-200/90 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700 sm:inline-flex dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-amber-500" />
+            {remaining} mandatory remaining
+          </span>
+        )}
+        <Button type="button" variant="outline" size="sm" className="px-2.5 text-xs sm:px-4 sm:text-sm" onClick={saveDraftNow}>
+          Save draft
+        </Button>
+        <Button type="button" size="sm" className={cn(primaryClass, "px-3.5 text-xs sm:px-6 sm:text-sm")} onClick={primaryAction} disabled={primaryDisabled}>
+          {primaryLabel}
+        </Button>
+      </div>
+    </>
+  );
+
+  /** End of the step, right under the last field: where users land when they scroll down. */
+  const endOfStep = (
+    <div
+      ref={setEndEl}
+      className="mt-6 rounded-2xl border-2 border-rose-200 bg-gradient-to-br from-rose-50 via-white to-amber-50 p-4 sm:p-5 dark:border-rose-900/60 dark:from-rose-950/30 dark:via-slate-900 dark:to-slate-900"
+    >
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <p className="text-xs font-semibold uppercase tracking-wider text-rose-600 dark:text-rose-400">
+            Step {stepIndex + 1} of {listingSteps.length}
+          </p>
+          <p className="mt-0.5 text-base font-bold text-slate-900 dark:text-white">
+            {isLast ? "All set? Post your listing" : "End of this step"}
+          </p>
+          <p className="mt-0.5 text-sm text-slate-600 dark:text-slate-400">
+            {remaining > 0
+              ? `${remaining} required ${remaining === 1 ? "field" : "fields"} left above.`
+              : isLast
+                ? "Review the details, then post."
+                : "Continue to the next step."}
+          </p>
+        </div>
+        <div className="flex w-full gap-2 sm:w-auto">
+          {stepIndex > 0 && (
+            <Button type="button" variant="ghost" onClick={() => goToStep(stepIndex - 1)} className="hidden sm:inline-flex">
+              Back
+            </Button>
+          )}
+          <Button type="button" variant="outline" onClick={saveDraftNow} className="flex-1 sm:flex-none">
+            Save draft
+          </Button>
+          <Button type="button" onClick={primaryAction} disabled={primaryDisabled} className={cn(primaryClass, "flex-[2] sm:flex-none sm:px-8")}>
+            {primaryLabel}
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+
   return (
     <FormProvider {...form}>
       <MobileStepBar
@@ -1121,6 +1216,7 @@ export function PropertyListingFlow({
                 <ListingContactCard value={contact} onChange={setContact} country={contactCountry()} errors={contactErrors} />
               )}
 
+              {endOfStep}
             </form>
           </div>
         </div>
@@ -1129,62 +1225,16 @@ export function PropertyListingFlow({
       {isLast && !propertyId && !adminMode && (
         <CreditCostNote action="PROPERTY_POST" label="Posting this listing" what="post this listing" className="mt-4" />
       )}
-      {/* sticky action bar */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/90 backdrop-blur dark:border-slate-800 dark:bg-slate-950/90 lg:sticky lg:bottom-4 lg:mt-4 lg:rounded-2xl lg:border">
+      {/* Sticky action bar: hidden while the in-page end-of-step block is on screen, so there is one clear Continue. */}
+      <div
+        aria-hidden={endInView}
+        className={cn(
+          "fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/90 backdrop-blur transition-transform duration-200 dark:border-slate-800 dark:bg-slate-950/90 lg:sticky lg:bottom-4 lg:mt-4 lg:rounded-2xl lg:border",
+          endInView && "pointer-events-none translate-y-full lg:hidden",
+        )}
+      >
         <div className="mx-auto flex max-w-6xl items-center justify-end lg:justify-between gap-2 px-3 py-2.5 sm:gap-3 sm:px-6 sm:py-3">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            disabled={stepIndex === 0}
-            onClick={() => goToStep(Math.max(0, stepIndex - 1))}
-            className="hidden px-4 lg:inline-flex"
-          >
-            Back
-          </Button>
-          <div className="flex items-center gap-1.5 sm:gap-2">
-            {step.kind !== "custom" && missingRequiredFields.length > 0 && !isLast && (
-              <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-amber-200/90 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300 mr-1">
-                <span className="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse" />
-                {missingRequiredFields.length} mandatory remaining
-              </span>
-            )}
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="px-2.5 sm:px-4 text-xs sm:text-sm"
-              onClick={() => {
-                const currentVals = form.getValues();
-                dispatch(saveDraft(currentVals));
-                if (!propertyId) persistDraft({ form: currentVals, step: stepIndex }, storageKey);
-                toast.success("Draft saved.");
-              }}
-            >
-              Save draft
-            </Button>
-            {isLast ? (
-              <Button
-                type="button"
-                size="sm"
-                className="bg-rose-600 px-3.5 sm:px-6 hover:bg-rose-700 text-xs sm:text-sm font-bold text-white shadow-xs dark:bg-rose-600 dark:hover:bg-rose-700 dark:text-white"
-                onClick={handlePublish}
-                disabled={busy || isViewerInSelectedOrg}
-              >
-                {busy ? "Saving…" : propertyId ? "Update listing" : "Post listing"}
-              </Button>
-            ) : (
-              <Button
-                type="button"
-                size="sm"
-                className="bg-rose-600 px-3.5 sm:px-6 hover:bg-rose-700 text-xs sm:text-sm font-bold text-white shadow-xs dark:bg-rose-600 dark:hover:bg-rose-700 dark:text-white"
-                onClick={handleNext}
-                disabled={isViewerInSelectedOrg}
-              >
-                Save &amp; continue
-              </Button>
-            )}
-          </div>
+          {renderActions()}
         </div>
       </div>
     </FormProvider>

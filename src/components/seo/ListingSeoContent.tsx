@@ -103,6 +103,17 @@ export function listingMetadata(
 }
 
 /** Below a listing form: H2 + intro, then the full SEO copy (steps, FAQs, guides, cities). */
+/** Clear break after the listing form, so the copy below reads as extra info, not more of the form. */
+function FormEndDivider() {
+  return (
+    <div className="flex items-center gap-3 text-center text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+      <span className="h-px flex-1 bg-slate-300 dark:bg-slate-700" />
+      Listing form ends above · Helpful info below
+      <span className="h-px flex-1 bg-slate-300 dark:bg-slate-700" />
+    </div>
+  );
+}
+
 export function ListingPostSeo({
   seoKey,
   cityContext,
@@ -122,12 +133,13 @@ export function ListingPostSeo({
   const heading = fitHeading(cityContext ? cityHeading(s.h1, s.cityH1, listingPlaceName(cityContext)) : s.h1);
   return (
     <div className="border-t border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950">
-      <div className="mx-auto w-full max-w-6xl px-4 pt-10 sm:px-6 lg:px-8">
-        <h2 className="text-2xl font-black tracking-tight text-slate-950 sm:text-3xl dark:text-white">{heading}</h2>
+      <div className="mx-auto w-full max-w-6xl px-4 pt-6 sm:px-6 lg:px-8">
+        <FormEndDivider />
+        <h2 className="mt-8 text-2xl font-black tracking-tight text-slate-950 sm:text-3xl dark:text-white">{heading}</h2>
         <p className="mt-3 max-w-3xl text-sm leading-relaxed text-slate-600 dark:text-slate-300">{s.intro}</p>
       </div>
       {children}
-      <ListingSeoDetails seoKey={seoKey} showCta={false} city={cityContext && listingPlaceName(cityContext)} extraFaqs={extraFaqs} parentCity={parentCity} />
+      <ListingSeoDetails seoKey={seoKey} divider={false} showCta={false} city={cityContext && listingPlaceName(cityContext)} extraFaqs={extraFaqs} parentCity={parentCity} />
     </div>
   );
 }
@@ -197,12 +209,15 @@ const BENEFIT_TINTS = [
 export function ListingSeoDetails({
   seoKey,
   showCta = true,
+  divider = true,
   extraFaqs = [],
   city,
   parentCity,
 }: {
   seoKey: ListingSeoKey;
   showCta?: boolean;
+  /** Show the "form ends above" divider first (off when a wrapper already shows it). */
+  divider?: boolean;
   /** City name on city pages: puts the city into the section headings. */
   city?: string;
   /**
@@ -224,6 +239,7 @@ export function ListingSeoDetails({
   const eyebrow = "text-xs font-semibold uppercase tracking-wider text-rose-600 dark:text-rose-400";
   return (
     <section aria-label={`About ${s.navLabel.toLowerCase()}`} className="mx-auto w-full max-w-6xl space-y-16 px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
+      {divider && <FormEndDivider />}
       <FaqJsonLd faqs={faqs} />
       <script
         type="application/ld+json"
@@ -328,8 +344,8 @@ export function ListingSeoDetails({
           </div>
         </div>
         <div className="divide-y divide-slate-200 overflow-hidden rounded-2xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
-          {faqs.map((f, i) => (
-            <details key={f.q} className="group" open={i === 0}>
+          {faqs.map((f) => (
+            <details key={f.q} className="group">
               <summary className="flex cursor-pointer list-none items-start justify-between gap-4 px-5 py-4 text-[15px] font-semibold text-slate-900 transition hover:bg-slate-50 group-open:text-rose-700 dark:text-white dark:hover:bg-slate-800/60 dark:group-open:text-rose-400 [&::-webkit-details-marker]:hidden">
                 <span>{f.q}</span>
                 <ChevronDown className="mt-0.5 h-5 w-5 shrink-0 text-slate-400 transition-transform group-open:rotate-180 group-open:text-rose-600" aria-hidden />

@@ -62,6 +62,7 @@ import { SearchableSelect } from "@/components/propertyListing/SearchableSelect"
 import { gateImageForUpload } from "@/lib/utils/imageCompression";
 import { prefillCountryCode, type ListingPlacePrefill } from "@/lib/listingPlacePrefill";
 import { CreditCostNote } from "@/components/billing/CreditCostNote";
+import { StepEndCard, useInView } from "@/components/listingEngine/StepEndCard";
 
 const ROOM_TYPES = ["Private Room", "Shared Room (Twin)", "Shared Room (3+)", "Whole Flat"];
 const BHK_OPTIONS = [1, 2, 3, 4, 5];
@@ -155,6 +156,7 @@ export function FlatmateListingWizard({
   const [getPresignedUploadUrl] = useGetPresignedUploadUrlMutation();
 
   const [step, setStep] = useState(1);
+  const [endRef, endInView] = useInView();
   // Funnel tracking (public posts only; staff-assisted posts pass onSaved).
   const askContact = !loggedIn && !onSaved;
   const [contactErrors, setContactErrors] = useState<ListingContactErrors>({});
@@ -1464,9 +1466,23 @@ export function FlatmateListingWizard({
         <CreditCostNote action="FLATMATE_POST" label="Posting this listing" what="post this listing" className="mt-6" />
       )}
 
+      {/* Mobile: end-of-step card right under the form; the fixed bar steps aside while it is on screen. */}
+      <StepEndCard
+        innerRef={endRef}
+        className="sm:hidden"
+        step={step}
+        total={LAST_STEP}
+        isLast={step === LAST_STEP}
+        primary={
+          step < LAST_STEP
+            ? { label: "Continue", onClick: handleNextStep }
+            : { label: isSubmitting ? "Publishing..." : "Publish listing", onClick: handleSubmit, busy: isSubmitting, disabled: isSubmitting }
+        }
+      />
+
       {/* Navigation: one clear row. Mobile: fixed to the bottom, small "Back" + wide primary button. */}
       <div aria-hidden className="h-24 sm:hidden" />
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/80 bg-white/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:pb-0 backdrop-blur sm:static sm:z-auto sm:mt-8 sm:border-t sm:bg-transparent sm:px-0 sm:pt-5 sm:backdrop-blur-none dark:border-slate-800 dark:bg-slate-950/95 sm:dark:bg-transparent">
+      <div className={`${endInView ? "max-sm:pointer-events-none max-sm:translate-y-full " : ""}transition-transform duration-200 fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/80 bg-white/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:pb-0 backdrop-blur sm:static sm:z-auto sm:mt-8 sm:border-t sm:bg-transparent sm:px-0 sm:pt-5 sm:backdrop-blur-none dark:border-slate-800 dark:bg-slate-950/95 sm:dark:bg-transparent`}>
         <div className="flex items-center gap-3 sm:justify-between">
           {step > 1 ? (
             <Button

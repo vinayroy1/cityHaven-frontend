@@ -23,6 +23,7 @@ import { SaveStatusPill } from "./SaveStatusPill";
 import { ScoreCard } from "./ScoreCard";
 import { SectionRenderer } from "./SectionRenderer";
 import { StickyActionBar } from "./StickyActionBar";
+import { StepEndCard, useInView } from "./StepEndCard";
 import { Stepper } from "./Stepper";
 import { StepTrack } from "./StepTrack";
 import { PresignUploadProvider, UploadProvider, type Uploader } from "./uploadContext";
@@ -302,6 +303,7 @@ function ShellInner<V extends FormValues>({
     goToIndex(n);
   };
   const back = idx > 0 ? () => goToIndex(idx - 1) : undefined;
+  const [endRef, endInView] = useInView();
   // The page's top back arrow (and the phone's back gesture) steps back through the wizard first.
   const backRef = useRef(back);
   backRef.current = back;
@@ -471,8 +473,32 @@ function ShellInner<V extends FormValues>({
     </button>
   );
 
+  /** Mobile only: the bar is inline on desktop already, right under the form. */
+  const endCard = (
+    <StepEndCard
+      innerRef={endRef}
+      className="lg:hidden"
+      step={idx + 1}
+      total={visibleSteps.length}
+      isLast={isLast}
+      onBack={back}
+      hint={isLast && !readiness.canSubmit ? missingNote : undefined}
+      primary={
+        isLast
+          ? { label: submitLabel, onClick: () => void finish("submit"), busy: busy === "submit", disabled: !readiness.canSubmit || busy !== null }
+          : { label: layout === "steps" ? "Save & continue" : "Next", onClick: next }
+      }
+      secondary={
+        isLast && readiness.canSubmit
+          ? { label: publishLabel, onClick: () => void finish("publish"), busy: busy === "publish", disabled: !readiness.canPublish || busy !== null }
+          : undefined
+      }
+    />
+  );
+
   const actionBar = (
     <StickyActionBar
+      mobileHidden={endInView}
       onBack={back}
       status={statusPill}
       tone={layout === "steps" ? "brand" : "neutral"}
@@ -563,6 +589,7 @@ function ShellInner<V extends FormValues>({
                 {stepContent}
               </section>
 
+              {endCard}
               {actionBar}
               {isLast && !readiness.canSubmit && <p className="mt-2 text-center text-xs text-slate-500">{missingNote}</p>}
               {exitHref && (
@@ -678,7 +705,9 @@ function ShellInner<V extends FormValues>({
                   )}
                 </div>
 
+                {endCard}
                 <StickyActionBar
+                  mobileHidden={endInView}
                   onBack={back}
                   status={statusPill}
                   extra={

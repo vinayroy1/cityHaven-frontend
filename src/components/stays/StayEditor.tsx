@@ -22,6 +22,7 @@ import { getSelectedCountry } from "@/lib/country/countryStore";
 import { gateImageForUpload } from "@/lib/utils/imageCompression";
 import { prefillCountryCode, type ListingPlacePrefill } from "@/lib/listingPlacePrefill";
 import { isCreditGateError } from "@/lib/quickSignup";
+import { StepEndCard, useInView } from "@/components/listingEngine/StepEndCard";
 
 const emptyRoom = (): StayRoom => ({
   name: "",
@@ -384,6 +385,7 @@ export function StayEditor({
 }) {
   const router = useRouter();
   const save = useSaveStay();
+  const [endRef, endInView] = useInView();
   // Single-page form: funnel tracks open / blockers / publish for new public listings only.
   const funnel = useListingFunnel("stay", { disabled: Boolean(stay) || Boolean(onSaved) });
   // New stays start in the portal country (header switcher); editing keeps the stay's own country.
@@ -678,8 +680,20 @@ export function StayEditor({
         </div>
       </Card>
 
+      {/* End of the form: the sticky bar steps aside while this is on screen. */}
+      <StepEndCard
+        innerRef={endRef}
+        step={1}
+        total={1}
+        isLast
+        title={stay?.status === "PUBLISHED" ? "Done editing?" : "All set? Publish your stay"}
+        hint={problems.length ? `To publish: ${problems[0]}` : "Ready to publish ✓"}
+        secondary={{ label: "Save draft", onClick: () => submit(false), disabled: save.isPending }}
+        primary={{ label: stay?.status === "PUBLISHED" ? "Save changes" : "Publish", onClick: () => submit(true), busy: save.isPending }}
+      />
+
       {/* Sticky actions */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur dark:border-slate-800 dark:bg-slate-900/95">
+      <div className={`${endInView ? "pointer-events-none translate-y-full " : ""}transition-transform duration-200 fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur dark:border-slate-800 dark:bg-slate-900/95`}>
         <div className="mx-auto flex max-w-3xl items-center gap-2">
           <p className="hidden min-w-0 flex-1 truncate text-xs text-slate-500 sm:block">
             {problems.length ? `To publish: ${problems[0]}` : "Ready to publish ✓"}

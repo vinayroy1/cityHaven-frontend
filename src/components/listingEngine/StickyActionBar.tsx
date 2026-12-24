@@ -13,6 +13,7 @@ export function StickyActionBar({
   secondary,
   extra,
   tone = "neutral",
+  mobileHidden = false,
 }: {
   onBack?: () => void;
   backLabel?: string;
@@ -23,9 +24,16 @@ export function StickyActionBar({
   extra?: React.ReactNode;
   /** "brand": rose primary button (step-card layout). */
   tone?: "neutral" | "brand";
+  /** Slide the mobile bar away (the in-page end-of-step card is on screen instead). */
+  mobileHidden?: boolean;
 }) {
   return (
-    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 backdrop-blur dark:border-slate-800 dark:bg-slate-950/95 lg:static lg:mt-6 lg:rounded-2xl lg:border lg:px-5 lg:pb-3">
+    <div
+      className={cn(
+        "fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 backdrop-blur transition-transform duration-200 dark:border-slate-800 dark:bg-slate-950/95 lg:static lg:mt-6 lg:rounded-2xl lg:border lg:px-5 lg:pb-3",
+        mobileHidden && "max-lg:pointer-events-none max-lg:translate-y-full",
+      )}
+    >
       <div className="mx-auto flex max-w-3xl items-center gap-2">
         {onBack ? (
           <button
