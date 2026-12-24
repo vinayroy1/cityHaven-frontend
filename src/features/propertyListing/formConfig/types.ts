@@ -55,6 +55,10 @@ export type Option = {
   icon?: string;
   visibleWhen?: Condition;
   disabledIf?: Condition;
+  /** chip-radio: options sharing a group are shown under that heading. */
+  group?: string;
+  /** chip-radio: other fields set along with this option (e.g. a property type sets its category). */
+  sets?: Record<string, string>;
 };
 
 export type FieldConfig = {

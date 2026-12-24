@@ -12,9 +12,16 @@ const SHORT_SUBTYPE: Record<string, string> = {
   "independent-builder-floor": "Builder Floor",
   "1rk-studio-apartment": "1 RK / Studio",
   "serviced-apartment": "Serviced Flat",
-  "plot-land-res": "Plot / Land",
+  "plot-land-res": "Residential plot",
   "farmhouse": "Farmhouse",
-  "residential-other": "Other",
+  "residential-other": "Other home",
+  // Plain words for owners ("Retail" / "Hospitality" are portal jargon).
+  "retail": "Shop / Showroom",
+  "plot-land-com": "Commercial plot",
+  "storage": "Warehouse / Godown",
+  "industry": "Factory / Industrial",
+  "hospitality": "Hotel / Guest house",
+  "commercial-other": "Other business property",
 };
 
 const subtypesFor = (typeSlug: "residential" | "commercial" | "pg"): Option[] =>
@@ -80,11 +87,13 @@ export const basicDetailsStep: StepConfig = {
       title: "What kind of property is it?",
       fields: [
         {
+          // Not asked any more: owners found "Residential / Commercial" confusing. The property type
+          // below sets it (option.sets), so the saved value, search and every condition are unchanged.
           id: "context.resCom",
           label: "Property category",
           type: "chip-radio",
           required: true,
-          visibleWhen: { field: "context.listingType", notEquals: "PG" },
+          visibleWhen: { field: "context.listingType", equals: "__never__" },
           options: [
             { value: "RESIDENTIAL", label: "Residential" },
             { value: "COMMERCIAL", label: "Commercial" },
@@ -92,22 +101,21 @@ export const basicDetailsStep: StepConfig = {
         },
         {
           id: "context.propertySubTypeSlug",
-          label: "Property type",
+          label: "What are you listing?",
           type: "chip-radio",
           required: true,
           options: [
             ...subtypesFor("residential").map((o) => ({
               ...o,
-              visibleWhen: {
-                and: [
-                  { field: "context.listingType", notEquals: "PG" },
-                  { field: "context.resCom", equals: "RESIDENTIAL" },
-                ],
-              },
+              group: "For living · Residential",
+              sets: { "context.resCom": "RESIDENTIAL" },
+              visibleWhen: { field: "context.listingType", notEquals: "PG" },
             })),
             ...subtypesFor("commercial").map((o) => ({
               ...o,
-              visibleWhen: { field: "context.resCom", equals: "COMMERCIAL" },
+              group: "For business · Commercial",
+              sets: { "context.resCom": "COMMERCIAL" },
+              visibleWhen: { field: "context.listingType", notEquals: "PG" },
             })),
             ...subtypesFor("pg").map((o) => ({
               ...o,
@@ -147,7 +155,7 @@ export const basicDetailsStep: StepConfig = {
           options: [
             { value: "OWNER", label: "Owner / Family" },
             { value: "AGENT", label: "Broker / Agent" },
-            { value: "BUILDER", label: "Builder / Developer" },
+            { value: "BUILDER", label: "Builder / Developer", visibleWhen: preset("isNotPG") }, // PGs are run by owners or brokers
             // Co-working centres are usually listed by the operator who runs them, not the building owner.
             { value: "OPERATOR", label: "Co-working Operator", visibleWhen: preset("isCoworking") },
           ],

@@ -227,7 +227,8 @@ const allProfileSections: StepConfig["sections"] = [
           id: "amenities.furnishing",
           label: "Furnishing status",
           type: "chip-radio",
-          required: true,
+          // Optional for PG: nearly all are furnished, and "In the room" says what's there.
+          requiredWhen: preset("isNotPG"),
           options: furnishingOptions,
         },
         ...furnishingItems.map<FieldConfig>((item) => ({
@@ -246,9 +247,10 @@ const allProfileSections: StepConfig["sections"] = [
           type: "chip-flags",
           numericFlags: true,
           hideOptionalTag: true,
-          visibleWhen: { and: [preset("isPG"), { field: "amenities.furnishing", in: ["SEMI_FURNISHED", "FULLY_FURNISHED"] }] },
+          // Shown unless the PG is marked unfurnished (furnishing is optional for PG).
+          visibleWhen: { and: [preset("isPG"), { field: "amenities.furnishing", notEquals: "UNFURNISHED" }] },
           options: [
-            ["bed", "Bed"], ["wardrobe", "Wardrobe"], ["ac", "AC"], ["geyser", "Geyser"], ["fans", "Fan"],
+            ["wardrobe", "Wardrobe"], ["ac", "AC"], ["geyser", "Geyser"], ["fans", "Fan"],
             ["lights", "Lights"], ["refrigerator", "Fridge"], ["tv", "TV"], ["washingMachine", "Washing machine"],
           ].map(([key, label]) => ({ value: `amenities.furnishingDetails.${key}`, label })),
         },

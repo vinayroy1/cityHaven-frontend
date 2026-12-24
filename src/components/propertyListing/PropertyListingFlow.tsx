@@ -50,6 +50,7 @@ import type { PropertyListingFormValues, PropertyLocationBlock } from "@/types/p
 import type { FieldPath } from "react-hook-form";
 import dynamic from "next/dynamic";
 import { Stepper } from "./Stepper";
+import { PROPERTY_SUBTYPES } from "@/constants/backend-schema";
 import { MobileStepBar } from "./MobileStepBar";
 import { PropertyScore } from "./PropertyScore";
 import { SectionRenderer } from "./SectionRenderer";
@@ -82,6 +83,12 @@ import { getSelectedCountry } from "@/lib/country/countryStore";
 import { CreditCostNote } from "@/components/billing/CreditCostNote";
 
 const PG_SUBTYPES = ["pg-private-room", "pg-shared-room", "pg-bed"];
+/** The type picker sets category + type together: keep the type when it already belongs to the new category. */
+const subtypeFitsCategory = (subType: string | undefined, resCom: string | undefined) => {
+  if (!subType) return false;
+  const typeSlug = PROPERTY_SUBTYPES.find((s) => s.slug === subType)?.propertyTypeSlug;
+  return typeSlug === (resCom === "COMMERCIAL" ? "commercial" : "residential");
+};
 /** Where the admin store keeps the signed-in staff profile. */
 const STAFF_KEY = "awasio_admin_current_staff";
 
@@ -463,7 +470,7 @@ export function PropertyListingFlow({
       form.setValue("context.propertySubTypeSlug", plotSwap, { shouldDirty: true });
       form.setValue("context.propertySubCategorySlug", "", { shouldDirty: true });
       form.setValue("context.locatedInsideSlug", "", { shouldDirty: true });
-    } else if (resComChanged) {
+    } else if (resComChanged && !subtypeFitsCategory(subType, resCom)) {
       form.setValue("context.propertySubTypeSlug", "", { shouldDirty: true });
       form.setValue("context.propertySubCategorySlug", "", { shouldDirty: true });
       form.setValue("context.locatedInsideSlug", "", { shouldDirty: true });

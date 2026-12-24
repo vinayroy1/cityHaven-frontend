@@ -118,7 +118,8 @@ export const predicates: Record<string, Predicate> = {
   hasBhkConfig,
 
   // ---- Area ----
-  showAreaSection: (v) => anyDwelling(v) || isCommercial(v) || isPlot(v) || isWarehouse(v),
+  // Not PG: tenants compare rent per bed and sharing, not square feet (and owners rarely know the figure).
+  showAreaSection: (v) => !isPG(v) && (anyDwelling(v) || isCommercial(v) || isPlot(v) || isWarehouse(v)),
   showBuiltUpArea: (v) => (anyDwelling(v) || isCommercial(v)) && !isPlot(v) && !isWarehouse(v),
   showCarpetArea: (v) => (anyDwelling(v) || isOffice(v) || isRetail(v)) && !isPlot(v),
   // super built-up is a building-unit concept (loading/common area) — not for villas/farmhouses
@@ -128,7 +129,8 @@ export const predicates: Record<string, Predicate> = {
 
   // ---- Rooms & layout ----
   showBedrooms: hasBhkConfig, // BHK selector — hidden for studio/plot
-  showBathrooms: (v) => (isResidential(v) && !isPlot(v)) || isPG(v) || isHospitality(v),
+  // Not PG: a building-wide count means little to a tenant; "Attached washroom" covers what they ask.
+  showBathrooms: (v) => !isPG(v) && ((isResidential(v) && !isPlot(v)) || isHospitality(v)),
   showBalconies: (v) => isResidential(v) && !isPlot(v),
   showKitchenType: (v) => isResidential(v) && !isPlot(v),
   showFloorNumber: (v) => isBuildingUnit(v), // "property on floor" — only inside a building

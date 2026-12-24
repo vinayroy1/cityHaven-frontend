@@ -23,6 +23,7 @@ import { areaUnitOptions, monthOptions } from "@/features/propertyListing/formCo
 import type { FieldConfig, FormValues, Option } from "@/features/propertyListing/formConfig/types";
 import { suggestDescription, suggestTitle } from "@/features/propertyListing/formConfig/derive";
 import type { PropertyListingFormValues } from "@/types/propertyListing.types";
+import type { FieldPath } from "react-hook-form";
 import { chip as chipCls, errorText, fieldLabel, helpText as helpCls } from "../theme";
 import { amountToWords } from "./numberToWords";
 import { getCountry } from "@/config/countries";
@@ -354,10 +355,13 @@ export function FieldRenderer({ field: rawField, values }: Props) {
           rules={rules}
           render={({ field: rhf }) => (
             <Labelled label={field.label} required={required} error={error} helpText={field.helpText}>
+              {(options.some((o) => o.group) ? groupOptions(options) : [{ group: "", items: options }]).map(({ group, items }, gi) => (
+              <div key={group || "all"} className={cn(group && gi > 0 && "mt-5 border-t border-slate-100 pt-4 dark:border-slate-800")}>
+              {group && <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">{group}</p>}
               <div
-                className={chipGrid(options)}
+                className={chipGrid(items)}
               >
-                {options.map((o) => {
+                {items.map((o) => {
                   const active = String(rhf.value ?? "") === String(o.value);
                   return (
                     <Chip
@@ -368,6 +372,14 @@ export function FieldRenderer({ field: rawField, values }: Props) {
                       // (unless the field is optional, where clearing is allowed)
                       onClick={() => {
                         const nextVal = active && !required && !field.requiredWhen ? "" : o.value;
+                        // Set linked fields first (same render), so watchers see the pair change together.
+                        if (o.sets && nextVal !== "") {
+                          for (const [path, val] of Object.entries(o.sets)) {
+                            if (form.getValues(path as FieldPath<PropertyListingFormValues>) !== val) {
+                              form.setValue(path as FieldPath<PropertyListingFormValues>, val as never, { shouldDirty: true });
+                            }
+                          }
+                        }
                         rhf.onChange(nextVal);
                         if (field.id === "context.resCom" && nextVal !== rhf.value) {
                           form.setValue("context.propertySubTypeSlug", "", { shouldDirty: true });
@@ -398,6 +410,8 @@ export function FieldRenderer({ field: rawField, values }: Props) {
                   );
                 })}
               </div>
+              </div>
+              ))}
             </Labelled>
           )}
         />
@@ -854,4 +868,16 @@ function PriceField({
       )}
     </div>
   );
+}
+
+/** Options under their group headings, in first-seen order. */
+function groupOptions<O extends { group?: string }>(options: O[]): { group: string; items: O[] }[] {
+  const out: { group: string; items: O[] }[] = [];
+  for (const o of options) {
+    const g = o.group ?? "";
+    const hit = out.find((x) => x.group === g);
+    if (hit) hit.items.push(o);
+    else out.push({ group: g, items: [o] });
+  }
+  return out;
 }
