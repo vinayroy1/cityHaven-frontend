@@ -6,12 +6,13 @@ import myExtra from "@/data/listing-cities-my-extra.json";
 import ieExtra from "@/data/listing-cities-ie-extra.json";
 import auExtra from "@/data/listing-cities-au-extra.json";
 import usExtra from "@/data/listing-cities-us-extra.json";
+import chExtra from "@/data/listing-cities-ch-extra.json";
 
 export interface ListingCity {
   slug: string;
   city: string;
   state: string;
-  country: "India" | "Nepal" | "Bangladesh" | "Sri Lanka" | "UAE" | "United Kingdom" | "Malaysia" | "Ireland" | "Australia" | "United States";
+  country: "India" | "Nepal" | "Bangladesh" | "Sri Lanka" | "UAE" | "United Kingdom" | "Malaysia" | "Ireland" | "Australia" | "United States" | "Switzerland";
   /** Backend locality-guide key when it differs from slug (outside India: "{cc}/{city}"). */
   guideKey?: string;
   /** Has city-level listing pages only: no locality pages (/<path>/<city>/<locality>). */
@@ -372,6 +373,8 @@ export const LISTING_CITIES_IE_EXTRA = cityOnlyList(ieExtra, "Ireland");
 export const LISTING_CITIES_AU_EXTRA = cityOnlyList(auExtra, "Australia");
 /** Every US city in the 50 states and DC (7,522): city pages only. */
 export const LISTING_CITIES_US_EXTRA = cityOnlyList(usExtra, "United States");
+/** Every Swiss city in the 26 cantons (1,112): city pages only. */
+export const LISTING_CITIES_CH_EXTRA = cityOnlyList(chExtra, "Switzerland");
 
 const CITY_BY_SLUG = new Map<string, ListingCity>(
   [
@@ -380,6 +383,7 @@ const CITY_BY_SLUG = new Map<string, ListingCity>(
     ...LISTING_CITIES_IE_EXTRA,
     ...LISTING_CITIES_AU_EXTRA,
     ...LISTING_CITIES_US_EXTRA,
+    ...LISTING_CITIES_CH_EXTRA,
     ...LISTING_CITIES_INDIA_EXTRA,
     ...LISTING_CITIES_AE_EXTRA,
     ...LISTING_CITIES_NP_EXTRA,

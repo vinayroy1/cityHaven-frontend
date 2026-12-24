@@ -5,6 +5,7 @@ import {
   LISTING_CITIES_AE_EXTRA,
   LISTING_CITIES_AU_EXTRA,
   LISTING_CITIES_US_EXTRA,
+  LISTING_CITIES_CH_EXTRA,
   LISTING_CITIES_IE_EXTRA,
   LISTING_CITIES_MY_EXTRA,
   LISTING_CITIES_NP_EXTRA,
@@ -105,6 +106,7 @@ const WORLD_CITY_FILES: ReadonlyArray<{ file: string; cities: readonly ListingCi
   { file: "listing-cities-my-1.xml", cities: LISTING_CITIES_MY_EXTRA },
   { file: "listing-cities-ie-1.xml", cities: LISTING_CITIES_IE_EXTRA },
   { file: "listing-cities-au-1.xml", cities: LISTING_CITIES_AU_EXTRA },
+  { file: "listing-cities-ch-1.xml", cities: LISTING_CITIES_CH_EXTRA }, // 1,112 × 23 = 25,576
   // US: 7,522 cities × 23 page types, split 1,900 cities a file (≤ 43,700 URLs each).
   ...Array.from({ length: Math.ceil(LISTING_CITIES_US_EXTRA.length / 1900) }, (_, i) => ({
     file: `listing-cities-us-${i + 1}.xml`,

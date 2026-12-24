@@ -1,6 +1,6 @@
 // GENERATED from awasio-backend/src/config/countryRegistry.ts. Do not edit by hand:
 // change the backend file, then run `npm run countries:sync` in awasio-backend.
-// registry-sha256: 6ee6c6680203894feec1b82f719568b5e1f233be1c5398f6a1ea82304e5996dc
+// registry-sha256: 747f8db218f92105bf2c05bdeeeba213185a5702e9e352fe181cb6055a2fbe8d
 
 /**
  * Country registry: the MASTER copy. Everything that differs by country (money, phone,
@@ -15,7 +15,7 @@
  * India ("IN") is the default everywhere, so existing data behaves exactly as before.
  */
 
-export type CountryCode = "IN" | "NP" | "BD" | "LK" | "AE" | "AU" | "GB" | "SG" | "IE" | "NZ" | "MY" | "SA" | "QA" | "KW" | "OM" | "BH" | "US";
+export type CountryCode = "IN" | "NP" | "BD" | "LK" | "AE" | "AU" | "GB" | "SG" | "IE" | "NZ" | "MY" | "SA" | "QA" | "KW" | "OM" | "BH" | "US" | "CH";
 
 /** Products that can be switched on or off per country. */
 export type CountryFeature =
@@ -460,6 +460,24 @@ const ENTRIES: Record<CountryCode, CountryEntry> = {
     features: ALL_FEATURES,
     seo: { urlPrefix: "us", hreflang: "en-US", defaultCity: "New York City", popularCities: ["New York City","Los Angeles","Chicago","Houston","Miami","San Francisco","Seattle","Austin"], ogLocale: "en_US" },
     payments: { taxLabel: "Sales tax" },
+  },
+  CH: {
+    code: "CH",
+    name: "Switzerland",
+    flag: "🇨🇭",
+    timeZone: "Europe/Zurich",
+    money: { currency: "CHF", symbol: "CHF", locale: "en-CH", bigNumbers: "million" },
+    phone: { code: "+41", pattern: /^7[5-9]\d{7}$/, example: "78 123 45 67", digits: 9 },
+    address: {
+      regionLabel: "Canton",
+      regions: ["Aargau","Appenzell Ausserrhoden","Appenzell Innerrhoden","Basel-Landschaft","Basel-Stadt","Bern","Fribourg","Geneva","Glarus","Graubünden","Jura","Lucerne","Neuchâtel","Nidwalden","Obwalden","Schaffhausen","Schwyz","Solothurn","St. Gallen","Thurgau","Ticino","Uri","Valais","Vaud","Zug","Zurich"],
+      postalLabel: "Postcode",
+      postalPattern: /^\d{4}$/,
+    },
+    legal: { rera: false, rentalAgreement: false },
+    features: ALL_FEATURES,
+    seo: { urlPrefix: "ch", hreflang: "en-CH", defaultCity: "Zürich", popularCities: ["Zürich","Geneva","Basel","Lausanne","Bern","Winterthur","Luzern","Lugano"] },
+    payments: { taxLabel: "VAT" },
   },
 };
 
