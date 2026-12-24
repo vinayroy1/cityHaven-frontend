@@ -1,7 +1,9 @@
 "use client";
 
 import { useListingFunnel } from "@/lib/listingFunnel";
-import { requestListingSignup, isCreditGateError } from "@/lib/quickSignup";
+import { requestListingSignup, isCreditGateError, isLoggedIn } from "@/lib/quickSignup";
+import type { CountryCode } from "@/config/countries";
+import { ListingContactCard, checkListingContact, loadListingContact, saveListingContact, type ListingContact, type ListingContactErrors } from "./ListingContactCard";
 import type { ListingPreset } from "@/constants/listingSeo";
 import type { ListingCity } from "@/constants/listingCities";
 
@@ -556,6 +558,35 @@ export function PropertyListingFlow({
   const stepLabels = useMemo(() => displaySteps.map((s) => s.label), [displaySteps]);
   // Funnel tracking for new listings by the public (not edits, admin or staff-assisted listings).
   const funnel = useListingFunnel("property", { steps: stepLabels, stepIndex, disabled: adminMode || isAssisted || Boolean(propertyId) });
+
+  // Logged-out posters give their name, mobile + email on step 1: pre-fills the signup popup at publish (only a
+  // password left) and lets the funnel show who stopped. Not saved on the listing.
+  const askContactAllowed = !adminMode && !isAssisted && !propertyId;
+  const [loggedIn, setLoggedIn] = useState(true);
+  useEffect(() => {
+    const sync = () => setLoggedIn(isLoggedIn());
+    sync();
+    window.addEventListener("auth-change", sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener("auth-change", sync);
+      window.removeEventListener("storage", sync);
+    };
+  }, []);
+  const [contact, setContactState] = useState<ListingContact>({ name: "", mobile: "", email: "" });
+  const [contactErrors, setContactErrors] = useState<ListingContactErrors>({});
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- read once from this browser after mount
+    setContactState(loadListingContact());
+  }, []);
+  const setContact = (c: ListingContact) => {
+    setContactState(c);
+    saveListingContact(c);
+    setContactErrors({});
+  };
+  const askContact = askContactAllowed && !loggedIn;
+  const sentContactRef = useRef("");
+  const contactCountry = () => String(form.getValues("location.countryCode") || "IN").toUpperCase() as CountryCode;
   const busy = submitState.isLoading || updateState.isLoading;
 
   const requiredFieldsMeta = useMemo(() => {
@@ -589,7 +620,7 @@ export function PropertyListingFlow({
     // Login page (back to this page, where the saved draft restores) only if the popup can't open.
     const fallback = `/login?redirect=${encodeURIComponent(window.location.pathname || "/post-property-free")}`;
     funnel.loginWall();
-    void requestListingSignup("your property", fallback).then((ok) => {
+    void requestListingSignup("your property", fallback, { name: contact.name.trim(), mobile: contact.mobile, email: contact.email, country: contactCountry() }).then((ok) => {
       if (ok) onSignedIn?.();
     });
     return true;
@@ -653,6 +684,20 @@ export function PropertyListingFlow({
       scrollToField(PHOTO_FIELD);
       toast.error(PHOTO_ERROR);
       return;
+    }
+    if (askContact && stepIndex === 0) {
+      const r = checkListingContact(contact, contactCountry());
+      if (!("ok" in r)) {
+        setContactErrors(r);
+        document.getElementById("listing-contact")?.scrollIntoView({ behavior: "smooth", block: "center" });
+        toast.error("Please add your name, mobile number and email.");
+        return;
+      }
+      const key = `${r.ok}|${contact.email.trim().toLowerCase()}`;
+      if (sentContactRef.current !== key) {
+        sentContactRef.current = key;
+        funnel.contact(r.ok, contact.email.trim(), contact.name.trim());
+      }
     }
     dispatch(saveDraft(form.getValues()));
     goToStep(Math.min(listingSteps.length - 1, stepIndex + 1));
@@ -1033,7 +1078,7 @@ export function PropertyListingFlow({
               )}
 
               {step.kind !== "custom" &&
-                (step.sections ?? []).map((section, i, all) => {
+                (step.sections ?? []).filter((x) => !x.afterLocation).map((section, i, all) => {
                   const firstMore = section.group === "more" && !all.slice(0, i).some((x) => x.group === "more");
                   return (
                     <React.Fragment key={section.id}>
@@ -1063,6 +1108,17 @@ export function PropertyListingFlow({
                   {adminMode && <AdminDeduplicationAlert />}
                   <LocationStep />
                 </div>
+              )}
+
+              {/* Required questions pulled into Basics from the later steps (price, BHK, photos…), after the location. */}
+              {(step.sections ?? [])
+                .filter((x) => x.afterLocation)
+                .map((section, i, list) => (
+                  <SectionRenderer key={section.id} section={section} values={values ?? {}} index={(step.sections ?? []).length - list.length + i + 1} />
+                ))}
+
+              {stepIndex === 0 && askContact && (
+                <ListingContactCard value={contact} onChange={setContact} country={contactCountry()} errors={contactErrors} />
               )}
 
             </form>

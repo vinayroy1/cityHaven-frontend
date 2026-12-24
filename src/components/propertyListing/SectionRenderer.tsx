@@ -10,7 +10,7 @@ import { isFieldFilled } from "@/features/propertyListing/formConfig/validation"
 import { FieldRenderer } from "./fields/FieldRenderer";
 import { sectionCard } from "./theme";
 
-const FULL_WIDTH_TYPES = new Set(["textarea", "chip-radio", "chip-multi", "chip-add", "media", "price", "brokerage", "coworking-plans"]);
+const FULL_WIDTH_TYPES = new Set(["textarea", "chip-radio", "chip-multi", "chip-add", "chip-flags", "media", "price", "brokerage", "coworking-plans"]);
 
 export function SectionRenderer({
   section,
@@ -144,7 +144,10 @@ export function SectionRenderer({
                   ? section.mobileColumns === 2
                     ? "col-span-2"
                     : "sm:col-span-2"
-                  : undefined,
+                  : // A switch row (label + switch) is too cramped at half width on a phone.
+                    field.type === "toggle" && section.mobileColumns === 2
+                    ? "col-span-2 sm:col-span-1"
+                    : undefined,
                 "min-w-0 transition-all duration-300 rounded-xl",
               )}
             >

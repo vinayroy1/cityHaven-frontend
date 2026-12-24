@@ -125,8 +125,14 @@ function SectionBody({ section }: { section: SectionConfig }) {
     <section
       aria-labelledby={section.title ? headerId : undefined}
       data-section-id={section.id}
+      data-highlight={section.highlight ? "" : undefined}
       data-requires={isCustom ? required.map((r) => r.id).join(" ") : undefined}
-      className={cn(sectionCard, "scroll-mt-28 space-y-4", hasError && "border-rose-300 dark:border-rose-800")}
+      className={cn(
+        sectionCard,
+        "scroll-mt-28 space-y-4",
+        section.highlight && "border-2 border-rose-200 bg-gradient-to-br from-rose-50 via-white to-amber-50 shadow-md shadow-rose-100/60 dark:border-rose-900/60 dark:from-rose-950/30 dark:via-slate-900 dark:to-slate-900 dark:shadow-none",
+        hasError && "border-rose-300 dark:border-rose-800",
+      )}
     >
       {section.collapsible ? (
         <button type="button" aria-expanded={!collapsed} onClick={() => setCollapsed((c) => !c)} className="block w-full text-left">
@@ -157,7 +163,7 @@ function SectionBody({ section }: { section: SectionConfig }) {
               <MissingComponent name={section.component} />
             )
           ) : (
-            <div className={cn("grid gap-4", section.mobileColumns === 2 ? "grid-cols-2" : "sm:grid-cols-2")}>
+            <div className={cn("grid gap-4", section.mobileColumns === 2 ? "grid-cols-2" : "grid-cols-1 sm:grid-cols-2")}>
               {visibleFields.map((f) => (
                 <FieldRenderer key={f.id} field={f} />
               ))}

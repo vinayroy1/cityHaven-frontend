@@ -48,6 +48,7 @@ export const interiorStorageKey = (profileId?: number | null) => `${INTERIOR_STO
 export type InteriorVerticalDeps = {
   load: VerticalConfig<InteriorWizardValues>["load"];
   saveSection: (section: InteriorWizardSection, values: InteriorWizardValues) => Promise<void>;
+  deferSaves?: () => boolean;
   submit: (values: InteriorWizardValues) => Promise<void>;
   publish: (values: InteriorWizardValues) => Promise<void>;
   customComponents?: Record<string, ComponentType<CustomStepProps<InteriorWizardValues>>>;
@@ -97,6 +98,7 @@ export function createInteriorVertical(deps: Partial<InteriorVerticalDeps> = {})
     saveSection: deps.saveSection
       ? (stepId, values) => deps.saveSection!(stepId as InteriorWizardSection, values)
       : notWired("saveSection"),
+    deferSaves: deps.deferSaves,
     submit: deps.submit ?? notWired("submit"),
     publish: deps.publish ?? notWired("publish"),
   };

@@ -114,9 +114,8 @@ export const LISTING_SEO: Record<ListingSeoKey, ListingSeo> = {
     intro:
       "Awasio is a free property listing site for owners and brokers. Post a flat listing, apartment listing, house, villa, PG, plot, shop or office as a rental listing or a sell listing, and reach verified tenants and buyers directly, with no listing fee and 0% commission to Awasio.",
     steps: [
-      { title: "Add property details", text: "Pick rent or sale, the property type, location, size, price and amenities." },
-      { title: "Upload photos", text: "Add clear photos of every room. Listings with photos get far more enquiries." },
-      { title: "Go live and get enquiries", text: "After a quick quality check your listing goes live and verified tenants or buyers contact you directly." },
+      { title: "Add property details and price", text: "Pick rent or sale, the property type, location, size and price." },
+      { title: "Add photos and go live", text: "Add clear photos and any extras. After a quick quality check, verified tenants or buyers contact you directly." },
     ],
     benefits: [
       { title: "100% free listing", text: "Posting a property costs nothing, and every new account gets 1,000 free credits." },

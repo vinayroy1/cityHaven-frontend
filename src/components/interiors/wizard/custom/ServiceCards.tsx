@@ -125,7 +125,7 @@ export default function ServiceCards({ values, form, props }: CustomStepProps<In
             )}
           </Field>
           {!compact && (
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <Field label="Smallest project" hint="sq.ft">
               {(id) => (
                 <input id={id} inputMode="numeric" className={inputCls} placeholder="e.g. 400" value={cap.minSqft ?? ""} onChange={(e) => setPath(form, "services.areaCapacity.minSqft", toNum(e.target.value))} />

@@ -148,7 +148,7 @@ function SpecRowEditor({
   const isBoard = row.category === "BOARD" || row.category === "COUNTERTOP";
   return (
     <div className="rounded-xl border border-slate-200 p-3 dark:border-slate-800">
-      <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_1fr_auto]">
         <Field label="Material">
           {() =>
             materials.length ? (

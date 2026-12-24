@@ -14,11 +14,13 @@ export type QuickSignupRequest = {
   fallbackHref?: string;
   /** "listing": posting flows (email required, "continue" wording; verify can wait until publish). */
   purpose?: "contact" | "listing";
+  /** Already typed on the form (e.g. listing step 1): filled into the popup so only a password remains. */
+  prefill?: { name?: string; mobile?: string; email?: string; country?: CountryCode };
 };
 
 /** Signed out: open the signup popup for a posting flow. Resolves true once signed in. */
-export function requestListingSignup(what: string, fallbackHref: string): Promise<boolean> {
-  return requestQuickSignup({ what, fallbackHref, purpose: "listing" });
+export function requestListingSignup(what: string, fallbackHref: string, prefill?: QuickSignupRequest["prefill"]): Promise<boolean> {
+  return requestQuickSignup({ what, fallbackHref, purpose: "listing", prefill });
 }
 export type VerifyRequest = { reason?: "DAILY_LIMIT" | "CREDITS" | "ACTION" | "PROMPT"; message?: string };
 

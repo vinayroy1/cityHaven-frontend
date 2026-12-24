@@ -26,6 +26,7 @@ export const portfolioStep: StepConfig = {
     {
       id: "gallery",
       title: "Work gallery",
+      highlight: true,
       description: "No project details needed: select many photos of your work at once. 3 or more photos can stand in for a project.",
       fields: [
         {

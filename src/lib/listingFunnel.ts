@@ -140,6 +140,8 @@ export type ListingFunnel = {
   photo: (ok: boolean, data?: { count?: number; message?: string }) => void;
   draftResumed: () => void;
   draftSaved: () => void;
+  /** Logged-out poster typed a mobile / email on the form (so a drop-off can be followed up). */
+  contact: (mobile: string, email?: string, name?: string) => void;
 };
 
 /**
@@ -236,6 +238,7 @@ export function useListingFunnel(
       photo: (ok, data) => send(ok ? "photo_upload" : "photo_error", { data }),
       draftResumed: () => send("draft_resume"),
       draftSaved: () => send("save_draft"),
+      contact: (mobile, email, name) => send("contact_given", { data: { mobile, ...(email ? { email } : {}), ...(name ? { name } : {}) } }, true),
     }),
     [form, send],
   );

@@ -38,6 +38,8 @@ export type FieldType =
   | "chip-radio"
   | "chip-multi"
   | "chip-add"
+  /** Chips that each switch their own yes/no field (option value = that field's path); the field id itself is not stored. */
+  | "chip-flags"
   | "toggle"
   | "checkbox"
   | "measure"
@@ -88,6 +90,8 @@ export type FieldConfig = {
   weight?: number;
   /** clear the value when `visibleWhen` becomes false. Default true. */
   resetOnHide?: boolean;
+  /** chip-flags: also set this yes/no field to whether any chip is on (e.g. parkingAvailable). */
+  anyFlagPath?: string;
   /** chip-add: label shown on the add pill ("Pooja Room" -> "+ Pooja Room"). */
   meta?: Record<string, unknown>;
 };
@@ -109,6 +113,8 @@ export type SectionConfig = {
   defaultCollapsed?: boolean;
   /** "more": optional extras, shown collapsed under a "More details (optional)" heading; nothing in it is required. */
   group?: "more";
+  /** Rendered after the location block (questions pulled into Basics from later steps). */
+  afterLocation?: boolean;
   fields: FieldConfig[];
 };
 

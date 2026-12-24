@@ -89,7 +89,7 @@ export default function TeamManager({ values, form, props }: CustomStepProps<Int
         />
       ) : (
         <>
-          <ul className="grid gap-3 sm:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {members.map((m) => (
               <li key={m.id} className={cn("flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900", !m.isPublic && "opacity-60")}>
                 {m.photo ? (

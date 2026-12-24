@@ -162,7 +162,9 @@ export const predicates: Record<string, Predicate> = {
   // ---- Lifts & parking ----
   showParking: (v) => !isPlot(v),
   showLift: (v) => isApartmentOrBuilder(v) || isServiced(v) || isOffice(v) || isRetail(v) || isHospitality(v),
-  showLiftCounts: (v) => isApartmentOrBuilder(v) || isOffice(v) || isRetail(v) || isHospitality(v),
+  // Lift / parking counts only matter for commercial buildings; homes just say "lift: yes" and the parking kind.
+  showLiftCounts: (v) => isOffice(v) || isRetail(v) || isHospitality(v),
+  showParkingCount: (v) => isOffice(v) || isRetail(v) || isHospitality(v),
   showLiftsAndParking: (v) => !isPlot(v),
   showPgSection: isPG,
   isPgBedBasis: (v) => isPG(v) && str(getValue(v, "details.pricingBasis")) !== "PER_ROOM",

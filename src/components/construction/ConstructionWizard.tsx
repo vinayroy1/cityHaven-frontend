@@ -1,5 +1,6 @@
 "use client";
 
+import { StepTrack } from "@/components/listingEngine/StepTrack";
 import { useListingFunnel } from "@/lib/listingFunnel";
 import { submitCopy, toastSubmitOutcome } from "@/lib/listingReview";
 import { SearchableSelect } from "@/components/propertyListing/SearchableSelect";
@@ -11,13 +12,18 @@ import { CountryStateSelects, countryFromName } from "@/components/propertyListi
 import { PropertyListingCitySelector } from "@/components/propertyListing/PropertyListingCitySelector";
 import { PropertyListingLocalitySelector } from "@/components/propertyListing/PropertyListingLocalitySelector";
 import { getStoredUserContact } from "@/lib/auth/storedUser";
+import { getAuthToken } from "@/lib/auth/assistedSession";
+import { requestListingSignup } from "@/lib/quickSignup";
+import { loginUrlForCurrentPage } from "@/lib/auth/loginRedirect";
 import { groupWizardSections, WizardPartHeading } from "@/components/common/wizardPages";
 
 /**
- * 3 pages: company + location + contact first (everything a customer needs to reach you), then
- * services + pricing, then photos with the publish button. No separate review page.
+ * 2 pages: company + location + contact first (everything a customer needs to reach you), then
+ * services + pricing + photos with the publish button. No separate review page.
+ * Logged out: nothing is saved until publish, where the signup popup opens pre-filled with the
+ * name, mobile and email from page 1.
  */
-const CONSTRUCTION_PAGE_GROUPS = [["basics", "location", "contact"], ["services", "pricing"], ["photos"]] as const;
+const CONSTRUCTION_PAGE_GROUPS = [["basics", "location", "contact"], ["services", "pricing", "photos"]] as const;
 import { cn } from "@/components/ui/utils";
 import { useSaveMyConstructionMutation, useSubmitMyConstructionMutation } from "@/features/construction/api";
 import {
@@ -127,6 +133,7 @@ function stepErrors(step: StepId, f: ConstructionSave): Record<string, string> {
   if (step === "pricing" && !f.quoteOnly && !savablePackages(f.packages).length) e.packages = "Add a rate (₹100 or more per sq.ft) to at least one package, or choose 'price on request'";
   if (step === "contact" && !PHONE_RE.test(cleanPhone(f.phone ?? ""))) e.phone = "Enter a valid 10-digit mobile number";
   if (step === "contact" && f.whatsapp && !PHONE_RE.test(cleanPhone(f.whatsapp))) e.whatsapp = "Enter a valid WhatsApp number or leave it empty";
+  if (step === "contact" && (f.ownerName ?? "").trim().length < 2) e.ownerName = "Enter your name";
   return e;
 }
 
@@ -141,9 +148,9 @@ export function ConstructionWizard({ data, onDone, onCreated, mode = "setup" }: 
   const [save, { isLoading: saving }] = useSaveMyConstructionMutation();
   const [submit, { isLoading: submitting }] = useSubmitMyConstructionMutation();
   const infra = form.segment === "INFRA";
-  // 6 sections on 3 pages: Company + Location + Contact, Services + Pricing, Photos & publish.
+  // 6 sections on 2 pages: Company + Location + Contact, Services + Pricing + Photos & publish.
   const sections = infra ? INFRA_STEPS : STEPS;
-  const steps = groupWizardSections(sections, CONSTRUCTION_PAGE_GROUPS, { basics: `${sections[0].label} & contact` });
+  const steps = groupWizardSections(sections, CONSTRUCTION_PAGE_GROUPS, { basics: `${sections[0].label} & contact`, services: infra ? "Projects & photos" : "Services, pricing & photos" });
   const step = steps[stepIdx];
   // Funnel tracking for first-time setup (not edits); inline field errors are recorded as blockers.
   const funnelSteps = steps.map((s) => s.label);
@@ -216,6 +223,12 @@ export function ConstructionWizard({ data, onDone, onCreated, mode = "setup" }: 
       setErrors(e);
       return;
     }
+    // Logged out: keep going without saving; everything is saved at publish, after sign-up.
+    if (!getAuthToken() && mode === "setup") {
+      if (stepIdx === 0) funnel.contact(cleanPhone(form.phone ?? ""), form.email?.trim() || undefined, form.ownerName?.trim() || undefined);
+      go(stepIdx + 1);
+      return;
+    }
     const saved = await persist();
     if (!saved) return;
     if (stepIdx < steps.length - 1) go(stepIdx + 1);
@@ -230,6 +243,14 @@ export function ConstructionWizard({ data, onDone, onCreated, mode = "setup" }: 
         setErrors(e);
         return;
       }
+    }
+    if (!getAuthToken()) {
+      const ok = await requestListingSignup("your listing", loginUrlForCurrentPage(), {
+        name: form.ownerName?.trim() || undefined,
+        mobile: cleanPhone(form.phone ?? "") || undefined,
+        email: form.email?.trim() || undefined,
+      });
+      if (!ok) return;
     }
     const saved = await persist();
     if (!saved) return;
@@ -261,22 +282,9 @@ export function ConstructionWizard({ data, onDone, onCreated, mode = "setup" }: 
   return (
     <div ref={top} className="scroll-mt-24">
       {/* Progress */}
-      <ol className="mb-5 grid grid-cols-3 gap-1.5" aria-label="Steps">
-        {steps.map((s, i) => (
-          <li key={s.id}>
-            <button
-              type="button"
-              onClick={() => i < stepIdx && go(i)}
-              disabled={i > stepIdx}
-              aria-current={i === stepIdx ? "step" : undefined}
-              className="group w-full text-left disabled:cursor-default"
-            >
-              <span className={cn("block h-1.5 rounded-full transition", i <= stepIdx ? "bg-rose-600" : "bg-slate-200 dark:bg-slate-800")} />
-              <span className={cn("mt-1.5 hidden text-[11px] font-semibold sm:block", i === stepIdx ? "text-rose-600" : "text-slate-500")}>{s.label}</span>
-            </button>
-          </li>
-        ))}
-      </ol>
+      <div className="mb-5 rounded-2xl border border-slate-200 bg-white p-2 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+        <StepTrack steps={steps} current={stepIdx} maxVisited={stepIdx} onNavigate={(i) => i < stepIdx && go(i)} />
+      </div>
 
       <section className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-7 dark:border-slate-800 dark:bg-slate-900">
         <p className="text-xs font-semibold uppercase tracking-wider text-rose-600">Step {stepIdx + 1} of {steps.length}</p>
@@ -341,9 +349,6 @@ export function ConstructionWizard({ data, onDone, onCreated, mode = "setup" }: 
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="Business name" required htmlFor="c-name" error={errors.businessName}>
                   <input id="c-name" className={inputCls} maxLength={120} placeholder={infra ? "e.g. Shree Ram Infra Projects Pvt Ltd" : "e.g. Shree Ram Constructions"} value={form.businessName ?? ""} onChange={(e) => set("businessName", e.target.value)} />
-                </Field>
-                <Field label="Owner / contact person" htmlFor="c-owner">
-                  <input id="c-owner" className={inputCls} maxLength={120} value={form.ownerName ?? ""} onChange={(e) => set("ownerName", e.target.value)} />
                 </Field>
                 <Field label="Working since (year)" htmlFor="c-year">
                   <input id="c-year" inputMode="numeric" className={inputCls} placeholder="e.g. 2012" maxLength={4} value={form.yearEstablished ?? ""} onChange={(e) => set("yearEstablished", toInt(e.target.value))} />
@@ -685,7 +690,10 @@ export function ConstructionWizard({ data, onDone, onCreated, mode = "setup" }: 
           <WizardPartHeading page={step} part="contact" sections={sections} />
           {has("contact") && (
             <>
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <Field label="Your name" required htmlFor="c-contact-name" error={errors.ownerName}>
+                  <input id="c-contact-name" className={inputCls} maxLength={120} autoComplete="name" placeholder="Full name" value={form.ownerName ?? ""} onChange={(e) => set("ownerName", e.target.value)} />
+                </Field>
                 <Field label="Mobile number" required htmlFor="c-phone" error={errors.phone}>
                   <div className="relative">
                     <span className="pointer-events-none absolute inset-y-1.5 left-1.5 flex items-center rounded-lg bg-slate-100 px-2.5 text-sm font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">+91</span>

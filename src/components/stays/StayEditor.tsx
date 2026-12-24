@@ -8,7 +8,7 @@ import React, { useMemo, useRef, useState } from "react";
 import { TimePicker } from "@/components/common/TimePicker";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Bath, BedDouble, Copy, ExternalLink, HeartHandshake, ImagePlus, PhoneCall, Link2, Loader2, Plus, ShieldCheck, Snowflake, Sparkles, Star, Trash2, Wind, X } from "lucide-react";
+import { ArrowLeft, Bath, BedDouble, Copy, ExternalLink, HeartHandshake, ImagePlus, IndianRupee, PhoneCall, Link2, Loader2, Plus, ShieldCheck, Snowflake, Sparkles, Star, Trash2, Wind, X } from "lucide-react";
 import { toast } from "sonner";
 import { PropertyListingCitySelector } from "@/components/propertyListing/PropertyListingCitySelector";
 import { PropertyListingLocalitySelector } from "@/components/propertyListing/PropertyListingLocalitySelector";
@@ -103,16 +103,17 @@ function toPayload(v: StayInput, publish?: boolean): Partial<StayInput> {
 
 const input =
   "h-11 w-full min-w-0 rounded-xl border border-slate-200 bg-white px-3 text-sm font-normal text-slate-900 outline-none transition text-ellipsis placeholder:font-normal placeholder:text-slate-400 focus:border-rose-500 focus:ring-4 focus:ring-rose-500/10 dark:border-slate-700 dark:bg-slate-950 dark:text-white";
-const label = "text-xs font-bold text-slate-700 dark:text-slate-300";
+const label = "text-sm font-bold text-slate-700 dark:text-slate-300";
 
-function Card({ n, title, hint, children }: { n: number; title: string; hint?: string; children: React.ReactNode }) {
+function Card({ n, title, hint, children, highlight, badge }: { n: number; title: string; hint?: string; children: React.ReactNode; highlight?: boolean; badge?: React.ReactNode }) {
   return (
-    <section className="rounded-3xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5 dark:border-slate-800 dark:bg-slate-900">
+    <section className={highlight ? "rounded-3xl border-2 border-rose-200 bg-linear-to-br from-rose-50 via-white to-amber-50 p-4 shadow-md shadow-rose-100 sm:p-5 dark:border-rose-900/60 dark:from-rose-950/30 dark:via-slate-900 dark:to-slate-900 dark:shadow-none" : "rounded-3xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5 dark:border-slate-800 dark:bg-slate-900"}>
       <div className="mb-4 flex items-start gap-3">
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-900 text-sm font-black text-white dark:bg-white dark:text-slate-900">{n}</span>
-        <div>
-          <h2 className="text-base font-bold text-slate-900 dark:text-white">{title}</h2>
-          {hint && <p className="text-xs text-slate-500">{hint}</p>}
+        <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-black text-white ${highlight ? "bg-rose-600" : "bg-slate-900 dark:bg-white dark:text-slate-900"}`}>{n}</span>
+        <div className="min-w-0 flex-1">
+          {badge}
+          <h2 className="text-lg font-bold text-slate-900 dark:text-white">{title}</h2>
+          {hint && <p className="mt-0.5 text-sm text-slate-500">{hint}</p>}
         </div>
       </div>
       {children}
@@ -125,7 +126,7 @@ function Toggle({ on, onChange, children }: { on: boolean; onChange: (v: boolean
     <button
       type="button"
       onClick={() => onChange(!on)}
-      className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+      className={`rounded-full border px-3.5 py-2 text-sm font-semibold transition ${
         on ? "border-rose-600 bg-rose-600 text-white" : "border-slate-200 bg-white text-slate-700 hover:border-rose-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
       }`}
     >
@@ -171,10 +172,10 @@ function PhotoStrip({ photos, onChange, sub, max = 12 }: { photos: string[]; onC
   return (
     <div className="flex flex-wrap gap-2">
       {photos.map((p, i) => (
-        <div key={p} className="group relative h-20 w-24 overflow-hidden rounded-xl bg-slate-100">
+        <div key={p} className="group relative h-24 w-28 overflow-hidden rounded-xl bg-slate-100 shadow-xs sm:h-28 sm:w-36">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={p} alt="" className="h-full w-full object-cover" />
-          {i === 0 && <span className="absolute left-1 top-1 rounded bg-black/60 px-1 text-[9px] font-bold text-white">Cover</span>}
+          {i === 0 && <span className="absolute left-1 top-1 rounded bg-black/60 px-1 text-[11px] font-bold text-white">Cover</span>}
           <button
             type="button"
             onClick={() => onChange(photos.filter((x) => x !== p))}
@@ -186,9 +187,10 @@ function PhotoStrip({ photos, onChange, sub, max = 12 }: { photos: string[]; onC
         </div>
       ))}
       {photos.length < max && (
-        <label className="flex h-20 w-24 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-slate-300 text-[11px] font-semibold text-slate-500 hover:border-rose-400 hover:text-rose-600 dark:border-slate-700">
-          {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <ImagePlus className="h-5 w-5" />}
+        <label className={`flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-rose-300 bg-rose-50/60 text-sm font-bold text-rose-600 transition hover:border-rose-500 hover:bg-rose-50 dark:border-rose-800 dark:bg-rose-950/20 ${photos.length ? "h-24 w-28 sm:h-28 sm:w-36" : "h-36 w-full"}`}>
+          {busy ? <Loader2 className="h-7 w-7 animate-spin" /> : <ImagePlus className="h-7 w-7" />}
           {busy ? "Uploading" : "Add photos"}
+          {!photos.length && !busy && <span className="text-xs font-medium text-slate-500">JPG or PNG, up to {max} photos</span>}
           <input
             type="file"
             accept={IMAGE_ACCEPT}
@@ -273,79 +275,31 @@ function RoomEditor({ room, index, cc, onChange, onRemove, onDuplicate }: { room
         </div>
 
         {/* Pricing Model Selection */}
-        <div className="space-y-2 rounded-2xl border border-slate-200/80 bg-white/80 p-3 sm:col-span-2 dark:border-slate-750 dark:bg-slate-900/60">
-          <div>
-            <p className="text-xs font-bold text-slate-800 dark:text-slate-200">Room Tariff & Pricing Model</p>
-            <p className="text-[11px] text-slate-500">Choose how guests pay for this room type</p>
-          </div>
-
-          <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-            {/* Option 1: Standard Nightly Tariff */}
-            <button
-              type="button"
-              onClick={() => onChange({ ...room, isFree: false, donationBased: false, priceOnRequest: false })}
-              className={`flex min-w-0 flex-col items-start rounded-xl border p-2.5 text-left transition ${
-                !room.isFree && !room.donationBased && !room.priceOnRequest
-                  ? "border-rose-500 bg-rose-50/60 ring-2 ring-rose-500/20 dark:border-rose-500 dark:bg-rose-950/30"
-                  : "border-slate-200 bg-white hover:border-slate-300 dark:border-slate-800 dark:bg-slate-950"
-              }`}
-            >
-              <div className="flex items-center gap-1.5">
-                <span className="text-xs font-bold text-slate-900 dark:text-white">Fixed Nightly Rate</span>
-              </div>
-              <p className="mt-0.5 text-[11px] leading-snug text-slate-500 dark:text-slate-400">Regular hotel / room tariff (e.g. ₹1,200/night)</p>
-            </button>
-
-            {/* Option: Price on request (rate varies by season / guests / booking) */}
-            <button
-              type="button"
-              onClick={() => onChange({ ...room, isFree: false, donationBased: false, priceOnRequest: true })}
-              className={`flex min-w-0 flex-col items-start rounded-xl border p-2.5 text-left transition ${
-                room.priceOnRequest && !room.isFree && !room.donationBased
-                  ? "border-sky-500 bg-sky-50/60 ring-2 ring-sky-500/20 dark:border-sky-500 dark:bg-sky-950/30"
-                  : "border-slate-200 bg-white hover:border-slate-300 dark:border-slate-800 dark:bg-slate-950"
-              }`}
-            >
-              <div className="flex items-center gap-1.5">
-                <PhoneCall className="h-3.5 w-3.5 text-sky-600" />
-                <span className="text-xs font-bold text-slate-900 dark:text-white">Price on Request</span>
-              </div>
-              <p className="mt-0.5 text-[11px] leading-snug text-slate-500 dark:text-slate-400">Rate varies by season, guests or booking; guests call for today&apos;s rate</p>
-            </button>
-
-            {/* Option 2: Donation Based */}
-            <button
-              type="button"
-              onClick={() => onChange({ ...room, isFree: false, donationBased: true, priceOnRequest: false })}
-              className={`flex min-w-0 flex-col items-start rounded-xl border p-2.5 text-left transition ${
-                room.donationBased && !room.isFree
-                  ? "border-rose-500 bg-rose-50/60 ring-2 ring-rose-500/20 dark:border-rose-500 dark:bg-rose-950/30"
-                  : "border-slate-200 bg-white hover:border-slate-300 dark:border-slate-800 dark:bg-slate-950"
-              }`}
-            >
-              <div className="flex items-center gap-1.5">
-                <HeartHandshake className="h-3.5 w-3.5 text-amber-600" />
-                <span className="text-xs font-bold text-slate-900 dark:text-white">Donation Based</span>
-              </div>
-              <p className="mt-0.5 text-[11px] leading-snug text-slate-500 dark:text-slate-400">No fixed fee; voluntary contribution / dakshina</p>
-            </button>
-
-            {/* Option 3: Completely Free Stay */}
-            <button
-              type="button"
-              onClick={() => onChange({ ...room, isFree: true, donationBased: false, priceOnRequest: false, pricePerNight: null })}
-              className={`flex min-w-0 flex-col items-start rounded-xl border p-2.5 text-left transition ${
-                room.isFree
-                  ? "border-emerald-500 bg-emerald-50/60 ring-2 ring-emerald-500/20 dark:border-emerald-500 dark:bg-emerald-950/30"
-                  : "border-slate-200 bg-white hover:border-slate-300 dark:border-slate-800 dark:bg-slate-950"
-              }`}
-            >
-              <div className="flex items-center gap-1.5">
-                <Sparkles className="h-3.5 w-3.5 text-emerald-600" />
-                <span className="text-xs font-bold text-slate-900 dark:text-white">100% Free Stay</span>
-              </div>
-              <p className="mt-0.5 text-[11px] leading-snug text-slate-500 dark:text-slate-400">Charitable / pilgrim rest house (₹0/night)</p>
-            </button>
+        <div className="space-y-2.5 rounded-2xl border border-slate-200/80 bg-white/80 p-3 sm:col-span-2 dark:border-slate-750 dark:bg-slate-900/60">
+          <p className="text-sm font-bold text-slate-800 dark:text-slate-200">How do guests pay?</p>
+          <div role="radiogroup" className="grid grid-cols-2 gap-1 rounded-2xl bg-slate-100 p-1 lg:grid-cols-4 dark:bg-slate-800">
+            {(
+              [
+                { key: "fixed", label: "Fixed rate", Icon: IndianRupee, on: !room.isFree && !room.donationBased && !room.priceOnRequest, tone: "text-rose-600", patch: { isFree: false, donationBased: false, priceOnRequest: false } },
+                { key: "request", label: "On request", Icon: PhoneCall, on: room.priceOnRequest && !room.isFree && !room.donationBased, tone: "text-sky-600", patch: { isFree: false, donationBased: false, priceOnRequest: true } },
+                { key: "donation", label: "Donation", Icon: HeartHandshake, on: room.donationBased && !room.isFree, tone: "text-amber-600", patch: { isFree: false, donationBased: true, priceOnRequest: false } },
+                { key: "free", label: "Free stay", Icon: Sparkles, on: room.isFree, tone: "text-emerald-600", patch: { isFree: true, donationBased: false, priceOnRequest: false, pricePerNight: null } },
+              ] as const
+            ).map(({ key, label: text, Icon, on, tone, patch }) => (
+              <button
+                key={key}
+                type="button"
+                role="radio"
+                aria-checked={!!on}
+                onClick={() => onChange({ ...room, ...patch })}
+                className={`flex h-11 min-w-0 items-center justify-center gap-1.5 rounded-xl px-2 text-sm font-bold transition ${
+                  on ? "bg-white text-slate-900 shadow-sm ring-1 ring-slate-200 dark:bg-slate-950 dark:text-white dark:ring-slate-700" : "text-slate-500 hover:text-slate-800 dark:text-slate-400"
+                }`}
+              >
+                <Icon className={`h-4 w-4 shrink-0 ${on ? tone : ""}`} />
+                <span className="truncate">{text}</span>
+              </button>
+            ))}
           </div>
 
           {/* Pricing input fields if not 100% free */}
@@ -362,7 +316,7 @@ function RoomEditor({ room, index, cc, onChange, onRemove, onDuplicate }: { room
                   onChange={(e) => set("pricePerNight", num(e.target.value))}
                   placeholder={room.donationBased ? "Optional (e.g. 500)" : room.priceOnRequest ? "Optional (e.g. 800)" : "1200"}
                 />
-                {room.priceOnRequest && <span className="mt-1 block text-[10px] font-normal text-slate-500">Optional. Shows as &quot;From {sym}X&quot; and keeps you in price filters.</span>}
+                {room.priceOnRequest && <span className="mt-1 block text-[13px] font-normal text-slate-500">Optional. Shows as &quot;From {sym}X&quot; and keeps you in price filters.</span>}
               </label>
               <label className={label}>
                 Weekend rate ({sym})
@@ -410,7 +364,7 @@ function RoomEditor({ room, index, cc, onChange, onRemove, onDuplicate }: { room
         <label className={`${label} sm:col-span-2`}>
           Booking link for this room (optional)
           <input className={`${input} mt-1`} value={room.bookUrl ?? ""} onChange={(e) => set("bookUrl", e.target.value)} placeholder="https://…" />
-          {urlErr && <span className="mt-1 block text-[11px] font-semibold text-rose-600">{urlErr}</span>}
+          {urlErr && <span className="mt-1 block text-[13px] font-semibold text-rose-600">{urlErr}</span>}
         </label>
       </div>
     </div>
@@ -498,7 +452,7 @@ export function StayEditor({
         <ArrowLeft className="h-4 w-4" /> My stays
       </Link>
       <div className="rounded-3xl bg-gradient-to-br from-rose-600 to-amber-500 p-5 text-white">
-        <p className="text-[11px] font-bold uppercase tracking-wider text-white/80">{stay ? "Edit stay" : "List a stay — free"}</p>
+        <p className="text-[13px] font-bold uppercase tracking-wider text-white/80">{stay ? "Edit stay" : "List a stay — free"}</p>
         <h1 className="mt-1 text-2xl font-black">{v.name || "Your hotel, guest house or dharamshala"}</h1>
         <p className="mt-1 text-sm text-white/90">Add room types with nightly prices. Guests call, WhatsApp or book on your own links.</p>
       </div>
@@ -516,7 +470,7 @@ export function StayEditor({
             >
               <t.icon className={`h-5 w-5 ${v.type === t.value ? "text-rose-600" : "text-slate-500"}`} />
               <span className="text-sm font-bold text-slate-900 dark:text-white">{t.label}</span>
-              <span className="text-[11px] leading-tight text-slate-500">{t.blurb}</span>
+              <span className="text-[13px] leading-tight text-slate-500">{t.blurb}</span>
             </button>
           ))}
         </div>
@@ -612,7 +566,14 @@ export function StayEditor({
         </div>
       </Card>
 
-      <Card n={4} title="Property photos" hint="Front, reception, lobby, dining, view. The first photo is the cover.">
+      <Card
+        n={4}
+        highlight
+        title="Property photos"
+        hint="Front, reception, lobby, dining, view. The first photo is the cover."
+        badge={<span className="mb-1 inline-flex items-center gap-1 rounded-full bg-rose-600 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white">Most important · {v.photos.length}/20 added</span>}
+      >
+        <p className="mb-3 rounded-xl bg-amber-100/70 px-3 py-2 text-[13px] font-medium text-amber-900 dark:bg-amber-900/30 dark:text-amber-200">Stays with 5+ clear photos get far more enquiries.</p>
         <PhotoStrip photos={v.photos} onChange={(p) => setV((x) => ({ ...x, photos: p, coverImage: p[0] ?? null }))} sub="property" max={20} />
       </Card>
 
@@ -700,7 +661,7 @@ export function StayEditor({
                     <Trash2 className="h-4 w-4" />
                   </button>
                 </div>
-                {err && <p className="mt-1 px-1 text-[11px] font-semibold text-rose-600">{err}</p>}
+                {err && <p className="mt-1 px-1 text-[13px] font-semibold text-rose-600">{err}</p>}
               </div>
             );
           })}
@@ -713,7 +674,7 @@ export function StayEditor({
               <Plus className="h-3.5 w-3.5" /> Add booking link
             </button>
           )}
-          <p className="text-[11px] text-slate-500">Links must be your own listing on that site. We check the website matches the platform you choose.</p>
+          <p className="text-[13px] text-slate-500">Links must be your own listing on that site. We check the website matches the platform you choose.</p>
         </div>
       </Card>
 

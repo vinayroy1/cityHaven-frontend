@@ -24,6 +24,7 @@ import { ScoreCard } from "./ScoreCard";
 import { SectionRenderer } from "./SectionRenderer";
 import { StickyActionBar } from "./StickyActionBar";
 import { Stepper } from "./Stepper";
+import { StepTrack } from "./StepTrack";
 import { PresignUploadProvider, UploadProvider, type Uploader } from "./uploadContext";
 import { pageBg } from "./theme";
 import { scrollToPath, validateStep } from "./validateStep";
@@ -200,6 +201,7 @@ function ShellInner<V extends FormValues>({
     sectionOf,
     debounceMs,
     enabled: hydrated && !resume,
+    hold: vertical.deferSaves?.() ?? false,
     onChange: persistShadow,
   });
   useEffect(() => {
@@ -339,7 +341,8 @@ function ShellInner<V extends FormValues>({
     }
     setBusy(kind);
     try {
-      await autosave.flush();
+      // Held saves (logged out) go now: the first one asks for sign-up, then everything is saved.
+      if (!(await autosave.flush(true))) throw new Error(autosave.error || "Could not save your details. Please try again.");
       const v = form.getValues();
       if (kind === "submit") {
         await vertical.submit(v);
@@ -399,7 +402,7 @@ function ShellInner<V extends FormValues>({
       ))}
     </>
   );
-  const statusPill = <SaveStatusPill status={autosave.status} lastSavedAt={autosave.lastSavedAt} onRetry={() => void autosave.flush()} />;
+  const statusPill = <SaveStatusPill status={autosave.status} lastSavedAt={autosave.lastSavedAt} onRetry={() => void autosave.flush()} held={vertical.deferSaves?.() ?? false} />;
 
   const CustomStep = step?.kind === "custom" && step.component ? vertical.customComponents[step.component] : undefined;
 
@@ -539,34 +542,10 @@ function ShellInner<V extends FormValues>({
                 </div>
               )}
 
-              {/* Segmented progress: done / current / ahead; finished steps are tappable. */}
-              <ol className="mb-5 grid gap-1.5" style={{ gridTemplateColumns: `repeat(${visibleSteps.length}, minmax(0, 1fr))` }} aria-label="Steps">
-                {visibleSteps.map((s, i) => {
-                  const st = statusFor(s.id);
-                  return (
-                    <li key={s.id}>
-                      <button
-                        type="button"
-                        onClick={() => i <= maxVisited && i !== idx && goToIndex(i)}
-                        disabled={i > maxVisited}
-                        aria-current={i === idx ? "step" : undefined}
-                        aria-label={`Step ${i + 1}: ${s.label}`}
-                        className="group w-full text-left disabled:cursor-default"
-                      >
-                        <span
-                          className={cn(
-                            "block h-1.5 rounded-full transition",
-                            errorStepId === s.id ? "bg-amber-500" : i <= idx ? "bg-rose-600" : i <= maxVisited ? "bg-rose-300" : "bg-slate-200 dark:bg-slate-800",
-                          )}
-                        />
-                        <span className={cn("mt-1.5 hidden truncate text-[11px] font-semibold sm:block", i === idx ? "text-rose-600" : st === "todo" && i < idx ? "text-amber-600" : "text-slate-500")}>
-                          {s.label}
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ol>
+              {/* Numbered steps with names (mobile + desktop); visited steps are tappable. */}
+              <div className="mb-5 rounded-2xl border border-slate-200 bg-white p-2 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+                <StepTrack steps={visibleSteps} current={idx} maxVisited={maxVisited} onNavigate={goToIndex} errorStepId={errorStepId} />
+              </div>
 
               {resumeBanner}
 

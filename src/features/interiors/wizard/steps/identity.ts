@@ -98,6 +98,7 @@ export const identityStep: StepConfig = {
       id: "branding",
       title: "Photos & branding",
       badge: "RECOMMENDED",
+      highlight: true,
       visibleWhen: preset("hasProviderType"),
       mobileColumns: 2,
       fields: [

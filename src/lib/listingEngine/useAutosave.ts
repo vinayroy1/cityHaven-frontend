@@ -20,6 +20,8 @@ export type UseAutosaveOptions<V extends FieldValues> = {
   debounceMs?: number;
   /** false pauses autosave (e.g. while server data is loading or a draft is being restored). */
   enabled?: boolean;
+  /** true holds server saves (edits stay dirty + in the local shadow) until `flush(true)`. */
+  hold?: boolean;
   /** optional hook after each change (e.g. persist a local shadow copy). */
   onChange?: (values: V) => void;
 };
@@ -30,8 +32,8 @@ export type UseAutosaveResult = {
   error: string | null;
   /** sections with unsaved edits. */
   dirtySections: string[];
-  /** save all dirty sections now. Resolves true when everything saved. */
-  flush: () => Promise<boolean>;
+  /** save all dirty sections now (`force` also while held). Resolves true when everything saved. */
+  flush: (force?: boolean) => Promise<boolean>;
   /** mark a section dirty without a form change (e.g. after restoring a draft). */
   markDirty: (sectionKey?: string) => void;
 };
@@ -44,6 +46,7 @@ export function useAutosave<V extends FieldValues>({
   save,
   debounceMs = 1200,
   enabled = true,
+  hold = false,
   onChange,
   sectionOf,
 }: UseAutosaveOptions<V>): UseAutosaveResult {
@@ -63,6 +66,10 @@ export function useAutosave<V extends FieldValues>({
     sectionOfRef.current = sectionOf;
   }, [sectionOf]);
   const enabledRef = useRef(enabled);
+  const holdRef = useRef(hold);
+  useEffect(() => {
+    holdRef.current = hold;
+  }, [hold]);
   sectionRef.current = sectionKey;
   saveRef.current = save;
   onChangeRef.current = onChange;
@@ -133,7 +140,7 @@ export function useAutosave<V extends FieldValues>({
       dirty.current.add(key ?? sectionRef.current);
       syncDirty();
       setStatus("pending");
-      if (enabledRef.current) schedule();
+      if (enabledRef.current && !holdRef.current) schedule();
     },
     [schedule],
   );
@@ -151,7 +158,7 @@ export function useAutosave<V extends FieldValues>({
   // resume when the browser comes back online
   useEffect(() => {
     const onOnline = () => {
-      if (dirty.current.size) void runSave();
+      if (dirty.current.size && !holdRef.current) void runSave();
     };
     window.addEventListener("online", onOnline);
     return () => window.removeEventListener("online", onOnline);
@@ -159,12 +166,12 @@ export function useAutosave<V extends FieldValues>({
 
   // enabling with pending edits schedules a save
   useEffect(() => {
-    if (enabled && dirty.current.size) schedule();
-  }, [enabled, schedule]);
+    if (enabled && !hold && dirty.current.size) schedule();
+  }, [enabled, hold, schedule]);
 
   useEffect(() => () => clearTimer(), []);
 
-  const flush = useCallback(() => runSave(), [runSave]);
+  const flush = useCallback((force?: boolean) => (holdRef.current && !force ? Promise.resolve(true) : runSave()), [runSave]);
 
   return { status, lastSavedAt, error, dirtySections, flush, markDirty };
 }

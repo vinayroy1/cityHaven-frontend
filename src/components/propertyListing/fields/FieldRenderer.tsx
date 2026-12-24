@@ -285,12 +285,25 @@ export function FieldRenderer({ field: rawField, values }: Props) {
                 onValueChange={rhf.onChange}
                 disabled={disabled}
               >
-                <SelectTrigger>
-                  <SelectValue placeholder={field.placeholder ?? "Select"} />
+                {/* Same look as the site's directory filters (common/FilterSelect). */}
+                <SelectTrigger
+                  className={cn(
+                    "h-11 w-full min-w-0 rounded-xl border-slate-200 bg-white px-3 text-sm font-normal shadow-2xs transition hover:border-slate-300 focus-visible:border-rose-500 focus-visible:ring-rose-100 data-[size=default]:h-11 dark:border-slate-700 dark:bg-slate-900",
+                    rhf.value ? "border-rose-200 text-slate-900 dark:border-rose-900/60 dark:text-slate-100" : "text-slate-500",
+                  )}
+                >
+                  <SelectValue placeholder={field.placeholder ?? `Choose ${field.label.toLowerCase()}`}>
+                    {options.find((o) => String(o.value) === String(rhf.value ?? ""))?.label}
+                  </SelectValue>
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent position="popper" className="max-h-72 rounded-xl border-slate-200 p-1 dark:border-slate-700">
                   {options.map((o) => (
-                    <SelectItem key={String(o.value)} value={String(o.value)} disabled={optDisabled(o)}>
+                    <SelectItem
+                      key={String(o.value)}
+                      value={String(o.value)}
+                      disabled={optDisabled(o)}
+                      className="rounded-lg py-2 text-sm text-slate-800 focus:bg-rose-50 focus:text-rose-700 dark:text-slate-200 dark:focus:bg-rose-950/40"
+                    >
                       {o.label}
                     </SelectItem>
                   ))}
@@ -462,6 +475,36 @@ export function FieldRenderer({ field: rawField, values }: Props) {
             );
           }}
         />
+      );
+
+    case "chip-flags":
+      // Each chip is its own yes/no field (option value = field path); tapping toggles it.
+      return (
+        <Labelled label={field.label} required={false} error={error} helpText={field.helpText} hideOptionalTag={field.hideOptionalTag}>
+          <div className={chipGrid(options)}>
+            {options.map((o) => {
+              const path = String(o.value);
+              const active = get(values, path) === true;
+              return (
+                <Chip
+                  key={path}
+                  active={active}
+                  disabled={disabled || optDisabled(o)}
+                  onClick={() => {
+                    form.setValue(path, !active, { shouldDirty: true });
+                    if (field.anyFlagPath) {
+                      const anyOn = options.some((x) => (String(x.value) === path ? !active : get(form.getValues(), String(x.value)) === true));
+                      form.setValue(field.anyFlagPath, anyOn, { shouldDirty: true });
+                    }
+                  }}
+                  className={compactChip}
+                >
+                  {o.label}
+                </Chip>
+              );
+            })}
+          </div>
+        </Labelled>
       );
 
     case "toggle":

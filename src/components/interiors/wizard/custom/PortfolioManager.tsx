@@ -150,7 +150,7 @@ export default function PortfolioManager({ values, form, props }: CustomStepProp
         />
       ) : (
         <>
-          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {projects.map((p) => {
               const st = status(p);
               const miss = projectMissing(p);
@@ -373,7 +373,7 @@ function ProjectEditor({
           />
         )}
       </Field>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {commercial ? (
           <Field label="Space type" required>
             {(id) => (
@@ -469,7 +469,7 @@ function ProjectEditor({
       <Field label="Services delivered">
         {() => <ChipGroup multiple label="Services delivered" options={strOpts(SERVICE_OPTIONS)} value={p.servicesPerformed} onChange={(v) => set("servicesPerformed", v as string[])} />}
       </Field>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field label="Completed (month)">
           {(id) => <input id={id} type="month" className={inputCls} value={p.completionDate} onChange={(e) => set("completionDate", e.target.value)} />}
         </Field>

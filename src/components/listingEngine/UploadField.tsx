@@ -59,6 +59,8 @@ export function UploadField({
 
   const frame = cn(
     "relative flex w-full items-center justify-center overflow-hidden rounded-2xl border-2 border-dashed transition",
+    // inside a highlighted section: rose tile so the upload stands out
+    "in-data-highlight:border-rose-300 in-data-highlight:bg-rose-50/70 in-data-highlight:text-rose-600 in-data-highlight:[&_svg]:text-rose-500",
     aspect === "square" ? "aspect-square max-w-[180px]" : "aspect-[16/9]",
     err ? "border-rose-300 bg-rose-50/40" : "border-slate-200 bg-slate-50/60 dark:border-slate-700 dark:bg-slate-900",
   );

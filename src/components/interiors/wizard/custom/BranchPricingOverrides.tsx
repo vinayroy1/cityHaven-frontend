@@ -22,7 +22,7 @@ export default function BranchPricingOverrides({ values, form, props }: CustomSt
       {branches.map((b) => {
         const r = rowFor(b.serverId!);
         return (
-          <li key={b.id} className="grid gap-3 rounded-2xl border border-slate-200 p-4 sm:grid-cols-3 dark:border-slate-700">
+          <li key={b.id} className="grid grid-cols-1 gap-3 rounded-2xl border border-slate-200 p-4 sm:grid-cols-3 dark:border-slate-700">
             <p className="font-semibold sm:col-span-3">{b.branchName || b.city}</p>
             <Field label={`Starting from ${wizardSymbol(values)}`}>
               {(id) => <input id={id} inputMode="numeric" className={inputCls} value={r.startingRateMin ?? ""} onChange={(e) => update(b.serverId!, { startingRateMin: toNum(e.target.value) })} />}

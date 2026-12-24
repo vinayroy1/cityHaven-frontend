@@ -135,9 +135,9 @@ describe("quick setup", () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { interiorSetupSteps, interiorSteps } = require("../steps") as typeof import("../steps");
   it("asks only the essentials and never shows an empty step", () => {
-    // 3 steps; location, pricing and contact are merged into the steps before them.
-    expect(interiorSetupSteps.map((s) => s.id)).toEqual(["identity", "services", "portfolio"]);
-    expect(interiorSetupSteps.flatMap((s) => [s.id, ...(s.aliases ?? [])])).toEqual(["identity", "location", "services", "pricing", "portfolio", "contact"]);
+    // 2 steps: about you + location + work photos + contact, then services + pricing.
+    expect(interiorSetupSteps.map((s) => s.id)).toEqual(["identity", "services"]);
+    expect(interiorSetupSteps.flatMap((s) => [s.id, ...(s.aliases ?? [])])).toEqual(["identity", "location", "portfolio", "contact", "services", "pricing"]);
     for (const s of interiorSetupSteps) expect((s.sections ?? []).length).toBeGreaterThan(0);
     // No review step in setup; owner-effort fields stay in the dashboard only.
     const setupSections = interiorSetupSteps.flatMap((s) => (s.sections ?? []).map((sec) => sec.id));

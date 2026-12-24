@@ -158,6 +158,8 @@ export type SectionConfig = {
   requiredHint?: string;
   /** badge "Required to submit" / "Required for publish". */
   badge?: ReadinessLevel;
+  /** draw attention to the card (e.g. photos). */
+  highlight?: boolean;
   visibleWhen?: Condition;
   collapsible?: boolean;
   defaultCollapsed?: boolean;
@@ -253,6 +255,9 @@ export type VerticalConfig<V extends FormValues> = {
   storageKey: string;
   load: () => { data?: V; isLoading: boolean; updatedAt?: string | null; wizardStep?: number | null };
   saveSection: (stepId: string, values: V) => Promise<void>;
+  /** true while saves should wait (e.g. logged out and the listing not created yet): edits stay in this
+   *  browser and are saved at submit / publish, where sign-up is asked once. */
+  deferSaves?: () => boolean;
   submit: (values: V) => Promise<void>;
   publish: (values: V) => Promise<void>;
 };

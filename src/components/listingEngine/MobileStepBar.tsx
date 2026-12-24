@@ -4,6 +4,7 @@ import React from "react";
 import { cn } from "@/components/ui/utils";
 import type { StepConfig } from "@/lib/listingEngine/types";
 import { groupByPhase } from "./phases";
+import { StepTrack } from "./StepTrack";
 
 /** Compact sticky progress header for small screens (replaces the rail). */
 export function MobileStepBar({
@@ -51,7 +52,8 @@ export function MobileStepBar({
           <span className="absolute text-[10px] font-bold text-slate-900 dark:text-white">{pct}</span>
         </div>
       </div>
-      <div className="mt-2 flex gap-1">
+      {!hasPhases && <StepTrack steps={steps} current={current} maxVisited={maxVisited} onNavigate={onNavigate} className="-mx-1 mt-2" />}
+      <div className={cn("mt-2 flex gap-1", !hasPhases && "hidden")}>
         {hasPhases
           ? groups.map((g, i) => {
               const first = g.steps[0].index;
@@ -73,22 +75,7 @@ export function MobileStepBar({
                 </button>
               );
             })
-          : steps.map((s, i) => {
-              const reachable = i <= maxVisited;
-              return (
-                <button
-                  key={s.id}
-                  type="button"
-                  aria-label={`Go to step ${i + 1}: ${s.label}`}
-                  aria-current={i === current ? "step" : undefined}
-                  disabled={!reachable}
-                  onClick={() => reachable && onNavigate(i)}
-                  className="flex h-5 flex-1 items-center"
-                >
-                  <span className={cn("h-1.5 w-full rounded-full transition", i < current ? "bg-emerald-400" : i === current ? "bg-slate-900 dark:bg-white" : reachable ? "bg-slate-300" : "bg-slate-200 dark:bg-slate-800")} />
-                </button>
-              );
-            })}
+          : null}
       </div>
     </div>
   );

@@ -241,10 +241,10 @@ export function ListingSeoDetails({
       />
 
       <div id="how-it-works" className="scroll-mt-24">
-        <p className={eyebrow}>Simple 3-step process</p>
+        <p className={eyebrow}>Simple {s.steps.length}-step process</p>
         <h2 className={`mt-1 ${h2}`}>{city ? `How to ${action} in ${city}` : (s.stepsHeading ?? "How it works")}</h2>
-        <ol className="relative mt-8 grid gap-4 sm:grid-cols-3 sm:gap-6">
-          <div className="pointer-events-none absolute left-[16%] right-[16%] top-6 hidden border-t-2 border-dashed border-rose-200 sm:block dark:border-rose-900/50" aria-hidden />
+        <ol className={`relative mt-8 grid gap-4 sm:gap-6 ${s.steps.length === 2 ? "sm:grid-cols-2" : "sm:grid-cols-3"}`}>
+          <div className={`pointer-events-none absolute ${s.steps.length === 2 ? "left-1/4 right-1/4" : "left-[16%] right-[16%]"} top-6 hidden border-t-2 border-dashed border-rose-200 sm:block dark:border-rose-900/50`} aria-hidden />
           {s.steps.map((st, i) => (
             <li key={st.title} className="relative rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-2xs transition hover:-translate-y-0.5 hover:shadow-md sm:text-center dark:border-slate-800 dark:bg-slate-900">
               <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-rose-500 to-rose-600 text-lg font-bold text-white shadow-lg shadow-rose-600/25">

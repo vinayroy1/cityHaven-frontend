@@ -118,7 +118,7 @@ export function GalleryInput({
           type="button"
           disabled={disabled}
           onClick={() => inputRef.current?.click()}
-          className="flex w-full flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50/60 px-4 py-8 text-center transition hover:border-slate-400 dark:border-slate-700 dark:bg-slate-900"
+          className="flex w-full flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50/60 px-4 py-8 text-center transition hover:border-slate-400 dark:border-slate-700 dark:bg-slate-900 in-data-highlight:border-rose-300 in-data-highlight:bg-rose-50/70 in-data-highlight:[&_svg]:text-rose-500"
         >
           <ImagePlus className="h-7 w-7 text-slate-500" />
           <span className="text-sm font-medium text-slate-700 dark:text-slate-200">Add photos</span>
@@ -225,7 +225,7 @@ export function GalleryInput({
                 type="button"
                 disabled={disabled}
                 onClick={() => inputRef.current?.click()}
-                className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-slate-200 text-xs font-medium text-slate-600 hover:border-slate-400 dark:border-slate-700 dark:text-slate-300"
+                className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-slate-200 text-xs font-medium text-slate-600 hover:border-slate-400 dark:border-slate-700 dark:text-slate-300 in-data-highlight:border-rose-300 in-data-highlight:text-rose-600"
               >
                 <ImagePlus className="h-5 w-5" /> Add more
               </button>

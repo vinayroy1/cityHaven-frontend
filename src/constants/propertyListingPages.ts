@@ -60,9 +60,8 @@ export const PROPERTY_CATEGORY_PAGES: Record<PropertyCategoryKey, ListingSeo> = 
     intro:
       "Post a free flat listing or apartment listing for rent on Awasio. Add the BHK, rent, deposit, furnishing and photos, and verified tenants in your city contact you directly. No listing fee and no brokerage for you or your tenant.",
     steps: [
-      { title: "Add flat details", text: "Society or locality, BHK, floor, carpet area, furnishing and parking." },
-      { title: "Set rent and tenant preference", text: "Monthly rent, deposit, maintenance, available-from date and family, bachelor or company lease." },
-      { title: "Add photos and go live", text: "Photos of every room, the kitchen and bathrooms. Tenants start contacting you directly." },
+      { title: "Add flat details and rent", text: "Society or locality, BHK, floor, area, furnishing, monthly rent and deposit." },
+      { title: "Add photos and go live", text: "Photos of every room, plus extras like parking and tenant preference. Tenants contact you directly." },
     ],
     benefits: [
       FREE_BENEFIT,
@@ -123,9 +122,8 @@ export const PROPERTY_CATEGORY_PAGES: Record<PropertyCategoryKey, ListingSeo> = 
     intro:
       "Create a free sell listing for your flat, apartment, independent house, villa or builder floor. Add the expected price, area, age and photos, and genuine buyers contact you directly. Awasio charges 0% commission on the sale.",
     steps: [
-      { title: "Add property details", text: "Property type, society or locality, BHK, carpet and super area, floor and facing." },
-      { title: "Set your price", text: "Expected price, price per sq ft, ownership, age of property and whether it's resale or new." },
-      { title: "Add photos and publish", text: "Buyers searching your city and locality see your listing and contact you directly." },
+      { title: "Add property details and price", text: "Property type, society or locality, BHK, area, furnishing and expected price." },
+      { title: "Add photos and publish", text: "Photos, plus extras like floor, facing and ownership. Buyers contact you directly." },
     ],
     benefits: [
       FREE_BENEFIT,
@@ -187,9 +185,8 @@ export const PROPERTY_CATEGORY_PAGES: Record<PropertyCategoryKey, ListingSeo> = 
     intro:
       "List a residential plot, commercial plot or land on Awasio for free, for sale or on lease. Add the plot area, dimensions, facing, road width and approvals so buyers and businesses can shortlist it, and they contact you directly with no brokerage.",
     steps: [
-      { title: "Choose sale or lease", text: "Pick Sell or Rent / Lease, then Residential or Commercial. The plot stays selected." },
-      { title: "Add plot details", text: "Plot area (sq ft, sq yd or gaj), length × breadth, facing, road width, open sides and approvals." },
-      { title: "Set price and publish", text: "Sale price, or lease rent with tenure and deposit. Buyers and businesses contact you directly." },
+      { title: "Add plot details and price", text: "Sell or lease, plot area (sq ft, sq yd or gaj), location and price or rent." },
+      { title: "Add photos and publish", text: "Photos, plus extras like facing, road width, open sides and approvals. Buyers contact you directly." },
     ],
     benefits: [
       FREE_BENEFIT,
@@ -256,9 +253,8 @@ export const PROPERTY_CATEGORY_PAGES: Record<PropertyCategoryKey, ListingSeo> = 
     intro:
       "Post a free commercial property listing on Awasio for office space, co-working space, shops, showrooms, warehouses, godowns, industrial sheds and commercial plots, for rent, lease or sale. Businesses and investors contact you directly with no brokerage.",
     steps: [
-      { title: "Pick the space type", text: "Office, retail shop or showroom, storage, industry, hospitality or commercial plot." },
-      { title: "Add business details", text: "Carpet area, floor, frontage, washrooms, parking, power load, fire safety and suitable businesses." },
-      { title: "Set rent or price", text: "Monthly rent, lock-in, escalation and deposit, or the sale price. Then publish." },
+      { title: "Add space details and price", text: "Office, shop, storage or other space, location, carpet area and rent or price." },
+      { title: "Add photos and publish", text: "Photos, plus extras like floor, frontage, parking, power load and fire safety." },
     ],
     benefits: [
       FREE_BENEFIT,
@@ -318,9 +314,8 @@ export const PROPERTY_CATEGORY_PAGES: Record<PropertyCategoryKey, ListingSeo> = 
     intro:
       "Coworking operators and office owners can list a coworking space on Awasio for free. Add each plan (hot desk, dedicated desk, private cabin, day pass, meeting room) with its own price, plus seats, hours and what's included, and startups, freelancers and growing teams contact you directly.",
     steps: [
-      { title: "Add the centre", text: "Building, locality, operator, total seats, seats free now and opening hours." },
-      { title: "Add your plans", text: "Hot desks, dedicated desks, cabins, day passes and meeting rooms, each with its own price, capacity and availability, plus what's included." },
-      { title: "Publish and get teams", text: "Teams searching for office space in your city contact you directly." },
+      { title: "Add the centre and plans", text: "Building, locality, total seats, and your desks, cabins and passes with prices." },
+      { title: "Add photos and publish", text: "Photos, opening hours and what's included. Teams in your city contact you directly." },
     ],
     benefits: [
       FREE_BENEFIT,
@@ -378,9 +373,8 @@ export const PROPERTY_CATEGORY_PAGES: Record<PropertyCategoryKey, ListingSeo> = 
     intro:
       "PG, hostel and co-living owners can list rooms and beds on Awasio for free. Add single, double or triple sharing, rent per bed, food, electricity, curfew and gender, and students and working professionals contact you directly.",
     steps: [
-      { title: "Add PG details", text: "Boys, girls or co-ed, sharing types, total beds, and private or shared rooms." },
-      { title: "Food, rules and rent", text: "Meals included, electricity charges, curfew, deposit and rent per bed or room." },
-      { title: "Photos and go live", text: "Photos of rooms, washrooms and common areas. Tenants contact you directly." },
+      { title: "Add PG details and rent", text: "Boys, girls or co-ed, sharing type, food, electricity and rent per bed or room." },
+      { title: "Add photos and go live", text: "Photos of rooms, washrooms and common areas, plus rules and amenities." },
     ],
     benefits: [
       FREE_BENEFIT,
@@ -439,9 +433,8 @@ export const PROPERTY_CATEGORY_PAGES: Record<PropertyCategoryKey, ListingSeo> = 
     intro:
       "List an independent house, kothi or villa for rent on Awasio for free. Rent out the whole house or a single floor, add rent, deposit, parking and photos, and families and companies contact you directly with no brokerage.",
     steps: [
-      { title: "Add house details", text: "Locality, plot size, floors, bedrooms, which floor is for rent, parking and garden." },
-      { title: "Set rent and terms", text: "Monthly rent, deposit, maintenance, available-from date and preferred tenants." },
-      { title: "Add photos and publish", text: "Photos of every room and the exterior. Tenants contact you directly." },
+      { title: "Add house details and rent", text: "Locality, bedrooms, area, furnishing, monthly rent and deposit." },
+      { title: "Add photos and publish", text: "Photos of every room and the exterior, plus extras like parking and garden." },
     ],
     benefits: [
       FREE_BENEFIT,
@@ -499,9 +492,8 @@ export const PROPERTY_CATEGORY_PAGES: Record<PropertyCategoryKey, ListingSeo> = 
     intro:
       "Post a free office space listing on Awasio for ready-to-move, furnished, bare-shell or co-working offices, in IT parks, business centres, commercial complexes or standalone buildings. Companies and startups contact you directly.",
     steps: [
-      { title: "Add the office", text: "Building or IT park, floor, carpet area, ready-to-move or bare shell." },
-      { title: "Add the fit-out", text: "Workstations, cabins, meeting rooms, pantry, washrooms, parking and power backup." },
-      { title: "Set rent and publish", text: "Rent per month or per sq ft, deposit, lock-in and escalation, or the sale price." },
+      { title: "Add office details and rent", text: "Building or IT park, carpet area, furnishing, and rent or sale price." },
+      { title: "Add photos and publish", text: "Photos, plus the fit-out: workstations, cabins, meeting rooms, pantry and parking." },
     ],
     benefits: [
       FREE_BENEFIT,
@@ -559,9 +551,8 @@ export const PROPERTY_CATEGORY_PAGES: Record<PropertyCategoryKey, ListingSeo> = 
     intro:
       "Post a free listing for a shop or showroom in a market, high street, mall or commercial complex. Add frontage, carpet area, floor and rent, and retailers, brands and franchises contact you directly with no brokerage.",
     steps: [
-      { title: "Add the shop", text: "Market, mall or complex, floor, carpet area, frontage and main-road access." },
-      { title: "Add business details", text: "Suitable businesses, washroom, parking, power load and footfall." },
-      { title: "Set rent and publish", text: "Monthly rent, deposit and lock-in, or the sale price." },
+      { title: "Add shop details and rent", text: "Market, mall or complex, carpet area, and rent or sale price." },
+      { title: "Add photos and publish", text: "Photos, plus frontage, suitable businesses, washroom, parking and power load." },
     ],
     benefits: [
       FREE_BENEFIT,
@@ -619,9 +610,8 @@ export const PROPERTY_CATEGORY_PAGES: Record<PropertyCategoryKey, ListingSeo> = 
     intro:
       "List a warehouse, godown or storage space on Awasio for free. Add the area, clear height, flooring, docks and truck access, and logistics, e-commerce and trading businesses contact you directly.",
     steps: [
-      { title: "Add the warehouse", text: "Location, covered and open area, clear height, flooring and number of docks." },
-      { title: "Access and compliance", text: "Road width, truck access, power load, fire safety and approvals." },
-      { title: "Set rent and publish", text: "Rent per sq ft or per month, deposit and lock-in." },
+      { title: "Add warehouse details and rent", text: "Location, covered area, and rent per sq ft or per month." },
+      { title: "Add photos and publish", text: "Photos, plus clear height, docks, truck access, power load and approvals." },
     ],
     benefits: [
       FREE_BENEFIT,
@@ -677,9 +667,8 @@ export const PROPERTY_CATEGORY_PAGES: Record<PropertyCategoryKey, ListingSeo> = 
     intro:
       "List a builder floor or independent floor on Awasio for free, for rent or sale. Add the floor, BHK, stilt parking, lift and plot size, and tenants and buyers contact you directly with no brokerage.",
     steps: [
-      { title: "Add the floor", text: "Locality, which floor, BHK, carpet area and plot size." },
-      { title: "Building details", text: "Stilt parking, lift, power backup, roof rights and age of the building." },
-      { title: "Price and publish", text: "Rent and deposit, or the sale price. Then add photos and publish." },
+      { title: "Add floor details and price", text: "Locality, BHK, area, furnishing, and rent or sale price." },
+      { title: "Add photos and publish", text: "Photos, plus which floor, stilt parking, lift, power backup and roof rights." },
     ],
     benefits: [
       FREE_BENEFIT,
@@ -736,9 +725,8 @@ export const PROPERTY_CATEGORY_PAGES: Record<PropertyCategoryKey, ListingSeo> = 
     intro:
       "List a farmhouse on Awasio for free, for sale or long-term rent. Add the land area, built-up area, rooms, lawns, pool, boundary and access road, and buyers contact you directly with no brokerage.",
     steps: [
-      { title: "Add the farmhouse", text: "Location, total land, built-up area, rooms and floors." },
-      { title: "Outdoor and access", text: "Lawn, pool, trees, boundary wall, water source and the access road." },
-      { title: "Price and publish", text: "Sale price or monthly rent. Then add photos and publish." },
+      { title: "Add farmhouse details and price", text: "Location, land and built-up area, rooms, and sale price or rent." },
+      { title: "Add photos and publish", text: "Photos, plus lawn, pool, boundary wall, water source and access road." },
     ],
     benefits: [
       FREE_BENEFIT,
@@ -794,9 +782,8 @@ export const PROPERTY_CATEGORY_PAGES: Record<PropertyCategoryKey, ListingSeo> = 
     intro:
       "List a 1 RK, single room with kitchen or studio apartment for rent on Awasio for free. Add rent, deposit, furnishing and photos, and students and working professionals contact you directly with no brokerage.",
     steps: [
-      { title: "Add the room", text: "Locality, floor, carpet area, kitchen and attached bathroom." },
-      { title: "Rent and furnishing", text: "Rent, deposit, electricity, furnishing and tenant preference." },
-      { title: "Photos and publish", text: "Tenants nearby contact you directly." },
+      { title: "Add room details and rent", text: "Locality, area, furnishing, monthly rent and deposit." },
+      { title: "Add photos and publish", text: "Photos, plus kitchen, bathroom and tenant preference. Tenants nearby contact you directly." },
     ],
     benefits: [
       FREE_BENEFIT,
@@ -852,9 +839,8 @@ export const PROPERTY_CATEGORY_PAGES: Record<PropertyCategoryKey, ListingSeo> = 
     intro:
       "List a factory, industrial shed or industrial building on Awasio for free. Add the covered and open area, power load, height, approvals and access, and manufacturers and businesses contact you directly.",
     steps: [
-      { title: "Add the property", text: "Industrial area, plot and covered area, height and floors." },
-      { title: "Power and approvals", text: "Sanctioned power load, water, effluent treatment, fire NOC and pollution approvals." },
-      { title: "Price and publish", text: "Rent, lease terms or sale price." },
+      { title: "Add property details and price", text: "Industrial area, plot and covered area, and rent or sale price." },
+      { title: "Add photos and publish", text: "Photos, plus power load, water, fire NOC and pollution approvals." },
     ],
     benefits: [
       FREE_BENEFIT,

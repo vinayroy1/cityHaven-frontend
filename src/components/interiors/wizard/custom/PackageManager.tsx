@@ -112,7 +112,7 @@ export default function PackageManager({ values, form, props, mode }: CustomStep
 
   return (
     <div className="space-y-5">
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {TIER_NAMES.map((name) => {
           const pkg = packages.find((p) => p.packageName === name);
           const Icon = TIER_ICON[name] ?? Sparkles;
@@ -334,7 +334,7 @@ function PackageEditor({
           <Lock className="size-4" /> Tier names are fixed so clients compare like for like.
         </p>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label="Package name" required>
             {(id) => <input id={id} className={inputCls} value={name} maxLength={60} placeholder="e.g. Kitchen Pro" onChange={(e) => setName(e.target.value)} />}
           </Field>

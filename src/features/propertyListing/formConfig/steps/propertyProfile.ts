@@ -73,10 +73,6 @@ const bhkOptions: Option[] = [
   { value: 6, label: "6+ BHK" },
 ];
 
-const yesNoOptions: Option[] = [
-  { value: true, label: "Yes" },
-  { value: false, label: "No" },
-];
 
 const allProfileSections: StepConfig["sections"] = [
     {
@@ -571,45 +567,30 @@ const allProfileSections: StepConfig["sections"] = [
       mobileColumns: 2,
       visibleWhen: preset("showLiftsAndParking"),
       fields: [
-        { id: "details.lift", label: "Lift available", type: "radio", options: yesNoOptions, visibleWhen: preset("showLift") },
+        { id: "details.lift", label: "Lift in the building", type: "toggle", visibleWhen: preset("showLift") },
         num("details.passengerLifts", "Passenger lifts", {
           visibleWhen: { and: [{ field: "details.lift", equals: true }, preset("showLiftCounts")] },
         }),
         num("details.serviceLifts", "Service lifts", {
           visibleWhen: { and: [{ field: "details.lift", equals: true }, preset("showLiftCounts")] },
         }),
-        { id: "amenities.parkingAvailable", label: "Parking available", type: "radio", options: yesNoOptions, visibleWhen: preset("showParking") },
+        {
+          // One row of chips: picking any marks parking as available. No separate "Parking available" question.
+          id: "ui.parkingKinds",
+          label: "Parking",
+          type: "chip-flags",
+          anyFlagPath: "amenities.parkingAvailable",
+          visibleWhen: preset("showParking"),
+          options: [
+            { value: "amenities.privateParkingBasement", label: "Covered / basement" },
+            { value: "amenities.privateParkingOutside", label: "Open / outside" },
+            { value: "amenities.publicParking", label: "Public parking nearby" },
+            { value: "amenities.multilevelParking", label: "Multilevel", visibleWhen: preset("isShopCategory") },
+          ],
+        },
         num("amenities.noOfParkings", "Number of parkings", {
-          visibleWhen: { field: "amenities.parkingAvailable", equals: true },
+          visibleWhen: { and: [{ field: "amenities.parkingAvailable", equals: true }, preset("showParkingCount")] },
         }),
-        {
-          id: "amenities.privateParkingBasement",
-          label: "Private parking (basement)",
-          type: "radio",
-          options: yesNoOptions,
-          visibleWhen: { field: "amenities.parkingAvailable", equals: true },
-        },
-        {
-          id: "amenities.privateParkingOutside",
-          label: "Private parking (outside)",
-          type: "radio",
-          options: yesNoOptions,
-          visibleWhen: { field: "amenities.parkingAvailable", equals: true },
-        },
-        {
-          id: "amenities.publicParking",
-          label: "Public parking",
-          type: "radio",
-          options: yesNoOptions,
-          visibleWhen: { field: "amenities.parkingAvailable", equals: true },
-        },
-        {
-          id: "amenities.multilevelParking",
-          label: "Multilevel parking",
-          type: "radio",
-          options: yesNoOptions,
-          visibleWhen: preset("isShopCategory"),
-        },
       ],
     },
 ];

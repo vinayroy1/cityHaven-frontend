@@ -19,11 +19,6 @@ import { PROVIDER_TYPE_OPTIONS } from "@/features/interiors/wizard/options";
 import { setPath, usePathValue } from "./ui";
 
 const ICONS = { INDIVIDUAL: User, COMPANY: Building2 } as const;
-const PERKS: Record<InteriorProviderType, string[]> = {
-  INDIVIDUAL: ["Your name and photo on the card", "One studio location", "Credentials like COA / IIID"],
-  COMPANY: ["Brand logo and team", "Head office plus branches", "GST-verified business badge"],
-};
-
 /** Has the provider entered anything that the other type would hide? */
 function hasTypeSpecificData(v: InteriorWizardValues) {
   return Boolean(
@@ -47,7 +42,7 @@ export function ProviderTypeCards({ form, values, mode }: CustomStepProps<Interi
 
   return (
     <>
-      <div role="radiogroup" aria-label="Who is listing?" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div role="radiogroup" aria-label="Who is listing?" className="grid grid-cols-2 gap-2 sm:gap-3">
         {PROVIDER_TYPE_OPTIONS.map((o) => {
           const value = o.value as InteriorProviderType;
           const Icon = ICONS[value];
@@ -60,7 +55,7 @@ export function ProviderTypeCards({ form, values, mode }: CustomStepProps<Interi
               aria-checked={active}
               onClick={() => choose(value)}
               className={cn(
-                "relative flex min-w-0 flex-col gap-3 rounded-2xl border-2 bg-white p-5 text-left transition dark:bg-slate-900",
+                "relative flex min-w-0 items-center gap-2.5 rounded-2xl border-2 bg-white p-2.5 text-left sm:gap-3 sm:p-3 sm:pr-10 transition dark:bg-slate-900",
                 active
                   ? "border-slate-900 shadow-lg ring-4 ring-slate-900/5 dark:border-white"
                   : "border-slate-200 hover:border-slate-400 hover:shadow-md dark:border-slate-800",
@@ -68,25 +63,15 @@ export function ProviderTypeCards({ form, values, mode }: CustomStepProps<Interi
             >
               <span
                 className={cn(
-                  "flex size-12 items-center justify-center rounded-xl",
+                  "flex size-9 shrink-0 items-center justify-center rounded-xl sm:size-10",
                   active ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900" : "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200",
                 )}
               >
-                <Icon className="size-6" />
+                <Icon className="size-5" />
               </span>
-              <span>
-                <span className="block text-base font-semibold text-slate-900 dark:text-white">{o.label}</span>
-                <span className="mt-0.5 block text-sm text-slate-500 dark:text-slate-400">{o.description}</span>
-              </span>
-              <ul className="space-y-1">
-                {PERKS[value].map((p) => (
-                  <li key={p} className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300">
-                    <Check className="size-3.5 text-emerald-600" /> {p}
-                  </li>
-                ))}
-              </ul>
+              <span className="min-w-0 text-sm font-semibold leading-tight sm:text-base text-slate-900 dark:text-white">{o.label}</span>
               {active && (
-                <span className="absolute right-4 top-4 flex size-6 items-center justify-center rounded-full bg-slate-900 text-white dark:bg-white dark:text-slate-900">
+                <span className="absolute right-3 top-1/2 hidden size-6 -translate-y-1/2 sm:flex items-center justify-center rounded-full bg-slate-900 text-white dark:bg-white dark:text-slate-900">
                   <Check className="size-4" />
                 </span>
               )}

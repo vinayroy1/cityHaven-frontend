@@ -54,7 +54,8 @@ const SETUP_HIDDEN_FIELDS = new Set([
   "identity.coverBanner",
   "pricing.startingRateMaterialIncluded",
   "pricing.startingRateLaborIncluded",
-  "contact.contactName",
+  "contact.whatsappSameAsPhone", // defaults to on (WhatsApp = phone); changeable in the dashboard
+  "contact.whatsapp",
   "contact.showPhonePublicly",
   "contact.isEmailPublic",
   "contact.leadPreference",
@@ -75,7 +76,10 @@ const setupStepsSeparate: StepConfig[] = interiorSteps
         .filter((sec) => keep.includes(sec.id))
         .map((sec) => ({
           ...sec,
-          fields: sec.fields.filter((f) => !SETUP_HIDDEN_FIELDS.has(f.id)),
+          fields: sec.fields
+            .filter((f) => !SETUP_HIDDEN_FIELDS.has(f.id))
+            // Setup asks who answers enquiries (also pre-fills the sign-up popup's name).
+            .map((f) => (f.id === "contact.contactName" ? { ...f, label: "Your name", required: true, placeholder: "Full name" } : f)),
           ...(SETUP_SECTION_PROPS[sec.id] ? { props: { ...sec.props, ...SETUP_SECTION_PROPS[sec.id] } } : {}),
         })),
     };
@@ -130,19 +134,40 @@ function mergeSteps(a: StepConfig, b: StepConfig, label: string): StepConfig {
 }
 
 /**
- * First-time setup in 3 steps: About you & location -> Services & pricing -> Photos & contact (publish).
- * Section ids are unchanged (each edit still saves to its own section; readiness links use aliases).
+ * First-time setup in 2 steps: About you, location, work photos & contact -> Services & pricing (publish).
+ * Photos and contact sit on step 1, so photos are picked once and a poster who stops still leaves a way
+ * to reach them. Section ids are unchanged (each edit still saves to its own section; readiness links use aliases).
  */
 export const interiorSetupSteps: StepConfig[] = (() => {
   const byId = new Map(setupStepsSeparate.map((st) => [st.id, st]));
   const get = (id: string) => byId.get(id)!;
+  const merged = mergeSteps(mergeSteps(mergeSteps(get("identity"), get("location"), ""), get("portfolio"), ""), get("contact"), "About you & photos");
+  // One "Photos" card: logo + work photos together (each field still saves to its own section).
+  const gallery = merged.sections?.find((sec) => sec.id === "gallery");
+  const about: StepConfig = {
+    ...merged,
+    sections: (merged.sections ?? [])
+      .filter((sec) => sec.id !== "gallery")
+      .map((sec) =>
+        sec.id === "branding" && gallery
+          ? {
+              ...sec,
+              title: "Photos",
+              description: "Your logo or photo, and photos of your work. Profiles with photos get far more enquiries.",
+              mobileColumns: undefined,
+              fields: [...sec.fields, ...gallery.fields],
+            }
+          : sec,
+      ),
+  };
   return [
-    mergeSteps(get("identity"), get("location"), "About you & location"),
-    mergeSteps(get("services"), get("pricing"), "Services & pricing"),
+    about,
     {
-      ...mergeSteps(get("portfolio"), get("contact"), "Photos & contact"),
-      title: "Photos of your work & contact",
-      description: "Photos are optional but get far more enquiries. Add the number clients should call, then go live.",
+      ...mergeSteps(get("services"), get("pricing"), "Services & pricing"),
+      // Always listed, so the form reads "Step 1 of 2" before the type is picked (step 1 still has to pass first).
+      visibleWhen: undefined,
+      title: "Services & pricing",
+      description: "Pick what you offer and a starting price, then go live.",
     },
   ];
 })();

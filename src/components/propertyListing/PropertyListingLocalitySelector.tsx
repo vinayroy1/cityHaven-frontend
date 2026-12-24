@@ -345,11 +345,11 @@ export function PropertyListingLocalitySelector({
     <div className="relative min-w-0" ref={containerRef}>
       {/* Multi-selection badges display */}
       {multiple && selectedList.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5 pb-2">
+        <div className="-mx-0.5 flex flex-nowrap items-center gap-1.5 overflow-x-auto overscroll-x-contain px-0.5 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {selectedList.map((loc, idx) => (
             <span
               key={loc}
-              className="inline-flex max-w-full min-w-0 items-center gap-1.5 px-3 py-1 rounded-full bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 text-xs font-semibold border border-rose-200/70 dark:border-rose-900/50 shadow-2xs transition-all animate-in fade-in"
+              className="inline-flex max-w-[15rem] shrink-0 items-center gap-1.5 whitespace-nowrap px-3 py-1 rounded-full bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 text-xs font-semibold border border-rose-200/70 dark:border-rose-900/50 shadow-2xs transition-all animate-in fade-in"
             >
               <span className="min-w-0 truncate">{loc}</span>
               {idx === 0 && (
@@ -372,7 +372,7 @@ export function PropertyListingLocalitySelector({
               </button>
             </span>
           ))}
-          <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 pl-1">
+          <span className="shrink-0 whitespace-nowrap text-[11px] font-medium text-slate-500 dark:text-slate-400 pl-1">
             ({selectedList.length}/{maxSelections} selected)
           </span>
         </div>

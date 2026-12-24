@@ -1,8 +1,7 @@
 "use client";
 
 import React, { useEffect, useState, useMemo, useRef } from "react";
-import { Building2, Sparkles, Navigation } from "lucide-react";
-import { NearbyLandmarksCompact, type CompactLandmarks } from "@/components/nearby/NearbyLandmarksCompact";
+import { cn } from "@/components/ui/utils";
 import { useFormContext } from "react-hook-form";
 import { Input } from "@/components/ui/input";
 import {
@@ -119,13 +118,15 @@ const Field = ({
   required,
   children,
   error,
+  className,
 }: {
   label: string;
   required?: boolean;
   children: React.ReactNode;
   error?: string;
+  className?: string;
 }) => (
-  <div className="min-w-0 space-y-1.5">
+  <div className={cn("min-w-0 space-y-1.5", className)}>
     <label className={fieldLabel}>
       {label}
       {required && <span className="ml-0.5 text-rose-500">*</span>}
@@ -155,10 +156,30 @@ function addressFieldsFor(subType: string) {
   };
 }
 
+/** Optional address details that are hidden unless the listing already has a value. */
+const DETAIL_KEYS = ["flatNumber", "houseNumber", "towerNumber", "plotNumber", "societyOrProjectName", "buildingName", "sectorNumber", "subLocality"];
+
 export function LocationStep() {
   const form = useFormContext<PropertyListingFormValues>();
   const subType = form.watch("context.propertySubTypeSlug") || "";
   const show = addressFieldsFor(subType);
+  // Optional address details (flat, tower, society…) are only shown when the listing already has a value,
+  // e.g. when editing; once shown they stay, so clearing the text doesn't make the field vanish mid-edit.
+  const watchedLocation = (form.watch("location") ?? {}) as Record<string, unknown>;
+  const filledDetailKeys = DETAIL_KEYS.filter((k) => String(watchedLocation[k] ?? "").trim()).join(",");
+  const [shownDetails, setShownDetails] = useState<string[]>([]);
+  useEffect(() => {
+    if (!filledDetailKeys) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- add-only: remember fields that ever had a value
+    setShownDetails((prev) => {
+      const next = Array.from(new Set([...prev, ...filledDetailKeys.split(",")]));
+      return next.length === prev.length ? prev : next;
+    });
+  }, [filledDetailKeys]);
+  const hasValue = (path: `location.${string}`) => {
+    const key = path.slice("location.".length);
+    return shownDetails.includes(key) || filledDetailKeys.split(",").includes(key);
+  };
   const errors = form.formState.errors.location ?? {};
 
   const countryCode = (form.watch("location.countryCode") || "IN").toUpperCase();
@@ -724,9 +745,8 @@ export function LocationStep() {
     setCustomLocalityInput(locName);
     form.setValue("location.locality", locName);
 
-    if (locData.pincode) {
-      form.setValue("location.pincode", locData.pincode);
-    }
+    // Always replace the pincode: keeping the previous locality's one showed e.g. a Delhi pincode for an Andaman address.
+    form.setValue("location.pincode", locData.pincode || "");
 
     if (locData.lat && locData.lng) {
       form.setValue("location.latitude", locData.lat);
@@ -751,20 +771,8 @@ export function LocationStep() {
   return (
     <div className="space-y-6">
 
-      {/* Structured Dropdown Selector Card */}
-      <div className="rounded-2xl border border-slate-200/90 bg-slate-50/50 p-4 sm:p-5 space-y-4">
-        <div className="flex items-center justify-between border-b border-slate-200/80 pb-3">
-          <div className="flex items-center gap-2">
-            <Building2 className="h-4 w-4 text-indigo-600" />
-            <h3 className="text-sm font-bold text-slate-900">
-              Structured Location Selectors
-            </h3>
-          </div>
-          <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200/70 px-2.5 py-0.5 rounded-full flex items-center gap-1">
-            <Sparkles className="h-3 w-3" /> Standardized Data
-          </span>
-        </div>
-
+      {/* One card with every location field: country, state, city, locality, pincode, address. */}
+      <div className="rounded-2xl border border-slate-200/90 bg-slate-50/50 p-4 sm:p-5 space-y-4 dark:border-slate-800 dark:bg-slate-900/40">
         {/* Two per row (not four): city / locality names and their placeholders need the width. */}
         <div className="grid gap-4 sm:grid-cols-2">
           {/* 0. Country — same dropdown as State; India by default, changing it resets the address */}
@@ -857,67 +865,59 @@ export function LocationStep() {
           </div>
         )}
 
-        {/* Internal Geocoding coordinates badge */}
-        {(currentLat || currentLng || geoStatus) && (
-          <div className="flex min-w-0 items-center gap-2 overflow-hidden rounded-xl bg-emerald-50/70 border border-emerald-200/60 px-3 py-2 text-xs text-emerald-800">
-            <Navigation className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
-            <span className="min-w-0 break-words">
-              Internal Geolocation Synced ({geoStatus?.source || "Target Synced"}):{" "}
-              <strong>
-                {currentLat ? Number(currentLat).toFixed(4) : "—"}, {currentLng ? Number(currentLng).toFixed(4) : "—"}
-              </strong>
-              {watchedPincode && (
-                <> · Pincode: <strong>{watchedPincode}</strong></>
-              )}
-            </span>
-          </div>
-        )}
+        {/* Map coordinates, pincode and nearby places are still looked up and saved with the listing, but not shown:
+            Clarity recordings showed owners stopping to read them instead of continuing. */}
 
-        {/* Nearby places (auto-detected, saved with listing) */}
-        <NearbyLandmarksCompact data={nearbyLandmarks as CompactLandmarks} loading={loadingLandmarks} />
-      </div>
-
-      {/* Detail Location Fields */}
+      {/* Detail Location Fields: only pincode + address are asked. Flat / house / tower / plot / society /
+          building / sector / sub-locality were left empty by almost everyone, so they're not shown any more
+          (an existing listing that already has one still shows it, so it can be edited). */}
       <div className="grid gap-4 sm:grid-cols-2">
-        {show.flat && (
+        {show.flat && hasValue("location.flatNumber") && (
           <Field label="Flat / Unit No.">
             <Input {...form.register("location.flatNumber")} placeholder="e.g. Flat 205, Apt 4B" />
           </Field>
         )}
-        {show.house && (
+        {show.house && hasValue("location.houseNumber") && (
           <Field label="House / Villa No.">
             <Input {...form.register("location.houseNumber")} placeholder="e.g. House No. 12 or Villa 4" />
           </Field>
         )}
-        {show.tower && (
+        {show.tower && hasValue("location.towerNumber") && (
           <Field label="Tower / Block No.">
             <Input {...form.register("location.towerNumber")} placeholder="e.g. Tower B or Block 2" />
           </Field>
         )}
-        {show.plot && (
+        {show.plot && hasValue("location.plotNumber") && (
           <Field label="Plot No.">
             <Input {...form.register("location.plotNumber")} placeholder="e.g. Plot 15 or Site 4" />
           </Field>
         )}
-        {show.society && (
+        {show.society && hasValue("location.societyOrProjectName") && (
           <Field label="Society / Project Name">
             <Input {...form.register("location.societyOrProjectName")} placeholder="e.g. DLF Phase 5, Ram Colony" />
           </Field>
         )}
-        <Field label="Building / Landmark Name">
-          <Input {...form.register("location.buildingName")} placeholder="e.g. Apex Heights, Near Metro Gate 2" />
-        </Field>
-        <Field label="Sector No.">
-          <Input {...form.register("location.sectorNumber")} placeholder="e.g. 5 (auto-formats to Sector 5)" />
-        </Field>
-        <Field label="Sub-locality / Pocket">
-          <Input {...form.register("location.subLocality")} placeholder="e.g. Pocket B, Phase 2" />
-        </Field>
+        {hasValue("location.buildingName") && (
+          <Field label="Building / Landmark Name">
+            <Input {...form.register("location.buildingName")} placeholder="e.g. Apex Heights, Near Metro Gate 2" />
+          </Field>
+        )}
+        {hasValue("location.sectorNumber") && (
+          <Field label="Sector No.">
+            <Input {...form.register("location.sectorNumber")} placeholder="e.g. 5 (auto-formats to Sector 5)" />
+          </Field>
+        )}
+        {hasValue("location.subLocality") && (
+          <Field label="Sub-locality / Pocket">
+            <Input {...form.register("location.subLocality")} placeholder="e.g. Pocket B, Phase 2" />
+          </Field>
+        )}
         <Field label={country.postalLabel}>
           <Input
             {...form.register("location.pincode")}
-            placeholder={isIndia ? "110001" : ""}
+            placeholder={isIndia ? "6-digit pincode" : ""}
             inputMode="numeric"
+            className="h-11 rounded-xl border-slate-200 bg-white shadow-2xs dark:border-slate-700 dark:bg-slate-900"
           />
         </Field>
         <Field label="Address / Street Details" error={errors.address?.message as string | undefined}>
@@ -927,9 +927,11 @@ export function LocationStep() {
                 isAddressManuallyEditedRef.current = true;
               },
             })}
-            placeholder="Enter full address, street details or landmark"
+            placeholder="Street, landmark (optional)"
+            className="h-11 rounded-xl border-slate-200 bg-white shadow-2xs dark:border-slate-700 dark:bg-slate-900"
           />
         </Field>
+      </div>
       </div>
     </div>
   );

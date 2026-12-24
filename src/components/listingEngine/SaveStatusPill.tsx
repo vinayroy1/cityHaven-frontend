@@ -19,11 +19,14 @@ export function SaveStatusPill({
   lastSavedAt,
   onRetry,
   className,
+  held,
 }: {
   status: AutosaveStatus;
   lastSavedAt: Date | null;
   onRetry?: () => void;
   className?: string;
+  /** saves are held (logged out): edits are kept in this browser. */
+  held?: boolean;
 }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -37,7 +40,7 @@ export function SaveStatusPill({
   switch (status) {
     case "pending":
       icon = <PencilLine className="h-3.5 w-3.5" />;
-      text = "Unsaved changes";
+      text = held ? "Saved in this browser" : "Unsaved changes";
       break;
     case "saving":
       icon = <Loader2 className="h-3.5 w-3.5 animate-spin" />;

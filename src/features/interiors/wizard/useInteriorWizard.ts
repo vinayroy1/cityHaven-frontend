@@ -4,6 +4,9 @@
 // ListingWizardShell / ManageSectionPage consume. RHF lives in the shell.
 
 import { useCallback, useMemo, useState } from "react";
+import { getAuthToken } from "@/lib/auth/assistedSession";
+import { requestListingSignup } from "@/lib/quickSignup";
+import { loginUrlForCurrentPage } from "@/lib/auth/loginRedirect";
 import type { ComponentType } from "react";
 import { computeReadiness } from "@/lib/listingEngine/readiness";
 import type { CustomStepProps, ReadinessReport, VerticalConfig } from "@/lib/listingEngine/types";
@@ -96,7 +99,16 @@ export function useInteriorWizard(opts: UseInteriorWizardOptions = {}): UseInter
       const wizardStep = Math.max(v.wizardStep || 1, stepNo, serverStep);
       try {
         if (notCreatedYet) {
-          // Logged out: this request opens the signup popup and goes through once signed in.
+          // Logged out: sign up first, with the name / phone / email from the form filled in.
+          if (!getAuthToken()) {
+            const c = v.contact;
+            const ok = await requestListingSignup("your listing", loginUrlForCurrentPage(), {
+              name: c?.contactName?.trim() || undefined,
+              mobile: c?.phone || undefined,
+              email: c?.email?.trim() || undefined,
+            });
+            if (!ok) throw new InteriorSaveError("Sign up to save your listing.");
+          }
           const created = await createListing({}).unwrap();
           setActiveInteriorProfileId(created.id);
           setCreatedId(created.id);
@@ -149,6 +161,8 @@ export function useInteriorWizard(opts: UseInteriorWizardOptions = {}): UseInter
           wizardStep: profile?.wizardStep ? profile.wizardStep - 1 : null,
         }),
         saveSection,
+        // Logged out on the public page: nothing is created until submit / publish (sign-up asked there).
+        deferSaves: () => notCreatedYet && !getAuthToken(),
         submit,
         publish,
         customComponents,

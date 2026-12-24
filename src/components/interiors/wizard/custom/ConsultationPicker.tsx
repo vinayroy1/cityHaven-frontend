@@ -78,7 +78,7 @@ export default function ConsultationPicker({ values, form, props }: CustomStepPr
       {offers && (
         <div className="space-y-3">
           <p className="text-sm font-medium text-slate-700 dark:text-slate-300">How can clients consult you? Pick all that apply.</p>
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             {MODES.map((m) => {
               const on = !!rowFor(m.value);
               const Icon = m.icon;
@@ -135,7 +135,7 @@ export default function ConsultationPicker({ values, form, props }: CustomStepPr
                     </button>
                   ))}
                 </div>
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   {!r.isFree && (
                     <label className="block text-xs font-medium text-slate-600 dark:text-slate-400">
                       Fee ({wizardSymbol(values)})

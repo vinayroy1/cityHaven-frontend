@@ -26,7 +26,6 @@ export const contactStep: StepConfig = {
           type: "tel",
           required: true,
           placeholder: "Mobile number",
-          helpText: "Mobile number in your business country (India, Nepal, Bangladesh or Sri Lanka).",
           meta: { suggestFromUser: true },
         },
         { id: "contact.whatsappSameAsPhone", label: "WhatsApp on the same number", type: "toggle", weight: 0 },

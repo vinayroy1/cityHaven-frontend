@@ -22,7 +22,6 @@ import {
   Building,
   Upload,
   X,
-  Plus,
   HeartHandshake,
   Loader2,
   Calendar,
@@ -41,6 +40,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
@@ -52,10 +52,11 @@ import { useGetPresignedUploadUrlMutation } from "@/features/propertyListing/api
 import { useMeQuery } from "@/features/auth/api";
 import { getStoredUserContact } from "@/lib/auth/storedUser";
 import type { FlatmateListingMode, FlatmateListingInput } from "@/types/flatmate.types";
-import { NearbyLandmarksCompact, useLocalityLandmarks } from "@/components/nearby/NearbyLandmarksCompact";
+import { useLocalityLandmarks } from "@/components/nearby/NearbyLandmarksCompact";
 import { registerBackHandler } from "@/lib/navigation/backNavigation";
 import { SeekerAvatarPlaceholder } from "./SeekerAvatarPlaceholder";
-import { COUNTRY_LIST, getCountry } from "@/config/countries";
+import { COUNTRY_LIST, getCountry, type CountryCode } from "@/config/countries";
+import { ListingContactCard, checkListingContact, loadListingContact, saveListingContact, type ListingContactErrors } from "@/components/propertyListing/ListingContactCard";
 import { getSelectedCountry } from "@/lib/country/countryStore";
 import { SearchableSelect } from "@/components/propertyListing/SearchableSelect";
 import { gateImageForUpload } from "@/lib/utils/imageCompression";
@@ -85,6 +86,50 @@ const DIET_OPTIONS = ["Any Diet", "Pure Vegetarian", "Vegetarian & Eggetarian", 
 const WORK_MODE_OPTIONS = ["Remote / WFH", "Hybrid", "In-Office"];
 const SLEEP_SCHEDULE_OPTIONS = ["Flexible", "Early Bird", "Night Owl"];
 
+const fl = "text-sm font-semibold text-slate-800 dark:text-slate-200";
+
+/** One choice from a few: grey track, the chosen option raised in white. */
+function Segmented<T extends string | number>({ options, value, onChange, render, cols }: { options: readonly T[]; value: T; onChange: (v: T) => void; render?: (v: T) => React.ReactNode; cols: string }) {
+  return (
+    <div role="radiogroup" className={`grid gap-1 rounded-2xl bg-slate-100 p-1 dark:bg-slate-800 ${cols}`}>
+      {options.map((o) => {
+        const on = o === value;
+        return (
+          <button
+            key={String(o)}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            onClick={() => onChange(o)}
+            className={`flex min-h-10 min-w-0 items-center justify-center rounded-xl px-2 py-1.5 text-center text-sm font-semibold leading-tight transition ${
+              on ? "bg-white text-rose-600 shadow-sm ring-1 ring-slate-200 dark:bg-slate-950 dark:text-rose-400 dark:ring-slate-700" : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+            }`}
+          >
+            {render ? render(o) : o}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** A pill that toggles; shows a tick when on. */
+function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={onClick}
+      className={`inline-flex h-10 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium transition ${
+        on ? "border-rose-500 bg-rose-50 text-rose-700 dark:border-rose-700 dark:bg-rose-950/40 dark:text-rose-300" : "border-slate-200 bg-white text-slate-700 hover:border-rose-300 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300"
+      }`}
+    >
+      {on && <Check className="h-4 w-4" />}
+      {children}
+    </button>
+  );
+}
+
 const FLATMATE_DRAFT_KEY = "awasio.flatmateDraft.v1";
 
 /** Intent -> Location & budget -> Room & lifestyle -> Preview & publish. */
@@ -111,6 +156,9 @@ export function FlatmateListingWizard({
 
   const [step, setStep] = useState(1);
   // Funnel tracking (public posts only; staff-assisted posts pass onSaved).
+  const askContact = !loggedIn && !onSaved;
+  const [contactErrors, setContactErrors] = useState<ListingContactErrors>({});
+  const sentContactRef = React.useRef("");
   const funnel = useListingFunnel("flatmate", { steps: FLATMATE_FUNNEL_STEPS, stepIndex: step - 1, disabled: Boolean(onSaved) });
 
   // Intercept back presses in Expo WebView or browser to decrement wizard step
@@ -150,7 +198,8 @@ export function FlatmateListingWizard({
   const [locality, setLocality] = useState(prefill?.locality ?? "");
   const [preferredLocalities, setPreferredLocalities] = useState<string[]>([]);
   // Owners offering a room get nearby landmarks for their flat's locality (saved server-side on submit).
-  const landmarks = useLocalityLandmarks(preferredLocalities[0] || locality, cityName, mode === "HAVE_ROOM");
+  // Not shown in the form (it distracted posters); the lookup still runs so the landmarks get synced.
+  useLocalityLandmarks(preferredLocalities[0] || locality, cityName, mode === "HAVE_ROOM");
 
   // Room details
   const [bhk, setBhk] = useState<number>(2);
@@ -193,7 +242,6 @@ export function FlatmateListingWizard({
   const [companyOrCollege, setCompanyOrCollege] = useState("");
   const [bio, setBio] = useState("");
   const [photos, setPhotos] = useState<string[]>([]);
-  const [newPhotoUrl, setNewPhotoUrl] = useState("");
   const [isUploadingPhotos, setIsUploadingPhotos] = useState(false);
   const [hideProfilePhoto, setHideProfilePhoto] = useState(false);
   const [title, setTitle] = useState("");
@@ -204,20 +252,21 @@ export function FlatmateListingWizard({
   // Autofill logged-in user profile details, phone and email
   React.useEffect(() => {
     const storedUser = getStoredUserContact();
+    const typed = loggedIn ? null : loadListingContact();
 
     setDisplayName((prev) => {
       if (prev) return prev;
-      return flatmateProfile?.displayName || meData?.name || storedUser?.name || "";
+      return flatmateProfile?.displayName || meData?.name || storedUser?.name || typed?.name || "";
     });
 
     setPhone((prev) => {
       if (prev) return prev;
-      return meData?.mobileNumber || storedUser?.mobileNumber || "";
+      return meData?.mobileNumber || storedUser?.mobileNumber || typed?.mobile || "";
     });
 
     setEmail((prev) => {
       if (prev) return prev;
-      return meData?.email || storedUser?.email || "";
+      return meData?.email || storedUser?.email || typed?.email || "";
     });
 
     if (flatmateProfile) {
@@ -236,7 +285,7 @@ export function FlatmateListingWizard({
     if (userPhoto && mode !== "HAVE_ROOM" && !hideProfilePhoto) {
       setPhotos((prev) => (prev.length === 0 ? [userPhoto] : prev));
     }
-  }, [meData, flatmateProfile, mode, hideProfilePhoto]);
+  }, [meData, flatmateProfile, mode, hideProfilePhoto, loggedIn]);
 
   // ---- Draft kept in the browser across the login round-trip (same pattern as /propertyListing) ----
   const draft = { mode, cityName, stateName, countryCode, locality, preferredLocalities, bhk, roomType, furnishing, rent, deposit, budgetMin, budgetMax, maintenance, availableFrom, minimumStayMonths, amenities, preferredGenders, preferredOccupations, preferredDiet, smokingAllowed, drinkingAllowed, petsAllowed, cleanlinessLevel, sleepSchedule, workMode, displayName, phone, email, birthYear, gender, occupation, companyOrCollege, bio, photos, hideProfilePhoto, title, description };
@@ -297,7 +346,12 @@ export function FlatmateListingWizard({
     if (getAuthToken()) return false;
     saveDraft();
     funnel.loginWall();
-    void requestListingSignup("your listing", `/login?redirect=${encodeURIComponent("/flatmates/post")}`).then((ok) => {
+    void requestListingSignup("your listing", `/login?redirect=${encodeURIComponent("/flatmates/post")}`, {
+      name: displayName.trim() || undefined,
+      mobile: phone || undefined,
+      email: email.trim() || undefined,
+      country: country.code as CountryCode,
+    }).then((ok) => {
       if (ok) onSignedIn?.();
     });
     return true;
@@ -308,23 +362,6 @@ export function FlatmateListingWizard({
     setAmenities((prev) =>
       prev.includes(item) ? prev.filter((a) => a !== item) : [...prev, item]
     );
-  };
-
-  const addPhoto = () => {
-    const maxAllowed = mode === "HAVE_ROOM" ? 8 : 1;
-    const trimmed = newPhotoUrl.trim();
-    if (trimmed && !photos.includes(trimmed)) {
-      if (mode !== "HAVE_ROOM") {
-        setPhotos([trimmed]);
-      } else {
-        if (photos.length >= maxAllowed) {
-          toast.info("Maximum 8 photos allowed");
-          return;
-        }
-        setPhotos((prev) => [...prev, trimmed]);
-      }
-      setNewPhotoUrl("");
-    }
   };
 
   const removePhoto = (idx: number) => {
@@ -399,6 +436,20 @@ export function FlatmateListingWizard({
       if (mode !== "HAVE_ROOM" && !budgetMax) {
         toast.error("Please specify your maximum budget");
         return;
+      }
+      if (askContact) {
+        const r = checkListingContact({ name: displayName, mobile: phone, email }, country.code as CountryCode);
+        if (!("ok" in r)) {
+          setContactErrors(r);
+          document.getElementById("listing-contact")?.scrollIntoView({ behavior: "smooth", block: "center" });
+          toast.error("Please add your name, mobile number and email.");
+          return;
+        }
+        const key = `${r.ok}|${email.trim().toLowerCase()}`;
+        if (sentContactRef.current !== key) {
+          sentContactRef.current = key;
+          funnel.contact(r.ok, email.trim(), displayName.trim());
+        }
       }
     }
     setStep((s) => Math.min(s + 1, LAST_STEP));
@@ -662,24 +713,24 @@ export function FlatmateListingWizard({
             </p>
           </div>
 
-          <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-              Country <span className="text-rose-500">*</span>
-            </label>
-            <SearchableSelect
-              value={country.code}
-              onChange={changeCountry}
-              options={COUNTRY_LIST.map((c) => ({ value: c.code, label: `${c.flag} ${c.name}` }))}
-              placeholder="Select Country"
-              searchPlaceholder="Search Country..."
-              emptyMessage="No matching country found"
-            />
-            {country.code !== "IN" && (
-              <p className="text-[11px] text-slate-500">Rent and budget will be in {country.currency} ({sym}).</p>
-            )}
-          </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)_minmax(0,1.4fr)]">
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                Country <span className="text-rose-500">*</span>
+              </label>
+              <SearchableSelect
+                value={country.code}
+                onChange={changeCountry}
+                options={COUNTRY_LIST.map((c) => ({ value: c.code, label: `${c.flag} ${c.name}` }))}
+                placeholder="Select Country"
+                searchPlaceholder="Search Country..."
+                emptyMessage="No matching country found"
+              />
+              {country.code !== "IN" && (
+                <p className="text-[11px] text-slate-500">Rent and budget will be in {country.currency} ({sym}).</p>
+              )}
+            </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                 City <span className="text-rose-500">*</span>
@@ -698,7 +749,7 @@ export function FlatmateListingWizard({
               />
             </div>
 
-            <div className="space-y-1.5">
+            <div className="min-w-0 space-y-1.5 sm:col-span-2 lg:col-span-1">
               <div className="flex items-center justify-between">
                 <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                   Preferred Localities / Areas <span className="text-rose-500">*</span>
@@ -729,7 +780,6 @@ export function FlatmateListingWizard({
             </div>
           </div>
 
-          {mode === "HAVE_ROOM" && <NearbyLandmarksCompact data={landmarks.data} loading={landmarks.loading} />}
 
           {/* Pricing fields */}
           <div className="border-t border-slate-100 dark:border-slate-800 pt-5 space-y-4">
@@ -823,6 +873,21 @@ export function FlatmateListingWizard({
               </div>
             )}
           </div>
+
+          {askContact && (
+            <ListingContactCard
+              value={{ name: displayName, mobile: phone, email }}
+              onChange={(c) => {
+                setDisplayName(c.name);
+                setPhone(c.mobile);
+                setEmail(c.email);
+                saveListingContact(c);
+                setContactErrors({});
+              }}
+              country={country.code as CountryCode}
+              errors={contactErrors}
+            />
+          )}
         </div>
       )}
 
@@ -833,7 +898,7 @@ export function FlatmateListingWizard({
             <h2 className="text-xl font-bold text-slate-900 dark:text-white">
               {mode === "HAVE_ROOM" ? "Room & Property Details" : "Room Preferences & Timeline"}
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-sm text-slate-500 dark:text-slate-400">
               {mode === "HAVE_ROOM"
                 ? "Specify the room type, flat size, and amenities available."
                 : "Specify your preferred room type, furnishing preference, and move-in timeline."}
@@ -842,136 +907,52 @@ export function FlatmateListingWizard({
 
           {/* Room type selection */}
           <div className="space-y-2">
-            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-              Room Type
-            </label>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              {ROOM_TYPES.map((type) => (
-                <button
-                  key={type}
-                  type="button"
-                  onClick={() => setRoomType(type)}
-                  className={`p-3 rounded-2xl border text-xs font-bold transition-all text-center ${
-                    roomType === type
-                      ? "border-rose-500 bg-rose-50/50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300 shadow-sm"
-                      : "border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300"
-                  }`}
-                >
-                  {type}
-                </button>
-              ))}
-            </div>
+            <p className={fl}>Room type</p>
+            <Segmented options={ROOM_TYPES} value={roomType} onChange={setRoomType} cols="grid-cols-2 sm:grid-cols-4" />
           </div>
 
-          {/* BHK Configuration */}
           {mode === "HAVE_ROOM" && (
             <div className="space-y-2">
-              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                Flat Configuration (BHK)
-              </label>
-              <div className="flex gap-2">
-                {BHK_OPTIONS.map((val) => (
-                  <button
-                    key={val}
-                    type="button"
-                    onClick={() => setBhk(val)}
-                    className={`h-11 w-14 rounded-2xl border text-sm font-bold transition-all ${
-                      bhk === val
-                        ? "border-rose-500 bg-rose-600 text-white shadow-md shadow-rose-500/20"
-                        : "border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300"
-                    }`}
-                  >
-                    {val} BHK
-                  </button>
-                ))}
-              </div>
+              <p className={fl}>Flat size</p>
+              <Segmented options={BHK_OPTIONS} value={bhk} onChange={setBhk} render={(v) => `${v} BHK`} cols="grid-cols-5" />
             </div>
           )}
 
-          {/* Furnishing */}
           <div className="space-y-2">
-            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-              Furnishing Level
-            </label>
-            <div className="grid grid-cols-3 gap-2.5">
-              {FURNISHING_OPTIONS.map((opt) => (
-                <button
-                  key={opt}
-                  type="button"
-                  onClick={() => setFurnishing(opt)}
-                  className={`p-3 rounded-2xl border text-xs font-bold transition-all text-center ${
-                    furnishing === opt
-                      ? "border-rose-500 bg-rose-50/50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300 shadow-sm"
-                      : "border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300"
-                  }`}
-                >
-                  {opt}
-                </button>
-              ))}
-            </div>
+            <p className={fl}>Furnishing</p>
+            <Segmented options={FURNISHING_OPTIONS} value={furnishing} onChange={setFurnishing} cols="grid-cols-3" />
           </div>
 
           {/* Available From & Minimum Stay */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                Available From Date
-              </label>
+              <p className={fl}>Available from</p>
               <div className="relative">
                 <Calendar className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
                 <Input
                   type="date"
                   value={availableFrom}
                   onChange={(e) => setAvailableFrom(e.target.value)}
-                  className="pl-9 rounded-2xl"
+                  className="h-11 pl-9 rounded-xl"
                 />
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                Minimum Stay (Months)
-              </label>
-              <Input
-                type="number"
-                value={minimumStayMonths}
-                onChange={(e) => setMinimumStayMonths(e.target.value)}
-                placeholder="6"
-                className="rounded-2xl"
-              />
+              <p className={fl}>Minimum stay</p>
+              <Segmented options={["1", "3", "6", "11", "12"]} value={minimumStayMonths} onChange={setMinimumStayMonths} render={(v) => (v === "1" ? "1 mo" : `${v} mo`)} cols="grid-cols-5" />
             </div>
           </div>
 
           {/* Amenities checklist */}
-          <div className="space-y-2 pt-2">
-            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-              {mode === "HAVE_ROOM" ? "Key Amenities Included" : "Desired Amenities (Optional)"}
-            </label>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-              {AMENITY_OPTIONS.map((amenity) => {
-                const isSelected = amenities.includes(amenity);
-                return (
-                  <button
-                    key={amenity}
-                    type="button"
-                    onClick={() => toggleAmenity(amenity)}
-                    className={`flex items-center gap-2 p-2.5 rounded-2xl border text-xs font-medium text-left transition-all ${
-                      isSelected
-                        ? "border-rose-400 bg-rose-50/50 text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-300"
-                        : "border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400"
-                    }`}
-                  >
-                    <div
-                      className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 text-white ${
-                        isSelected ? "bg-rose-600" : "border border-slate-300 dark:border-slate-700"
-                      }`}
-                    >
-                      {isSelected && <Check className="w-2.5 h-2.5" />}
-                    </div>
-                    <span className="line-clamp-1">{amenity}</span>
-                  </button>
-                );
-              })}
+          <div className="space-y-2 pt-1">
+            <p className={fl}>{mode === "HAVE_ROOM" ? "Amenities included" : "Amenities you want"} <span className="font-normal text-slate-400">(optional)</span></p>
+            <div className="flex flex-wrap gap-2">
+              {AMENITY_OPTIONS.map((amenity) => (
+                <Chip key={amenity} on={amenities.includes(amenity)} onClick={() => toggleAmenity(amenity)}>
+                  {amenity}
+                </Chip>
+              ))}
             </div>
           </div>
         </div>
@@ -988,208 +969,79 @@ export function FlatmateListingWizard({
             <h2 className="text-xl font-bold text-slate-900 dark:text-white">
               Roommate Preferences & Lifestyle
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-sm text-slate-500 dark:text-slate-400">
               Top roomie platforms match people based on lifestyle habits. Set your preferences for zero-friction living.
             </p>
           </div>
 
-          {/* Gender Preference */}
           <div className="space-y-2">
-            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-              Preferred Gender of Flatmate
-            </label>
-            <div className="grid grid-cols-3 gap-2.5">
-              {GENDER_OPTIONS.map((opt) => (
-                <button
-                  key={opt}
-                  type="button"
-                  onClick={() => setPreferredGenders([opt])}
-                  className={`p-3 rounded-2xl border text-xs font-bold transition-all ${
-                    preferredGenders.includes(opt)
-                      ? "border-rose-500 bg-rose-50/50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300 shadow-sm"
-                      : "border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300"
-                  }`}
-                >
-                  {opt}
-                </button>
-              ))}
-            </div>
+            <p className={fl}>Flatmate gender</p>
+            <Segmented options={GENDER_OPTIONS} value={preferredGenders[0] ?? ""} onChange={(v) => setPreferredGenders([v])} cols="grid-cols-3" />
           </div>
 
-          {/* Dietary Preference */}
           <div className="space-y-2">
-            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Preferred Occupation <span className="font-normal text-slate-400">(optional)</span></label>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            <p className={fl}>Flatmate occupation <span className="font-normal text-slate-400">(optional)</span></p>
+            <div className="flex flex-wrap gap-2">
               {OCCUPATION_OPTIONS.map((option) => {
                 const selected = preferredOccupations.includes(option);
                 return (
-                  <button key={option} type="button" onClick={() => setPreferredOccupations((current) => selected ? current.filter((item) => item !== option) : [...current, option])} className={`rounded-xl border p-2.5 text-xs font-semibold transition ${selected ? "border-rose-600 bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300 font-bold" : "border-slate-200 text-slate-600 dark:border-slate-800 dark:text-slate-400"}`}>
+                  <Chip key={option} on={selected} onClick={() => setPreferredOccupations((current) => (selected ? current.filter((item) => item !== option) : [...current, option]))}>
                     {option}
-                  </button>
+                  </Chip>
                 );
               })}
             </div>
           </div>
 
-          {/* Dietary Preference */}
           <div className="space-y-2">
-            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-              Dietary Preference
-            </label>
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+            <p className={fl}>Food preference</p>
+            <div className="flex flex-wrap gap-2">
               {DIET_OPTIONS.map((opt) => (
-                <button
-                  key={opt}
-                  type="button"
-                  onClick={() => setPreferredDiet(opt)}
-                  className={`p-2.5 rounded-2xl border text-xs font-bold transition-all text-center ${
-                    preferredDiet === opt
-                      ? "border-emerald-500 bg-emerald-50/50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 shadow-sm"
-                      : "border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300"
-                  }`}
-                >
+                <Chip key={opt} on={preferredDiet === opt} onClick={() => setPreferredDiet(opt)}>
                   {opt}
-                </button>
+                </Chip>
               ))}
             </div>
           </div>
 
-          {/* Work Mode & Sleep Schedule */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-                <Laptop className="w-3.5 h-3.5 text-slate-500" /> Work Mode
-              </label>
-              <div className="grid grid-cols-3 gap-2">
-                {WORK_MODE_OPTIONS.map((opt) => (
-                  <button
-                    key={opt}
-                    type="button"
-                    onClick={() => setWorkMode(opt)}
-                    className={`p-2 rounded-xl border text-xs font-medium transition-all ${
-                      workMode === opt
-                        ? "border-rose-600 bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300 font-bold"
-                        : "border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400"
-                    }`}
-                  >
-                    {opt}
-                  </button>
-                ))}
-              </div>
+              <p className={`${fl} flex items-center gap-1.5`}><Laptop className="h-4 w-4 text-slate-500" /> Work mode</p>
+              <Segmented options={WORK_MODE_OPTIONS} value={workMode} onChange={setWorkMode} cols="grid-cols-3" />
             </div>
-
             <div className="space-y-2">
-              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-                <Moon className="w-3.5 h-3.5 text-slate-500" /> Sleep Schedule
-              </label>
-              <div className="grid grid-cols-3 gap-2">
-                {SLEEP_SCHEDULE_OPTIONS.map((opt) => (
-                  <button
-                    key={opt}
-                    type="button"
-                    onClick={() => setSleepSchedule(opt)}
-                    className={`p-2 rounded-2xl border text-xs font-medium transition-all ${
-                      sleepSchedule === opt
-                        ? "border-purple-500 bg-purple-50 text-purple-700 dark:bg-purple-950/40 dark:text-purple-300 font-bold"
-                        : "border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400"
-                    }`}
-                  >
-                    {opt}
-                  </button>
-                ))}
-              </div>
+              <p className={`${fl} flex items-center gap-1.5`}><Moon className="h-4 w-4 text-slate-500" /> Sleep schedule</p>
+              <Segmented options={SLEEP_SCHEDULE_OPTIONS} value={sleepSchedule} onChange={setSleepSchedule} cols="grid-cols-3" />
             </div>
           </div>
 
-          {/* Habits & House Rules Toggles */}
-          <div className="space-y-3 pt-2">
-            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-              House Rules & Habits
-            </label>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              {/* Smoking */}
-              <div className="flex items-center justify-between p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800">
-                <div className="flex items-center gap-2">
-                  <Cigarette className="w-4 h-4 text-slate-500" />
-                  <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
-                    Smoking Allowed
+          <div className="space-y-2">
+            <p className={fl}>House rules</p>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+              {(
+                [
+                  { label: "Smoking allowed", Icon: Cigarette, on: smokingAllowed, set: setSmokingAllowed },
+                  { label: "Drinking allowed", Icon: Wine, on: drinkingAllowed, set: setDrinkingAllowed },
+                  { label: "Pets allowed", Icon: PawPrint, on: petsAllowed, set: setPetsAllowed },
+                ] as const
+              ).map(({ label, Icon, on, set }) => (
+                <label key={label} className={`flex h-12 cursor-pointer items-center justify-between gap-3 rounded-xl border px-3.5 transition ${on ? "border-rose-300 bg-rose-50/60 dark:border-rose-900 dark:bg-rose-950/30" : "border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950"}`}>
+                  <span className="flex min-w-0 items-center gap-2 text-sm font-medium text-slate-800 dark:text-slate-200">
+                    <Icon className="h-4 w-4 shrink-0 text-slate-500" />
+                    <span className="truncate">{label}</span>
                   </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setSmokingAllowed(!smokingAllowed)}
-                  className={`w-11 h-6 rounded-full transition-colors flex items-center px-1 ${
-                    smokingAllowed ? "bg-rose-600 justify-end" : "bg-slate-300 dark:bg-slate-700 justify-start"
-                  }`}
-                >
-                  <div className="w-4 h-4 rounded-full bg-white shadow-sm" />
-                </button>
-              </div>
-
-              {/* Drinking */}
-              <div className="flex items-center justify-between p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800">
-                <div className="flex items-center gap-2">
-                  <Wine className="w-4 h-4 text-slate-500" />
-                  <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
-                    Drinking Allowed
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setDrinkingAllowed(!drinkingAllowed)}
-                  className={`w-11 h-6 rounded-full transition-colors flex items-center px-1 ${
-                    drinkingAllowed ? "bg-rose-600 justify-end" : "bg-slate-300 dark:bg-slate-700 justify-start"
-                  }`}
-                >
-                  <div className="w-4 h-4 rounded-full bg-white shadow-sm" />
-                </button>
-              </div>
-
-              {/* Pets */}
-              <div className="flex items-center justify-between p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800">
-                <div className="flex items-center gap-2">
-                  <PawPrint className="w-4 h-4 text-slate-500" />
-                  <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
-                    Pet Friendly
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setPetsAllowed(!petsAllowed)}
-                  className={`w-11 h-6 rounded-full transition-colors flex items-center px-1 ${
-                    petsAllowed ? "bg-emerald-600 justify-end" : "bg-slate-300 dark:bg-slate-700 justify-start"
-                  }`}
-                >
-                  <div className="w-4 h-4 rounded-full bg-white shadow-sm" />
-                </button>
-              </div>
-            </div>
-          </div>
-
-          {/* Cleanliness Level */}
-          <div className="space-y-2 pt-2">
-            <div className="flex justify-between items-center text-xs">
-              <span className="font-semibold text-slate-700 dark:text-slate-300">
-                Cleanliness Level (1 = Relaxed, 5 = Spotless)
-              </span>
-              <span className="font-bold text-rose-600">{cleanlinessLevel} / 5</span>
-            </div>
-            <div className="flex gap-2">
-              {[1, 2, 3, 4, 5].map((level) => (
-                <button
-                  key={level}
-                  type="button"
-                  onClick={() => setCleanlinessLevel(level)}
-                  className={`flex-1 h-9 rounded-2xl border text-xs font-bold transition-all ${
-                    cleanlinessLevel === level
-                      ? "border-rose-500 bg-rose-600 text-white shadow-sm"
-                      : "border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800"
-                  }`}
-                >
-                  {level}
-                </button>
+                  <Switch checked={on} onCheckedChange={(v) => set(v)} aria-label={label} />
+                </label>
               ))}
             </div>
+          </div>
+
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <p className={fl}>How tidy are you?</p>
+              <span className="text-xs font-medium text-slate-500">1 relaxed · 5 spotless</span>
+            </div>
+            <Segmented options={[1, 2, 3, 4, 5]} value={cleanlinessLevel} onChange={setCleanlinessLevel} cols="grid-cols-5" />
           </div>
         </div>
       )}
@@ -1202,14 +1054,15 @@ export function FlatmateListingWizard({
               <h2 className="text-xl font-bold text-slate-900 dark:text-white">
                 {mode === "HAVE_ROOM" ? "About You & Room Photos" : "About You & Profile Photo"}
               </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-sm text-slate-500 dark:text-slate-400">
                 {mode === "HAVE_ROOM"
                   ? "A clear profile and recent room photos help prospective flatmates get an accurate view of your space."
                   : "Tell potential flatmates a little about yourself. Since you are searching for a room or flat, flat photos are not needed — you can optionally add a profile picture."}
               </p>
             </div>
 
-            {/* Contact Details (Phone & Email) */}
+            {/* Contact Details (Phone & Email); logged-out posters gave these on step 1 */}
+            {!askContact && (
             <div className="rounded-2xl border border-rose-100 bg-rose-50/40 p-4 dark:border-rose-950/60 dark:bg-rose-950/20 space-y-3">
               <div className="flex items-center justify-between flex-wrap gap-2">
                 <div className="flex items-center gap-2">
@@ -1220,7 +1073,7 @@ export function FlatmateListingWizard({
                     <h3 className="text-xs font-bold text-slate-900 dark:text-white">
                       Contact Details (Phone &amp; Email)
                     </h3>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    <p className="text-[13px] text-slate-500 dark:text-slate-400">
                       Pre-filled from your profile. Kept secure and only shared when a verified room seeker unlocks contact.
                     </p>
                   </div>
@@ -1233,7 +1086,7 @@ export function FlatmateListingWizard({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
                 <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                  <label className="text-sm font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
                     <Phone className="h-3.5 w-3.5 text-rose-500" />
                     <span>Phone Number</span>
                     <span className="text-rose-500 font-bold">*</span>
@@ -1251,11 +1104,11 @@ export function FlatmateListingWizard({
                       maxLength={10}
                     />
                   </div>
-                  <p className="text-[10px] text-slate-400">Room seekers will call or WhatsApp on this number once unlocked.</p>
+                  <p className="text-xs text-slate-500">Room seekers will call or WhatsApp on this number once unlocked.</p>
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                  <label className="text-sm font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
                     <Mail className="h-3.5 w-3.5 text-rose-500" />
                     <span>Email Address</span>
                   </label>
@@ -1266,16 +1119,17 @@ export function FlatmateListingWizard({
                     placeholder="e.g. yourname@example.com"
                     className="rounded-2xl text-sm font-medium"
                   />
-                  <p className="text-[10px] text-slate-400">Used for email inquiries and direct notification alerts.</p>
+                  <p className="text-xs text-slate-500">Used for email inquiries and direct notification alerts.</p>
                 </div>
               </div>
             </div>
+            )}
 
             {/* Profile fields */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  Your Name / Display Name
+                <label className="text-sm font-semibold text-slate-800 dark:text-slate-200">
+                  Your name
                 </label>
                 <Input
                   value={displayName}
@@ -1286,7 +1140,7 @@ export function FlatmateListingWizard({
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Your Gender</label>
+                <label className="text-sm font-semibold text-slate-800 dark:text-slate-200">Your Gender</label>
                 <SearchableSelect
                   value={gender}
                   onChange={setGender}
@@ -1301,12 +1155,12 @@ export function FlatmateListingWizard({
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Birth Year</label>
+                <label className="text-sm font-semibold text-slate-800 dark:text-slate-200">Birth Year</label>
                 <Input type="number" inputMode="numeric" min="1940" max={new Date().getFullYear() - 18} value={birthYear} onChange={(e) => setBirthYear(e.target.value)} placeholder="e.g. 1998" className="rounded-2xl" />
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <label className="text-sm font-semibold text-slate-800 dark:text-slate-200">
                   Occupation
                 </label>
                 <Input
@@ -1318,7 +1172,7 @@ export function FlatmateListingWizard({
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <label className="text-sm font-semibold text-slate-800 dark:text-slate-200">
                   Company / College
                 </label>
                 <Input
@@ -1331,7 +1185,7 @@ export function FlatmateListingWizard({
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+              <label className="text-sm font-semibold text-slate-800 dark:text-slate-200">
                 A bit about you (Bio / Roommate pitch)
               </label>
               <Textarea
@@ -1346,7 +1200,7 @@ export function FlatmateListingWizard({
             {/* Photos */}
             <div className="space-y-3 pt-2">
               <div className="flex items-center justify-between">
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <label className="text-sm font-semibold text-slate-800 dark:text-slate-200">
                   {mode === "HAVE_ROOM" ? "Room & Flat Photos" : "Your Profile Picture (Optional)"}
                 </label>
                 {mode !== "HAVE_ROOM" && (
@@ -1399,7 +1253,7 @@ export function FlatmateListingWizard({
                               ? "Illustrated Persona Mode Active"
                               : (displayName || "Your Account Photo")}
                           </p>
-                          <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
+                          <p className="text-[13px] text-slate-500 dark:text-slate-400 leading-snug">
                             {hideProfilePhoto
                               ? "Your real photo will be hidden. Your listing will showcase an eye-catching illustrated character persona."
                               : "This photo will appear on your seeker card and public profile for interested roommates."}
@@ -1452,7 +1306,7 @@ export function FlatmateListingWizard({
                           <span className="font-bold text-slate-900 dark:text-slate-100 block">
                             Don&apos;t show profile image in listing
                           </span>
-                          <span className="text-[11px] text-slate-500 dark:text-slate-400 block leading-tight">
+                          <span className="text-[13px] text-slate-500 dark:text-slate-400 block leading-tight">
                             Check this to keep your photo private and display a modern illustrated avatar on your card instead.
                           </span>
                         </div>
@@ -1477,7 +1331,7 @@ export function FlatmateListingWizard({
                         <span className="text-sm font-bold text-slate-800 dark:text-slate-200">
                           {isUploadingPhotos ? "Uploading photo…" : "Upload profile picture (Optional)"}
                         </span>
-                        <span className="mt-1 text-[11px] text-slate-500">
+                        <span className="mt-1 text-[13px] text-slate-500">
                           1 JPG, PNG or WebP image · 10 MB max · Completely optional
                         </span>
                         <input
@@ -1499,7 +1353,7 @@ export function FlatmateListingWizard({
                           <span className="font-bold text-slate-900 dark:text-slate-100 block">
                             Don&apos;t show profile image in listing
                           </span>
-                          <span className="text-[11px] text-slate-500 dark:text-slate-400 block leading-tight">
+                          <span className="text-[13px] text-slate-500 dark:text-slate-400 block leading-tight">
                             Use an illustrated character persona avatar on your listing card.
                           </span>
                         </div>
@@ -1521,7 +1375,7 @@ export function FlatmateListingWizard({
                     <span className="text-sm font-bold text-slate-800 dark:text-slate-200">
                       {isUploadingPhotos ? "Uploading photo…" : "Choose room or flat photos"}
                     </span>
-                    <span className="mt-1 text-[11px] text-slate-500">
+                    <span className="mt-1 text-[13px] text-slate-500">
                       Up to 8 JPG, PNG or WebP images · 10 MB each
                     </span>
                     <input
@@ -1532,29 +1386,6 @@ export function FlatmateListingWizard({
                       onChange={(e) => void uploadPhotos(e.target.files)}
                     />
                   </label>
-
-                  <details className="rounded-xl border border-slate-200 px-3 py-2 dark:border-slate-800">
-                    <summary className="cursor-pointer text-[11px] font-semibold text-slate-500">
-                      Or add an image URL
-                    </summary>
-                    <div className="mt-2 flex gap-2">
-                      <Input
-                        value={newPhotoUrl}
-                        onChange={(e) => setNewPhotoUrl(e.target.value)}
-                        placeholder="Paste photo URL (https://...)"
-                        className="rounded-2xl text-sm"
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") {
-                            e.preventDefault();
-                            addPhoto();
-                          }
-                        }}
-                      />
-                      <Button type="button" onClick={addPhoto} className="rounded-2xl shrink-0">
-                        <Plus className="w-4 h-4 mr-1" /> Add Photo
-                      </Button>
-                    </div>
-                  </details>
 
                   {photos.length > 0 && (
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
@@ -1588,7 +1419,7 @@ export function FlatmateListingWizard({
             <div className="border-t border-slate-100 dark:border-slate-800 pt-4 space-y-3">
               <div className="space-y-1.5">
                 <div className="flex justify-between items-center">
-                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  <label className="text-sm font-semibold text-slate-800 dark:text-slate-200">
                     Listing Title
                   </label>
                   <button
@@ -1613,7 +1444,7 @@ export function FlatmateListingWizard({
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <label className="text-sm font-semibold text-slate-800 dark:text-slate-200">
                   Description / Additional Notes
                 </label>
                 <Textarea

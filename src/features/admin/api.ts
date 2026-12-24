@@ -586,4 +586,6 @@ export type ListingFunnelResponse = {
   byDevice: FunnelBucket[];
   bySource: FunnelBucket[];
   daily: Array<{ day: string; sessions: number; published: number }>;
+  /** Logged-out posters who gave a mobile / email but didn't publish (newest first). */
+  contacts?: Array<{ sessionId: string; form: string; device: string | null; source: string | null; name: string | null; mobile: string | null; email: string | null; lastStep: string | null; path: string | null; givenAt: string; lastAt: string | null }>;
 };

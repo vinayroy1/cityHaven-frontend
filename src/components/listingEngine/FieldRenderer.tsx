@@ -1,5 +1,6 @@
 "use client";
 
+import { getCountry, type CountryCode } from "@/config/countries";
 import React, { useEffect, useRef, useState } from "react";
 import { Minus, Phone, Plus, X } from "lucide-react";
 import { useController, useFormContext } from "react-hook-form";
@@ -242,12 +243,21 @@ function ControlledField({
         </FieldShell>
       );
     }
-    case "tel":
+    case "tel": {
+      // Dial code of the country picked in the form (meta.countryPath, default location.countryCode); India by default.
+      const telCountry = getCountry(
+        String(
+          String(meta.countryPath ?? "location.countryCode")
+            .split(".")
+            .reduce<unknown>((o, k) => (o && typeof o === "object" ? (o as Record<string, unknown>)[k] : undefined), scope) ?? "IN",
+        ) as CountryCode,
+      );
+      const telDigits = telCountry.phoneDigits || 10;
       return (
         <FieldShell {...shell}>
           <div className="flex min-w-0 flex-wrap gap-2">
             <div className="relative min-w-[200px] flex-1">
-              <span className="pointer-events-none absolute inset-y-1.5 left-1.5 flex items-center rounded-lg bg-slate-100 px-2.5 text-sm font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">+91</span>
+              <span className="pointer-events-none absolute inset-y-1.5 left-1.5 flex items-center rounded-lg bg-slate-100 px-2.5 text-sm font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">{telCountry.phoneCode}</span>
               <input
                 id={id}
                 ref={f.ref}
@@ -257,10 +267,10 @@ function ControlledField({
                 disabled={disabled}
                 placeholder={field.placeholder}
                 value={str}
-                maxLength={10}
+                maxLength={telDigits}
                 onBlur={f.onBlur}
-                onChange={(e) => f.onChange(e.target.value.replace(/\D/g, "").slice(0, 10))}
-                className={cn(inputCls, "pl-16 text-base tracking-wide tabular-nums")}
+                onChange={(e) => f.onChange(e.target.value.replace(/\D/g, "").slice(0, telDigits))}
+                className={cn(inputCls, telCountry.phoneCode.length > 3 ? "pl-[4.75rem]" : "pl-16", "text-base tracking-wide tabular-nums")}
                 {...aria}
               />
             </div>
@@ -268,6 +278,7 @@ function ControlledField({
           </div>
         </FieldShell>
       );
+    }
     case "textarea":
       return (
         <FieldShell

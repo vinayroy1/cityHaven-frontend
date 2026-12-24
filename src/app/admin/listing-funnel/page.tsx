@@ -23,6 +23,7 @@ import {
   LogIn,
   Monitor,
   PenTool,
+  Phone,
   RefreshCw,
   Smartphone,
   Sofa,
@@ -542,7 +543,58 @@ export default function ListingFunnelPage() {
                 </Card>
               </div>
 
-              <Card title="Per day" hint="Hover a bar to see the numbers." icon={CalendarDays} action={<Legend />}>
+              <Card title="Left their contact, didn't publish" hint="Mobile and email typed on step 1 by people who stopped. Worth a call or WhatsApp." icon={Phone}>
+            {data.contacts?.length ? (
+              <div className="-mx-4 overflow-x-auto sm:-mx-5">
+                <table className="w-full min-w-[640px] text-sm">
+                  <thead>
+                    <tr className="border-b border-slate-100 text-left text-xs text-slate-500 dark:border-slate-800">
+                      <th className="px-4 pb-2 font-semibold sm:px-5">Contact</th>
+                      <th className="pb-2 font-semibold">Form</th>
+                      <th className="pb-2 font-semibold">Stopped at</th>
+                      <th className="pb-2 font-semibold">From</th>
+                      <th className="px-4 pb-2 text-right font-semibold sm:px-5">When</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                    {data.contacts.map((c) => (
+                      <tr key={c.sessionId}>
+                        <td className="px-4 py-2.5 sm:px-5">
+                          {c.name && <span className="block text-xs font-semibold text-slate-500">{c.name}</span>}
+                          {c.mobile && (
+                            <a href={`tel:${c.mobile}`} className="block font-semibold text-slate-900 hover:text-rose-600 dark:text-white">
+                              {c.mobile}
+                            </a>
+                          )}
+                          {c.email && (
+                            <a href={`mailto:${c.email}`} className="block text-xs text-slate-500 hover:text-rose-600">
+                              {c.email}
+                            </a>
+                          )}
+                        </td>
+                        <td className="py-2.5">{formName(c.form)}</td>
+                        <td className="py-2.5">
+                          <span className="rounded bg-slate-100 px-1.5 py-0.5 text-xs font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">{c.lastStep ?? "—"}</span>
+                          {c.path && <span className="mt-0.5 block max-w-[220px] truncate text-[11px] text-slate-400">{c.path}</span>}
+                        </td>
+                        <td className="py-2.5 text-xs text-slate-500">
+                          {c.source || "direct"}
+                          {c.device ? ` · ${c.device}` : ""}
+                        </td>
+                        <td className="px-4 py-2.5 text-right text-xs tabular-nums text-slate-500 sm:px-5">
+                          {new Date(c.lastAt ?? c.givenAt).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <Empty>Nobody left a contact without publishing in this period.</Empty>
+            )}
+          </Card>
+
+          <Card title="Per day" hint="Hover a bar to see the numbers." icon={CalendarDays} action={<Legend />}>
                 <DailyChart days={data.daily} />
               </Card>
 

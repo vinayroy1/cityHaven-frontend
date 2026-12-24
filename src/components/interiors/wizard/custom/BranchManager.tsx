@@ -158,7 +158,7 @@ export default function BranchManager({ values, form, props }: CustomStepProps<I
         />
       ) : (
         <>
-          <ul className="grid gap-3 sm:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {sorted.map((b) => (
               <li
                 key={b.id}
@@ -245,7 +245,7 @@ export default function BranchManager({ values, form, props }: CustomStepProps<I
             <Field label="Location name" required error={errors.branchName} hint="e.g. Whitefield Experience Centre">
               {(id) => <input id={id} className={inputCls} value={editing.branchName} onChange={(e) => patch({ branchName: e.target.value })} />}
             </Field>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Field label="City" required error={errors.city}>
                 {() => (
                   <PropertyListingCitySelector countryCode={(values as { location?: { countryCode?: string } })?.location?.countryCode || "IN"}
@@ -271,7 +271,7 @@ export default function BranchManager({ values, form, props }: CustomStepProps<I
             <Field label="Address">
               {(id) => <input id={id} className={inputCls} value={editing.address} onChange={(e) => patch({ address: e.target.value })} />}
             </Field>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Field label="Pincode">
                 {(id) => (
                   <input id={id} inputMode="numeric" className={inputCls} value={editing.pincode} onChange={(e) => patch({ pincode: e.target.value.replace(/\D/g, "").slice(0, 6) })} />

@@ -90,7 +90,7 @@ export function RepeaterField({
                     </IconBtn>
                   </div>
                 </div>
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   {itemFields.map((sub) => (
                     <FieldRenderer key={sub.id} field={sub} name={`${name}.${i}.${sub.id}`} scope={row} />
                   ))}

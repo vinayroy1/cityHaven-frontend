@@ -1,5 +1,6 @@
 "use client";
 
+import { StepTrack } from "@/components/listingEngine/StepTrack";
 import { useListingFunnel } from "@/lib/listingFunnel";
 import { submitCopy, toastSubmitOutcome } from "@/lib/listingReview";
 import React from "react";
@@ -242,22 +243,9 @@ export function ArchitectWizard({ data, onDone, onCreated, mode = "setup" }: { d
   return (
     <div ref={top} className="scroll-mt-24">
       {/* Progress */}
-      <ol className="mb-5 grid grid-cols-2 gap-1.5" aria-label="Steps">
-        {steps.map((s, i) => (
-          <li key={s.id}>
-            <button
-              type="button"
-              onClick={() => i < stepIdx && go(i)}
-              disabled={i > stepIdx}
-              aria-current={i === stepIdx ? "step" : undefined}
-              className="group w-full text-left disabled:cursor-default"
-            >
-              <span className={cn("block h-1.5 rounded-full transition", i <= stepIdx ? "bg-rose-600" : "bg-slate-200 dark:bg-slate-800")} />
-              <span className={cn("mt-1.5 hidden text-[11px] font-semibold sm:block", i === stepIdx ? "text-rose-600" : "text-slate-500")}>{s.label}</span>
-            </button>
-          </li>
-        ))}
-      </ol>
+      <div className="mb-5 rounded-2xl border border-slate-200 bg-white p-2 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+        <StepTrack steps={steps} current={stepIdx} maxVisited={stepIdx} onNavigate={(i) => i < stepIdx && go(i)} />
+      </div>
 
       <section className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-7 dark:border-slate-800 dark:bg-slate-900">
         <p className="text-xs font-semibold uppercase tracking-wider text-rose-600">Step {stepIdx + 1} of {steps.length}</p>

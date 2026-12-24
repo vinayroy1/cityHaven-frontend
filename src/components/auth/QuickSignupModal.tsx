@@ -151,7 +151,11 @@ export function QuickSignupModal() {
       setNoPassword(false);
       if (e.kind === "signup") {
         const r = e.request as QuickSignupRequest;
-        if (!mobileRef.current) setCountry(siteCountryRef.current); // default to the site's country
+        if (r.prefill?.country) setCountry(r.prefill.country);
+        else if (!mobileRef.current) setCountry(siteCountryRef.current); // default to the site's country
+        if (r.prefill?.name) setName(r.prefill.name);
+        if (r.prefill?.mobile) setMobile(r.prefill.mobile);
+        if (r.prefill?.email) setEmail(r.prefill.email);
         setWhat(r.what || "the contact");
         setPurpose(r.purpose || "contact");
         setMode("signup");
@@ -375,6 +379,12 @@ export function QuickSignupModal() {
               </span>
             </label>
             <label className="block space-y-1.5">
+              <span className={fieldLabel}>
+                Email {!forListing && <span className="font-normal text-slate-400">(optional)</span>}
+              </span>
+              <input className={input} value={email} onChange={(e) => setEmail(e.target.value)} inputMode="email" autoComplete="email" enterKeyHint="next" placeholder="you@example.com" />
+            </label>
+            <label className="block space-y-1.5">
               <span className={fieldLabel}>Create password</span>
               <input
                 className={input}
@@ -382,15 +392,9 @@ export function QuickSignupModal() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 autoComplete="new-password"
-                enterKeyHint="next"
+                enterKeyHint="done"
                 placeholder="At least 6 characters"
               />
-            </label>
-            <label className="block space-y-1.5">
-              <span className={fieldLabel}>
-                Email {!forListing && <span className="font-normal text-slate-400">(optional)</span>}
-              </span>
-              <input className={input} value={email} onChange={(e) => setEmail(e.target.value)} inputMode="email" autoComplete="email" enterKeyHint="done" placeholder="you@example.com" />
             </label>
             {!forListing && (
             <div className="rounded-2xl border border-amber-300 bg-gradient-to-r from-amber-50 to-rose-50 px-3 py-2.5 dark:border-amber-800/70 dark:from-amber-950/40 dark:to-rose-950/30">
