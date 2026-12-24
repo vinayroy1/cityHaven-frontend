@@ -44,7 +44,6 @@ import { PageBreadcrumbs } from "@/components/common/PageBreadcrumbs";
 import { registerBackHandler } from "@/lib/navigation/backNavigation";
 import { useBrowserDraft } from "@/lib/hooks/useBrowserDraft";
 import { getAuthToken } from "@/lib/auth/assistedSession";
-import { ListingSeoDetails } from "@/components/seo/ListingSeoContent";
 import { LISTING_SEO } from "@/constants/listingSeo";
 import { prefillCountryCode, type ListingPlacePrefill } from "@/lib/listingPlacePrefill";
 
@@ -548,7 +547,7 @@ export default function PostProjectClient({ prefill }: { prefill?: ListingPlaceP
     <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 flex flex-col transition-colors duration-150">
       <HeaderNav />
 
-      <main className="flex-1 bg-gradient-to-b from-slate-100/70 via-slate-50 to-white dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 py-8 px-4 sm:px-6 lg:px-8">
+      <main data-listing-form className="flex-1 bg-gradient-to-b from-slate-100/70 via-slate-50 to-white dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 py-8 px-4 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-6xl">
           {/* Top Bar */}
           <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
@@ -1273,7 +1272,6 @@ export default function PostProjectClient({ prefill }: { prefill?: ListingPlaceP
         </div>
       </main>
 
-      <ListingSeoDetails seoKey="project" showCta={false} />
     </div>
   );
 }

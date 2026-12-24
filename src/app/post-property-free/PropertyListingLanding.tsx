@@ -17,6 +17,7 @@ import {
 } from "@/components/seo/ListingCityInsights";
 import { siblingLocalities, getListingLocalities, type ListingLocality } from "@/lib/seo/listingLocalities";
 import { FooterLinks } from "@/app/homePage/components/FooterLinks";
+import { ListingInfoFold } from "@/components/seo/ListingInfoFold";
 
 /**
  * "Post property" page: the main hub (/post-property-free) and every category page (/rent-out-flat,
@@ -121,7 +122,8 @@ export async function PropertyListingLanding({
             />
           </Suspense>
         </div>
-        <div className="relative">
+        {/* Folds into one "Need help?" bar once the visitor starts the form (stays in the HTML for search). */}
+        <ListingInfoFold barClassName="lg:ml-[calc(264px+1.5rem)] lg:w-[calc(100%-264px-1.5rem)]">
           {insights && <ListingCityInsights data={insights} />}
           {localityInsights && <ListingLocalityInsights data={localityInsights} />}
           {cityContext && (
@@ -136,13 +138,14 @@ export async function PropertyListingLanding({
           <ListingSeoDetails
             seoKey={seoKey}
             showCta={false}
+            divider={false}
             extraFaqs={localityInsights?.faqs ?? insights?.faqs}
             city={locality?.name ?? (cityContext && listingPlaceName(cityContext))}
             parentCity={
               cityContext && locality ? { name: listingPlaceName(cityContext), href: `${s.path}/${cityContext.slug}` } : undefined
             }
           />
-        </div>
+        </ListingInfoFold>
       </main>
       <FooterLinks />
     </div>

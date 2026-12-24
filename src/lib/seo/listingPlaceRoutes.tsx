@@ -5,6 +5,7 @@ import type React from "react";
 import { notFound } from "next/navigation";
 import { listingMetadata } from "@/components/seo/ListingSeoContent";
 import { ListingPlaceSeo } from "@/components/seo/ListingPlaceSeo";
+import { ListingInfoFold } from "@/components/seo/ListingInfoFold";
 import { FooterLinks } from "@/app/homePage/components/FooterLinks";
 import { getListingCity, type ListingCity } from "@/constants/listingCities";
 import type { ListingSeoKey } from "@/constants/listingSeo";
@@ -54,7 +55,10 @@ export function listingPlaceRoute(seoKey: ListingSeoKey, Form: ListingForm) {
       return (
         <>
           {Form(place)}
-          <ListingPlaceSeo seoKey={seoKey} cityContext={place.cityContext} locality={place.locality} />
+          {/* Folds into one "Need help?" bar once the visitor starts the form (stays in the HTML for search). */}
+          <ListingInfoFold>
+            <ListingPlaceSeo seoKey={seoKey} cityContext={place.cityContext} locality={place.locality} divider={false} />
+          </ListingInfoFold>
           <FooterLinks />
         </>
       );

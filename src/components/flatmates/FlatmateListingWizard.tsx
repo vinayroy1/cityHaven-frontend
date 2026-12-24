@@ -568,7 +568,7 @@ export function FlatmateListingWizard({
   };
 
   return (
-    <div className="mx-auto max-w-4xl py-1 sm:py-6">
+    <div data-listing-form className="mx-auto max-w-4xl py-1 sm:py-6">
       {/* Step Indicator: compact "Step x of 4" + bar on mobile, full stepper from sm */}
       {(() => {
         const STEP_LABELS = ["Listing & Location", "Details & Publish"];

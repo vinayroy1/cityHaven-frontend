@@ -120,8 +120,11 @@ export function ListingPostSeo({
   children,
   extraFaqs,
   parentCity,
+  divider = true,
 }: {
   seoKey: ListingSeoKey;
+  /** "Form ends above" divider first (off when a fold above already shows one). */
+  divider?: boolean;
   /** On locality pages pass the city with `city` set to "Locality, City". */
   cityContext?: ListingCity;
   /** City / locality sections (insights, locality links), shown between the intro and the copy. */
@@ -134,8 +137,8 @@ export function ListingPostSeo({
   return (
     <div className="border-t border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950">
       <div className="mx-auto w-full max-w-6xl px-4 pt-6 sm:px-6 lg:px-8">
-        <FormEndDivider />
-        <h2 className="mt-8 text-2xl font-black tracking-tight text-slate-950 sm:text-3xl dark:text-white">{heading}</h2>
+        {divider && <FormEndDivider />}
+        <h2 className={`${divider ? "mt-8" : ""} text-2xl font-black tracking-tight text-slate-950 sm:text-3xl dark:text-white`}>{heading}</h2>
         <p className="mt-3 max-w-3xl text-sm leading-relaxed text-slate-600 dark:text-slate-300">{s.intro}</p>
       </div>
       {children}

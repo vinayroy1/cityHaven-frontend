@@ -17,12 +17,15 @@ export async function ListingPlaceSeo({
   seoKey,
   cityContext,
   locality,
+  divider = true,
 }: {
   seoKey: ListingSeoKey;
   cityContext?: ListingCity;
   locality?: ListingLocality;
+  /** "Form ends above" divider (off inside ListingInfoFold, which shows its own). */
+  divider?: boolean;
 }) {
-  if (!cityContext) return <ListingPostSeo seoKey={seoKey} />;
+  if (!cityContext) return <ListingPostSeo seoKey={seoKey} divider={divider} />;
   const s = LISTING_SEO[seoKey];
   const [insights, localityInsights, localities] = await Promise.all([
     locality ? null : getListingCityInsights(seoKey, cityContext),
@@ -34,6 +37,7 @@ export async function ListingPlaceSeo({
   return (
     <ListingPostSeo
       seoKey={seoKey}
+      divider={divider}
       cityContext={placeContext}
       extraFaqs={localityInsights?.faqs ?? insights?.faqs}
       parentCity={locality ? { name: cityContext.city, href: `${s.path}/${cityContext.slug}` } : undefined}

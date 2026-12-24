@@ -472,7 +472,7 @@ export function AdvisorProfileEditor({
   const liveHref = agentPath({ id: serverAdvisor?.id ?? profile.id, slug: serverAdvisor?.slug, countryCode: serverAdvisor?.countryCode });
 
   return (
-    <main className={`${embedded ? "" : "min-h-screen bg-gradient-to-b from-rose-50/50 via-white to-amber-50/40 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950"} w-full overflow-x-hidden text-slate-900 transition-colors duration-150 dark:text-slate-100`}>
+    <main data-listing-form className={`${embedded ? "" : "min-h-screen bg-gradient-to-b from-rose-50/50 via-white to-amber-50/40 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950"} w-full overflow-x-hidden text-slate-900 transition-colors duration-150 dark:text-slate-100`}>
       {!embedded && <HeaderNav />}
 
       {toastMessage && (

@@ -546,7 +546,7 @@ function ShellInner<V extends FormValues>({
     return (
       <FormProvider {...form}>
         <ListingEngineProvider value={engineValue}>
-          <div className={cn(pageBg, "overflow-x-clip")}>
+          <div data-listing-form className={cn(pageBg, "overflow-x-clip")}>
             <div className="mx-auto w-full max-w-3xl px-4 pb-32 pt-3 sm:px-6 lg:pb-12 lg:pt-8">
               {topNav && (
                 <div
@@ -611,7 +611,7 @@ function ShellInner<V extends FormValues>({
   return (
     <FormProvider {...form}>
       <ListingEngineProvider value={engineValue}>
-        <div className={cn(pageBg, "overflow-x-clip")}>
+        <div data-listing-form className={cn(pageBg, "overflow-x-clip")}>
           <div className="mx-auto w-full max-w-6xl px-4 pb-32 pt-0 sm:px-6 lg:pb-12 lg:pt-8">
             {topNav && (
               // Leaving through a breadcrumb/back link saves pending edits first, like the exit link.

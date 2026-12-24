@@ -449,7 +449,7 @@ export function StayEditor({
   const typeInfo = STAY_TYPES.find((t) => t.value === v.type)!;
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4 overflow-x-clip px-3 pb-40 pt-4 sm:px-4">
+    <div data-listing-form className="mx-auto max-w-3xl space-y-4 overflow-x-clip px-3 pb-40 pt-4 sm:px-4">
       <Link href="/dashboard/stays" className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-rose-600 dark:text-slate-300">
         <ArrowLeft className="h-4 w-4" /> My stays
       </Link>

@@ -1132,7 +1132,7 @@ export function PropertyListingFlow({
               {step.description && <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{step.description}</p>}
             </div>
 
-            <form onSubmit={(e) => e.preventDefault()} className="space-y-4">
+            <form data-listing-form onSubmit={(e) => e.preventDefault()} className="space-y-4">
               {adminMode && !isAssisted && stepIndex === 0 && <AdminOwnerSourcingCard />}
 
               {adminMode && stepIndex > 0 && (

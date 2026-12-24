@@ -243,7 +243,7 @@ export function ArchitectWizard({ data, onDone, onCreated, mode = "setup" }: { d
   const busy = saving || submitting;
 
   return (
-    <div ref={top} className="scroll-mt-24">
+    <div ref={top} data-listing-form className="scroll-mt-24">
       {/* Progress */}
       <div className="mb-5 rounded-2xl border border-slate-200 bg-white p-2 shadow-xs dark:border-slate-800 dark:bg-slate-900">
         <StepTrack steps={steps} current={stepIdx} maxVisited={stepIdx} onNavigate={(i) => i < stepIdx && go(i)} />
