@@ -6,7 +6,7 @@ import { useAdmin } from "@/features/admin/adminStore";
 import { adminApi } from "@/features/admin/api";
 import type { UserAccountItem } from "@/features/admin/types";
 import type { PropertyListingFormValues } from "@/types/propertyListing.types";
-import { getCountry } from "@/config/countries";
+import { getCountry, isDefaultCountry } from "@/config/countries";
 import { isValidPhone } from "@/lib/money";
 import {
   UserCheck,
@@ -149,7 +149,7 @@ export function AdminOwnerSourcingCard() {
             </span>
             {cleanPhone.length === country.phoneDigits && (
               <span className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
-                10 Digits Valid
+                {country.phoneDigits} Digits Valid
               </span>
             )}
           </label>
@@ -159,18 +159,17 @@ export function AdminOwnerSourcingCard() {
             </span>
             <input
               type="tel"
-              maxLength={country.code === "IN" ? 10 : country.phoneDigits + 1}
-              placeholder={`e.g. ${country.code === "IN" ? "9876543210" : country.phoneExample.replace(/\s/g, "")}`}
+              // The default country (India) has no trunk 0; others may be typed with one.
+              maxLength={isDefaultCountry(country.code) ? country.phoneDigits : country.phoneDigits + 1}
+              placeholder={`e.g. ${country.phoneExample.replace(/\s/g, "")}`}
               {...register("context.ownerContact", {
                 required: "Owner mobile number is required in Admin Sourcing mode",
                 validate: (v) =>
                   !v ||
-                  (country.code === "IN" ? /^[6-9]\d{9}$/.test(v) : isValidPhone(v, country.code)) ||
-                  (country.code === "IN"
-                    ? "Please enter a valid 10-digit Indian mobile number"
-                    : `Please enter a valid ${country.name} mobile number`),
+                  isValidPhone(v, country.code) ||
+                  `Please enter a valid ${country.phoneDigits}-digit ${country.name} mobile number`,
               })}
-              className={`h-10 w-full rounded-xl border border-slate-200 bg-white ${country.code === "IN" ? "pl-12" : "pl-14"} pr-4 text-sm font-medium text-slate-900 shadow-sm transition placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-800 dark:bg-slate-900 dark:text-white`}
+              className={`h-10 w-full rounded-xl border border-slate-200 bg-white ${country.phoneCode.length > 3 ? "pl-14" : "pl-12"} pr-4 text-sm font-medium text-slate-900 shadow-sm transition placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-800 dark:bg-slate-900 dark:text-white`}
             />
           </div>
 

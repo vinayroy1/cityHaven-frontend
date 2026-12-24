@@ -36,6 +36,7 @@ import { useRouter } from "next/navigation";
 import { CardTitleLink } from "@/components/common/CardTitleLink";
 import { useAddFavoriteMutation, useRemoveFavoriteMutation } from "@/features/propertyListing/api";
 import { APP_CONFIG } from "@/constants/app-config";
+import { countryFromPriceText, formatMoney } from "@/lib/money";
 
 type SavePropertyButtonProps = {
   propertyId?: number | string;
@@ -121,16 +122,17 @@ function dedupePlace(subtitle?: string) {
     .join(", ");
 }
 
-/** "₹48 L" + "1,680 sq.ft" -> "₹2,857/sq.ft". Only when both parse cleanly. */
+/** Price "48 L" + "1,680 sq.ft" -> "2,857/sq.ft", in the price's own currency. Only when both parse cleanly. */
 function pricePerSqft(price?: string, area?: string) {
   if (!price || !area || !/sq\.?\s*ft/i.test(area)) return null;
-  const m = price.replace(/,/g, "").match(/([\d.]+)\s*(cr|crore|l|lac|lakh|k)?/i);
+  const c = countryFromPriceText(price);
+  const m = price.replace(/,/g, "").match(/([\d.]+)\s*(cr|crore|l|lac|lakh|k|m|million)?/i);
   const sq = Number(area.replace(/,/g, "").match(/[\d.]+/)?.[0]);
   if (!m || !sq) return null;
   const unit = (m[2] || "").toLowerCase();
-  const rupees = Number(m[1]) * (unit.startsWith("c") ? 1e7 : unit.startsWith("l") ? 1e5 : unit === "k" ? 1e3 : 1);
-  const per = Math.round(rupees / sq);
-  return per >= 100 && per < 1e6 ? `₹${per.toLocaleString("en-IN")}/sq.ft` : null;
+  const amount = Number(m[1]) * (unit.startsWith("c") ? 1e7 : unit.startsWith("l") ? 1e5 : unit.startsWith("m") ? 1e6 : unit === "k" ? 1e3 : 1);
+  const per = Math.round(amount / sq);
+  return per >= 100 && per < 1e6 ? `${formatMoney(per, c)}/sq.ft` : null;
 }
 
 export function ResultCardSummary({

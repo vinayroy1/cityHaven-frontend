@@ -38,6 +38,7 @@ import {
   useUploader,
   strOpts,
 } from "./ui";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 export const BUDGET_BANDS = ["Under ₹5L", "₹5–10L", "₹10–20L", "₹20–40L", "₹40L+"];
 const MIN_COVER_WIDTH = 1200;
@@ -85,7 +86,7 @@ export function projectMissing(p: InteriorProjectDraft, commercial = isCommercia
 
 export const projectCaption = (p: InteriorProjectDraft) =>
   (isCommercialProjectType(p.propertyType)
-    ? [p.propertyType, p.areaSqft ? `${p.areaSqft.toLocaleString("en-IN")} sq.ft` : "", p.city, p.designStyle]
+    ? [p.propertyType, p.areaSqft ? `${p.areaSqft.toLocaleString(DISPLAY_LOCALE)} sq.ft` : "", p.city, p.designStyle]
     : [p.bhk, p.city, p.designStyle]
   ).filter(Boolean).join(" · ");
 

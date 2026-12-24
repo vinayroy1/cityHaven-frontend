@@ -19,6 +19,7 @@ import Link from "next/link";
 import { useDispatch } from "react-redux";
 import { useGetMyInteriorBillingQuery } from "@/features/interiors/api";
 import { contactVerifyApi } from "@/features/contactVerify/api";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 /** 402 from publish/resume = not enough credits for the monthly listing fee. */
 const isPaymentRequired = (e: unknown) => (e as { status?: number })?.status === 402;
@@ -127,7 +128,7 @@ export function ListingStatusCard({ profile, readiness }: { profile: InteriorPro
 
       {status === S.TEMP_UNAVAILABLE && profile.pausedUntil && (
         <p className="mt-1 text-xs font-medium text-orange-700 dark:text-orange-300">
-          Back on {new Date(profile.pausedUntil).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
+          Back on {new Date(profile.pausedUntil).toLocaleDateString(DISPLAY_LOCALE, { day: "numeric", month: "short", year: "numeric" })}
         </p>
       )}
       {(status === S.CHANGES_REQUESTED || status === S.REJECTED) && profile.reviewNotes && (

@@ -3,10 +3,11 @@
 import { BedDouble, Building2, Flag, Hotel, MapPin, MapPinned, MessageSquareQuote } from "lucide-react";
 import type { ResourceConfig } from "./resourcePages";
 import { StatusPill } from "./ui";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 type R = Record<string, unknown>;
 const s = (v: unknown) => (v == null || v === "" ? "—" : String(v));
-const rupees = (v: unknown) => (typeof v === "number" && v > 0 ? `₹${v.toLocaleString("en-IN")}` : "—");
+const rupees = (v: unknown) => (typeof v === "number" && v > 0 ? `₹${v.toLocaleString(DISPLAY_LOCALE)}` : "—");
 const userOf = (v: unknown) => (v as { id: number; name: string | null; mobileNumber: string | null; email: string | null; accountStatus?: string } | null) ?? null;
 
 export const flatmatesConfig: ResourceConfig = {

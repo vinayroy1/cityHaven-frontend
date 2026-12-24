@@ -23,6 +23,7 @@ import {
   Smartphone,
   ExternalLink,
 } from "lucide-react";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 export type PaymentFlowStatus =
   | "INITIALIZING"       // Creating order on backend with Cashfree
@@ -226,7 +227,7 @@ export function PaymentProcessingModal({
                   </div>
                   <div className="text-right shrink-0">
                     <span className="text-base font-black text-slate-900 dark:text-white">
-                      ₹{plan.price.toLocaleString("en-IN")}
+                      ₹{plan.price.toLocaleString(DISPLAY_LOCALE)}
                     </span>
                     {approx(plan.price) && (
                       <span className="block text-[11px] font-semibold text-slate-500">{approx(plan.price)} · charged in INR</span>
@@ -365,7 +366,7 @@ export function PaymentProcessingModal({
                 <div className="flex items-center justify-between">
                   <span className="text-slate-500 dark:text-slate-400">Amount Paid:</span>
                   <span className="font-extrabold text-slate-900 dark:text-white">
-                    ₹{planPrice.toLocaleString("en-IN")} (Incl. GST)
+                    ₹{planPrice.toLocaleString(DISPLAY_LOCALE)} (Incl. GST)
                   </span>
                 </div>
               )}

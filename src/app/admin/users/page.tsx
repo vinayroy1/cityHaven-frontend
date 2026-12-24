@@ -19,6 +19,7 @@ import {
   ChevronRight,
   Loader2,
 } from "lucide-react";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 const PAGE_SIZE = 25;
 type Action = "SUSPENDED" | "BLOCKED" | "ACTIVE";
@@ -170,7 +171,7 @@ export default function AdminUsersPage() {
         <ExportButton visible={hasPermission("DATA_EXPORT")} onExport={() => downloadExport("users")} />
         <div className="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs text-slate-700 dark:text-slate-300 font-mono shadow-sm">
           {statusFilter === "ALL" && !query ? "Total accounts" : "Matching"}:{" "}
-          <span className="text-rose-600 dark:text-rose-400 font-bold">{total.toLocaleString("en-IN")}</span>
+          <span className="text-rose-600 dark:text-rose-400 font-bold">{total.toLocaleString(DISPLAY_LOCALE)}</span>
         </div>
         </div>
       </div>
@@ -360,7 +361,7 @@ export default function AdminUsersPage() {
         {/* Pagination */}
         <div className="flex items-center justify-between px-4 py-3 border-t border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
           <span>
-            {firstRow.toLocaleString("en-IN")}–{lastRow.toLocaleString("en-IN")} of {total.toLocaleString("en-IN")}
+            {firstRow.toLocaleString(DISPLAY_LOCALE)}–{lastRow.toLocaleString(DISPLAY_LOCALE)} of {total.toLocaleString(DISPLAY_LOCALE)}
           </span>
           <div className="flex items-center gap-2">
             <button

@@ -27,6 +27,7 @@ import { SectionCard } from "../components/SectionCard";
 import { StatPill } from "../components/StatPill";
 import { HeaderNav } from "@/app/homePage/components/HeaderNav";
 import { toast } from "sonner";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 function formatRelativeTime(dateString: string): string {
   try {
@@ -39,7 +40,7 @@ function formatRelativeTime(dateString: string): string {
     const days = Math.floor(hours / 24);
     if (days === 1) return "Yesterday";
     if (days < 7) return `${days}d ago`;
-    return new Date(dateString).toLocaleDateString("en-IN", {
+    return new Date(dateString).toLocaleDateString(DISPLAY_LOCALE, {
       month: "short",
       day: "numeric",
     });

@@ -4,6 +4,7 @@ import React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowUpRight, BadgePercent, Lock, Sparkles } from "lucide-react";
 import { APP_CONFIG } from "@/constants/app-config";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 type Bank = {
   id: string;
@@ -204,7 +205,7 @@ export function BankOffers() {
                 </div>
                 <div className="flex items-baseline gap-1">
                   <span className="md:hidden">EMI*</span>
-                  <div className="text-xs font-bold md:text-sm text-slate-800 dark:text-slate-200">₹{emiPer10L(b.rate).toLocaleString("en-IN")}<span className="text-[10px] font-medium text-slate-400">/mo</span></div>
+                  <div className="text-xs font-bold md:text-sm text-slate-800 dark:text-slate-200">₹{emiPer10L(b.rate).toLocaleString(DISPLAY_LOCALE)}<span className="text-[10px] font-medium text-slate-400">/mo</span></div>
                 </div>
               </div>
 

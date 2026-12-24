@@ -20,6 +20,7 @@ import {
   projectMeta,
 } from "./utils";
 import { isCommercialProjectType } from "@/features/interiors/wizard/options";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 /* -------------------------------------------------------------------------- */
 /*                                Project grid                                */
@@ -123,7 +124,7 @@ function ProjectDetailDialog({ project, onClose }: { project: InteriorProject | 
     project.actualCountertopSpec && `Countertop: ${project.actualCountertopSpec}`,
   ]);
   const facts = [
-    { icon: Ruler, label: "Area", value: area ? `${area.toLocaleString("en-IN")} sq.ft` : "" },
+    { icon: Ruler, label: "Area", value: area ? `${area.toLocaleString(DISPLAY_LOCALE)} sq.ft` : "" },
     { icon: Clock, label: "Duration", value: duration ? `${duration} days` : "" },
     { icon: null, label: "Budget", value: budget },
     { icon: null, label: isCommercialProjectType(project.propertyType || project.projectCategory) ? "Space" : "Property", value: project.propertyType || project.projectCategory || "" },

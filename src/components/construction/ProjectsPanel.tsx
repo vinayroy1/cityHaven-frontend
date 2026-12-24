@@ -9,6 +9,7 @@ import { useDeleteConstructionProjectMutation, useSaveConstructionProjectMutatio
 import { BUILDING_TYPE_OPTIONS, FLOOR_OPTIONS, PROJECT_STATUS_OPTIONS, SECTOR_OPTIONS, formatCr, label } from "@/features/construction/options";
 import type { BuildingType, ConstructionProject, Floors, InfraSector, ProjectStatus } from "@/features/construction/types";
 import { Field, PhotoUploader, inputCls, primaryBtn, secondaryBtn, textareaCls, toInt } from "./ui";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 type Draft = Partial<ConstructionProject> & { title: string; images: string[] };
 const empty = (city: string): Draft => ({ title: "", city, images: [], isFeatured: false });
@@ -157,7 +158,7 @@ export function ProjectsPanel({ projects, profileId, city, infra = false }: { pr
               <div className="p-3">
                 <p className="truncate text-sm font-bold text-slate-900 dark:text-white">{pj.title}</p>
                 <p className="truncate text-xs text-slate-500">
-                  {(infra ? [pj.projectStatus === "ONGOING" ? "Ongoing" : "", pj.clientAuthority, formatCr(pj.contractValueCr), pj.city] : [label(FLOOR_OPTIONS, pj.floors), pj.builtUpSqft ? `${pj.builtUpSqft.toLocaleString("en-IN")} sq.ft` : "", pj.city]).filter(Boolean).join(" · ")}
+                  {(infra ? [pj.projectStatus === "ONGOING" ? "Ongoing" : "", pj.clientAuthority, formatCr(pj.contractValueCr), pj.city] : [label(FLOOR_OPTIONS, pj.floors), pj.builtUpSqft ? `${pj.builtUpSqft.toLocaleString(DISPLAY_LOCALE)} sq.ft` : "", pj.city]).filter(Boolean).join(" · ")}
                 </p>
                 <div className="mt-2 flex gap-2">
                   <button type="button" className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-rose-600" onClick={() => setEditing({ ...pj })}>

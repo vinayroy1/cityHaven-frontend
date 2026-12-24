@@ -28,6 +28,7 @@ import { fetchConstructionProfile } from "../lib/server-data";
 import type { ConstructionProfile } from "@/features/construction/types";
 import { listingPath } from "@/lib/seo/countryPath";
 import { formatMoney, formatMoneyShort } from "@/lib/money";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 /** Profile for a slug; null when it is not a company (the route then tries a locality page). */
 export async function loadProfile(slug: string) {
@@ -273,7 +274,7 @@ export function ConstructionProfileView({ p }: { p: ConstructionProfile }) {
                         <div className="p-3">
                           <h3 className="text-sm font-bold text-slate-900 dark:text-white">{pj.title}</h3>
                           <p className="mt-0.5 text-xs text-slate-500">
-                            {(infra ? [pj.projectStatus === "ONGOING" ? "Ongoing" : pj.projectStatus === "COMPLETED" ? "Completed" : "", pj.sector ? label(SECTOR_OPTIONS, pj.sector) : "", pj.clientAuthority ?? "", formatCr(pj.contractValueCr, p.countryCode), pj.durationMonths ? `${pj.durationMonths} months` : "", [pj.locality, pj.city].filter(Boolean).join(", ")] : [pj.floors ? label(FLOOR_OPTIONS, pj.floors) : "", pj.builtUpSqft ? `${pj.builtUpSqft.toLocaleString("en-IN")} sq.ft` : "", pj.durationMonths ? `${pj.durationMonths} months` : "", pj.costLakhs ? `~${formatMoneyShort(pj.costLakhs * 1e5, p.countryCode)}` : "", [pj.locality, pj.city].filter(Boolean).join(", ")]).filter(Boolean).join(" · ")}
+                            {(infra ? [pj.projectStatus === "ONGOING" ? "Ongoing" : pj.projectStatus === "COMPLETED" ? "Completed" : "", pj.sector ? label(SECTOR_OPTIONS, pj.sector) : "", pj.clientAuthority ?? "", formatCr(pj.contractValueCr, p.countryCode), pj.durationMonths ? `${pj.durationMonths} months` : "", [pj.locality, pj.city].filter(Boolean).join(", ")] : [pj.floors ? label(FLOOR_OPTIONS, pj.floors) : "", pj.builtUpSqft ? `${pj.builtUpSqft.toLocaleString(DISPLAY_LOCALE)} sq.ft` : "", pj.durationMonths ? `${pj.durationMonths} months` : "", pj.costLakhs ? `~${formatMoneyShort(pj.costLakhs * 1e5, p.countryCode)}` : "", [pj.locality, pj.city].filter(Boolean).join(", ")]).filter(Boolean).join(" · ")}
                           </p>
                           {pj.description && <p className="mt-1.5 line-clamp-3 text-xs text-slate-600 dark:text-slate-300">{pj.description}</p>}
                         </div>

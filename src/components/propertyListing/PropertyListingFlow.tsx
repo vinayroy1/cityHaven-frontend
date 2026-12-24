@@ -67,6 +67,8 @@ const PublishSuccess = dynamic(() => import("./PublishSuccess").then((m) => m.Pu
 import { useMyOrganizationsQuery } from "@/features/organizations/api";
 import { panel } from "./theme";
 import { registerBackHandler } from "@/lib/navigation/backNavigation";
+import { getCountry } from "@/config/countries";
+import { isValidPhone } from "@/lib/money";
 
 // Not needed on first view: the workspace card only shows for users in an organization, and the
 // admin cards only in admin mode. Loading them on demand keeps them out of the public page's bundle.
@@ -732,9 +734,9 @@ export function PropertyListingFlow({
 
     if (adminMode && !isAssisted) {
       const ownerContact = form.getValues("context.ownerContact");
-      const cleanNum = (ownerContact || "").replace(/\D/g, "").slice(-10);
-      if (!cleanNum || cleanNum.length !== 10 || !/^[6-9]\d{9}$/.test(cleanNum)) {
-        toast.error("Please enter a valid 10-digit Indian mobile number for the owner in Step 1.");
+      const ownerCountry = getCountry(form.getValues("location.countryCode"));
+      if (!isValidPhone(ownerContact, ownerCountry.code)) {
+        toast.error(`Please enter a valid ${ownerCountry.phoneDigits}-digit ${ownerCountry.name} mobile number for the owner in Step 1.`);
         goToStep(0);
         return;
       }
@@ -856,7 +858,7 @@ export function PropertyListingFlow({
         }
         if (adminMode) {
           toast.success(
-            `Property successfully listed on behalf of owner ${payload.context?.ownerContact ? `(+91 ${payload.context.ownerContact})` : ""}!`
+            `Property successfully listed on behalf of owner ${payload.context?.ownerContact ? `(${getCountry(payload.location?.countryCode).phoneCode} ${payload.context.ownerContact})` : ""}!`
           );
         } else {
           clearPersistedDraft(storageKey);
@@ -1141,7 +1143,7 @@ export function PropertyListingFlow({
                     <span className="flex h-2 w-2 rounded-full bg-indigo-600 animate-pulse" />
                     <span>
                       Listing for: <strong>{values?.context?.ownerName || "Owner"}</strong>{" "}
-                      {values?.context?.ownerContact ? `(+91 ${values.context.ownerContact})` : "(No phone)"}
+                      {values?.context?.ownerContact ? `(${getCountry(values?.location?.countryCode).phoneCode} ${values.context.ownerContact})` : "(No phone)"}
                       {values?.context?.ownerPassword ? " · Password configured" : ""} ·
                       Channel: <strong>{values?.context?.source || "GOOGLE_SOURCED"}</strong>
                     </span>

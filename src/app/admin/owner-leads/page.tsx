@@ -19,6 +19,8 @@ import {
   type OwnerLeadsResponse,
 } from "@/features/admin/api";
 import { cn } from "@/lib/utils";
+import { telHref } from "@/lib/money";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 const KIND_LABEL: Record<OwnerLeadKind, string> = {
   PROPERTY: "Property",
@@ -48,12 +50,12 @@ const PERIODS: [number, string][] = [
   [0, "Custom dates"],
 ];
 
-const n = (v: number) => v.toLocaleString("en-IN");
+const n = (v: number) => v.toLocaleString(DISPLAY_LOCALE);
 const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : "—");
 const fmt = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", year: "2-digit", timeZone: "Asia/Kolkata" }) : "—";
+  iso ? new Date(iso).toLocaleString(DISPLAY_LOCALE, { day: "numeric", month: "short", year: "2-digit", timeZone: "Asia/Kolkata" }) : "—";
 const fmtTime = (iso: string) =>
-  new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" });
+  new Date(iso).toLocaleString(DISPLAY_LOCALE, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" });
 const realPhone = (p: string | null) => (p && !/^(g_|m_|staff-)/.test(p) ? p : null);
 
 function listingHref(kind: OwnerLeadKind, id: number) {
@@ -390,7 +392,7 @@ function ListerRow({ r, open, onToggle, params }: { r: OwnerLeadRow; open: boole
           <div className="mt-1 flex flex-wrap gap-1.5">
             {phone && (
               <>
-                <a href={`tel:+91${wa}`} className="inline-flex h-6 items-center gap-1 rounded-md bg-emerald-600 px-2 text-[11px] font-bold text-white hover:bg-emerald-700">
+                <a href={telHref(wa)} className="inline-flex h-6 items-center gap-1 rounded-md bg-emerald-600 px-2 text-[11px] font-bold text-white hover:bg-emerald-700">
                   <Phone className="h-3 w-3" /> {phone}
                 </a>
                 <a href={`https://wa.me/91${wa}`} target="_blank" rel="noopener noreferrer" className="inline-flex h-6 items-center gap-1 rounded-md border border-emerald-300 px-2 text-[11px] font-bold text-emerald-700 dark:border-emerald-800">

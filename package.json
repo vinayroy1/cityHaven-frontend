@@ -8,7 +8,7 @@
     "dev:qa": "dotenv -e .env.qa -- next dev",
     "dev:uat": "dotenv -e .env.uat -- next dev",
     "dev:prod": "dotenv -e .env.production -- next dev",
-    "build": "node scripts/check-country-registry.mjs && tsc --noEmit && next build",
+    "build": "node scripts/check-country-registry.mjs && node scripts/country-guard/check.mjs && tsc --noEmit && next build",
     "build:sit": "dotenv -e .env.sit -- next build",
     "build:qa": "dotenv -e .env.qa -- next build",
     "build:uat": "dotenv -e .env.uat -- next build",
@@ -28,7 +28,8 @@
     "seo:crawl": "node scripts/force-crawl.mjs",
     "seo:indexnow": "node scripts/force-crawl.mjs",
     "seo:google": "node scripts/google-indexing.mjs",
-    "check:countries": "node scripts/check-country-registry.mjs"
+    "check:countries": "node scripts/check-country-registry.mjs",
+    "check:country-guard": "node scripts/country-guard/check.mjs"
   },
   "dependencies": {
     "@cashfreepayments/cashfree-js": "^1.0.7",

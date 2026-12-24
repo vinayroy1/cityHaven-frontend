@@ -14,6 +14,7 @@ import { NearbyFinder } from "@/components/nearby/NearbyFinder";
 import { cityJsonLd } from "@/components/nearby/seo";
 import { COUNTRY_PREFIXES, countryOfKey } from "./prefix";
 import { FooterLinks } from "@/app/homePage/components/FooterLinks";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 const load = cache((key: string) => getGuideCityPage(key.toLowerCase()));
 
@@ -21,7 +22,7 @@ const load = cache((key: string) => getGuideCityPage(key.toLowerCase()));
 export async function cityViewMetadata(key: string): Promise<Metadata> {
   const d = await load(key);
   if (!d) return { title: "Locality guide", robots: { index: false } };
-  const n = d.localities.length.toLocaleString("en-IN");
+  const n = d.localities.length.toLocaleString(DISPLAY_LOCALE);
   const title = fitTitle([
     `Best Areas to Live in ${d.city.name}: ${n} Localities`,
     `Best Areas to Live in ${d.city.name}`,
@@ -95,7 +96,7 @@ export async function CityView({ cityKey: key }: { cityKey: string }) {
             Best areas to live in {d.city.name}
           </h1>
           <p className="mt-2 hidden max-w-2xl text-sm sm:block text-slate-600 dark:text-slate-400 sm:text-base">
-            Metro, hospitals, schools, colleges and malls for {d.localities.length.toLocaleString("en-IN")} localities in{" "}
+            Metro, hospitals, schools, colleges and malls for {d.localities.length.toLocaleString(DISPLAY_LOCALE)} localities in{" "}
             {d.city.name}. Pick an area to see everything nearby.
           </p>
           <div className="mt-3 max-w-2xl sm:mt-5">

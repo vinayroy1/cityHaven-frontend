@@ -338,7 +338,7 @@ const allProfileSections: StepConfig["sections"] = [
           options: mealTypeOptions,
           visibleWhen: preset("pgHasFoodIncluded"),
         },
-        num("details.messCharges", "Optional mess charges (₹ / month)", {
+        num("details.messCharges", "Optional mess charges ({currency} / month)", {
           visibleWhen: preset("pgHasOptionalMess"),
           min: 0,
         }),
@@ -351,11 +351,11 @@ const allProfileSections: StepConfig["sections"] = [
           options: electricityTypeOptions,
           required: true,
         },
-        num("details.electricityRatePerUnit", "Electricity rate per unit (₹ / unit)", {
+        num("details.electricityRatePerUnit", "Electricity rate per unit ({currency} / unit)", {
           visibleWhen: preset("pgHasSubMeter"),
           min: 0,
         }),
-        num("details.electricityMonthlyCharge", "Fixed monthly electricity fee (₹ / month)", {
+        num("details.electricityMonthlyCharge", "Fixed monthly electricity fee ({currency} / month)", {
           visibleWhen: preset("pgHasFixedElectricity"),
           min: 0,
         }),

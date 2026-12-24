@@ -7,7 +7,7 @@
 
 import { z } from "zod";
 import type { InteriorWizardSection, InteriorWizardValues } from "@/types/interior.types";
-import { GSTIN_REGEX, INDIAN_PHONE_REGEX, MAX_DESIGN_STYLES, PAN_REGEX } from "./options";
+import { GSTIN_REGEX, MAX_DESIGN_STYLES, PAN_REGEX } from "./options";
 import { COUNTRY_LIST } from "@/config/countries";
 import { isValidPhone } from "@/lib/money";
 
@@ -17,9 +17,8 @@ export const PINCODE_REGEX = /^(?:[1-9][0-9]{5}|[0-9]{4,5})$/;
 export const SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 const normPhone = (p: string) => p.replace(/[\s()-]/g, "");
-/** Indian mobile, or a mobile from any other supported country (Nepal, Bangladesh, Sri Lanka). */
-export const isValidIndianPhone = (p: string) =>
-  INDIAN_PHONE_REGEX.test(normPhone(p)) || COUNTRY_LIST.some((c) => c.code !== "IN" && isValidPhone(p, c.code));
+/** A mobile from any supported country (India, Nepal, UAE …), with or without its code. Name kept for existing imports. */
+export const isValidIndianPhone = (p: string) => COUNTRY_LIST.some((c) => isValidPhone(normPhone(p), c.code));
 export const isValidUrl = (s: string) => {
   try {
     const u = new URL(/^https?:\/\//i.test(s) ? s : `https://${s}`);

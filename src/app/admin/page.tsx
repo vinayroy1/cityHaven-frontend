@@ -18,6 +18,7 @@ import {
   TrendingUp,
   ShieldAlert,
 } from "lucide-react";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 export default function AdminOverviewPage() {
   const mounted = useIsMounted();
@@ -183,7 +184,7 @@ export default function AdminOverviewPage() {
             )}
           </div>
           <div className="text-2xl font-bold text-slate-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-300 transition">
-            ₹{(d?.revenue ?? 0).toLocaleString("en-IN")}
+            ₹{(d?.revenue ?? 0).toLocaleString(DISPLAY_LOCALE)}
           </div>
           <div className="text-xs font-medium text-slate-600 dark:text-slate-400 mt-1 flex items-center justify-between">
             <span>Verified Revenue</span>

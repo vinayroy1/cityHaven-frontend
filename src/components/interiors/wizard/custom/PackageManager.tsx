@@ -43,6 +43,7 @@ import {
   toNum,
 } from "./ui";
 import { getCountry } from "@/config/countries";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 const TIER_ICON = { Essential: Sparkles, Premium: Gem, Luxury: Crown } as Record<string, typeof Sparkles>;
 const TIER_BLURB: Record<string, string> = {
@@ -237,7 +238,7 @@ function ComparisonTable({ packages, updatedAt, countryCode }: { packages: Inter
     <div className="overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700">
       <div className="flex items-center justify-between bg-slate-50 px-4 py-2.5 dark:bg-slate-900">
         <p className="text-sm font-semibold">How clients will compare your packages</p>
-        {latest && <p className="text-xs text-slate-500">Prices last updated {latest.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</p>}
+        {latest && <p className="text-xs text-slate-500">Prices last updated {latest.toLocaleDateString(DISPLAY_LOCALE, { day: "numeric", month: "short", year: "numeric" })}</p>}
       </div>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[480px] text-sm">
@@ -314,7 +315,7 @@ function PackageEditor({
       open
       onOpenChange={(o) => !o && onClose()}
       title={locked ? `${pkg.packageName} package` : pkg.packageName ? `Edit ${pkg.packageName}` : "Custom package"}
-      description={lastUpdated ? `Prices last updated ${lastUpdated.toLocaleDateString("en-IN")}` : "Fill the table clients compare. Prices are “from” amounts."}
+      description={lastUpdated ? `Prices last updated ${lastUpdated.toLocaleDateString(DISPLAY_LOCALE)}` : "Fill the table clients compare. Prices are “from” amounts."}
       footer={
         <>
           {onDelete && (
@@ -323,7 +324,7 @@ function PackageEditor({
             </button>
           )}
           <button type="button" className={secondaryBtn} onClick={onClose}>Cancel</button>
-          <button type="button" className={primaryBtn} disabled={saving} onClick={() => onSave({ ...fromTable(pkg, t), packageName: name.trim(), packageCategory: category })}>
+          <button type="button" className={primaryBtn} disabled={saving} onClick={() => onSave({ ...fromTable(pkg, t, countryCode), packageName: name.trim(), packageCategory: category })}>
             {saving && <Loader2 className="size-4 animate-spin" />} Save package
           </button>
         </>

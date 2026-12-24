@@ -12,10 +12,10 @@ import { cn } from "@/components/ui/utils";
 import { useRevealConstructionContactMutation, useSendConstructionInquiryMutation } from "@/features/construction/api";
 import { BUILDING_TYPE_OPTIONS, ENQUIRY_TYPE_OPTIONS, FLOOR_OPTIONS, START_WHEN_OPTIONS } from "@/features/construction/options";
 import type { BuildingType, ConstructionInquiryInput, EnquiryType, Floors, StartWhen } from "@/features/construction/types";
+import { isValidAnyPhone, telHref } from "@/lib/money";
 
 const inputCls =
   "h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none focus:border-rose-400 focus:ring-2 focus:ring-rose-100 dark:border-slate-700 dark:bg-slate-900 dark:text-white";
-const PHONE_RE = /^(\+?91|0)?[6-9]\d{9}$/;
 
 export function QuoteForm({ profileId, businessName, defaultCity, infra = false }: { profileId: number; businessName: string; defaultCity: string; infra?: boolean }) {
   const [send, { isLoading }] = useSendConstructionInquiryMutation();
@@ -33,7 +33,8 @@ export function QuoteForm({ profileId, businessName, defaultCity, infra = false 
     const err: Record<string, string> = {};
     if (form.name.trim().length < 2) err.name = "Enter your name";
     if (infra && !form.message?.trim()) err.message = "Briefly describe the work";
-    if (!PHONE_RE.test(form.phone.replace(/[\s()-]/g, ""))) err.phone = "Enter a valid 10-digit mobile number";
+    // Any supported country: "+977 980-1234567" works as well as "98765 43210".
+    if (!isValidAnyPhone(form.phone)) err.phone = "Enter a valid mobile number";
     setErrors(err);
     if (Object.keys(err).length) return;
     setServerError(null);
@@ -164,7 +165,7 @@ export function ContactButton({ profileId }: { profileId: number }) {
     <div>
       <div className={CARD_ACTION.row}>
         {contact ? (
-          <a href={`tel:+91${contact.phone.replace(/\D/g, "").slice(-10)}`} className={CARD_ACTION.call}>
+          <a href={telHref(contact.phone)} className={CARD_ACTION.call}>
             <Phone className={CARD_ACTION.icon} /> <span className="truncate">{contact.phone}</span>
           </a>
         ) : (

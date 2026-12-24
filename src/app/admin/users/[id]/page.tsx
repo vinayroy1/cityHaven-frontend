@@ -8,6 +8,7 @@ import { useAdmin } from "@/features/admin/adminStore";
 import { usersAdminApi, type AdminUserDetail } from "@/features/admin/manageApi";
 import { AdminPageHeader, AuditHistory, buttonClass, Card, ErrorBanner, errorMessage, inputClass, ReasonDialog, StatusPill } from "@/features/admin/ui";
 import { formatDateSafe, useIsMounted } from "@/features/admin/dateUtils";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 type Dialog =
   | { kind: "edit"; changes: { name?: string; email?: string | null; mobileNumber?: string } }
@@ -207,7 +208,7 @@ export default function AdminUserDetailPage() {
 
         <div className="space-y-6">
           <Card title="Credits">
-            <div className="text-3xl font-bold text-emerald-600 dark:text-emerald-400">{user.credits.toLocaleString("en-IN")}</div>
+            <div className="text-3xl font-bold text-emerald-600 dark:text-emerald-400">{user.credits.toLocaleString(DISPLAY_LOCALE)}</div>
             <div className="text-[11px] text-slate-500 mb-3">
               {user.counts.unlocks} contact unlocks • {user.counts.leadsAsBuyer} enquiries sent
             </div>

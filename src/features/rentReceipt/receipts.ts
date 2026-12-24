@@ -1,4 +1,5 @@
 import { amountInWords } from "@/features/rentalAgreement/numberToWords";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 /** Rent receipts for India (HRA claims): one input, a list of receipts, compliance hints. */
 
@@ -57,7 +58,7 @@ const idx = (p: { y: number; m: number }) => p.y * 12 + p.m;
 const fromIdx = (i: number) => ({ y: Math.floor(i / 12), m: i % 12 });
 const lastDay = (y: number, m: number) => new Date(y, m + 1, 0).getDate();
 
-export const formatINR = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
+export const formatINR = (n: number) => `₹${Math.round(n).toLocaleString(DISPLAY_LOCALE)}`;
 
 /** Indian financial year that contains `date`: Apr–Mar. */
 export function financialYear(date = new Date()) {

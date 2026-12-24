@@ -14,6 +14,8 @@ import { ExternalLink, Loader2, Mail, MessageCircle, Monitor, Phone, RefreshCw, 
 import { adminApi, type AdminSignup, type AdminSignupsResponse, type SignupStage } from "@/features/admin/api";
 import { cn } from "@/lib/utils";
 import { PendingSignups } from "./PendingSignups";
+import { telHref } from "@/lib/money";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 const STAGES: { id: SignupStage; label: string; hint: string; tone: string }[] = [
   { id: "SIGNED_UP_ONLY", label: "Signed up only", hint: "Did nothing after signup", tone: "bg-rose-100 text-rose-800 dark:bg-rose-950/50 dark:text-rose-200" },
@@ -35,7 +37,7 @@ const SOURCE_LABEL: Record<string, string> = {
 };
 
 const fmt = (iso: string) =>
-  new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" });
+  new Date(iso).toLocaleString(DISPLAY_LOCALE, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" });
 
 function progress(u: AdminSignup) {
   const l = u.listings;
@@ -163,7 +165,7 @@ export default function AdminSignupsPage() {
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           <div className="rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
             <p className="text-xs text-slate-500">Signups</p>
-            <p className="text-2xl font-bold text-slate-900 dark:text-white">{summary.total.toLocaleString("en-IN")}</p>
+            <p className="text-2xl font-bold text-slate-900 dark:text-white">{summary.total.toLocaleString(DISPLAY_LOCALE)}</p>
             {data && data.hasMore && <p className="text-[11px] text-slate-400">Stage counts: first {data.page * data.pageSize} loaded</p>}
           </div>
           {STAGES.map((s) => (
@@ -212,7 +214,7 @@ export default function AdminSignupsPage() {
                   <div className="flex min-w-0 max-w-full flex-wrap gap-2">
                     {u.phone && (
                       <>
-                        <a href={`tel:+91${wa}`} className="inline-flex h-8 items-center gap-1 rounded-lg bg-emerald-600 px-2.5 text-xs font-bold text-white hover:bg-emerald-700"><Phone className="h-3.5 w-3.5" /> {u.phone}</a>
+                        <a href={telHref(wa)} className="inline-flex h-8 items-center gap-1 rounded-lg bg-emerald-600 px-2.5 text-xs font-bold text-white hover:bg-emerald-700"><Phone className="h-3.5 w-3.5" /> {u.phone}</a>
                         <a href={`https://wa.me/91${wa}`} target="_blank" rel="noopener noreferrer" className="inline-flex h-8 items-center gap-1 rounded-lg border border-emerald-300 px-2.5 text-xs font-bold text-emerald-700 hover:bg-emerald-50 dark:border-emerald-800"><MessageCircle className="h-3.5 w-3.5" /> WhatsApp</a>
                       </>
                     )}
@@ -259,7 +261,7 @@ export default function AdminSignupsPage() {
       )}
       {data && data.items.length > 0 && (
         <div className="flex flex-col items-center gap-2 pb-4 text-xs text-slate-500">
-          <span>Showing {data.items.length.toLocaleString("en-IN")} of {data.summary.total.toLocaleString("en-IN")}{stage ? " (stage filter applies to loaded accounts)" : ""}</span>
+          <span>Showing {data.items.length.toLocaleString(DISPLAY_LOCALE)} of {data.summary.total.toLocaleString(DISPLAY_LOCALE)}{stage ? " (stage filter applies to loaded accounts)" : ""}</span>
           {data.hasMore && (
             <button type="button" onClick={() => void loadMore()} disabled={loadingMore} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:text-slate-200">
               {loadingMore && <Loader2 className="h-4 w-4 animate-spin" />} Load 100 more

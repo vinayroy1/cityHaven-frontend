@@ -24,6 +24,8 @@ import { getBrokerageDisplay } from "@/lib/propertyListing/formatBrokerage";
 import { BackButton } from "@/components/common/BackButton";
 import { PageBreadcrumbs } from "@/components/common/PageBreadcrumbs";
 import { toSearchSlug } from "@/components/search/searchQuery";
+import { DEFAULT_COUNTRY, getCountry } from "@/config/countries";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 type PropertyMedia = { url?: string | null; type?: string | null };
 type AmenityGroup = {
@@ -239,23 +241,29 @@ function amenityChips(groups?: AmenityGroup[]): string[] | undefined {
   return chips;
 }
 
+const escapeRegExp = (v: string) => v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** Number grouping of the listing's country (India: 12,34,567). */
+const areaLocale = (property: PropertyDetails) => getCountry(property.countryCode).locale;
+
 function getArea(property: PropertyDetails) {
-  if (property.carpetArea) return { label: "Carpet area", value: `${property.carpetArea.toLocaleString("en-IN")} ${formatEnum(property.carpetAreaUnit ?? property.areaUnit) || "sqft"}` };
-  if (property.builtUpArea) return { label: "Built-up area", value: `${property.builtUpArea.toLocaleString("en-IN")} ${formatEnum(property.builtUpAreaUnit ?? property.areaUnit) || "sqft"}` };
-  if (property.plotArea) return { label: "Plot area", value: `${property.plotArea.toLocaleString("en-IN")} ${formatEnum(property.plotAreaUnit ?? property.areaUnit) || "sqft"}` };
+  const loc = areaLocale(property);
+  if (property.carpetArea) return { label: "Carpet area", value: `${property.carpetArea.toLocaleString(loc)} ${formatEnum(property.carpetAreaUnit ?? property.areaUnit) || "sqft"}` };
+  if (property.builtUpArea) return { label: "Built-up area", value: `${property.builtUpArea.toLocaleString(loc)} ${formatEnum(property.builtUpAreaUnit ?? property.areaUnit) || "sqft"}` };
+  if (property.plotArea) return { label: "Plot area", value: `${property.plotArea.toLocaleString(loc)} ${formatEnum(property.plotAreaUnit ?? property.areaUnit) || "sqft"}` };
   return { label: "Area", value: "Ask owner" };
 }
 
-function formatArea(value?: number | null, unit?: string | null) {
+function formatArea(value?: number | null, unit?: string | null, locale = getCountry(DEFAULT_COUNTRY).locale) {
   if (!value && value !== 0) return null;
-  return `${value.toLocaleString("en-IN")} ${formatEnum(unit) || "sq.ft"}`;
+  return `${value.toLocaleString(locale)} ${formatEnum(unit) || "sq.ft"}`;
 }
 
 function formatDate(value?: string | null) {
   if (!value) return null;
   const date = new Date(value);
   if (!Number.isFinite(date.getTime())) return null;
-  return date.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+  return date.toLocaleDateString(DISPLAY_LOCALE, { day: "numeric", month: "short", year: "numeric" });
 }
 
 function postedAgo(createdAt?: string | null) {
@@ -430,12 +438,14 @@ function buildDetailGroups(property: PropertyDetails): DetailGroup[] {
               return "Electricity Included in Rent";
             }
             if (desc.includes("sub-meter")) {
-              const match = desc.match(/₹\s*(\d+)\s*\/\s*unit/i);
-              return match ? `Sub-Meter (₹${match[1]}/unit)` : "Billed as per Sub-Meter Reading";
+              const sym = currencySymbol(property.currencyCode || property.countryCode || undefined);
+              const match = desc.match(new RegExp(`${escapeRegExp(sym.toLowerCase())}\\s*(\\d+)\\s*\\/\\s*unit`, "i"));
+              return match ? `Sub-Meter (${sym}${match[1]}/unit)` : "Billed as per Sub-Meter Reading";
             }
             if (desc.includes("fixed monthly electricity")) {
-              const match = desc.match(/₹\s*(\d+)\s*\/\s*mo/i);
-              return match ? `Fixed Monthly Surcharge (₹${match[1]}/mo)` : "Fixed Monthly Surcharge";
+              const sym = currencySymbol(property.currencyCode || property.countryCode || undefined);
+              const match = desc.match(new RegExp(`${escapeRegExp(sym.toLowerCase())}\\s*(\\d+)\\s*\\/\\s*mo`, "i"));
+              return match ? `Fixed Monthly Surcharge (${sym}${match[1]}/mo)` : "Fixed Monthly Surcharge";
             }
             return "Separate / Extra as per usage (Confirm with owner)";
           })();
@@ -510,8 +520,8 @@ function buildDetailGroups(property: PropertyDetails): DetailGroup[] {
       {
         title: "Area",
         items: [
-          { label: "Room / Carpet area", value: formatArea(property.carpetArea, property.carpetAreaUnit ?? property.areaUnit) },
-          { label: "Built-up area", value: formatArea(property.builtUpArea, property.builtUpAreaUnit ?? property.areaUnit) },
+          { label: "Room / Carpet area", value: formatArea(property.carpetArea, property.carpetAreaUnit ?? property.areaUnit, areaLocale(property)) },
+          { label: "Built-up area", value: formatArea(property.builtUpArea, property.builtUpAreaUnit ?? property.areaUnit, areaLocale(property)) },
         ],
       },
       {
@@ -528,7 +538,7 @@ function buildDetailGroups(property: PropertyDetails): DetailGroup[] {
             value:
               property.postedAs === "OWNER"
                 ? "0% Brokerage (Direct Owner)"
-                : getBrokerageDisplay(property.brokerage, property.brokerageType, property.brokerageNegotiable).fullText,
+                : getBrokerageDisplay(property.brokerage, property.brokerageType, property.brokerageNegotiable, property.currencyCode).fullText,
           },
           { label: "Price negotiable", value: property.priceNegotiable ? "Yes" : "No" },
         ],
@@ -573,13 +583,13 @@ function buildDetailGroups(property: PropertyDetails): DetailGroup[] {
     {
       title: "Area",
       items: [
-        { label: "Carpet area", value: formatArea(property.carpetArea, property.carpetAreaUnit ?? property.areaUnit) },
-        { label: "Built-up area", value: formatArea(property.builtUpArea, property.builtUpAreaUnit ?? property.areaUnit) },
-        { label: "Super built-up area", value: formatArea(property.superBuiltUpArea, property.superBuiltUpAreaUnit ?? property.areaUnit) },
-        { label: "Plot area", value: formatArea(property.plotArea, property.plotAreaUnit ?? property.areaUnit) },
-        { label: "Plot length", value: formatArea(property.plotLength, property.widthUnit) },
-        { label: "Plot breadth", value: formatArea(property.plotBreadth, property.widthUnit) },
-        { label: "Facing road width", value: formatArea(property.widthOfFacingRoad, property.widthUnit) },
+        { label: "Carpet area", value: formatArea(property.carpetArea, property.carpetAreaUnit ?? property.areaUnit, areaLocale(property)) },
+        { label: "Built-up area", value: formatArea(property.builtUpArea, property.builtUpAreaUnit ?? property.areaUnit, areaLocale(property)) },
+        { label: "Super built-up area", value: formatArea(property.superBuiltUpArea, property.superBuiltUpAreaUnit ?? property.areaUnit, areaLocale(property)) },
+        { label: "Plot area", value: formatArea(property.plotArea, property.plotAreaUnit ?? property.areaUnit, areaLocale(property)) },
+        { label: "Plot length", value: formatArea(property.plotLength, property.widthUnit, areaLocale(property)) },
+        { label: "Plot breadth", value: formatArea(property.plotBreadth, property.widthUnit, areaLocale(property)) },
+        { label: "Facing road width", value: formatArea(property.widthOfFacingRoad, property.widthUnit, areaLocale(property)) },
       ],
     },
     {
@@ -595,7 +605,7 @@ function buildDetailGroups(property: PropertyDetails): DetailGroup[] {
           value:
             property.postedAs === "OWNER"
               ? "0% Brokerage (Direct Owner)"
-              : getBrokerageDisplay(property.brokerage, property.brokerageType, property.brokerageNegotiable).fullText,
+              : getBrokerageDisplay(property.brokerage, property.brokerageType, property.brokerageNegotiable, property.currencyCode).fullText,
         },
         { label: "Negotiable", value: property.priceNegotiable },
         { label: "All inclusive", value: property.allInclusivePrice },

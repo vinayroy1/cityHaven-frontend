@@ -16,6 +16,7 @@ import type { MyPandit } from "@/features/pandit/types";
 import { PanditCard } from "./public/PanditCard";
 import { PanditLeadsPanel, PanditReviewsPanel } from "./PanditPanels";
 import { PanditWizard } from "./PanditWizard";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 type Tab = "overview" | "edit" | "leads" | "reviews";
 const TABS: [Tab, string][] = [
@@ -25,7 +26,7 @@ const TABS: [Tab, string][] = [
   ["reviews", "Reviews"],
 ];
 const BASE = "/dashboard/pandit-profile";
-const fmtDate = (s?: string | null) => (s ? new Date(s).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "");
+const fmtDate = (s?: string | null) => (s ? new Date(s).toLocaleDateString(DISPLAY_LOCALE, { day: "numeric", month: "short", year: "numeric" }) : "");
 const errMsg = (e: unknown, fallback: string) => toast.error((e as { data?: { message?: string } })?.data?.message || fallback);
 
 const STATUS_LABEL: Record<string, string> = { DRAFT: "Draft", SUBMITTED: "In review", CHANGES_REQUESTED: "Changes requested", PUBLISHED: "Live", PAUSED: "Paused", REJECTED: "Rejected", ARCHIVED: "Archived" };

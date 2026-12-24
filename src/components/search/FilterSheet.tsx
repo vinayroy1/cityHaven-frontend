@@ -20,6 +20,8 @@ import {
 } from "./searchConfig";
 import { primaryButton, ghostButton, linkButton } from "./theme";
 import { useModalBackHandler } from "@/lib/navigation/useModalBackHandler";
+import { formatNumber } from "@/lib/money";
+import { getSelectedCountry } from "@/lib/country/countryStore";
 
 // --- pure helpers -----------------------------------------------------
 
@@ -163,7 +165,7 @@ function SectionBody({
     const budget = section.key === "budget";
     const cfg = budgetConfig(draft);
     const presets = budget ? cfg.presets : AREA_PRESETS;
-    const format = budget ? cfg.format : (v: number) => `${v.toLocaleString("en-IN")} sq.ft`;
+    const format = budget ? cfg.format : (v: number) => `${formatNumber(v, getSelectedCountry())} sq.ft`;
     const label = budget ? cfg.label : section.title;
     const [lo, hi] = readRange(draft, budget);
     return (

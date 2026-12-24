@@ -42,6 +42,7 @@ import {
   type LeadType,
   type SourcingLead,
 } from "@/features/admin/api";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 const STATUS_LABEL: Record<LeadStatus, string> = {
   NEW: "New",
@@ -71,7 +72,7 @@ const errorText = (e: unknown, fallback: string) => {
   const err = e as { response?: { data?: { message?: string } }; message?: string };
   return err?.response?.data?.message || err?.message || fallback;
 };
-const when = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : "—");
+const when = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString(DISPLAY_LOCALE, { day: "numeric", month: "short" }) : "—");
 const input =
   "w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-rose-500 focus:ring-1 focus:ring-rose-500 dark:border-slate-800 dark:bg-slate-950 dark:text-white";
 
@@ -317,7 +318,7 @@ function LeadDrawer({ id, onClose, onChanged }: { id: number; onClose: () => voi
                           {a.staffName} · {a.action.toLowerCase()}
                           {a.status && ` → ${STATUS_LABEL[a.status]}`}
                         </span>
-                        <span>{new Date(a.createdAt).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span>
+                        <span>{new Date(a.createdAt).toLocaleString(DISPLAY_LOCALE, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span>
                       </div>
                       {a.note && <p className="mt-1 text-slate-700 dark:text-slate-300">{a.note}</p>}
                     </li>

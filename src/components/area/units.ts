@@ -1,3 +1,4 @@
+import { DISPLAY_LOCALE } from "@/lib/locale";
 /** Standard (international) area units. Value = square metres in one unit. */
 export type AreaUnit = { key: string; name: string; plural: string; short: string; sqm: number };
 
@@ -24,7 +25,7 @@ export function fmtArea(n: number): string {
   const abs = Math.abs(n);
   if (abs >= 1e15 || abs < 1e-6) return n.toExponential(4);
   const digits = abs >= 1 ? Math.max(0, 6 - Math.floor(Math.log10(abs)) - 1) : 8;
-  return n.toLocaleString("en-IN", { maximumFractionDigits: Math.min(digits, 8) });
+  return n.toLocaleString(DISPLAY_LOCALE, { maximumFractionDigits: Math.min(digits, 8) });
 }
 
 export const pairSlug = (a: AreaUnit, b: AreaUnit) => `${a.key}-to-${b.key}`;

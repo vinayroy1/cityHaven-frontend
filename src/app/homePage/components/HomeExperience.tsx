@@ -58,6 +58,7 @@ import { SignupBonusLine } from "./SignupBonusLine";
 import { HomeListOnAwasio } from "./HomeListOnAwasio";
 import { HomeServicesRow } from "./HomeServicesRow";
 import { PhotoDots } from "@/components/common/PhotoDots";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 const normalizeR2Url = (url?: string | null): string => {
   if (!url) return "";
@@ -588,7 +589,7 @@ function formatProjectPrice(value?: number) {
   if (!value) return "Price on request";
   if (value >= 10000000) return `₹${(value / 10000000).toFixed(2).replace(/\.?0+$/, "")} Cr`;
   if (value >= 100000) return `₹${(value / 100000).toFixed(2).replace(/\.?0+$/, "")} L`;
-  return `₹${value.toLocaleString("en-IN")}`;
+  return `₹${value.toLocaleString(DISPLAY_LOCALE)}`;
 }
 
 function FeaturedProjectCard({ project, priority = false }: { project: any; priority?: boolean }) {

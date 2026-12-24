@@ -22,9 +22,10 @@ import { useBoostInteriorListingMutation, useGetMyInteriorBillingQuery } from "@
 import { contactVerifyApi } from "@/features/contactVerify/api";
 import { InteriorListingStatus as S, type InteriorBoostOption, type InteriorProfile } from "@/types/interior.types";
 import { errorMessage } from "./manageApi";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 const fmt = (iso?: string | null) =>
-  iso ? new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "";
+  iso ? new Date(iso).toLocaleDateString(DISPLAY_LOCALE, { day: "numeric", month: "short", year: "numeric" }) : "";
 
 export function InteriorPlanCard({ profile }: { profile: InteriorProfile }) {
   const dispatch = useDispatch();
@@ -62,7 +63,7 @@ export function InteriorPlanCard({ profile }: { profile: InteriorProfile }) {
           Plan &amp; visibility
         </h2>
         <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
-          <Coins className="h-3.5 w-3.5" aria-hidden /> {billing.balance.toLocaleString("en-IN")} credits
+          <Coins className="h-3.5 w-3.5" aria-hidden /> {billing.balance.toLocaleString(DISPLAY_LOCALE)} credits
         </span>
       </div>
 

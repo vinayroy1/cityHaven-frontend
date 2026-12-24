@@ -13,6 +13,7 @@ import { useRevealPanditContactMutation } from "@/features/pandit/api";
 import { trackContactTap } from "@/lib/contactTracking";
 import { WhatsAppIcon } from "@/components/common/WhatsAppShareButton";
 import { openContactLink } from "@/lib/hooks/useGatedContact";
+import { telHref as anyTelHref } from "@/lib/money";
 
 type Kind = "construction" | "architect" | "pandit";
 
@@ -22,7 +23,8 @@ const HOOKS = {
   pandit: useRevealPanditContactMutation,
 } as const;
 
-const telHref = (phone: string) => `tel:+91${phone.replace(/\D/g, "").slice(-10)}`;
+// tel: link in the number's own country (bare 10 digits are Indian).
+const telHref = (phone: string) => anyTelHref(phone);
 const waHref = (phone: string, text: string) => `https://wa.me/91${phone.replace(/\D/g, "").slice(-10)}?text=${encodeURIComponent(text)}`;
 const WA_TEXT = "Hi, I found you on Awasio and would like to know more.";
 const WA_CLASS = CARD_ACTION.whatsapp;

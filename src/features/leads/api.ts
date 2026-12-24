@@ -26,6 +26,7 @@ export interface ApiLead {
     locality?: string | null;
     listingType?: string | null;
     price?: number | string | null;
+    currencyCode?: string | null;
   } | null;
   visits?: Array<{
     id: number;

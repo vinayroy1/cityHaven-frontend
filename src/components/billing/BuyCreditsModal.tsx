@@ -24,6 +24,7 @@ import { launchCashfreeCheckout } from "@/lib/cashfree/cashfreeCheckout";
 import { planHeadline, sellableInThisClient } from "@/lib/appStorePlans";
 import { markBuyCreditsMounted, onBuyCreditsOpen, type BuyCreditsRequest } from "@/lib/buyCredits";
 import { isLoggedIn } from "@/lib/quickSignup";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 export function BuyCreditsModal() {
   const dispatch = useAppDispatch();
@@ -69,7 +70,7 @@ export function BuyCreditsModal() {
         credits,
         contacts: planHeadline(p, credits),
         priceValue: p.price,
-        price: new Intl.NumberFormat("en-IN", { style: "currency", currency: p.currencyCode || "INR", maximumFractionDigits: 0 }).format(p.price),
+        price: new Intl.NumberFormat(DISPLAY_LOCALE, { style: "currency", currency: p.currencyCode || "INR", maximumFractionDigits: 0 }).format(p.price),
         popular: Boolean(p.isPopular || p.features?.popular),
       };
     });

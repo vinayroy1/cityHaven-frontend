@@ -15,6 +15,7 @@ import { buildCanonical } from "@/constants/seo";
 import { PageBreadcrumbs } from "@/components/common/PageBreadcrumbs";
 import { DEFAULT_POSTS } from "@/constants/defaultBlogs";
 import type { BlogPost } from "@/types/blog.types";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 /** Words in the readable text of the content blocks (for Article schema). */
 function countWords(blocks: BlogPost["content"]): number {
@@ -58,7 +59,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function BlogDetailPage({ params }: Props) {
   const { slug } = await params; const data = await getArticle(slug); if (!data) notFound(); const { post, related } = data;
-  const date = post.publishedAt ? new Date(post.publishedAt).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" }) : "Recently";
+  const date = post.publishedAt ? new Date(post.publishedAt).toLocaleDateString(DISPLAY_LOCALE, { day: "numeric", month: "long", year: "numeric" }) : "Recently";
   const toc = tableOfContents(post.content);
   const image = post.ogImage || post.coverImage || undefined;
   const schema = {

@@ -12,6 +12,8 @@ import { toast } from "sonner";
 import { ExternalLink, FileText, Loader2, Mail, Phone, RefreshCw, User } from "lucide-react";
 import { adminApi, type AdminProjectClaim } from "@/features/admin/api";
 import { cn } from "@/lib/utils";
+import { displayMobile, telHref } from "@/lib/money";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 const TABS = [
   { id: "PENDING", label: "Waiting for review" },
@@ -19,7 +21,7 @@ const TABS = [
   { id: "REJECTED", label: "Rejected" },
 ] as const;
 
-const fmt = (d?: string | null) => (d ? new Date(d).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "—");
+const fmt = (d?: string | null) => (d ? new Date(d).toLocaleString(DISPLAY_LOCALE, { dateStyle: "medium", timeStyle: "short" }) : "—");
 
 export default function AdminProjectClaimsPage() {
   const [status, setStatus] = useState<string>("PENDING");
@@ -178,8 +180,8 @@ function ClaimDetail({ claim, onDone }: { claim: AdminProjectClaim; onDone: () =
           <User className="h-4 w-4 text-slate-400" /> {claim.contactName}
           {claim.designation ? <span className="text-slate-500">· {claim.designation}</span> : null}
         </div>
-        <a href={`tel:+91${claim.phone}`} className="flex items-center gap-2 hover:underline">
-          <Phone className="h-4 w-4 text-slate-400" /> +91 {claim.phone}
+        <a href={telHref(claim.phone)} className="flex items-center gap-2 hover:underline">
+          <Phone className="h-4 w-4 text-slate-400" /> {displayMobile(claim.phone)}
         </a>
         <a href={`mailto:${claim.email}`} className="flex items-center gap-2 hover:underline">
           <Mail className="h-4 w-4 text-slate-400" /> {claim.email}

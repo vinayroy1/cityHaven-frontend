@@ -6,7 +6,7 @@ import type { InteriorWizardValues } from "@/types/interior.types";
 import { PropertyListingCitySelector } from "@/components/propertyListing/PropertyListingCitySelector";
 import { PropertyListingLocalitySelector } from "@/components/propertyListing/PropertyListingLocalitySelector";
 import { useState } from "react";
-import { getCountry, COUNTRY_LIST } from "@/config/countries";
+import { getCountry, COUNTRY_LIST, isDefaultCountry } from "@/config/countries";
 import { SearchableSelect } from "@/components/propertyListing/SearchableSelect";
 import { Chip, Field, Toggle, getAt, inputCls, propPath, setPath } from "./ui";
 
@@ -51,7 +51,7 @@ export default function PrimaryLocationEditor({ values, form, props }: CustomSte
 
   return (
     <div className="space-y-5">
-      <Field label="Country" required hint={country.code !== "IN" ? `Prices on your profile will be in ${country.currency} (${country.currencySymbol}).` : undefined}>
+      <Field label="Country" required hint={!isDefaultCountry(country.code) ? `Prices on your profile will be in ${country.currency} (${country.currencySymbol}).` : undefined}>
         {() => (
           <SearchableSelect
             value={country.code}

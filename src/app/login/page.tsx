@@ -47,7 +47,7 @@ import { BackButton } from "@/components/common/BackButton";
 import { registerBackHandler } from "@/lib/navigation/backNavigation";
 import { PhoneInput } from "@/components/common/PhoneInput";
 import { displayMobile, isValidPhone, toStoredMobile } from "@/lib/money";
-import { getCountry } from "@/config/countries";
+import { getCountry, isDefaultCountry } from "@/config/countries";
 import { getSelectedCountry } from "@/lib/country/countryStore";
 
 // 6-digit split OTP input component with auto-focus & paste support
@@ -592,7 +592,10 @@ function LoginContent() {
             setEmail(cleanLoginId);
           } else {
             let digits = cleanLoginId.replace(/\D/g, "");
-            if (mobileCountry === "IN" && digits.length === 12 && digits.startsWith("91")) digits = digits.slice(2);
+            // Bare numbers are stored without the code in the default country (India: "91" + 10 digits -> 10 digits).
+            const home = getCountry(mobileCountry);
+            const homeCode = home.phoneCode.replace("+", "");
+            if (isDefaultCountry(mobileCountry) && digits.length === homeCode.length + home.phoneDigits && digits.startsWith(homeCode)) digits = digits.slice(homeCode.length);
             setMobile(digits);
           }
           setSignupStep("details");

@@ -28,6 +28,7 @@ import type { FlatmateListing } from "@/types/flatmate.types";
 import { FlatmateCardContactButton } from "./FlatmateCardContactButton";
 import { isRealUserPhoto } from "./FlatmateCard";
 import { SeekerAvatarPlaceholder } from "./SeekerAvatarPlaceholder";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 /** Mode → label, icon and accent; one place so rooms, seekers and teams read alike in a mixed list. */
 /**
@@ -65,7 +66,7 @@ const DAY = 86_400_000;
 
 const shortDate = (iso?: string | null) =>
   iso
-    ? new Date(iso).toLocaleDateString("en-IN", {
+    ? new Date(iso).toLocaleDateString(DISPLAY_LOCALE, {
         month: "short",
         day: "numeric",
       })

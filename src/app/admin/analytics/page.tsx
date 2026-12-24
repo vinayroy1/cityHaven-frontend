@@ -7,11 +7,12 @@
 import React, { useMemo, useState } from "react";
 import { useAdminData } from "@/features/admin/adminStore";
 import { BarChart3, Building2, CheckCircle2, Clock, CreditCard, IndianRupee, KeyRound, MapPin, ShieldCheck, TrendingUp, Users } from "lucide-react";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 type Range = "7D" | "30D" | "90D" | "ALL";
 const RANGE_DAYS: Record<Range, number | null> = { "7D": 7, "30D": 30, "90D": 90, ALL: null };
 
-const inr = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
+const inr = (n: number) => `₹${Math.round(n).toLocaleString(DISPLAY_LOCALE)}`;
 const crore = (n: number) => (n >= 1e7 ? `₹${(n / 1e7).toFixed(2)} Cr` : n >= 1e5 ? `₹${(n / 1e5).toFixed(1)} L` : inr(n));
 const pct = (part: number, whole: number) => (whole > 0 ? `${Math.round((part / whole) * 100)}%` : "—");
 const hours = (ms: number[]) => (ms.length ? `${(ms.reduce((a, b) => a + b, 0) / ms.length / 3.6e6).toFixed(1)} hrs` : "—");

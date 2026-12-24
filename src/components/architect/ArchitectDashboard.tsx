@@ -17,6 +17,7 @@ import { ArchitectWizard } from "./ArchitectWizard";
 import { LeadsPanel } from "./LeadsPanel";
 import { ProjectsPanel } from "./ProjectsPanel";
 import { primaryBtn, secondaryBtn } from "./ui";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 type Tab = "overview" | "edit" | "projects" | "leads";
 const TABS: [Tab, string][] = [
@@ -26,7 +27,7 @@ const TABS: [Tab, string][] = [
   ["leads", "Enquiries"],
 ];
 
-const fmtDate = (s?: string | null) => (s ? new Date(s).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "");
+const fmtDate = (s?: string | null) => (s ? new Date(s).toLocaleDateString(DISPLAY_LOCALE, { day: "numeric", month: "short", year: "numeric" }) : "");
 
 function StatusCard({ data }: { data: MyArchitect }) {
   const p = data.profile!;

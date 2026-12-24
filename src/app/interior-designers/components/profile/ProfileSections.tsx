@@ -36,6 +36,7 @@ import {
   projectsBand,
   profileName,
 } from "./utils";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 /* --------------------------------- About ---------------------------------- */
 
@@ -51,9 +52,9 @@ export function AboutSection({ profile }: { profile: InteriorProfile }) {
       label: "Project size",
       value:
         profile.areaCapacity?.minSqft || profile.minProjectAreaSqft
-          ? `${(profile.areaCapacity?.minSqft ?? profile.minProjectAreaSqft)?.toLocaleString("en-IN")}–${(
+          ? `${(profile.areaCapacity?.minSqft ?? profile.minProjectAreaSqft)?.toLocaleString(DISPLAY_LOCALE)}–${(
               profile.areaCapacity?.maxSqft ?? profile.maxProjectAreaSqft
-            )?.toLocaleString("en-IN")} sq.ft`
+            )?.toLocaleString(DISPLAY_LOCALE)} sq.ft`
           : "",
     },
   ].filter((s) => s.value && !s.value.includes("undefined"));
@@ -513,7 +514,7 @@ export function CredentialsSection({ profile }: { profile: InteriorProfile }) {
             <p className="font-semibold text-emerald-900 dark:text-emerald-300">Verified by Awasio</p>
             <p className="text-sm text-emerald-800/80 dark:text-emerald-400/80">
               Business documents and portfolio were reviewed
-              {profile.verifiedAt ? ` on ${new Date(profile.verifiedAt).toLocaleDateString("en-IN", { month: "short", year: "numeric" })}` : ""}.
+              {profile.verifiedAt ? ` on ${new Date(profile.verifiedAt).toLocaleDateString(DISPLAY_LOCALE, { month: "short", year: "numeric" })}` : ""}.
             </p>
           </div>
         </div>

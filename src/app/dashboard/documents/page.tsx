@@ -41,6 +41,7 @@ import {
 import { useMyPropertiesQuery } from "@/features/propertyListing/api";
 import { toast } from "sonner";
 import { gateImageForUpload } from "@/lib/utils/imageCompression";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 // Standard legal templates with formatted text
 const STANDARD_TEMPLATES: Record<
@@ -236,7 +237,7 @@ function formatDate(isoString?: string | null): string {
   if (!isoString) return "—";
   try {
     const d = new Date(isoString);
-    return d.toLocaleDateString("en-IN", {
+    return d.toLocaleDateString(DISPLAY_LOCALE, {
       day: "numeric",
       month: "short",
       year: "numeric",

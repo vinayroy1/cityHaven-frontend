@@ -6,6 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useAdmin } from "@/features/admin/adminStore";
 import { notifyApi, type NotifySegment } from "@/features/admin/manageApi";
 import { AdminPageHeader, buttonClass, Card, ErrorBanner, errorMessage, inputClass, ReasonDialog } from "@/features/admin/ui";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 type Segments = Awaited<ReturnType<typeof notifyApi.segments>>;
 
@@ -58,7 +59,7 @@ export default function AdminNotificationsPage() {
                       <SelectItem value="user">One user (by account #id)</SelectItem>
                       {info &&
                         (Object.keys(info.segments) as NotifySegment[]).map((s) => (
-                          <SelectItem key={s} value={s}>{info.segments[s].label} ({info.segments[s].count.toLocaleString("en-IN")})</SelectItem>
+                          <SelectItem key={s} value={s}>{info.segments[s].label} ({info.segments[s].count.toLocaleString(DISPLAY_LOCALE)})</SelectItem>
                         ))}
                     </SelectContent>
                   </Select>
@@ -89,7 +90,7 @@ export default function AdminNotificationsPage() {
               </label>
               <div className="flex justify-end">
                 <button disabled={!canSend || !valid} onClick={() => setConfirming(true)} className={buttonClass("primary")}>
-                  <Send className="w-3.5 h-3.5" /> Send to {recipients.toLocaleString("en-IN")} {recipients === 1 ? "user" : "users"}
+                  <Send className="w-3.5 h-3.5" /> Send to {recipients.toLocaleString(DISPLAY_LOCALE)} {recipients === 1 ? "user" : "users"}
                 </button>
               </div>
               {!canSend && <p className="text-[11px] text-slate-500">Only super admins and operations managers can send.</p>}
@@ -107,7 +108,7 @@ export default function AdminNotificationsPage() {
 
       {confirming && (
         <ReasonDialog
-          title={`Send to ${recipients.toLocaleString("en-IN")} ${recipients === 1 ? "user" : "users"}?`}
+          title={`Send to ${recipients.toLocaleString(DISPLAY_LOCALE)} ${recipients === 1 ? "user" : "users"}?`}
           description={recipients > 100 ? "This reaches a large group and cannot be undone." : "This cannot be undone."}
           confirmLabel="Send now"
           onConfirm={async (reason) => {
@@ -119,7 +120,7 @@ export default function AdminNotificationsPage() {
               email,
               reason,
             });
-            setResult(`Sent to ${r.recipients.toLocaleString("en-IN")} users (${r.email}).`);
+            setResult(`Sent to ${r.recipients.toLocaleString(DISPLAY_LOCALE)} users (${r.email}).`);
             setTitle("");
             setBody("");
             setLink("");

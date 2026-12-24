@@ -51,6 +51,7 @@ import {
   type LeadBucket,
   type LeadKind,
 } from "./leadModel";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 const UNLOCK_COST = 20;
 const BUCKETS: { key: LeadBucket; label: string }[] = [
@@ -396,7 +397,7 @@ function LeadCard({
   const dial = dialable(l.phone);
   const waiting = l.bucket === "new" && now - new Date(l.createdAt).getTime() > DAY;
   const visitWhen = l.scheduledAt
-    ? new Date(l.scheduledAt).toLocaleString("en-IN", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })
+    ? new Date(l.scheduledAt).toLocaleString(DISPLAY_LOCALE, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })
     : null;
   const visitPast = l.scheduledAt ? new Date(l.scheduledAt).getTime() < now : false;
   const waText = `Hi ${l.name}, this is regarding your enquiry on Awasio for "${l.listing}".`;
@@ -665,7 +666,7 @@ function NoteAndFollowUp({
             >
               <BellRing className="h-3 w-3" />
               {overdue ? "Follow up now" : "Follow up"} ·{" "}
-              {due.toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}
+              {due.toLocaleString(DISPLAY_LOCALE, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}
             </button>
           )}
           {l.ownerNote && (

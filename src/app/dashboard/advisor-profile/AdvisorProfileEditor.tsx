@@ -57,6 +57,7 @@ import { CreditWalletModal } from "@/components/billing/CreditWalletModal";
 import { chip, fieldLabel, helpText, inputBase, panel, sectionCard } from "@/components/propertyListing/theme";
 import type { ListingPlacePrefill } from "@/lib/listingPlacePrefill";
 import { isCreditGateError } from "@/lib/quickSignup";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 const CITIES = ["Delhi", "Gurugram", "Noida", "Mumbai", "Bengaluru", "Pune", "Hyderabad"];
 
@@ -395,7 +396,7 @@ export function AdvisorProfileEditor({
       }).unwrap();
       void refetchCredits();
       void refetchPromotions();
-      const endStr = new Date(res.data.promotion.endsAt).toLocaleDateString("en-IN", {
+      const endStr = new Date(res.data.promotion.endsAt).toLocaleDateString(DISPLAY_LOCALE, {
         day: "numeric",
         month: "short",
         year: "numeric",
@@ -893,7 +894,7 @@ export function AdvisorProfileEditor({
                   </p>
                   <p className="mt-1 text-sm text-emerald-800 dark:text-emerald-300">
                     Your profile is featured on the homepage and pinned at the top of city searches until{" "}
-                    <strong>{new Date(activeAdvisorPromotion.endsAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</strong>.
+                    <strong>{new Date(activeAdvisorPromotion.endsAt).toLocaleDateString(DISPLAY_LOCALE, { day: "numeric", month: "short", year: "numeric" })}</strong>.
                   </p>
                 </div>
               </div>

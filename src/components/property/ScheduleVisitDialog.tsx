@@ -30,6 +30,9 @@ import { APP_CONFIG } from "@/constants/app-config";
 import { getStoredUserContact } from "@/lib/auth/storedUser";
 import { useModalBackHandler } from "@/lib/navigation/useModalBackHandler";
 import { useActionPrice } from "@/features/billing/useActionPrice";
+import { PhoneInput } from "@/components/common/PhoneInput";
+import { isValidPhone, toStoredMobile } from "@/lib/money";
+import { getSelectedCountry } from "@/lib/country/countryStore";
 
 export interface ScheduleVisitDialogProps {
   open: boolean;
@@ -106,6 +109,8 @@ export function ScheduleVisitDialog({
   // Guest fields (if not logged in)
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  // Starts on the site country; the visitor can pick another code.
+  const [phoneCountry, setPhoneCountry] = useState<string>(() => getSelectedCountry());
   const [error, setError] = useState<string | null>(null);
   const [isSuccess, setIsSuccess] = useState(false);
   const [confirmedData, setConfirmedData] = useState<any>(null);
@@ -147,8 +152,8 @@ export function ScheduleVisitDialog({
     const scheduledDateTime = new Date(selectedDate);
     scheduledDateTime.setHours(slotHour, 0, 0, 0);
 
-    if (!token && phone.replace(/\D/g, "").length < 10) {
-      setError("Please provide a valid 10-digit mobile number");
+    if (!token && !isValidPhone(phone, phoneCountry)) {
+      setError("Please provide a valid mobile number");
       return;
     }
 
@@ -160,7 +165,8 @@ export function ScheduleVisitDialog({
         tourType,
         moveInTimeline: moveIn,
         visitorName: name.trim() || undefined,
-        visitorPhone: phone.replace(/\D/g, "").slice(0, 10) || undefined,
+        // Saved like account mobiles: bare 10 digits in India, "+<code>…" elsewhere.
+        visitorPhone: toStoredMobile(phone, phoneCountry) || undefined,
         note: note.trim() || undefined,
         organizationId: payOrgId,
       }).unwrap();
@@ -424,17 +430,14 @@ export function ScheduleVisitDialog({
                     onChange={(e) => setName(e.target.value)}
                     className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs text-zinc-900 placeholder-zinc-400 focus:border-rose-600 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                   />
-                  <div className="relative">
-                    <span className="absolute left-2.5 top-2 text-xs font-semibold text-zinc-400">+91</span>
-                    <input
-                      type="tel"
-                      placeholder="10-digit mobile number"
-                      maxLength={10}
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))}
-                      className="w-full rounded-lg border border-zinc-200 bg-white pl-10 pr-3 py-2 text-xs text-zinc-900 placeholder-zinc-400 focus:border-rose-600 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-                    />
-                  </div>
+                  <PhoneInput
+                    id="visit-phone"
+                    value={phone}
+                    onChange={setPhone}
+                    countryCode={phoneCountry}
+                    onCountryChange={setPhoneCountry}
+                    required
+                  />
                 </div>
                 <input
                   type="text"

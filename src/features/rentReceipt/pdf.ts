@@ -1,9 +1,10 @@
 import { FREQ_LABEL, PAY_LABEL, needsStamp, type Receipt, type ReceiptInput } from "./receipts";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 /** jsPDF core fonts are Latin-1: replace ₹ and smart punctuation. */
 const clean = (s: string) =>
   s.replace(/₹/g, "Rs. ").replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, "-");
-const rs = (n: number) => `Rs. ${Math.round(n).toLocaleString("en-IN")}`;
+const rs = (n: number) => `Rs. ${Math.round(n).toLocaleString(DISPLAY_LOCALE)}`;
 
 /**
  * All receipts in one A4 PDF, two per page with a cut line, the way HR teams expect them.

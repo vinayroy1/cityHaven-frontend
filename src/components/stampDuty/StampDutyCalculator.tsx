@@ -6,13 +6,14 @@ import { AlertTriangle, IndianRupee } from "lucide-react";
 import { FilterSelect } from "@/components/common/FilterSelect";
 import { STAMP_DUTY_BY_SLUG, STAMP_DUTY_STATES, computeDuty, type Buyer } from "@/features/stampDuty/data";
 import { cn } from "@/lib/utils";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
-const inr = (n: number) => "₹" + Math.round(n).toLocaleString("en-IN");
+const inr = (n: number) => "₹" + Math.round(n).toLocaleString(DISPLAY_LOCALE);
 
 function words(n: number) {
   if (n >= 1e7) return `${(n / 1e7).toFixed(2).replace(/\.?0+$/, "")} crore`;
   if (n >= 1e5) return `${(n / 1e5).toFixed(2).replace(/\.?0+$/, "")} lakh`;
-  return n.toLocaleString("en-IN");
+  return n.toLocaleString(DISPLAY_LOCALE);
 }
 
 const BUYERS: { id: Buyer; label: string; long?: string }[] = [
@@ -68,7 +69,7 @@ export function StampDutyCalculator({ stateSlug }: { stateSlug?: string }) {
             <input
               id="sd-value"
               inputMode="numeric"
-              value={value ? value.toLocaleString("en-IN") : ""}
+              value={value ? value.toLocaleString(DISPLAY_LOCALE) : ""}
               onChange={(e) => setValueText(e.target.value)}
               placeholder="e.g. 50,00,000"
               className="h-11 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-sm text-slate-900 outline-none focus:border-rose-500 focus:ring-2 focus:ring-rose-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"

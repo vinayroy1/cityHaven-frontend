@@ -80,7 +80,7 @@ describe("listing-type gates las Basic Details", () => {
     const v = ctx({ ...apt, listingType: "RENT", postedAs: "OWNER" });
     const price = pricingAmenitiesStep.sections!.find((s) => s.id === "price")!;
     const visiblePrice = price.fields.filter((f) => evalC(v, f.visibleWhen));
-    expect(visiblePrice.find((f) => f.id === "pricing.price")?.label).toBe("Monthly rent (₹)");
+    expect(visiblePrice.find((f) => f.id === "pricing.price")?.label).toBe("Monthly rent ({currency})");
     expect(visiblePrice.some((f) => f.id === "pricing.pricePerSqFt")).toBe(false);
     expect(predicates.showDeposit(v)).toBe(true);
   });
@@ -90,7 +90,7 @@ describe("listing-type gates las Basic Details", () => {
     const agent = ctx({ ...apt, listingType: "SELL", postedAs: "AGENT" });
     const price = pricingAmenitiesStep.sections!.find((s) => s.id === "price")!;
     expect(price.fields.filter((f) => evalC(owner, f.visibleWhen)).find((f) => f.id === "pricing.price")?.label).toBe(
-      "Expected price (₹)",
+      "Expected price ({currency})",
     );
     expect(predicates.showBrokerage(owner)).toBe(false);
     expect(predicates.showBrokerage(agent)).toBe(true);
@@ -163,7 +163,7 @@ describe("derive: configuration + title", () => {
     expect(suggestTitle(pgBed)).toContain("Shared Room for Stay in Mahaveer Nagar, Kota");
 
     const visiblePriceBed = priceSec.fields.filter((f) => evalC(pgBed, f.visibleWhen));
-    expect(visiblePriceBed.find((f) => f.id === "pricing.price")?.label).toBe("Rent per bed / month (₹)");
+    expect(visiblePriceBed.find((f) => f.id === "pricing.price")?.label).toBe("Rent per bed / month ({currency})");
 
     // 2. Room-wise PG / Lodge
     const pgRoom = ctx({ listingType: "PG", resCom: "RESIDENTIAL", propertySubTypeSlug: "pg-private-room" });
@@ -177,7 +177,7 @@ describe("derive: configuration + title", () => {
     expect(deriveConfiguration(pgRoom)).toBe("Student Lodge (2 Person Room)");
 
     const visiblePriceRoom = priceSec.fields.filter((f) => evalC(pgRoom, f.visibleWhen));
-    expect(visiblePriceRoom.find((f) => f.id === "pricing.price")?.label).toBe("Monthly rent for room (₹)");
+    expect(visiblePriceRoom.find((f) => f.id === "pricing.price")?.label).toBe("Monthly rent for room ({currency})");
   });
 });
 

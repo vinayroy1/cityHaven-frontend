@@ -26,7 +26,8 @@ ENV NODE_OPTIONS=--max-old-space-size=3584
 # Turbopack (Next's default bundler): ~3.5 min against ~9 min with --webpack on the 12-core VPS,
 # and it reuses its filesystem cache in /app/.next/cache across builds.
 # The country registry is generated from the backend; a hand-edited copy stops the build.
-RUN node scripts/check-country-registry.mjs
+# The country guard stops new hard-coded country values (₹, en-IN, === "IN", +91 …).
+RUN node scripts/check-country-registry.mjs && node scripts/country-guard/check.mjs
 
 RUN --mount=type=cache,target=/app/.next/cache \
     npx next build

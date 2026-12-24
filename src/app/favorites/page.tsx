@@ -30,6 +30,7 @@ import { FooterLinks } from "@/app/homePage/components/FooterLinks";
 import { ResultCard } from "@/app/propertySearch/components/ResultCard";
 import { BackButton } from "@/components/common/BackButton";
 import { PageBreadcrumbs } from "@/components/common/PageBreadcrumbs";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 export default function FavoritesPage() {
   const router = useRouter();
@@ -215,7 +216,7 @@ export default function FavoritesPage() {
                       id={item.id}
                       title={item.title}
                       subtitle={[item.locality, item.subLocality, item.cityName].filter(Boolean).join(" · ")}
-                      price={item.price ? `₹${item.price.toLocaleString("en-IN")}` : "Price on request"}
+                      price={item.price ? `₹${item.price.toLocaleString(DISPLAY_LOCALE)}` : "Price on request"}
                       area={
                         item.builtUpArea
                           ? `${item.builtUpArea} ${item.builtUpAreaUnit || "sq.ft"}`

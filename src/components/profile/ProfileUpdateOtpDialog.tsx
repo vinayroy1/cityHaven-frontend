@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/dialog";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { Mail, ShieldCheck, Loader2, RefreshCw, AlertCircle, Phone, ArrowLeft } from "lucide-react";
+import { displayMobile } from "@/lib/money";
 
 export interface ProfileUpdateOtpDialogProps {
   open: boolean;
@@ -162,7 +163,7 @@ export function ProfileUpdateOtpDialog({
                   <Phone className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
                   <span>New Mobile:</span>
                 </span>
-                <span className="font-semibold text-slate-900 dark:text-white">+91 {newMobile}</span>
+                <span className="font-semibold text-slate-900 dark:text-white">{displayMobile(newMobile)}</span>
               </div>
             )}
           </div>

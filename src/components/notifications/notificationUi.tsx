@@ -1,5 +1,6 @@
 import { Bell, Home, ShieldCheck, UserRound, Zap, type LucideIcon } from "lucide-react";
 import type { NotificationCategory } from "@/features/notifications/api";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 const LEGACY_CATEGORY: Record<string, NotificationCategory> = {
   NEW_LEAD: "LEADS",
@@ -41,5 +42,5 @@ export function notificationTime(iso: string) {
   if (h < 24) return `${h}h`;
   const d = Math.floor(h / 24);
   if (d < 7) return `${d}d`;
-  return new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+  return new Date(iso).toLocaleDateString(DISPLAY_LOCALE, { day: "numeric", month: "short" });
 }

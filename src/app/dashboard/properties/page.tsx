@@ -54,6 +54,7 @@ import { BackButton } from "@/components/common/BackButton";
 
 import { APP_CONFIG } from "@/constants/app-config";
 import { formatMoneyShort } from "@/lib/money";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 type ListingStatus = "ACTIVE" | "INACTIVE" | "DRAFT" | "UNDER_REVIEW" | "REJECTED" | string;
 
@@ -106,7 +107,7 @@ function formatPrice(val?: number | string | null, currency?: string | null): st
   if (currency && currency !== "INR") return formatMoneyShort(num, currency, { decimals: "trim" });
   if (num >= 10000000) return `₹${(num / 10000000).toFixed(2).replace(/\.00$/, "")} Cr`;
   if (num >= 100000) return `₹${(num / 100000).toFixed(2).replace(/\.00$/, "")} Lac`;
-  return `₹${num.toLocaleString("en-IN")}`;
+  return `₹${num.toLocaleString(DISPLAY_LOCALE)}`;
 }
 
 function PropertiesContent() {
@@ -426,7 +427,7 @@ function PropertiesContent() {
                       Active Balance:
                     </span>
                     <span className="text-base sm:text-xl font-black text-slate-950 dark:text-white">
-                      {walletCredits.toLocaleString("en-IN")} Credits
+                      {walletCredits.toLocaleString(DISPLAY_LOCALE)} Credits
                     </span>
                   </div>
                 </div>
@@ -1048,7 +1049,7 @@ function PropertiesContent() {
             <div className="mt-4 rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-800/60">
               <div className="flex items-center justify-between text-xs font-semibold text-slate-600 dark:text-slate-300">
                 <span>Wallet Balance:</span>
-                <span className="font-bold text-slate-900 dark:text-white">{walletCredits.toLocaleString("en-IN")} Credits</span>
+                <span className="font-bold text-slate-900 dark:text-white">{walletCredits.toLocaleString(DISPLAY_LOCALE)} Credits</span>
               </div>
               <div className="mt-2 flex items-center justify-between text-xs font-semibold text-slate-600 dark:text-slate-300">
                 <span>Activation Cost:</span>
@@ -1057,7 +1058,7 @@ function PropertiesContent() {
               <div className="mt-2 flex items-center justify-between border-t border-slate-200 pt-2 text-xs font-semibold text-slate-600 dark:border-slate-700 dark:text-slate-300">
                 <span>Balance After Activation:</span>
                 <span className="font-black text-emerald-600 dark:text-emerald-400">
-                  {Math.max(0, walletCredits - PROPERTY_ACTIVATION_CREDIT_COST).toLocaleString("en-IN")} Credits
+                  {Math.max(0, walletCredits - PROPERTY_ACTIVATION_CREDIT_COST).toLocaleString(DISPLAY_LOCALE)} Credits
                 </span>
               </div>
             </div>

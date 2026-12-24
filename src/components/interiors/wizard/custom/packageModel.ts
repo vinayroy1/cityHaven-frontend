@@ -3,11 +3,13 @@
 //   core board / finish / paint / furnishings -> materialSpecs (BOARD, SURFACE_FINISH, WALL_FINISH, OTHER)
 //   hardware brand -> materialSpecs HARDWARE.brand
 //   warranty years -> warranty.woodworkYears
-//   ₹ per sq.ft    -> priceMin (pricingMode PER_UNIT, pricingUnit PER_SQFT)
-//   from ₹ by BHK  -> conditions "2 BHK from ₹4,50,000"
+//   rate per sq.ft -> priceMin (pricingMode PER_UNIT, pricingUnit PER_SQFT)
+//   from X by BHK  -> conditions "2 BHK from <symbol>4,50,000" (the business's currency; any symbol is read back)
 //   quote validity -> conditions "Quote valid for 30 days"
 import type { InteriorPackageDraft, MaterialCategory, PackageMaterialSpec } from "@/types/interior.types";
 import { PACKAGE_PRESETS } from "@/features/interiors/wizard/options";
+import { getCountry } from "@/config/countries";
+import { moneyPrefix } from "@/lib/money";
 
 export const TIER_NAMES = PACKAGE_PRESETS.map((p) => p.label) as string[];
 export const isPresetTier = (name: string) => TIER_NAMES.includes(name);
@@ -39,7 +41,8 @@ export type TableModel = {
   otherConditions: string[];
 };
 
-const BHK_RE = /^(\d) BHK from ₹([\d,]+)$/;
+// Any currency in front of the amount: existing "2 BHK from <rupee>4,50,000" and "2 BHK from AED 450,000" both read.
+const BHK_RE = /^(\d) BHK from \D*?([\d,]+)$/;
 const VALID_RE = /^Quote valid for (\d+) days?$/;
 const FURN_PREFIX = "Furnishings: ";
 
@@ -74,9 +77,9 @@ export function toTable(p: InteriorPackageDraft): TableModel {
   };
 }
 
-const inr = (n: number) => n.toLocaleString("en-IN");
-
-export function fromTable(p: InteriorPackageDraft, t: TableModel): InteriorPackageDraft {
+/** Written in the business's currency (India when unset, as before). */
+export function fromTable(p: InteriorPackageDraft, t: TableModel, countryCode?: string | null): InteriorPackageDraft {
+  const amount = (n: number) => `${moneyPrefix(countryCode || undefined)}${n.toLocaleString(getCountry(countryCode).locale)}`;
   const specs: PackageMaterialSpec[] = [];
   if (t.board) specs.push({ category: "BOARD", spec: t.board });
   if (t.finish) specs.push({ category: "SURFACE_FINISH", spec: t.finish });
@@ -84,7 +87,7 @@ export function fromTable(p: InteriorPackageDraft, t: TableModel): InteriorPacka
   if (t.paint) specs.push({ category: "WALL_FINISH", spec: t.paint });
   if (t.furnishing) specs.push({ category: "OTHER", spec: `${FURN_PREFIX}${t.furnishing}` });
   const conditions = [
-    ...BHKS.flatMap((b) => (t.fromBhk[b] != null ? [`${b.charAt(0)} BHK from ₹${inr(t.fromBhk[b] as number)}`] : [])),
+    ...BHKS.flatMap((b) => (t.fromBhk[b] != null ? [`${b.charAt(0)} BHK from ${amount(t.fromBhk[b] as number)}`] : [])),
     ...(t.validityDays ? [`Quote valid for ${t.validityDays} days`] : []),
     ...t.otherConditions,
   ];
@@ -141,6 +144,6 @@ export function missingRows(t: TableModel, quoteOnly: boolean): string[] {
   if (!t.finish) miss.push("Finish");
   if (!t.hardware) miss.push("Hardware brand");
   if (t.warrantyYears == null) miss.push("Warranty");
-  if (!quoteOnly && t.perSqft == null && BHKS.every((b) => t.fromBhk[b] == null)) miss.push("Price (₹/sq.ft or from ₹ by BHK)");
+  if (!quoteOnly && t.perSqft == null && BHKS.every((b) => t.fromBhk[b] == null)) miss.push("Price (per sq.ft or from-price by BHK)");
   return miss;
 }

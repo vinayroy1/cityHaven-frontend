@@ -20,6 +20,7 @@ import type { InteriorInquiry, InteriorInquiryStatus } from "@/types/interior.ty
 import { errorMessage, useMyInquiries, useUnlockInquiry } from "./manageApi";
 import { formatMoney } from "@/lib/money";
 import { getSelectedCountry } from "@/lib/country/countryStore";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 const UNLOCK_COST = 20;
 const FILTERS: { value: InteriorInquiryStatus | ""; label: string }[] = [
@@ -109,7 +110,7 @@ export function LeadsPanel() {
                       <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
                         {inq.bhkType}{inq.carpetAreaSqft ? ` · ${inq.carpetAreaSqft} sq.ft` : ""}
                       </span>
-                      <span className="text-[11px] text-slate-400">{new Date(inq.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</span>
+                      <span className="text-[11px] text-slate-400">{new Date(inq.createdAt).toLocaleDateString(DISPLAY_LOCALE, { day: "numeric", month: "short" })}</span>
                     </div>
                     <p className="flex items-center gap-1 text-xs text-slate-600 dark:text-slate-400">
                       <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden />

@@ -4,6 +4,7 @@
 
 import { evaluateCondition } from "./conditions";
 import type { FormValues, StepConfig } from "./types";
+import { currencyLabel, listingCountry } from "./labels";
 
 export function requiredPathsForStep(step: StepConfig, values: FormValues): string[] {
   if (step.kind === "custom") {
@@ -66,7 +67,7 @@ export function getRequiredFieldsForStep(step: StepConfig, values: FormValues): 
       if (required) {
         result.push({
           id: field.id,
-          label: field.label,
+          label: currencyLabel(field.label, listingCountry(values)),
           sectionTitle: section.title,
         });
       }

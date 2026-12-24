@@ -7,6 +7,8 @@ import type { ApiLead, ApiPropertyVisit } from "@/features/leads/api";
 import type { FlatmateInterest } from "@/types/flatmate.types";
 import type { InteriorInquiry } from "@/types/interior.types";
 import { intlMobile } from "@/lib/money";
+import { formatMoneyShort } from "@/lib/money";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 export type LeadKind = "property" | "visit" | "flatmate" | "interior";
 export type LeadBucket = "new" | "active" | "closed";
@@ -48,12 +50,11 @@ export interface InboxLead {
   followUpAt?: string | null;
 }
 
-const inr = (n?: number | string | null) => {
+/** Short amount in the listing's currency (India: 1.25 Cr / 45 L / 25,000 with the rupee sign, as before). */
+const inr = (n?: number | string | null, currencyCode?: string | null) => {
   const v = Number(n);
   if (!v) return null;
-  if (v >= 1e7) return `₹${Number((v / 1e7).toFixed(2))} Cr`;
-  if (v >= 1e5) return `₹${Number((v / 1e5).toFixed(2))} L`;
-  return `₹${v.toLocaleString("en-IN")}`;
+  return formatMoneyShort(v, currencyCode || undefined, { decimals: "trim" });
 };
 const place = (locality?: string | null, city?: string | null) => [locality, city].filter(Boolean).join(", ") || undefined;
 const opt = (value: string, label: string): StatusOption => ({ value, label });
@@ -141,7 +142,7 @@ export function fromPropertyLead(l: ApiLead): InboxLead {
     details: [
       ...parsed.chips,
       l.property?.listingType === "RENT" ? "Rent" : l.property?.listingType ? "Sale" : null,
-      inr(l.property?.price),
+      inr(l.property?.price, l.property?.currencyCode),
     ].filter(Boolean) as string[],
     createdAt: l.createdAt || l.updatedAt || new Date(0).toISOString(),
     phone: l.buyer?.mobileNumber || l.guestContact || undefined,
@@ -289,7 +290,7 @@ export function ago(iso?: string) {
   if (h < 24) return `${h}h ago`;
   const d = Math.round(h / 24);
   if (d < 30) return `${d}d ago`;
-  return new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+  return new Date(iso).toLocaleDateString(DISPLAY_LOCALE, { day: "numeric", month: "short" });
 }
 
 /** Stored mobile (10-digit Indian or "+977…") → tel / wa.me friendly number. */

@@ -49,6 +49,7 @@ import { CreditBoostButton } from "@/components/billing/CreditBoostButton";
 import { FlatmateEditModal } from "@/components/flatmates/FlatmateEditModal";
 import { SeekerAvatarPlaceholder } from "@/components/flatmates/SeekerAvatarPlaceholder";
 import { isRealUserPhoto } from "@/components/flatmates/FlatmateCard";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 export default function DashboardFlatmatesPage() {
   const [activeTab, setActiveTab] = useState<"listings" | "received" | "sent">("listings");
@@ -383,11 +384,11 @@ export default function DashboardFlatmatesPage() {
 
                                 <span className="text-xs font-black text-rose-600 dark:text-rose-400">
                                   {isPlace
-                                    ? `Rent: ₹${(item.rent ?? 0).toLocaleString("en-IN")}/mo`
+                                    ? `Rent: ₹${(item.rent ?? 0).toLocaleString(DISPLAY_LOCALE)}/mo`
                                     : item.budgetMin && item.budgetMax
-                                    ? `Budget: ₹${item.budgetMin.toLocaleString("en-IN")} - ₹${item.budgetMax.toLocaleString("en-IN")}/mo`
+                                    ? `Budget: ₹${item.budgetMin.toLocaleString(DISPLAY_LOCALE)} - ₹${item.budgetMax.toLocaleString(DISPLAY_LOCALE)}/mo`
                                     : item.budgetMax
-                                    ? `Budget: Up to ₹${item.budgetMax.toLocaleString("en-IN")}/mo`
+                                    ? `Budget: Up to ₹${item.budgetMax.toLocaleString(DISPLAY_LOCALE)}/mo`
                                     : "Flexible Budget"}
                                 </span>
                               </div>

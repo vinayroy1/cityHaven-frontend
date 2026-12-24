@@ -1,6 +1,7 @@
 import type { BuildingType, Certification, ConstructionService, EnquiryType, Floors, InfraSector, InHouse, LeadStatus, ProjectStatus, StartWhen, TurnoverBand } from "./types";
 import { cityDetailPath } from "@/lib/seo/countryPath";
-import { formatMoney, formatMoneyShort } from "@/lib/money";
+import { formatMoney, formatMoneyShort, moneyPrefix } from "@/lib/money";
+import { getCountry } from "@/config/countries";
 
 /** Labels for option keys. Keys must match the backend construction.constants.ts. */
 export const SERVICE_OPTIONS: { value: ConstructionService; label: string; hint: string; icon: string }[] = [
@@ -128,16 +129,17 @@ export const ENQUIRY_TYPE_OPTIONS: { value: EnquiryType; label: string }[] = [
 export const CLIENT_SUGGESTIONS = ["NHAI", "CPWD", "State PWD", "MoRTH", "PMGSY", "Indian Railways", "RVNL", "Metro Rail", "NBCC", "MES", "Municipal Corporation", "Smart City SPV", "Jal Jeevan Mission", "Health Department", "BSRDC", "NHIDCL"];
 export const EQUIPMENT_SUGGESTIONS = ["Hot mix plant", "Wet mix plant", "Sensor paver", "Batching plant", "Transit mixers", "Excavators", "Motor grader", "Vibratory roller", "Tower crane", "Piling rig", "Boom placer"];
 
-/** Rupee crore label, e.g. 120 → "₹120 Cr", 0.5 → "₹50 L". */
-/** Values are stored in crore; outside India they are shown in the company's currency (₹1 Cr = 10,000,000). */
-export const formatCr = (n: number | null | undefined, countryCode?: string | null) =>
-  !n
-    ? ""
-    : countryCode && countryCode !== "IN"
-      ? formatMoneyShort(n * 1e7, countryCode, { decimals: "trim" })
-      : n < 1
-        ? `₹${Math.round(n * 100)} L`
-        : `₹${n.toLocaleString("en-IN", { maximumFractionDigits: 1 })} Cr`;
+/**
+ * Values are stored in crore (1 Cr = 10,000,000). Lakh countries (India) show "120 Cr" / "50 L" with their
+ * symbol, as before; others show the amount in their own units ("AED 1.2 B").
+ */
+export const formatCr = (n: number | null | undefined, countryCode?: string | null) => {
+  if (!n) return "";
+  const c = getCountry(countryCode);
+  if (c.bigNumbers !== "lakh") return formatMoneyShort(n * 1e7, c.code, { decimals: "trim" });
+  const sym = moneyPrefix(c.code);
+  return n < 1 ? `${sym}${Math.round(n * 100)} L` : `${sym}${n.toLocaleString(c.locale, { maximumFractionDigits: 1 })} Cr`;
+};
 
 export const isInfra = (p: { segment?: string | null } | null | undefined) => p?.segment === "INFRA";
 

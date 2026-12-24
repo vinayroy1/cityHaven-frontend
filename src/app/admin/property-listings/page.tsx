@@ -9,6 +9,7 @@ import { bulkApi, downloadExport, listingsApi, type ListingListParams, type List
 import { useAdmin } from "@/features/admin/adminStore";
 import { AdminPageHeader, BulkBar, bulkSummary, buttonClass, CountPill, ErrorBanner, ExportButton, Pager, ReasonDialog, SearchBox, StatusPill, tableHeadClass, useServerList } from "@/features/admin/ui";
 import { formatDateSafe, useIsMounted } from "@/features/admin/dateUtils";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 const PAGE_SIZE = 25;
 const STATUSES: (ListingStatus | "ALL")[] = ["ALL", "ACTIVE", "DRAFT", "INACTIVE", "SOLD", "RENTED", "ARCHIVED"];
@@ -17,7 +18,7 @@ function formatPrice(price: number | null) {
   if (!price) return "—";
   if (price >= 1e7) return `₹${(price / 1e7).toFixed(2)} Cr`;
   if (price >= 1e5) return `₹${(price / 1e5).toFixed(1)} L`;
-  return `₹${price.toLocaleString("en-IN")}`;
+  return `₹${price.toLocaleString(DISPLAY_LOCALE)}`;
 }
 
 export default function AdminPropertyListingsPage() {

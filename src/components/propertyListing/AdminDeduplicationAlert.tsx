@@ -15,6 +15,7 @@ import {
   Search,
 } from "lucide-react";
 import Link from "next/link";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 export function AdminDeduplicationAlert() {
   const { watch } = useFormContext<PropertyListingFormValues>();
@@ -139,7 +140,7 @@ export function AdminDeduplicationAlert() {
                     {dup.price && (
                       <span className="flex items-center gap-0.5 font-medium text-slate-700 dark:text-slate-300">
                         <IndianRupee className="h-3 w-3" />
-                        {dup.price.toLocaleString("en-IN")}
+                        {dup.price.toLocaleString(DISPLAY_LOCALE)}
                       </span>
                     )}
                     <span className="capitalize text-emerald-600 dark:text-emerald-400 font-medium">

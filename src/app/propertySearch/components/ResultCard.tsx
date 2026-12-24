@@ -30,6 +30,7 @@ import type {
   PaymentFlowStatus,
   PaymentSuccessData,
 } from "@/components/payment/PaymentProcessingModal";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 const ScheduleVisitDialog = dynamic(
   () => import("@/components/property/ScheduleVisitDialog").then((mod) => mod.ScheduleVisitDialog),
@@ -163,7 +164,7 @@ export function ResultCard({
           contacts: features.serviceBundle ? planHeadline(plan, credits) : features.contactsLabel || `${credits} verified contact${credits === 1 ? "" : "s"}`,
           credits,
           description: plan.tagline || plan.description || "",
-          price: `₹${plan.price.toLocaleString("en-IN")}`,
+          price: `₹${plan.price.toLocaleString(DISPLAY_LOCALE)}`,
           popular: Boolean(plan.isPopular || features.popular),
         };
       });

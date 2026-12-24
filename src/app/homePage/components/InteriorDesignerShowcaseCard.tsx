@@ -7,6 +7,7 @@ import { BadgeCheck, MapPin, Palette } from "lucide-react";
 import type { InteriorProfile } from "@/types/interior.types";
 import { InteriorPhotoCarousel, interiorCardPhotos } from "@/components/interiors/InteriorPhotoCarousel";
 import { interiorProfilePath } from "@/lib/interiors/profileUrl";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 export function interiorProfileHref(profile: InteriorProfile) {
   return interiorProfilePath(profile);
@@ -29,7 +30,7 @@ export function InteriorDesignerShowcaseCard({ profile }: { profile: InteriorPro
   const styles = (profile.designStyles?.length ? profile.designStyles : profile.servicesOffered || []).slice(0, 3);
   const price = profile.isCustomQuotationOnly || !profile.startingRateMin
     ? null
-    : `₹${Number(profile.startingRateMin).toLocaleString("en-IN")}`;
+    : `₹${Number(profile.startingRateMin).toLocaleString(DISPLAY_LOCALE)}`;
   const unit = profile.pricingUnit === "PER_SQFT" ? "/sq.ft" : "";
 
   return (

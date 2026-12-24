@@ -35,6 +35,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { adminApi, type ListingFunnelParams, type ListingFunnelResponse } from "@/features/admin/api";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 const FORMS: { key: string; label: string; icon: LucideIcon }[] = [
   { key: "", label: "All forms", icon: Layers },
@@ -63,7 +64,7 @@ const DEVICES: { key: string; label: string; icon: LucideIcon }[] = [
 ];
 const DEFAULTS: ListingFunnelParams = { days: 7, form: "", device: "", source: "" };
 
-const n = (v: number) => v.toLocaleString("en-IN");
+const n = (v: number) => v.toLocaleString(DISPLAY_LOCALE);
 const rate = (a: number, b: number) => (b ? Math.round((a / b) * 1000) / 10 : 0);
 const pct = (a: number, b: number) => (b ? `${rate(a, b)}%` : "—");
 const secs = (s: number | null) => (s == null ? "—" : s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${s % 60}s`);
@@ -582,7 +583,7 @@ export default function ListingFunnelPage() {
                           {c.device ? ` · ${c.device}` : ""}
                         </td>
                         <td className="px-4 py-2.5 text-right text-xs tabular-nums text-slate-500 sm:px-5">
-                          {new Date(c.lastAt ?? c.givenAt).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+                          {new Date(c.lastAt ?? c.givenAt).toLocaleString(DISPLAY_LOCALE, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
                         </td>
                       </tr>
                     ))}

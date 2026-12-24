@@ -42,6 +42,8 @@ import {
 import type { ConstructionPackage, ConstructionSave, ConstructionSegment, ContractorRegistration, MyConstruction, TurnoverBand } from "@/features/construction/types";
 import { ChipMulti, Field, PhotoUploader, TagInput, inputCls, primaryBtn, secondaryBtn, textareaCls, toInt } from "./ui";
 import { isCreditGateError } from "@/lib/quickSignup";
+import { isValidAnyPhone } from "@/lib/money";
+import { isDefaultCountry } from "@/config/countries";
 
 type StepId = "basics" | "location" | "services" | "pricing" | "photos" | "contact";
 type Step = { id: StepId; label: string; title: string; sub: string };
@@ -64,7 +66,8 @@ const INFRA_STEPS: Step[] = [
   { id: "contact", label: "Contact", title: "How should people reach you?", sub: "Departments and partners reach you on this number." },
 ];
 
-const PHONE_RE = /^(\+?91|0)?[6-9]\d{9}$/;
+/** A mobile in the profile's country, or any supported country written with its code. */
+const phoneOk = (raw: string, f: { country?: string }) => isValidAnyPhone(raw, countryFromName(f.country).code);
 const cleanPhone = (s: string) => s.replace(/[\s()-]/g, "");
 
 function initialForm(d: MyConstruction | undefined): ConstructionSave {
@@ -124,16 +127,16 @@ function stepErrors(step: StepId, f: ConstructionSave): Record<string, string> {
     if (step === "location" && !f.city?.trim()) e.city = "Choose your head office city";
     if (step === "services" && !(f.sectors ?? []).length) e.sectors = "Pick at least one sector";
     if (step === "pricing" && (f.registrations ?? []).some((r) => !r.authority.trim())) e.registrations = "Enter the department for each registration, or remove the empty row";
-    if (step === "contact" && !PHONE_RE.test(cleanPhone(f.phone ?? ""))) e.phone = "Enter a valid 10-digit mobile number";
-    if (step === "contact" && f.whatsapp && !PHONE_RE.test(cleanPhone(f.whatsapp))) e.whatsapp = "Enter a valid WhatsApp number or leave it empty";
+    if (step === "contact" && !phoneOk(cleanPhone(f.phone ?? ""), f as { country?: string })) e.phone = "Enter a valid mobile number";
+    if (step === "contact" && f.whatsapp && !phoneOk(cleanPhone(f.whatsapp), f as { country?: string })) e.whatsapp = "Enter a valid WhatsApp number or leave it empty";
     return e;
   }
   if (step === "basics" && !f.businessName?.trim()) e.businessName = "Enter your business name";
   if (step === "location" && !f.city?.trim()) e.city = "Choose your city";
   if (step === "services" && !(f.services ?? []).length) e.services = "Pick at least one service";
-  if (step === "pricing" && !f.quoteOnly && !savablePackages(f.packages).length) e.packages = "Add a rate (₹100 or more per sq.ft) to at least one package, or choose 'price on request'";
-  if (step === "contact" && !PHONE_RE.test(cleanPhone(f.phone ?? ""))) e.phone = "Enter a valid 10-digit mobile number";
-  if (step === "contact" && f.whatsapp && !PHONE_RE.test(cleanPhone(f.whatsapp))) e.whatsapp = "Enter a valid WhatsApp number or leave it empty";
+  if (step === "pricing" && !f.quoteOnly && !savablePackages(f.packages).length) e.packages = "Add a rate (100 or more per sq.ft) to at least one package, or choose 'price on request'";
+  if (step === "contact" && !phoneOk(cleanPhone(f.phone ?? ""), f as { country?: string })) e.phone = "Enter a valid mobile number";
+  if (step === "contact" && f.whatsapp && !phoneOk(cleanPhone(f.whatsapp), f as { country?: string })) e.whatsapp = "Enter a valid WhatsApp number or leave it empty";
   if (step === "contact" && (f.ownerName ?? "").trim().length < 2) e.ownerName = "Enter your name";
   return e;
 }
@@ -144,6 +147,8 @@ function stepErrors(step: StepId, f: ConstructionSave): Record<string, string> {
  */
 export function ConstructionWizard({ data, onDone, onCreated, mode = "setup" }: { data: MyConstruction | undefined; onDone?: () => void; onCreated?: (id: number) => void; mode?: "setup" | "edit" }) {
   const [form, setForm] = React.useState<ConstructionSave>(() => initialForm(data));
+  // Currency and number style of the business's country (India: rupees, 12,34,567).
+  const cur = countryFromName((form as { country?: string }).country);
   const [stepIdx, setStepIdx] = React.useState(0);
   const [errors, setErrors] = React.useState<Record<string, string>>({});
   const [save, { isLoading: saving }] = useSaveMyConstructionMutation();
@@ -577,7 +582,7 @@ export function ConstructionWizard({ data, onDone, onCreated, mode = "setup" }: 
                 <Field label="Annual turnover" htmlFor="c-turn">
                   <SearchableSelect id="c-turn" value={form.turnoverBand ?? ""} onChange={(v) => set("turnoverBand", (v || null) as TurnoverBand | null)} options={TURNOVER_OPTIONS.map((o) => ({ value: o.value, label: o.label }))} placeholder="Prefer not to say" />
                 </Field>
-                <Field label="Largest single contract (₹ crore)" htmlFor="c-maxcr">
+                <Field label={`Largest single contract (${cur.currencySymbol} crore)`} htmlFor="c-maxcr">
                   <input
                     id="c-maxcr"
                     inputMode="decimal"
@@ -622,15 +627,15 @@ export function ConstructionWizard({ data, onDone, onCreated, mode = "setup" }: 
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
-                        <Field label="Rate (₹ per sq.ft)" htmlFor={`pk-r-${i}`}>
+                        <Field label={`Rate (${cur.currencySymbol} per sq.ft)`} htmlFor={`pk-r-${i}`}>
                           <div className="relative">
-                            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-400">₹</span>
+                            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-400">{cur.currencySymbol}</span>
                             <input
                               id={`pk-r-${i}`}
                               inputMode="numeric"
                               className={cn(inputCls, "pl-7 font-semibold tabular-nums")}
                               placeholder="e.g. 1,850"
-                              value={pk.ratePerSqft ? pk.ratePerSqft.toLocaleString("en-IN") : ""}
+                              value={pk.ratePerSqft ? pk.ratePerSqft.toLocaleString(cur.locale) : ""}
                               onChange={(e) => set("packages", (form.packages ?? []).map((x, j) => (j === i ? { ...x, ratePerSqft: toInt(e.target.value) ?? 0 } : x)))}
                             />
                           </div>
@@ -648,7 +653,11 @@ export function ConstructionWizard({ data, onDone, onCreated, mode = "setup" }: 
                     </button>
                   )}
                   {errors.packages && <p className="text-xs font-medium text-rose-600" role="alert">{errors.packages}</p>}
-                  <p className="text-xs text-slate-500">Packages without a rate are not shown. Typical turnkey rates: ₹1,500–₹2,800 per sq.ft depending on city and finish.</p>
+                  <p className="text-xs text-slate-500">
+                    Packages without a rate are not shown.
+                    {/* Market guidance is for India only. */}
+                    {isDefaultCountry(cur.code) && " Typical turnkey rates: ₹1,500–₹2,800 per sq.ft depending on city and finish."}
+                  </p>
                 </div>
               )}
             </>
@@ -698,7 +707,7 @@ export function ConstructionWizard({ data, onDone, onCreated, mode = "setup" }: 
                 </Field>
                 <Field label="Mobile number" required htmlFor="c-phone" error={errors.phone}>
                   <div className="relative">
-                    <span className="pointer-events-none absolute inset-y-1.5 left-1.5 flex items-center rounded-lg bg-slate-100 px-2.5 text-sm font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">+91</span>
+                    <span className="pointer-events-none absolute inset-y-1.5 left-1.5 flex items-center rounded-lg bg-slate-100 px-2.5 text-sm font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">{countryFromName((form as { country?: string }).country).phoneCode}</span>
                     <input id="c-phone" type="tel" inputMode="numeric" autoComplete="tel-national" className={cn(inputCls, "pl-16 text-base tracking-wide")} maxLength={14} value={form.phone ?? ""} onChange={(e) => set("phone", e.target.value.replace(/[^\d+\s]/g, ""))} />
                   </div>
                 </Field>

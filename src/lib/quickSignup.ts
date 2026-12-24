@@ -5,7 +5,7 @@
 
 import { requestBuyCredits } from "@/lib/buyCredits";
 import { APP_CONFIG } from "@/constants/app-config";
-import { getCountry, type CountryCode } from "@/config/countries";
+import { getCountry, type CountryCode, isDefaultCountry } from "@/config/countries";
 
 export type QuickSignupRequest = {
   /** Shown in the popup title: "Sign up free to view {what}". */
@@ -145,7 +145,7 @@ export function normaliseMobile(raw: string, country: CountryCode): string | nul
   }
   if (digits.length === c.phoneDigits + 1 && digits.startsWith("0")) digits = digits.slice(1);
   if (!c.phonePattern.test(digits)) return null;
-  return country === "IN" ? digits : `${c.phoneCode}${digits}`;
+  return isDefaultCountry(country) ? digits : `${c.phoneCode}${digits}`;
 }
 
 // ---- Verify code already sent (at quick signup with an email): lets the popup / reminder open at the code box ----

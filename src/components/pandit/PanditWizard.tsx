@@ -33,6 +33,7 @@ import {
 } from "@/features/pandit/options";
 import type { ConsultMode, MyPandit, PanditSave, PanditSegment, RateCardItem } from "@/features/pandit/types";
 import { isCreditGateError } from "@/lib/quickSignup";
+import { isValidAnyPhone } from "@/lib/money";
 
 type StepId = "basics" | "location" | "services" | "pricing" | "photos" | "contact";
 type Step = { id: StepId; label: string; title: string; sub: string };
@@ -45,7 +46,8 @@ const steps = (vastu: boolean): Step[] => [
   { id: "contact", label: "Contact", title: "How should people reach you?", sub: "People call or WhatsApp you on this number." },
 ];
 
-const PHONE_RE = /^(\+?91|0)?[6-9]\d{9}$/;
+/** A mobile in the profile's country, or any supported country written with its code. */
+const phoneOk = (raw: string, f: { country?: string }) => isValidAnyPhone(raw, countryFromName(f.country).code);
 const cleanPhone = (s: string) => s.replace(/[\s()-]/g, "");
 const URL_RE = /^https?:\/\/\S+$/i;
 
@@ -97,14 +99,16 @@ function stepErrors(step: StepId, f: PanditSave): Record<string, string> {
   if (step === "services" && !(f.languages ?? []).length) e.languages = "Pick at least one language";
   if (step === "pricing" && (f.rateCard ?? []).some((r) => r.priceTo && r.priceTo < r.priceFrom)) e.rateCard = "The 'up to' amount must be more than the 'from' amount";
   if (step === "photos" && (f.videos ?? []).some((v) => !URL_RE.test(v))) e.videos = "Video links must start with https://";
-  if (step === "contact" && !PHONE_RE.test(cleanPhone(f.phone ?? ""))) e.phone = "Enter a valid 10-digit mobile number";
-  if (step === "contact" && f.whatsapp && !PHONE_RE.test(cleanPhone(f.whatsapp))) e.whatsapp = "Enter a valid WhatsApp number or leave it empty";
+  if (step === "contact" && !phoneOk(cleanPhone(f.phone ?? ""), f as { country?: string })) e.phone = "Enter a valid mobile number";
+  if (step === "contact" && f.whatsapp && !phoneOk(cleanPhone(f.whatsapp), f as { country?: string })) e.whatsapp = "Enter a valid WhatsApp number or leave it empty";
   return e;
 }
 
 /** `setup`: first-time flow ending in "Submit for approval". `edit`: same steps; the last step just saves. */
 export function PanditWizard({ data, onDone, onCreated, mode = "setup" }: { data: MyPandit | undefined; onDone?: () => void; onCreated?: (id: number) => void; mode?: "setup" | "edit" }) {
   const [form, setForm] = React.useState<PanditSave>(() => initialForm(data));
+  // Currency and number style of the business's country (India: rupees, 12,34,567).
+  const cur = countryFromName((form as { country?: string }).country);
   const [stepIdx, setStepIdx] = React.useState(0);
   const [errors, setErrors] = React.useState<Record<string, string>>({});
   const [save, { isLoading: saving }] = useSaveMyPanditMutation();
@@ -514,11 +518,11 @@ export function PanditWizard({ data, onDone, onCreated, mode = "setup" }: { data
                       <li key={s} className="rounded-2xl border border-slate-200 p-3 dark:border-slate-700">
                         <p className="text-sm font-bold text-slate-900 dark:text-white">{serviceLabel(s)}</p>
                         <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-[1fr_1fr_120px_auto] sm:items-end">
-                          <Field label="From (₹)" htmlFor={`r-f-${s}`}>
-                            <input id={`r-f-${s}`} inputMode="numeric" className={cn(inputCls, "font-semibold tabular-nums")} placeholder="e.g. 2,100" value={r?.priceFrom ? r.priceFrom.toLocaleString("en-IN") : ""} onChange={(e) => setRate(s, { priceFrom: toInt(e.target.value) ?? 0 })} />
+                          <Field label={`From (${cur.currencySymbol})`} htmlFor={`r-f-${s}`}>
+                            <input id={`r-f-${s}`} inputMode="numeric" className={cn(inputCls, "font-semibold tabular-nums")} placeholder="e.g. 2,100" value={r?.priceFrom ? r.priceFrom.toLocaleString(cur.locale) : ""} onChange={(e) => setRate(s, { priceFrom: toInt(e.target.value) ?? 0 })} />
                           </Field>
-                          <Field label="Up to (₹, optional)" htmlFor={`r-t-${s}`}>
-                            <input id={`r-t-${s}`} inputMode="numeric" className={cn(inputCls, "tabular-nums")} placeholder="e.g. 5,100" value={r?.priceTo ? r.priceTo.toLocaleString("en-IN") : ""} onChange={(e) => setRate(s, { priceTo: toInt(e.target.value) })} />
+                          <Field label={`Up to (${cur.currencySymbol}, optional)`} htmlFor={`r-t-${s}`}>
+                            <input id={`r-t-${s}`} inputMode="numeric" className={cn(inputCls, "tabular-nums")} placeholder="e.g. 5,100" value={r?.priceTo ? r.priceTo.toLocaleString(cur.locale) : ""} onChange={(e) => setRate(s, { priceTo: toInt(e.target.value) })} />
                           </Field>
                           <Field label="Hours" htmlFor={`r-h-${s}`}>
                             <input id={`r-h-${s}`} inputMode="decimal" className={inputCls} placeholder="e.g. 2" value={r?.durationHours ?? ""} onChange={(e) => setRate(s, { durationHours: e.target.value ? Number(e.target.value.replace(/[^\d.]/g, "")) || null : null })} />
@@ -557,7 +561,7 @@ export function PanditWizard({ data, onDone, onCreated, mode = "setup" }: { data
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="Mobile number" required htmlFor="p-phone" error={errors.phone}>
                   <div className="relative">
-                    <span className="pointer-events-none absolute inset-y-1.5 left-1.5 flex items-center rounded-lg bg-slate-100 px-2.5 text-sm font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">+91</span>
+                    <span className="pointer-events-none absolute inset-y-1.5 left-1.5 flex items-center rounded-lg bg-slate-100 px-2.5 text-sm font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">{countryFromName((form as { country?: string }).country).phoneCode}</span>
                     <input id="p-phone" type="tel" inputMode="numeric" autoComplete="tel-national" className={cn(inputCls, "pl-16 text-base tracking-wide")} maxLength={14} value={form.phone ?? ""} onChange={(e) => set("phone", e.target.value.replace(/[^\d+\s]/g, ""))} />
                   </div>
                 </Field>

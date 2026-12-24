@@ -3,6 +3,7 @@ import { isCoworkingListing, summarizePlans, unitLabel } from "@/features/cowork
 import type { PropertySearchItem } from "@/types/propertySearch.types";
 import type { ResultCardProps } from "./resultCardTypes";
 import { formatMoney, formatMoneyShort } from "@/lib/money";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 /** Sale prices in lakh/crore (₹28.2 L, ₹3.8 Cr) like project cards; rents in full (₹20,000/month). */
 const money = (value?: number | null, listingType?: string | null, currency?: string | null, priceUnit?: string | null) => {
@@ -22,7 +23,7 @@ const area = (item: PropertySearchItem) => {
   const found = entries.find((entry) => entry.value != null && entry.value > 0);
   if (!found?.value) return "Area NA";
   const unit = (found.unit || "sq.ft").replace(/_/g, " ").toLowerCase();
-  return `${found.label} ${found.value.toLocaleString("en-IN")} ${unit}`;
+  return `${found.label} ${found.value.toLocaleString(DISPLAY_LOCALE)} ${unit}`;
 };
 
 const postedAsLabel = (postedAs?: string | null) => {

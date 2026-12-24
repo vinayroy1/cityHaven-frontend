@@ -1,6 +1,7 @@
 import type { ArchitectService, Bhk, BuildingType, Facing, Floors, LeadStatus, PackageUnit, ProviderType, StartWhen } from "./types";
 import { cityDetailPath } from "@/lib/seo/countryPath";
 import { formatMoney } from "@/lib/money";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 /** Labels for option keys. Keys must match the backend architect.constants.ts. */
 
@@ -125,8 +126,8 @@ export const formatPrice = (n: number | null | undefined, unit: PackageUnit | nu
 /** "30×40 ft (1,200 sq.ft)", "1,200 sq.ft" or "". */
 export const plotLabel = (w?: number | null, d?: number | null, sqft?: number | null) => {
   const area = sqft || (w && d ? w * d : null);
-  if (w && d) return `${w}×${d} ft${area ? ` (${area.toLocaleString("en-IN")} sq.ft)` : ""}`;
-  return area ? `${area.toLocaleString("en-IN")} sq.ft` : "";
+  if (w && d) return `${w}×${d} ft${area ? ` (${area.toLocaleString(DISPLAY_LOCALE)} sq.ft)` : ""}`;
+  return area ? `${area.toLocaleString(DISPLAY_LOCALE)} sq.ft` : "";
 };
 
 /** /architects[/cc]/city/slug: non-India profiles carry their country code (see countryPath). */

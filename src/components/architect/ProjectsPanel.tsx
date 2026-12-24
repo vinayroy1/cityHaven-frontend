@@ -9,6 +9,7 @@ import { useDeleteArchitectProjectMutation, useSaveArchitectProjectMutation } fr
 import { BHK_OPTIONS, BUILDING_TYPE_OPTIONS, FACING_OPTIONS, FLOOR_OPTIONS, PLOT_PRESETS, label, plotLabel } from "@/features/architect/options";
 import type { ArchitectProject, Bhk, BuildingType, Facing, Floors } from "@/features/architect/types";
 import { Field, PhotoUploader, inputCls, primaryBtn, secondaryBtn, textareaCls, toInt } from "./ui";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 type Draft = Partial<ArchitectProject> & { title: string; images: string[] };
 const empty = (city: string): Draft => ({ title: "", city, images: [], isFeatured: false, vastu: false });
@@ -73,7 +74,7 @@ function ProjectEditor({ initial, profileId, onClose }: { initial: Draft; profil
                 <span className="text-slate-400">×</span>
                 <input aria-label="Plot depth in feet" inputMode="numeric" className={inputCls} placeholder="Depth" value={p.plotDepthFt ?? ""} onChange={(e) => set("plotDepthFt", toInt(e.target.value))} />
               </div>
-              {p.plotWidthFt && p.plotDepthFt ? <p className="text-xs text-slate-500">{(p.plotWidthFt * p.plotDepthFt).toLocaleString("en-IN")} sq.ft plot</p> : null}
+              {p.plotWidthFt && p.plotDepthFt ? <p className="text-xs text-slate-500">{(p.plotWidthFt * p.plotDepthFt).toLocaleString(DISPLAY_LOCALE)} sq.ft plot</p> : null}
             </div>
           </Field>
           <div className="grid gap-4 sm:grid-cols-2">

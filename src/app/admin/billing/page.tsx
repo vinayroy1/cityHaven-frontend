@@ -16,6 +16,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { CreditPlatformAdmin } from "./CreditPlatformAdmin";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 export default function AdminBillingPage() {
   const mounted = useIsMounted();
@@ -213,7 +214,7 @@ export default function AdminBillingPage() {
 
                       <td className="py-3.5 px-4">
                         <div className="font-bold text-slate-900 dark:text-white text-sm">
-                          ₹{order.amount.toLocaleString("en-IN")}
+                          ₹{order.amount.toLocaleString(DISPLAY_LOCALE)}
                         </div>
                         <div className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
                           {order.paymentMethod} {order.gatewayPaymentId ? `(${order.gatewayPaymentId.slice(0, 10)}...)` : ""}
@@ -312,7 +313,7 @@ export default function AdminBillingPage() {
                       </td>
 
                       <td className="py-3.5 px-4 font-bold text-slate-900 dark:text-white text-sm">
-                        ₹{c.amount.toLocaleString("en-IN")}
+                        ₹{c.amount.toLocaleString(DISPLAY_LOCALE)}
                       </td>
 
                       <td className="py-3.5 px-4">
@@ -391,7 +392,7 @@ export default function AdminBillingPage() {
                   max={selectedOrder.amount}
                   className="w-full p-2.5 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 focus:border-rose-500 rounded-xl text-xs text-slate-900 dark:text-white"
                 />
-                <p className="text-[10px] text-slate-500 mt-1">Maximum eligible: ₹{selectedOrder.amount.toLocaleString("en-IN")}</p>
+                <p className="text-[10px] text-slate-500 mt-1">Maximum eligible: ₹{selectedOrder.amount.toLocaleString(DISPLAY_LOCALE)}</p>
               </div>
 
               <div>

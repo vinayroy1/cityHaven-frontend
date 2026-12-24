@@ -6,11 +6,12 @@ import { FooterLinks } from "@/app/homePage/components/FooterLinks";
 import { PageBreadcrumbs } from "@/components/common/PageBreadcrumbs";
 import { SOURCES, STAMP_DUTY_STATES, computeDuty, type StateDuty } from "@/features/stampDuty/data";
 import { StampDutyCalculator } from "./StampDutyCalculator";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 export const STAMP_BASE = "/stamp-duty-calculator";
 export const RATES_AS_OF = "November 2026";
 
-const inr = (n: number) => "₹" + Math.round(n).toLocaleString("en-IN");
+const inr = (n: number) => "₹" + Math.round(n).toLocaleString(DISPLAY_LOCALE);
 
 const CONFIDENCE: Record<StateDuty["confidence"], { label: string; cls: string }> = {
   "two-sources": { label: "Confirmed by 2 sources", cls: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300" },

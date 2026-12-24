@@ -8,6 +8,7 @@ import { getGuideCityPage } from "@/components/nearby/guideData";
 import { fetchNearbyData, type Groups } from "@/components/nearby/NearbyPlaces";
 import type { ListingSeoKey } from "@/constants/listingSeo";
 import type { ListingCity } from "@/constants/listingCities";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 type Place = { name: string; type: string; km: number };
 type Profile = {
@@ -169,7 +170,7 @@ export function ListingCityInsights({ data }: { data: ListingCityInsightsData })
       <p className="text-xs font-semibold uppercase tracking-wider text-rose-600 dark:text-rose-400">Local insights · {city}</p>
       <h2 className={`mt-1 ${h2}`}>Best areas in {city} to {profile.action}</h2>
       <p className="mt-3 max-w-3xl text-sm leading-relaxed text-slate-600 sm:text-base dark:text-slate-400">
-        We mapped {data.totalLocalities.toLocaleString("en-IN")} localities in {city} and ranked them by what {profile.audience} look for
+        We mapped {data.totalLocalities.toLocaleString(DISPLAY_LOCALE)} localities in {city} and ranked them by what {profile.audience} look for
         nearby. {lead.name} leads, with {lead.places.slice(0, 2).map((p) => `${placeName(p)} ${fmtKm(p.km)} away`).join(" and ")}.
       </p>
       <ul className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">

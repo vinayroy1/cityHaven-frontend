@@ -8,12 +8,14 @@ import { cn } from "@/components/ui/utils";
 import { useMyConstructionLeadsQuery, useUnlockConstructionLeadMutation, useUpdateConstructionLeadMutation } from "@/features/construction/api";
 import { BUILDING_TYPE_OPTIONS, ENQUIRY_TYPE_OPTIONS, FLOOR_OPTIONS, LEAD_STATUS_OPTIONS, START_WHEN_OPTIONS, label } from "@/features/construction/options";
 import type { ConstructionLead, LeadStatus } from "@/features/construction/types";
+import { telHref } from "@/lib/money";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 const timeAgo = (iso: string) => {
   const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
   if (m < 60) return `${Math.max(1, m)} min ago`;
   if (m < 1440) return `${Math.round(m / 60)} h ago`;
-  return new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+  return new Date(iso).toLocaleDateString(DISPLAY_LOCALE, { day: "numeric", month: "short" });
 };
 
 function LeadCard({ lead, unlockCost }: { lead: ConstructionLead; unlockCost: number }) {
@@ -23,7 +25,7 @@ function LeadCard({ lead, unlockCost }: { lead: ConstructionLead; unlockCost: nu
     lead.organization ?? "",
     lead.enquiryType ? label(ENQUIRY_TYPE_OPTIONS, lead.enquiryType) : "",
     lead.floors ? label(FLOOR_OPTIONS, lead.floors) : "",
-    lead.plotSizeSqft ? `${lead.plotSizeSqft.toLocaleString("en-IN")} sq.ft plot` : "",
+    lead.plotSizeSqft ? `${lead.plotSizeSqft.toLocaleString(DISPLAY_LOCALE)} sq.ft plot` : "",
     lead.buildingType ? label(BUILDING_TYPE_OPTIONS, lead.buildingType) : "",
     lead.budgetLakhs ? `₹${lead.budgetLakhs} L budget` : "",
     lead.startWhen ? `Start: ${label(START_WHEN_OPTIONS, lead.startWhen)}` : "",
@@ -53,7 +55,7 @@ function LeadCard({ lead, unlockCost }: { lead: ConstructionLead; unlockCost: nu
       {lead.isUnlocked ? (
         <div className="mt-3 space-y-2">
           <div className="flex flex-wrap gap-2">
-            <a href={`tel:+91${wa}`} className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-emerald-600 px-3 text-sm font-bold text-white hover:bg-emerald-700">
+            <a href={telHref(wa)} className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-emerald-600 px-3 text-sm font-bold text-white hover:bg-emerald-700">
               <Phone className="h-4 w-4" /> {lead.phone}
             </a>
             <a href={`https://wa.me/91${wa}`} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-emerald-200 px-3 text-sm font-bold text-emerald-700 hover:bg-emerald-50 dark:border-emerald-900">

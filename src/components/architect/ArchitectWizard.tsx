@@ -33,6 +33,8 @@ import {
 import type { ArchitectPackage, ArchitectSave, MyArchitect } from "@/features/architect/types";
 import { ChipMulti, Field, PhotoUploader, TagInput, inputCls, primaryBtn, secondaryBtn, textareaCls, toInt } from "./ui";
 import { isCreditGateError } from "@/lib/quickSignup";
+import { isValidAnyPhone } from "@/lib/money";
+import { isDefaultCountry } from "@/config/countries";
 
 type StepId = "basics" | "location" | "services" | "pricing" | "photos" | "contact";
 type Step = { id: StepId; label: string; title: string; sub: string };
@@ -45,7 +47,8 @@ const STEPS: Step[] = [
   { id: "contact", label: "Contact", title: "How should people reach you?", sub: "People call or WhatsApp you on this number." },
 ];
 
-const PHONE_RE = /^(\+?91|0)?[6-9]\d{9}$/;
+/** A mobile in the profile's country, or any supported country written with its code. */
+const phoneOk = (raw: string, f: { country?: string }) => isValidAnyPhone(raw, countryFromName(f.country).code);
 const cleanPhone = (s: string) => s.replace(/[\s()-]/g, "");
 const ARCHITECT_WORD = /\barchitect/i;
 
@@ -107,9 +110,9 @@ function stepErrors(step: StepId, f: ArchitectSave): Record<string, string> {
   if (step === "location" && !f.city?.trim()) e.city = "Choose your city";
   if (step === "services" && !(f.services ?? []).length) e.services = "Pick at least one service";
   if (step === "pricing" && !f.quoteOnly && !savablePackages(f.packages).length)
-    e.packages = "Add a price to at least one package (₹1–5,000 per sq.ft, or a fixed price from ₹500), or choose 'price on request'";
-  if (step === "contact" && !PHONE_RE.test(cleanPhone(f.phone ?? ""))) e.phone = "Enter a valid 10-digit mobile number";
-  if (step === "contact" && f.whatsapp && !PHONE_RE.test(cleanPhone(f.whatsapp))) e.whatsapp = "Enter a valid WhatsApp number or leave it empty";
+    e.packages = "Add a price to at least one package (1–5,000 per sq.ft, or a fixed price from 500), or choose 'price on request'";
+  if (step === "contact" && !phoneOk(cleanPhone(f.phone ?? ""), f as { country?: string })) e.phone = "Enter a valid mobile number";
+  if (step === "contact" && f.whatsapp && !phoneOk(cleanPhone(f.whatsapp), f as { country?: string })) e.whatsapp = "Enter a valid WhatsApp number or leave it empty";
   return e;
 }
 
@@ -119,6 +122,8 @@ function stepErrors(step: StepId, f: ArchitectSave): Record<string, string> {
  */
 export function ArchitectWizard({ data, onDone, onCreated, mode = "setup" }: { data: MyArchitect | undefined; onDone?: () => void; onCreated?: (id: number) => void; mode?: "setup" | "edit" }) {
   const [form, setForm] = React.useState<ArchitectSave>(() => initialForm(data));
+  // Currency and number style of the business's country (India: rupees, 12,34,567).
+  const cur = countryFromName((form as { country?: string }).country);
   const [stepIdx, setStepIdx] = React.useState(0);
   const [errors, setErrors] = React.useState<Record<string, string>>({});
   const [save, { isLoading: saving }] = useSaveMyArchitectMutation();
@@ -546,15 +551,15 @@ export function ArchitectWizard({ data, onDone, onCreated, mode = "setup" }: { d
                           >
                             <Trash2 className="h-4 w-4" />
                           </button>
-                          <Field label="Price (₹)" htmlFor={`pk-r-${i}`}>
+                          <Field label={`Price (${cur.currencySymbol})`} htmlFor={`pk-r-${i}`}>
                             <div className="relative">
-                              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-400">₹</span>
+                              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-400">{cur.currencySymbol}</span>
                               <input
                                 id={`pk-r-${i}`}
                                 inputMode="numeric"
                                 className={cn(inputCls, "pl-7 font-semibold tabular-nums")}
                                 placeholder={pk.unit === "FIXED" ? "e.g. 15,000" : "e.g. 12"}
-                                value={pk.price ? pk.price.toLocaleString("en-IN") : ""}
+                                value={pk.price ? pk.price.toLocaleString(cur.locale) : ""}
                                 onChange={(e) => upd({ price: toInt(e.target.value) ?? 0 })}
                               />
                             </div>
@@ -589,7 +594,11 @@ export function ArchitectWizard({ data, onDone, onCreated, mode = "setup" }: { d
                     </button>
                   )}
                   {errors.packages && <p className="text-xs font-medium text-rose-600" role="alert">{errors.packages}</p>}
-                  <p className="text-xs text-slate-500">Packages without a price are not shown. Typical rates: 2D naksha ₹3–15 per sq.ft, naksha with 3D ₹10–30, complete drawing sets ₹25–60.</p>
+                  <p className="text-xs text-slate-500">
+                    Packages without a price are not shown.
+                    {/* Market guidance is for India only. */}
+                    {isDefaultCountry(cur.code) && " Typical rates: 2D naksha ₹3–15 per sq.ft, naksha with 3D ₹10–30, complete drawing sets ₹25–60."}
+                  </p>
                 </div>
               )}
             </>
@@ -608,7 +617,7 @@ export function ArchitectWizard({ data, onDone, onCreated, mode = "setup" }: { d
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="Mobile number" required htmlFor="a-phone" error={errors.phone}>
                   <div className="relative">
-                    <span className="pointer-events-none absolute inset-y-1.5 left-1.5 flex items-center rounded-lg bg-slate-100 px-2.5 text-sm font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">+91</span>
+                    <span className="pointer-events-none absolute inset-y-1.5 left-1.5 flex items-center rounded-lg bg-slate-100 px-2.5 text-sm font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">{countryFromName((form as { country?: string }).country).phoneCode}</span>
                     <input id="a-phone" type="tel" inputMode="numeric" autoComplete="tel-national" className={cn(inputCls, "pl-16 text-base tracking-wide")} maxLength={14} value={form.phone ?? ""} onChange={(e) => set("phone", e.target.value.replace(/[^\d+\s]/g, ""))} />
                   </div>
                 </Field>

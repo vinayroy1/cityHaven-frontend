@@ -55,7 +55,7 @@ import type { FlatmateListingMode, FlatmateListingInput } from "@/types/flatmate
 import { useLocalityLandmarks } from "@/components/nearby/NearbyLandmarksCompact";
 import { registerBackHandler } from "@/lib/navigation/backNavigation";
 import { SeekerAvatarPlaceholder } from "./SeekerAvatarPlaceholder";
-import { COUNTRY_LIST, getCountry, type CountryCode, isDefaultCountry } from "@/config/countries";
+import { COUNTRY_LIST, getCountry, type CountryCode, isDefaultCountry, getCountryProfile } from "@/config/countries";
 import { ListingContactCard, checkListingContact, loadListingContact, saveListingContact, type ListingContactErrors } from "@/components/propertyListing/ListingContactCard";
 import { getSelectedCountry } from "@/lib/country/countryStore";
 import { SearchableSelect } from "@/components/propertyListing/SearchableSelect";
@@ -749,7 +749,7 @@ export function FlatmateListingWizard({
                   setLocality("");
                   setPreferredLocalities([]);
                 }}
-                placeholder={country.code === "IN" ? "Select city (e.g. Bengaluru, Mumbai, Delhi)" : `Select city (e.g. ${country.popularCities.slice(0, 3).join(", ")})`}
+                placeholder={getCountryProfile(country.code).address.cityData === "full" ? "Select city (e.g. Bengaluru, Mumbai, Delhi)" : `Select city (e.g. ${country.popularCities.slice(0, 3).join(", ")})`}
               />
             </div>
 
@@ -1097,7 +1097,7 @@ export function FlatmateListingWizard({
                   </label>
                   <div className="relative">
                     <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
-                      <span className="text-xs font-bold text-slate-400 dark:text-slate-500">+91</span>
+                      <span className="text-xs font-bold text-slate-400 dark:text-slate-500">{country.phoneCode}</span>
                     </div>
                     <Input
                       type="tel"

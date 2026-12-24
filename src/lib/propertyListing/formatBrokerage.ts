@@ -1,3 +1,5 @@
+import { moneyCountry, moneyPrefix } from "@/lib/money";
+
 export interface FormattedBrokerage {
   badge: string;
   label: string;
@@ -7,16 +9,20 @@ export interface FormattedBrokerage {
   negotiableText?: string;
 }
 
-export function formatIndianCurrency(num: number | null | undefined): string {
+/** Grouped number in the listing country's style (India: 12,34,567). */
+export function formatIndianCurrency(num: number | null | undefined, currencyOrCountry?: string | null): string {
   if (num === null || num === undefined || isNaN(Number(num))) return "";
-  return Number(num).toLocaleString("en-IN");
+  return Number(num).toLocaleString(moneyCountry(currencyOrCountry).locale);
 }
 
 export function getBrokerageDisplay(
   brokerage?: number | null,
   brokerageType?: string | null,
   brokerageNegotiable?: boolean | null,
+  /** Listing currency or country (defaults to India). */
+  currencyOrCountry?: string | null,
 ): FormattedBrokerage {
+  const sym = moneyPrefix(currencyOrCountry);
   const normType = (brokerageType || "").toUpperCase();
   const amt = brokerage !== null && brokerage !== undefined ? Number(brokerage) : null;
   const negotiableText =
@@ -30,7 +36,7 @@ export function getBrokerageDisplay(
     return {
       badge: "0% Brokerage",
       label: "Zero Brokerage",
-      amountFormatted: "₹0",
+      amountFormatted: `${sym}0`,
       fullText: "0% Brokerage (No fee from tenant / buyer)",
       isZero: true,
       negotiableText: undefined,
@@ -38,7 +44,7 @@ export function getBrokerageDisplay(
   }
 
   if (normType === "HALF_MONTH_RENT") {
-    const formatted = amt !== null && amt > 0 ? `₹${formatIndianCurrency(amt)}` : null;
+    const formatted = amt !== null && amt > 0 ? `${sym}${formatIndianCurrency(amt, currencyOrCountry)}` : null;
     return {
       badge: "15 Days Rent",
       label: "15 Days Rent",
@@ -50,7 +56,7 @@ export function getBrokerageDisplay(
   }
 
   if (normType === "ONE_MONTH_RENT") {
-    const formatted = amt !== null && amt > 0 ? `₹${formatIndianCurrency(amt)}` : null;
+    const formatted = amt !== null && amt > 0 ? `${sym}${formatIndianCurrency(amt, currencyOrCountry)}` : null;
     return {
       badge: "1 Month Rent",
       label: "1 Month Rent (30 Days)",
@@ -62,7 +68,7 @@ export function getBrokerageDisplay(
   }
 
   if (normType === "ONE_PERCENT") {
-    const formatted = amt !== null && amt > 0 ? `₹${formatIndianCurrency(amt)}` : null;
+    const formatted = amt !== null && amt > 0 ? `${sym}${formatIndianCurrency(amt, currencyOrCountry)}` : null;
     return {
       badge: "1% Brokerage",
       label: "1% of Sale Price",
@@ -74,7 +80,7 @@ export function getBrokerageDisplay(
   }
 
   if (normType === "TWO_PERCENT") {
-    const formatted = amt !== null && amt > 0 ? `₹${formatIndianCurrency(amt)}` : null;
+    const formatted = amt !== null && amt > 0 ? `${sym}${formatIndianCurrency(amt, currencyOrCountry)}` : null;
     return {
       badge: "2% Brokerage",
       label: "2% of Sale Price",
@@ -98,7 +104,7 @@ export function getBrokerageDisplay(
   }
 
   if (normType === "FIXED" || (amt !== null && amt > 0)) {
-    const formatted = amt !== null ? `₹${formatIndianCurrency(amt)}` : "Fixed Fee";
+    const formatted = amt !== null ? `${sym}${formatIndianCurrency(amt, currencyOrCountry)}` : "Fixed Fee";
     return {
       badge: formatted,
       label: `Fixed Brokerage: ${formatted}`,

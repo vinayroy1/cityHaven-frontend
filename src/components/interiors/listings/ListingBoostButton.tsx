@@ -18,6 +18,7 @@ import { useBoostInteriorListingMutation, useGetMyInteriorBillingQuery } from "@
 import { contactVerifyApi } from "@/features/contactVerify/api";
 import type { InteriorBoostOption } from "@/types/interior.types";
 import { errorMessage } from "@/components/interiors/manage/manageApi";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 export function ListingBoostButton({ profileId, boosted }: { profileId: number; boosted: boolean }) {
   const dispatch = useDispatch();
@@ -68,7 +69,7 @@ export function ListingBoostButton({ profileId, boosted }: { profileId: number; 
           ) : billing ? (
             <>
               <p className="flex items-center gap-1 text-xs font-semibold text-amber-700 dark:text-amber-300">
-                <Coins className="h-3.5 w-3.5" /> Balance: {billing.balance.toLocaleString("en-IN")} credits
+                <Coins className="h-3.5 w-3.5" /> Balance: {billing.balance.toLocaleString(DISPLAY_LOCALE)} credits
               </p>
               <div className="grid grid-cols-2 gap-2">
                 {billing.boostOptions.map((o) => {

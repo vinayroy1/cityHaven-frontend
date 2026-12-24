@@ -33,6 +33,7 @@ import { amountToWords } from "./numberToWords";
 import { getCountry } from "@/config/countries";
 import { formatMoney } from "@/lib/money";
 import dynamic from "next/dynamic";
+import { CURRENCY_TOKEN, currencyLabel } from "@/features/propertyListing/formConfig/labels";
 
 // Fields that only appear on later steps (photos, brokerage, co-working plans): their code loads
 // when the step opens, not with the first screen of the form.
@@ -131,12 +132,11 @@ const Chip = ({
 
 export function FieldRenderer({ field: rawField, values }: Props) {
   const form = useFormContext();
-  // Labels in the form config say "(₹)"; outside India show the listing country's currency.
+  // Labels in the form config say "({currency})": show the listing country's currency.
   const country = getCountry((values as any)?.location?.countryCode);
-  const field =
-    country.code === "IN" || !rawField.label?.includes("₹")
-      ? rawField
-      : { ...rawField, label: rawField.label.replace(/₹/g, country.currencySymbol) };
+  const field = rawField.label?.includes(CURRENCY_TOKEN)
+    ? { ...rawField, label: currencyLabel(rawField.label, country.code) }
+    : rawField;
 
   // A single-choice answer whose option is no longer offered (e.g. "Co-working operator" after
   // switching to a shop) is cleared, so the form never saves a choice the poster can't see.
@@ -179,7 +179,7 @@ export function FieldRenderer({ field: rawField, values }: Props) {
                 <NumberInput
                   integer={false}
                   className={numberBoxCls}
-                  placeholder={field.placeholder ?? `Enter ${field.label.replace(/\s*\([₹Rs.]+\)\s*/gi, "").toLowerCase()}`}
+                  placeholder={field.placeholder ?? `Enter ${field.label.replace(` (${country.currencySymbol})`, "").toLowerCase()}`}
                   disabled={disabled}
                   min={field.min}
                   max={field.max}

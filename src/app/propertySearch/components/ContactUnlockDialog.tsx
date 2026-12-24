@@ -618,7 +618,7 @@ export function UnlockedContactStep({
               {ownerContact?.name ?? owner ?? "Property Owner"}
             </p>
             <p className="mt-1 text-2xl font-black tracking-tight text-emerald-950 dark:text-emerald-200">
-              {ownerContact?.phone ? displayMobile(ownerContact.phone) : "+91 ..... ....."}
+              {ownerContact?.phone ? displayMobile(ownerContact.phone) : "..... ....."}
             </p>
             <p className="mt-1 text-[11px] text-zinc-500 dark:text-slate-400">
               Direct connection &bull; Brokerage shown upfront &bull; Lifetime unlocked

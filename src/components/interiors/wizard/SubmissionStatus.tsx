@@ -6,6 +6,7 @@ import { Check, Clock, ImagePlus, LayoutDashboard, Rocket, Send } from "lucide-r
 import { InteriorListingStatus } from "@/types/interior.types";
 import { cn } from "@/lib/utils";
 import { isAssistedActive } from "@/lib/auth/assistedSession";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 const STEPS = [
   { key: "submitted", label: "Submitted", hint: "We have your listing.", icon: Send },
@@ -58,7 +59,7 @@ export function SubmissionStatus({ status, submittedAt, reviewNotes, name }: { s
       <div>
         <h2 className="text-2xl font-semibold tracking-tight">{changes ? "A few changes needed" : stage === 2 ? "You're live!" : "Submitted for review"}</h2>
         <p className="mt-1 text-sm text-slate-500">
-          {changes ? reviewNotes || "Our team left notes on your listing." : submittedAt ? `Submitted ${new Date(submittedAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}` : "We'll email and WhatsApp you as it moves along."}
+          {changes ? reviewNotes || "Our team left notes on your listing." : submittedAt ? `Submitted ${new Date(submittedAt).toLocaleString(DISPLAY_LOCALE, { dateStyle: "medium", timeStyle: "short" })}` : "We'll email and WhatsApp you as it moves along."}
         </p>
       </div>
       <ol className="grid grid-cols-3 gap-2 text-left">

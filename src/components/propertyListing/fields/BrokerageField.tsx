@@ -9,6 +9,7 @@ import { amountToWords } from "./numberToWords";
 import { formatMoney } from "@/lib/money";
 import { getCountry } from "@/config/countries";
 import type { FieldConfig } from "@/features/propertyListing/formConfig/types";
+import { currencyLabel } from "@/features/propertyListing/formConfig/labels";
 
 interface BrokerageFieldProps {
   field: FieldConfig;
@@ -34,7 +35,7 @@ const RENT_OPTIONS: BrokerageOption[] = [
   },
   {
     value: "FIXED",
-    label: "Fixed Amount (₹)",
+    label: "Fixed Amount ({currency})",
     info: "Specify an exact flat rupee fee you charge the client.",
   },
   {
@@ -67,7 +68,7 @@ const SELL_OPTIONS: BrokerageOption[] = [
   },
   {
     value: "FIXED",
-    label: "Fixed Amount (₹)",
+    label: "Fixed Amount ({currency})",
     info: "Specify an exact flat rupee fee you charge for this deal.",
   },
   {
@@ -224,7 +225,7 @@ export function BrokerageField({ disabled }: BrokerageFieldProps) {
                   "text-xs font-bold leading-normal whitespace-normal break-words",
                   isSelected ? "text-slate-950 dark:text-white" : "text-slate-800 dark:text-slate-200"
                 )}>
-                  {opt.label.replace("₹", country.currencySymbol)}
+                  {currencyLabel(opt.label, country.code)}
                 </span>
               </div>
 

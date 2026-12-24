@@ -8,6 +8,7 @@ import { cn } from "@/components/ui/utils";
 import { ListingBoostButton } from "./ListingBoostButton";
 import { InteriorPhotoCarousel, interiorCardPhotos } from "@/components/interiors/InteriorPhotoCarousel";
 import { interiorProfilePath } from "@/lib/interiors/profileUrl";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 const TOTAL_STEPS = 9;
 
@@ -35,7 +36,7 @@ function relativeTime(iso?: string | null) {
   if (hrs < 24) return `${hrs}h ago`;
   const days = Math.round(hrs / 24);
   if (days < 30) return `${days}d ago`;
-  return new Date(t).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+  return new Date(t).toLocaleDateString(DISPLAY_LOCALE, { day: "numeric", month: "short", year: "numeric" });
 }
 
 export function ListingCard({ item }: { item: InteriorProfile }) {
@@ -98,7 +99,7 @@ export function ListingCard({ item }: { item: InteriorProfile }) {
         </div>
         {boostedUntil && (
           <p className="mt-1.5 inline-flex w-fit items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
-            <Sparkles className="h-3 w-3" /> Boosted till {boostedUntil.toLocaleDateString("en-IN", { day: "numeric", month: "short" })}
+            <Sparkles className="h-3 w-3" /> Boosted till {boostedUntil.toLocaleDateString(DISPLAY_LOCALE, { day: "numeric", month: "short" })}
           </p>
         )}
         <p className="mt-1 flex min-w-0 items-center gap-1 text-xs text-slate-500 dark:text-slate-400">

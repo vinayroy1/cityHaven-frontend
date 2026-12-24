@@ -5,7 +5,7 @@ import { PROPERTY_SUBTYPES } from "@/constants/backend-schema";
 import { COWORKING_SUBCATEGORY_SLUG, hoursLine, inclusionLabel, monthlySeatPrice, summarizePlans } from "@/features/coworking/model";
 import type { PropertyListingFormValues } from "@/types/propertyListing.types";
 import { getCountry } from "@/config/countries";
-import { formatMoney, formatMoneyShort } from "@/lib/money";
+import { formatMoney, formatMoneyShort, moneyPrefix } from "@/lib/money";
 
 const subTypeName = (slug?: string) =>
   PROPERTY_SUBTYPES.find((s) => s.slug === slug)?.name ?? "Property";
@@ -68,10 +68,10 @@ export function suggestTitle(v: PropertyListingFormValues): string {
 /** Generates a comprehensive, professional AI property description based on selected details. */
 export function suggestDescription(v: PropertyListingFormValues): string {
   const country = getCountry(v.location?.countryCode);
-  const isIndia = country.code === "IN";
-  // India keeps its exact historical wording; other countries use the shared formatter.
-  const money = (n: number) => (isIndia ? `₹${n.toLocaleString("en-IN")}` : formatMoney(n, country.code));
-  const sym = isIndia ? "₹" : `${country.currencySymbol} `;
+  // Money and numbers in the listing country's format (India: ₹12,34,567).
+  const money = (n: number) => formatMoney(n, country.code);
+  const sym = moneyPrefix(country.code);
+  const num = (n: number) => n.toLocaleString(country.locale);
   const slug = v.context.propertySubTypeSlug ?? "";
   const typeName = subTypeName(slug);
   const verb = listingVerb[v.context.listingType] ?? "for Sale";
@@ -186,7 +186,7 @@ export function suggestDescription(v: PropertyListingFormValues): string {
     const unit = rawUnit.replace(/_/g, ".").toLowerCase();
 
     if (area) {
-      parts.push(`The property spans an impressive plot area of ${area.toLocaleString("en-IN")} ${unit}.`);
+      parts.push(`The property spans an impressive plot area of ${num(area)} ${unit}.`);
     }
     if (v.details?.plotLength && v.details?.plotBreadth) {
       parts.push(`Plot dimensions: ${v.details.plotLength} ft x ${v.details.plotBreadth} ft.`);
@@ -209,9 +209,9 @@ export function suggestDescription(v: PropertyListingFormValues): string {
 
     let specSentence = "";
     if (layoutDetails.length > 0 && area) {
-      specSentence = `The property features ${layoutDetails.join(", ")}, spanning a total area of ${area.toLocaleString("en-IN")} ${unit}.`;
+      specSentence = `The property features ${layoutDetails.join(", ")}, spanning a total area of ${num(area)} ${unit}.`;
     } else if (area) {
-      specSentence = `The property spans a total area of ${area.toLocaleString("en-IN")} ${unit}.`;
+      specSentence = `The property spans a total area of ${num(area)} ${unit}.`;
     } else if (layoutDetails.length > 0) {
       specSentence = `The unit is efficiently designed with ${layoutDetails.join(", ")}.`;
     }
@@ -235,13 +235,16 @@ export function suggestDescription(v: PropertyListingFormValues): string {
 
   // 4. Financials & Pricing
   if (v.pricing?.price) {
-    const formattedP = !isIndia
-      ? formatMoneyShort(v.pricing.price, country.code, { units: "long" })
-      : v.pricing.price >= 10000000
-        ? `₹ ${(v.pricing.price / 10000000).toFixed(2)} Cr`
-        : v.pricing.price >= 100000
-        ? `₹ ${(v.pricing.price / 100000).toFixed(2)} Lakh`
-        : `₹ ${v.pricing.price.toLocaleString("en-IN")}`;
+    // Lakh countries keep the historical "₹ 1.25 Cr" / "₹ 45.00 Lakh" wording; others "AED 1.2 Million".
+    const p = v.pricing.price;
+    const formattedP =
+      country.bigNumbers !== "lakh"
+        ? formatMoneyShort(p, country.code, { units: "long" })
+        : p >= 10000000
+          ? `${country.currencySymbol} ${(p / 10000000).toFixed(2)} Cr`
+          : p >= 100000
+            ? `${country.currencySymbol} ${(p / 100000).toFixed(2)} Lakh`
+            : `${country.currencySymbol} ${num(p)}`;
     const nego = v.pricing.priceNegotiable ? " (price negotiable)" : "";
     parts.push(`Offered at an attractive price of ${formattedP}${nego}.`);
   }

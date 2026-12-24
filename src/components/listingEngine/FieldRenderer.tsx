@@ -1,6 +1,6 @@
 "use client";
 
-import { getCountry, type CountryCode } from "@/config/countries";
+import { DEFAULT_COUNTRY, getCountry, type CountryCode } from "@/config/countries";
 import React, { useEffect, useRef, useState } from "react";
 import { Minus, Phone, Plus, X } from "lucide-react";
 import { useController, useFormContext } from "react-hook-form";
@@ -66,6 +66,13 @@ type RendererProps = {
   scope?: FormValues;
 };
 
+/** Country picked in the form: meta.countryPath, default location.countryCode; the default country when unset. */
+function formCountry(field: FieldConfig, scope: FormValues): string {
+  const path = String(field.meta?.countryPath ?? "location.countryCode");
+  const v = path.split(".").reduce<unknown>((o, k) => (o && typeof o === "object" ? (o as Record<string, unknown>)[k] : undefined), scope);
+  return v ? String(v) : DEFAULT_COUNTRY;
+}
+
 export function FieldRenderer({ field, name: nameProp, scope }: RendererProps) {
   const engine = useEngine();
   const form = useFormContext();
@@ -110,7 +117,7 @@ function FieldBody({
   const engine = useEngine();
   switch (field.type) {
     case "price":
-      return <PriceField field={field} name={name} required={required} disabled={disabled} />;
+      return <PriceField field={field} name={name} required={required} disabled={disabled} countryCode={formCountry(field, scope)} />;
     case "upload":
     case "media":
       return <UploadField field={field} name={name} required={required} disabled={disabled} />;
@@ -245,13 +252,7 @@ function ControlledField({
     }
     case "tel": {
       // Dial code of the country picked in the form (meta.countryPath, default location.countryCode); India by default.
-      const telCountry = getCountry(
-        String(
-          String(meta.countryPath ?? "location.countryCode")
-            .split(".")
-            .reduce<unknown>((o, k) => (o && typeof o === "object" ? (o as Record<string, unknown>)[k] : undefined), scope) ?? "IN",
-        ) as CountryCode,
-      );
+      const telCountry = getCountry(formCountry(field, scope) as CountryCode);
       const telDigits = telCountry.phoneDigits || 10;
       return (
         <FieldShell {...shell}>

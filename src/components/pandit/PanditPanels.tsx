@@ -9,14 +9,16 @@ import { useMyPanditLeadsQuery, useMyPanditReviewsQuery, useReplyPanditReviewMut
 import { LANGUAGE_OPTIONS, LEAD_STATUS_OPTIONS, label, serviceLabel } from "@/features/pandit/options";
 import type { PanditLead, PanditLeadStatus, PanditReview } from "@/features/pandit/types";
 import { ReviewItem } from "./public/ReviewSection";
+import { telHref } from "@/lib/money";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 const timeAgo = (iso: string) => {
   const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
   if (m < 60) return `${Math.max(1, m)} min ago`;
   if (m < 1440) return `${Math.round(m / 60)} h ago`;
-  return new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+  return new Date(iso).toLocaleDateString(DISPLAY_LOCALE, { day: "numeric", month: "short" });
 };
-const fmtDay = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
+const fmtDay = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString(DISPLAY_LOCALE, { weekday: "short", day: "numeric", month: "short" });
 
 function LeadCard({ lead, unlockCost }: { lead: PanditLead; unlockCost: number }) {
   const [unlock, { isLoading: unlocking }] = useUnlockPanditLeadMutation();
@@ -52,7 +54,7 @@ function LeadCard({ lead, unlockCost }: { lead: PanditLead; unlockCost: number }
       {lead.isUnlocked ? (
         <div className="mt-3 space-y-2">
           <div className="flex flex-wrap gap-2">
-            <a href={`tel:+91${wa}`} className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-emerald-600 px-3 text-sm font-bold text-white hover:bg-emerald-700"><Phone className="h-4 w-4" /> {lead.phone}</a>
+            <a href={telHref(wa)} className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-emerald-600 px-3 text-sm font-bold text-white hover:bg-emerald-700"><Phone className="h-4 w-4" /> {lead.phone}</a>
             <a href={`https://wa.me/91${wa}`} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-emerald-200 px-3 text-sm font-bold text-emerald-700 hover:bg-emerald-50 dark:border-emerald-900"><MessageCircle className="h-4 w-4" /> WhatsApp</a>
           </div>
           {lead.email && <p className="text-xs text-slate-500">{lead.email}</p>}

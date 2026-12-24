@@ -28,6 +28,7 @@ import {
 } from "@/features/contactVerify/api";
 import { useMeQuery } from "@/features/auth/api";
 import { useModalBackHandler } from "@/lib/navigation/useModalBackHandler";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 interface CreditWalletModalProps {
   isOpen: boolean;
@@ -401,7 +402,7 @@ export function CreditWalletModal({ isOpen, onClose, userProfile }: CreditWallet
                             {tx.reason?.replace(/_/g, " ") || "Credit Transaction"}
                           </p>
                           <p className="text-[10px] text-slate-400">
-                            {new Date(tx.createdAt).toLocaleDateString("en-IN", {
+                            {new Date(tx.createdAt).toLocaleDateString(DISPLAY_LOCALE, {
                               day: "numeric",
                               month: "short",
                               hour: "2-digit",

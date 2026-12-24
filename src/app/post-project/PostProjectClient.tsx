@@ -1092,7 +1092,7 @@ export default function PostProjectClient({ prefill }: { prefill?: ListingPlaceP
                           type="text"
                           value={salesPhone}
                           onChange={(e) => setSalesPhone(e.target.value)}
-                          placeholder="+91-XXXXXXXXXX"
+                          placeholder={`${country.phoneCode}-${"X".repeat(country.phoneDigits)}`}
                           className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:border-rose-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                         />
                       </div>
@@ -1123,7 +1123,7 @@ export default function PostProjectClient({ prefill }: { prefill?: ListingPlaceP
                               type="tel"
                               value={p}
                               onChange={(e) => setExtraSalesPhones((list) => list.map((v, j) => (j === i ? e.target.value : v)))}
-                              placeholder="+91-XXXXXXXXXX"
+                              placeholder={`${country.phoneCode}-${"X".repeat(country.phoneDigits)}`}
                               aria-label={`Extra sales number ${i + 1}`}
                               className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:border-rose-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                             />

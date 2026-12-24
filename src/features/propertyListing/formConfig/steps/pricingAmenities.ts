@@ -128,7 +128,7 @@ const pricingAmenitiesBase: StepConfig = {
         // one price field per listing type, so the label matches Basic Details
         {
           id: "pricing.price",
-          label: "Expected price (₹)",
+          label: "Expected price ({currency})",
           placeholder: "Expected price (e.g. 50,00,000)",
           type: "price",
           required: true,
@@ -137,7 +137,7 @@ const pricingAmenitiesBase: StepConfig = {
         },
         {
           id: "pricing.price",
-          label: "Monthly rent (₹)",
+          label: "Monthly rent ({currency})",
           placeholder: "Monthly rent (e.g. 25,000)",
           type: "price",
           required: true,
@@ -146,7 +146,7 @@ const pricingAmenitiesBase: StepConfig = {
         },
         {
           id: "pricing.price",
-          label: "Rent per bed / month (₹)",
+          label: "Rent per bed / month ({currency})",
           placeholder: "Rent per bed / month (e.g. 5,000)",
           type: "price",
           required: true,
@@ -155,7 +155,7 @@ const pricingAmenitiesBase: StepConfig = {
         },
         {
           id: "pricing.price",
-          label: "Monthly rent for room (₹)",
+          label: "Monthly rent for room ({currency})",
           placeholder: "Monthly room rent (e.g. 4,000)",
           type: "price",
           required: true,
@@ -187,8 +187,8 @@ const pricingAmenitiesBase: StepConfig = {
         ],
       },
       fields: [
-        money("pricing.deposit", "Security deposit (₹)", { visibleWhen: preset("showDeposit") }),
-        money("pricing.maintenance", "Maintenance (₹)", { visibleWhen: preset("showMaintenance") }),
+        money("pricing.deposit", "Security deposit ({currency})", { visibleWhen: preset("showDeposit") }),
+        money("pricing.maintenance", "Maintenance ({currency})", { visibleWhen: preset("showMaintenance") }),
         {
           id: "pricing.maintenancePaymentPeriod",
           label: "Maintenance frequency",
@@ -196,10 +196,10 @@ const pricingAmenitiesBase: StepConfig = {
           options: paymentFrequencyOptions,
           visibleWhen: preset("showMaintenance"),
         },
-        money("pricing.bookingAmount", "Booking amount (₹)", { visibleWhen: preset("showBookingAmount") }),
-        money("pricing.membershipCharge", "Membership charge (₹)", { visibleWhen: preset("showSocietyCharges") }),
-        money("pricing.annualDuesPayable", "Annual dues payable (₹)", { visibleWhen: preset("showSocietyCharges") }),
-        money("pricing.expectedRental", "Expected monthly rental (₹)", { visibleWhen: preset("showRentalYield") }),
+        money("pricing.bookingAmount", "Booking amount ({currency})", { visibleWhen: preset("showBookingAmount") }),
+        money("pricing.membershipCharge", "Membership charge ({currency})", { visibleWhen: preset("showSocietyCharges") }),
+        money("pricing.annualDuesPayable", "Annual dues payable ({currency})", { visibleWhen: preset("showSocietyCharges") }),
+        money("pricing.expectedRental", "Expected monthly rental ({currency})", { visibleWhen: preset("showRentalYield") }),
       ],
     },
     {

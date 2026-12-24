@@ -2,9 +2,10 @@ import Link from "next/link";
 import { ArrowUpRight, Clock3, Eye } from "lucide-react";
 import type { BlogPost } from "@/types/blog.types";
 import { categoryGradient, SHOW_VIEWS_FROM } from "./blogUtils";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 export function BlogCard({ post, featured = false }: { post: BlogPost; featured?: boolean }) {
-  const date = post.publishedAt ? new Date(post.publishedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "Recently";
+  const date = post.publishedAt ? new Date(post.publishedAt).toLocaleDateString(DISPLAY_LOCALE, { day: "numeric", month: "short", year: "numeric" }) : "Recently";
   return (
     <article className={`group overflow-hidden rounded-2xl sm:rounded-3xl border border-slate-200/80 bg-white shadow-2xs transition duration-300 hover:-translate-y-1 hover:border-rose-200 hover:shadow-xl dark:border-slate-800 dark:bg-slate-900 dark:hover:border-rose-900/70 ${featured ? "grid md:grid-cols-[1.15fr_.85fr]" : "flex h-full flex-col"}`}>
       <Link href={`/blog/${post.slug}`} className={`relative block overflow-hidden bg-slate-100 dark:bg-slate-800 ${featured ? "aspect-[16/9] sm:aspect-auto sm:min-h-64 md:min-h-full" : "aspect-[16/10]"}`}>

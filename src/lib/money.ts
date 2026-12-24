@@ -1,4 +1,4 @@
-import { COUNTRY_LIST, countryForCurrency, getCountry, type CountryConfig } from "@/config/countries";
+import { COUNTRY_LIST, countryForCurrency, getCountry, type CountryConfig, DEFAULT_COUNTRY, isDefaultCountry } from "@/config/countries";
 
 /**
  * Country-aware money/phone formatting. For INR these return exactly the strings
@@ -18,6 +18,10 @@ export function currencySymbol(currencyOrCountry?: CurrencyInput): string {
 }
 
 /** Symbol + space when the symbol is a word ("Rs. 5,000"), no space for glyphs ("₹5,000"). */
+export function moneyPrefix(currencyOrCountry?: CurrencyInput): string {
+  return prefix(moneyCountry(currencyOrCountry));
+}
+
 function prefix(c: CountryConfig): string {
   return /[a-z.]$/i.test(c.currencySymbol) ? `${c.currencySymbol} ` : c.currencySymbol;
 }
@@ -69,6 +73,15 @@ export function formatMoneyShort(
   return formatMoney(n, currencyOrCountry);
 }
 
+/** Country whose currency symbol starts a formatted price ("AED 1.2 M" -> UAE); the default country otherwise. */
+export function countryFromPriceText(text: string | null | undefined): string {
+  const s = String(text || "").trim();
+  const match = [...COUNTRY_LIST]
+    .sort((a, b) => b.currencySymbol.length - a.currencySymbol.length)
+    .find((c) => s.startsWith(c.currencySymbol));
+  return match?.code ?? DEFAULT_COUNTRY;
+}
+
 /* ---------------- phone ---------------- */
 
 /** Strip spaces, dashes, the country code and the trunk 0. Returns local digits. */
@@ -92,6 +105,40 @@ export function toInternationalPhone(raw: string | null | undefined, countryCode
   return local ? `${getCountry(countryCode).phoneCode}${local}` : "";
 }
 
+/**
+ * A mobile number typed in any common way, for any supported country (same rules as the backend's
+ * parsePhone): "98765 43210" with or without the country code, "098765-43210", "+977 980-1234567". A bare number is tried as the
+ * hint country first, then the default country. Returns null when it is not valid anywhere.
+ */
+export function parseAnyPhone(raw: string | null | undefined, hint?: string | null): { countryCode: string; local: string } | null {
+  const s = String(raw || "").trim().replace(/(?!^\+)[^\d]/g, "");
+  if (!s) return null;
+  const intl = s.startsWith("+") ? s.slice(1) : s.startsWith("00") ? s.slice(2) : null;
+  if (intl !== null) {
+    const byCode = [...COUNTRY_LIST].sort((a, b) => b.phoneCode.length - a.phoneCode.length);
+    for (const c of byCode) {
+      const cc = c.phoneCode.replace("+", "");
+      if (!intl.startsWith(cc)) continue;
+      const rest = intl.slice(cc.length).replace(/^0/, "");
+      if (c.phonePattern.test(rest)) return { countryCode: c.code, local: rest };
+    }
+    return null;
+  }
+  const order = [...new Set([hint ? getCountry(hint).code : null, DEFAULT_COUNTRY].filter(Boolean) as string[])];
+  for (const code of order) {
+    if (isValidPhone(s, code)) return { countryCode: code, local: normalizeLocalPhone(s, code) };
+  }
+  return null;
+}
+
+export const isValidAnyPhone = (raw: string | null | undefined, hint?: string | null) => parseAnyPhone(raw, hint) !== null;
+
+/** "tel:" link for a number in any stored or typed form (bare 10 digits are the default country's). */
+export function telHref(raw: string | null | undefined, hint?: string | null): string {
+  const p = parseAnyPhone(raw, hint);
+  return p ? `tel:${getCountry(p.countryCode).phoneCode}${p.local}` : `tel:${intlMobile(raw)}`;
+}
+
 /* ---------------- account mobile storage ----------------
  * India keeps the historical 10-digit format (existing accounts unchanged);
  * other countries are stored with their code, e.g. "+9779801234567", so they never clash with Indian numbers.
@@ -102,7 +149,7 @@ export function toStoredMobile(raw: string | null | undefined, countryCode?: str
   const c = getCountry(countryCode);
   if (!isValidPhone(raw, c.code)) return "";
   const local = normalizeLocalPhone(raw, c.code);
-  return c.code === "IN" ? local : `${c.phoneCode}${local}`;
+  return isDefaultCountry(c.code) ? local : `${c.phoneCode}${local}`;
 }
 
 /** Stored mobile -> { country, local digits }. Bare 10 digits are Indian. */
@@ -114,11 +161,15 @@ export function splitStoredMobile(stored: string | null | undefined): { countryC
   }
   for (const c of COUNTRY_LIST) {
     const code = c.phoneCode.replace("+", "");
-    if (c.code !== "IN" && v.startsWith(code) && v.length > 10) {
+    if (!isDefaultCountry(c.code) && v.startsWith(code) && v.length > 10) {
       return { countryCode: c.code, local: v.slice(code.length) };
     }
   }
-  return { countryCode: "IN", local: v.replace(/^\+?91(?=\d{10}$)/, "") };
+  // Bare numbers are the default country's (India: 10 digits, optionally written with 91).
+  const home = getCountry(DEFAULT_COUNTRY);
+  const homeCode = home.phoneCode.replace("+", "");
+  const local = v.replace(/^\+/, "").startsWith(homeCode) && v.replace(/^\+/, "").length === homeCode.length + home.phoneDigits ? v.replace(/^\+/, "").slice(homeCode.length) : v;
+  return { countryCode: DEFAULT_COUNTRY, local };
 }
 
 /** "+91 9876543210" / "+977 9801234567" for display (India format unchanged). */
@@ -135,12 +186,13 @@ export function intlMobile(stored: string | null | undefined): string {
   if (v.startsWith("+")) return v;
   for (const c of COUNTRY_LIST) {
     const code = c.phoneCode.replace("+", "");
-    if (c.code !== "IN" && v.startsWith(code) && v.length > 10) {
+    if (!isDefaultCountry(c.code) && v.startsWith(code) && v.length > 10) {
       return `+${v}`;
     }
   }
-  const ten = v.slice(-10);
-  return v.length >= 10 ? `+91${ten}` : v;
+  const home = getCountry(DEFAULT_COUNTRY);
+  const local = v.slice(-home.phoneDigits);
+  return v.length >= home.phoneDigits ? `${home.phoneCode}${local}` : v;
 }
 
 /** Digits for wa.me links: "919876543210". */

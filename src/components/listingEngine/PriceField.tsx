@@ -8,8 +8,9 @@ import { amountToWords } from "@/components/propertyListing/fields/numberToWords
 import type { FieldConfig } from "@/lib/listingEngine/types";
 import { describedBy, domId, FieldShell } from "./FieldShell";
 import { helpText, inputBase } from "./theme";
+import { currencySymbol, formatNumber } from "@/lib/money";
 
-const fmt = (n: number) => n.toLocaleString("en-IN");
+const fmt = (n: number, country?: string) => formatNumber(n, country);
 const parse = (raw: string): number | null => {
   const digits = raw.replace(/[^\d]/g, "");
   if (!digits) return null;
@@ -17,17 +18,20 @@ const parse = (raw: string): number | null => {
   return Number.isFinite(n) ? n : null;
 };
 
-/** ₹ amount with Indian grouping, optional words (meta.showWords) and unit select (unitField/unitOptions). */
+/** Amount in the form country's currency and grouping (India: ₹12,34,567), optional words (meta.showWords) and unit select. */
 export function PriceField({
   field,
   name,
   required,
   disabled,
+  countryCode,
 }: {
   field: FieldConfig;
   name: string;
   required?: boolean;
   disabled?: boolean;
+  /** Country picked in the form (decides symbol and grouping); India when unset. */
+  countryCode?: string;
 }) {
   const { control } = useFormContext();
   const { field: f, fieldState } = useController({ name, control });
@@ -41,7 +45,7 @@ export function PriceField({
     <FieldShell id={id} label={field.label} required={required} publishOnly={field.requiredFor === "PUBLISH"} help={field.helpText} error={err}>
       <div className="flex min-w-0 gap-2">
         <div className="relative min-w-0 flex-1">
-          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-500">₹</span>
+          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-500">{currencySymbol(countryCode)}</span>
           <input
             id={id}
             ref={f.ref}
@@ -51,7 +55,7 @@ export function PriceField({
             placeholder={field.placeholder ?? "0"}
             aria-invalid={Boolean(err) || undefined}
             aria-describedby={describedBy(id, field.helpText, err)}
-            value={value === null ? "" : fmt(value)}
+            value={value === null ? "" : fmt(value, countryCode)}
             onChange={(e) => {
               let n = parse(e.target.value);
               if (n !== null && typeof field.max === "number") n = Math.min(n, field.max);

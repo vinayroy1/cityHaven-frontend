@@ -6,6 +6,7 @@ import type {
 } from "@/types/interior.types";
 import { formatMoney, intlMobile, whatsappNumber } from "@/lib/money";
 import { isCommercialProjectType } from "@/features/interiors/wizard/options";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 export const humanize = (value?: string | null) =>
   (value ?? "")
@@ -101,7 +102,7 @@ export const projectMeta = (p: InteriorProject) => {
   const type = p.propertyType || p.projectCategory || "";
   const area = p.areaSqft ?? p.carpetAreaSqft;
   const head = isCommercialProjectType(type)
-    ? [type, area ? `${area.toLocaleString("en-IN")} sq.ft` : ""]
+    ? [type, area ? `${area.toLocaleString(DISPLAY_LOCALE)} sq.ft` : ""]
     : [p.bhk || p.propertyConfig];
   return nonEmpty([...head, p.locality || p.cityName, p.designStyle]).join(" · ");
 };

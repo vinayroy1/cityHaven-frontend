@@ -9,9 +9,10 @@ import { cn } from "@/components/ui/utils";
 import { useDeletePanditReviewMutation, useMyPanditReviewQuery, useSavePanditReviewMutation } from "@/features/pandit/api";
 import { serviceLabel } from "@/features/pandit/options";
 import type { PanditReview } from "@/features/pandit/types";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 const noopSubscribe = () => () => {};
-const fmt = (s: string) => new Date(s).toLocaleDateString("en-IN", { month: "short", year: "numeric" });
+const fmt = (s: string) => new Date(s).toLocaleDateString(DISPLAY_LOCALE, { month: "short", year: "numeric" });
 
 export function Stars({ value, size = "h-4 w-4" }: { value: number; size?: string }) {
   return (

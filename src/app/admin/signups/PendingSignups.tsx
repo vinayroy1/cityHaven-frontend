@@ -11,9 +11,10 @@ import { signupFollowUpApi } from "@/features/admin/manageApi";
 import { ReasonDialog } from "@/features/admin/ui";
 import { adminApi, type AdminPendingSignupsResponse } from "@/features/admin/api";
 import { cn } from "@/lib/utils";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 const fmt = (iso: string) =>
-  new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" });
+  new Date(iso).toLocaleString(DISPLAY_LOCALE, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" });
 
 export function PendingSignups({ days, query }: { days: number; query: string }) {
   const [status, setStatus] = useState("dropped");

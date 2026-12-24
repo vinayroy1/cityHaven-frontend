@@ -50,6 +50,7 @@ import { ResponseBadge } from "@/components/leads/ResponseBadge";
 import { formatMoney as fm } from "@/lib/money";
 import { useAutoRevealOnReturn } from "@/lib/signupRedirect";
 import { FlatmateContactActions, useFlatmateContact } from "@/components/flatmates/FlatmateContactActions";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 const normalizeR2Url = (url?: string | null): string => {
   if (!url) return "";
@@ -378,7 +379,7 @@ export default function FlatmateDetailPage() {
                       </span>
                       <p className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">
                         {listing.availableFrom
-                          ? new Date(listing.availableFrom).toLocaleDateString("en-IN", {
+                          ? new Date(listing.availableFrom).toLocaleDateString(DISPLAY_LOCALE, {
                               month: "short",
                               day: "numeric",
                               year: "numeric",
@@ -660,7 +661,7 @@ export default function FlatmateDetailPage() {
                         <div className="space-y-0.5">
                           <span className="text-[11px] text-slate-500 dark:text-slate-400">Move-in Date</span>
                           <p className="text-sm font-bold text-slate-900 dark:text-white">
-                            {new Date(listing.availableFrom).toLocaleDateString("en-IN", {
+                            {new Date(listing.availableFrom).toLocaleDateString(DISPLAY_LOCALE, {
                               month: "short",
                               day: "numeric",
                               year: "numeric",

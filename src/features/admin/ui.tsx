@@ -7,6 +7,7 @@
 import React, { useEffect, useState } from "react";
 import { AlertTriangle, ChevronLeft, ChevronRight, Loader2, Search } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 export function errorMessage(err: unknown, fallback: string): string {
   const e = err as { response?: { data?: { message?: string } }; data?: { message?: string }; message?: string } | null;
@@ -41,7 +42,7 @@ export function AdminPageHeader({
 export function CountPill({ label, value }: { label: string; value: number }) {
   return (
     <div className="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs text-slate-700 dark:text-slate-300 font-mono shadow-sm">
-      {label}: <span className="text-rose-600 dark:text-rose-400 font-bold">{value.toLocaleString("en-IN")}</span>
+      {label}: <span className="text-rose-600 dark:text-rose-400 font-bold">{value.toLocaleString(DISPLAY_LOCALE)}</span>
     </div>
   );
 }
@@ -88,7 +89,7 @@ export function Pager({
   return (
     <div className="flex items-center justify-between px-4 py-3 border-t border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
       <span>
-        {first.toLocaleString("en-IN")}–{last.toLocaleString("en-IN")} of {total.toLocaleString("en-IN")}
+        {first.toLocaleString(DISPLAY_LOCALE)}–{last.toLocaleString(DISPLAY_LOCALE)} of {total.toLocaleString(DISPLAY_LOCALE)}
       </span>
       <div className="flex items-center gap-2">
         <button

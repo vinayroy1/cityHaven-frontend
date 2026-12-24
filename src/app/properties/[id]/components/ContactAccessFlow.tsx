@@ -33,6 +33,7 @@ import {
   PaymentFlowStatus,
   PaymentSuccessData,
 } from "@/components/payment/PaymentProcessingModal";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 type Step = "check" | "plans";
 
@@ -103,7 +104,7 @@ export function ContactAccessFlow({
         description: p.tagline || p.description || "",
         credits,
         contacts: planHeadline(p, credits),
-        price: new Intl.NumberFormat("en-IN", {
+        price: new Intl.NumberFormat(DISPLAY_LOCALE, {
           style: "currency",
           currency: p.currencyCode || "INR",
           maximumFractionDigits: 0,

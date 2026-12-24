@@ -8,6 +8,7 @@ import { useAdmin } from "@/features/admin/adminStore";
 import { downloadExport, recordsApi, type AdminCreditEntry, type AdminTransaction } from "@/features/admin/manageApi";
 import { AdminPageHeader, buttonClass, CountPill, ErrorBanner, ExportButton, Pager, SearchBox, tableHeadClass, useServerList } from "@/features/admin/ui";
 import { formatDateSafe, useIsMounted } from "@/features/admin/dateUtils";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 const PAGE_SIZE = 50;
 const TX_TYPES = ["ALL", "CREDIT_PURCHASE", "SUBSCRIPTION", "PROPERTY_VIEW", "REFUND"];
@@ -91,7 +92,7 @@ export default function AdminPaymentsPage() {
                     <td className="py-3 px-4"><UserCell user={t.user} id={t.userId} /></td>
                     <td className="py-3 px-4">{label(t.type)}</td>
                     <td className="py-3 px-4 font-mono text-[11px]">{t.referenceId || "—"}</td>
-                    <td className={`py-3 px-4 text-right font-semibold ${t.type === "REFUND" ? "text-rose-600" : ""}`}>₹{t.amount.toLocaleString("en-IN")}</td>
+                    <td className={`py-3 px-4 text-right font-semibold ${t.type === "REFUND" ? "text-rose-600" : ""}`}>₹{t.amount.toLocaleString(DISPLAY_LOCALE)}</td>
                   </tr>
                 ))
               ) : (

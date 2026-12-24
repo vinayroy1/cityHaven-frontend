@@ -1,3 +1,5 @@
+import { formatMoney } from "@/lib/money";
+
 /**
  * Formats high-converting WhatsApp Listing Share Cards.
  * Used when tenants, owners, or flatmates share listings into WhatsApp groups and chats.
@@ -77,14 +79,13 @@ function extractConnectivitySnippet(nearbyLandmarks: any): string | null {
 /**
  * Formats a clean currency price string if raw number is passed
  */
-function formatSharePrice(price?: string | number | null): string {
+function formatSharePrice(price?: string | number | null, currencyCode?: string | null): string {
   if (price == null || price === "") return "Price on Request";
-  if (typeof price === "string" && (price.startsWith("₹") || price.toLowerCase().includes("lakh") || price.toLowerCase().includes("cr"))) {
-    return price;
-  }
+  // Already formatted ("45 Lakh", "AED 1.2 M" ...): keep it.
+  if (typeof price === "string" && /[^\d\s.,]/.test(price)) return price;
   const num = Number(price);
   if (isNaN(num)) return String(price);
-  return `₹${num.toLocaleString("en-IN")}`;
+  return formatMoney(num, currencyCode || undefined);
 }
 
 /**
@@ -103,7 +104,7 @@ export function buildPropertyWhatsAppCard(input: PropertyWhatsAppCardInput): {
   const typeStr = input.propertySubType || input.propertyType || "Property";
   const mainType = isPg ? "PG / Co-Living" : bedroomsStr ? `${bedroomsStr} ${typeStr}` : typeStr;
   const location = input.locality || input.cityName || "India";
-  const formattedPrice = formatSharePrice(input.price);
+  const formattedPrice = formatSharePrice(input.price, input.currencyCode);
 
   // Line 1: Main hook with key search triggers (Property Type, Locality, Rent/Price)
   const headline = `🏠 *${mainType} in ${location}* · *${formattedPrice}*`;

@@ -49,6 +49,7 @@ import {
   PaymentFlowStatus,
   PaymentSuccessData,
 } from "@/components/payment/PaymentProcessingModal";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 type CategoryMeta = {
   label: string;
@@ -449,7 +450,7 @@ export function PricingClient() {
                 <span className="font-semibold">
                   Active Wallet Balance:{" "}
                   <strong className="font-black text-emerald-800 dark:text-emerald-300">
-                    {summary.credits.toLocaleString("en-IN")} Credits
+                    {summary.credits.toLocaleString(DISPLAY_LOCALE)} Credits
                   </strong>
                 </span>
               </div>
@@ -567,7 +568,7 @@ export function PricingClient() {
                       <div className="mt-3.5 flex flex-col items-center justify-center rounded-2xl bg-gradient-to-b from-amber-50 via-amber-50/70 to-amber-100/50 p-5 border border-amber-200 text-center dark:from-amber-950/40 dark:via-amber-950/20 dark:to-amber-900/10 dark:border-amber-900/60 shadow-xs">
                         <div className="flex items-center justify-center gap-2">
                                                     <span className="text-4xl font-black tracking-tight text-slate-950 dark:text-white">
-                            +{creditsAmount.toLocaleString("en-IN")}
+                            +{creditsAmount.toLocaleString(DISPLAY_LOCALE)}
                           </span>
                           <span className="text-lg font-black text-amber-600 dark:text-amber-400">
                             Credits
@@ -593,12 +594,12 @@ export function PricingClient() {
                       <div className="mt-4 flex flex-col items-center text-center">
                         <div className="flex items-baseline gap-2">
                           <span className="text-3xl font-black text-slate-950 dark:text-white">
-                            {isFree ? "Free" : `₹${plan.price.toLocaleString("en-IN")}`}
+                            {isFree ? "Free" : `₹${plan.price.toLocaleString(DISPLAY_LOCALE)}`}
                           </span>
 
                           {hasDiscount && (
                             <span className="text-sm font-semibold text-slate-400 line-through">
-                              ₹{plan.originalPrice?.toLocaleString("en-IN")}
+                              ₹{plan.originalPrice?.toLocaleString(DISPLAY_LOCALE)}
                             </span>
                           )}
 
@@ -626,7 +627,7 @@ export function PricingClient() {
                             {creditsAmount > 0 && (
                               <div className="flex items-start gap-2 text-sm font-bold text-amber-700 dark:text-amber-400">
                                 <Plus className="mt-0.5 h-4 w-4 shrink-0" />
-                                <span>{creditsAmount.toLocaleString("en-IN")} Awasio credits for owner contacts, listings and boosts</span>
+                                <span>{creditsAmount.toLocaleString(DISPLAY_LOCALE)} Awasio credits for owner contacts, listings and boosts</span>
                               </div>
                             )}
                             <div className="flex items-start gap-2">

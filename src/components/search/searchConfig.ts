@@ -8,9 +8,9 @@ import {
 import type { IntentKey, RefineState, SearchState } from "./searchQuery";
 import { COWORKING_SUBCATEGORY_SLUG, PLAN_TYPES } from "@/features/coworking/model";
 import { PLOT_SUBTYPE_SLUGS } from "./searchQuery";
-import { getCountry } from "@/config/countries";
+import { getCountry, DEFAULT_COUNTRY } from "@/config/countries";
 import { getSelectedCountry } from "@/lib/country/countryStore";
-import { formatMoney as fullMoney, formatMoneyShort } from "@/lib/money";
+import { formatMoney as fullMoney, formatMoneyShort, moneyPrefix } from "@/lib/money";
 
 export type SortOption = { value: "relevance" | "newest" | "price_asc" | "price_desc"; label: string };
 
@@ -148,18 +148,14 @@ export const AREA_PRESETS = [200, 500, 1_000, 1_500, 2_000, 3_000, 5_000, 10_000
 
 /** Budget chips/labels in the portal country's currency (India output unchanged). */
 function portalCountry() {
-  return getCountry(typeof document !== "undefined" ? getSelectedCountry() : "IN");
+  return getCountry(typeof document !== "undefined" ? getSelectedCountry() : DEFAULT_COUNTRY);
 }
 
 export function formatMoney(v: number): string {
   const c = portalCountry();
-  if (c.code !== "IN") return v >= 1_000 && v < (c.bigNumbers === "lakh" ? L : 1_000_000)
-    ? `${c.currencySymbol} ${Number((v / 1_000).toFixed(1))}k`
-    : formatMoneyShort(v, c.code, { decimals: "trim" });
-  if (v >= CR) return `₹${Number((v / CR).toFixed(2))} Cr`;
-  if (v >= L) return `₹${Number((v / L).toFixed(2))} L`;
-  if (v >= 1_000) return `₹${Number((v / 1_000).toFixed(1))}k`;
-  return `₹${v}`;
+  // India: ₹1.2 Cr / ₹45 L / ₹45.5k / ₹500 (as before); other countries in their own currency and units.
+  if (v >= 1_000 && v < (c.bigNumbers === "lakh" ? L : 1_000_000)) return `${moneyPrefix(c.code)}${Number((v / 1_000).toFixed(1))}k`;
+  return formatMoneyShort(v, c.code, { decimals: "trim" });
 }
 
 export function budgetConfig(state: Pick<SearchState, "intent" | "transaction">) {
@@ -170,7 +166,7 @@ export function budgetConfig(state: Pick<SearchState, "intent" | "transaction">)
   const label = state.intent === "PG" ? "PG budget / month" : state.intent === "FLATMATE" ? "Flatmate budget / month" : monthly ? "Monthly rent" : state.intent === "COMMERCIAL" ? (state.transaction === "SELL" ? "Commercial purchase budget" : "Budget")  : state.intent === "PLOT" ? "Plot purchase budget" : "Purchase budget";
   const c = portalCountry();
   const format = (value: number) =>
-    monthly ? (c.code === "IN" ? `₹${value.toLocaleString("en-IN")}` : fullMoney(value, c.code)) : formatMoney(value);
+    monthly ? fullMoney(value, c.code) : formatMoney(value);
   return { monthly, presets, label, format };
 }
 

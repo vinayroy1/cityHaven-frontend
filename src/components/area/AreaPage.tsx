@@ -7,6 +7,7 @@ import { FooterLinks } from "@/app/homePage/components/FooterLinks";
 import { SITE_URL } from "@/constants/seo";
 import { AreaConverter } from "./AreaConverter";
 import { AREA_UNITS, POPULAR_PAIRS, convertArea, fmtArea, pairSlug, parsePair, type AreaUnit } from "./units";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 export type Faq = { q: string; a: string };
 
@@ -104,7 +105,7 @@ export function AreaPage({
                   <tbody>
                     {steps.map((n) => (
                       <tr key={n} className="border-t border-slate-100 dark:border-slate-800">
-                        <td className="px-4 py-2 font-medium text-slate-700 dark:text-slate-300">{n.toLocaleString("en-IN")} {table[0].short}</td>
+                        <td className="px-4 py-2 font-medium text-slate-700 dark:text-slate-300">{n.toLocaleString(DISPLAY_LOCALE)} {table[0].short}</td>
                         <td className="px-4 py-2 font-bold text-slate-900 dark:text-white">{fmtArea(convertArea(n, table[0], table[1]))} {table[1].short}</td>
                       </tr>
                     ))}

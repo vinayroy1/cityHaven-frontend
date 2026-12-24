@@ -19,7 +19,7 @@ import { APP_CONFIG } from "@/constants/app-config";
 import { API_ENDPOINTS } from "@/constants/api-endpoints";
 import { cn } from "@/lib/utils";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { COUNTRY_LIST, getCountry, type CountryCode } from "@/config/countries";
+import { COUNTRY_LIST, getCountry, type CountryCode, isDefaultCountry } from "@/config/countries";
 import { forgetVerifyCodeSent, normaliseMobile, rememberVerifyCodeSent, verifyCodeSentTo } from "@/lib/quickSignup";
 import { useCountryCode } from "@/lib/country/useCountry";
 import { attributionHeader } from "@/lib/attribution";
@@ -78,7 +78,10 @@ function storedUser(): SessionUser | null {
 }
 
 // India first, then the rest A-Z: the picker's order.
-const PHONE_COUNTRIES = [...COUNTRY_LIST].sort((a, b) => (a.code === "IN" ? -1 : b.code === "IN" ? 1 : a.name.localeCompare(b.name)));
+// The default country first, then A-Z.
+const PHONE_COUNTRIES = [...COUNTRY_LIST].sort((a, b) =>
+  isDefaultCountry(a.code) ? -1 : isDefaultCountry(b.code) ? 1 : a.name.localeCompare(b.name),
+);
 
 
 const VERIFY_COPY: Record<NonNullable<VerifyRequest["reason"]>, string> = {

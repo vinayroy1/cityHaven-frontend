@@ -55,6 +55,7 @@ import {
   useGetBillingSummaryQuery,
   useGetOrgCreditTransactionsQuery,
 } from "@/features/contactVerify/api";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 const roleOptions: Array<{ value: OrganizationRole; label: string; description: string }> = [
   { value: "OWNER", label: "Owner", description: "Billing, team, listings, and org settings" },
@@ -1140,7 +1141,7 @@ function OrganizationDashboardContent() {
                                   <>
                                     <span>·</span>
                                     <span className="font-bold text-rose-600 dark:text-rose-400">
-                                      ₹{Number(property.price).toLocaleString("en-IN")}
+                                      ₹{Number(property.price).toLocaleString(DISPLAY_LOCALE)}
                                     </span>
                                   </>
                                 )}

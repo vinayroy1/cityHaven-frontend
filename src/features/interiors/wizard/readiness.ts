@@ -6,8 +6,7 @@
 
 import type { ReadinessRule } from "@/lib/listingEngine/types";
 import type { InteriorWizardValues } from "@/types/interior.types";
-import { INDIAN_PHONE_REGEX } from "./options";
-import { isValidPhone } from "@/lib/money";
+import { isValidPhone, isValidAnyPhone } from "@/lib/money";
 
 type V = InteriorWizardValues;
 
@@ -157,6 +156,6 @@ export const interiorReadinessRules: ReadinessRule<V>[] = [
     label: "Add a valid contact phone",
     levels: ["SUBMIT", "PUBLISH"],
     fieldPath: "contact.phone",
-    check: (v) => INDIAN_PHONE_REGEX.test(normPhone(v.contact.phone)) || isValidPhone(v.contact.phone, v.location?.countryCode),
+    check: (v) => isValidAnyPhone(normPhone(v.contact.phone), v.location?.countryCode),
   },
 ];

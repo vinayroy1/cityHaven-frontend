@@ -19,6 +19,7 @@ import {
   type ReceiptInput,
 } from "@/features/rentReceipt/receipts";
 import { amountInWords } from "@/features/rentalAgreement/numberToWords";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 const DRAFT_KEY = "awasio_rent_receipt_draft_v1";
 const AGREEMENT_DRAFT_KEY = "awasio_rental_agreement_draft_v1";
@@ -322,7 +323,7 @@ export function RentReceiptGenerator() {
                   inputMode="numeric"
                   className={cn(inputCls, "pl-12 text-base font-semibold tabular-nums")}
                   placeholder="25,000"
-                  value={input.monthlyRent ? input.monthlyRent.toLocaleString("en-IN") : ""}
+                  value={input.monthlyRent ? input.monthlyRent.toLocaleString(DISPLAY_LOCALE) : ""}
                   onChange={(e) => set("monthlyRent", Math.min(99_99_999, Number(e.target.value.replace(/\D/g, "")) || 0))}
                 />
               </div>
@@ -484,7 +485,7 @@ function HraCalculator({ annualRent }: { annualRent: number }) {
   const rentPaid = rent ?? annualRent;
   const res = hraExemption({ basic, hra, rentPaid, metro });
   const num = (v: string) => Math.min(9_99_99_999, Number(v.replace(/\D/g, "")) || 0);
-  const fmt = (n: number) => (n ? n.toLocaleString("en-IN") : "");
+  const fmt = (n: number) => (n ? n.toLocaleString(DISPLAY_LOCALE) : "");
 
   return (
     <details className="group rounded-3xl border border-slate-200 bg-white p-4 shadow-sm open:shadow-md sm:p-6 dark:border-slate-800 dark:bg-slate-900">

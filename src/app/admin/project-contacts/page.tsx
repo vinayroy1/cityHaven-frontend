@@ -37,6 +37,7 @@ import {
 } from "@/features/admin/api";
 import { projectDetailPath } from "@/app/new-projects/lib/projectUrls";
 import { cn } from "@/lib/utils";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 const FILTERS = [
   { id: "any", label: "Missing phone or email", stat: "missingAny" },
@@ -273,7 +274,7 @@ export default function AdminProjectContactsPage() {
             >
               <div className="text-xs text-slate-500">{label}</div>
               <div className="text-lg font-bold text-slate-900 dark:text-white">
-                {(n as number).toLocaleString("en-IN")}
+                {(n as number).toLocaleString(DISPLAY_LOCALE)}
               </div>
             </div>
           ))}
@@ -296,7 +297,7 @@ export default function AdminProjectContactsPage() {
             {f.label}{" "}
             {stats && (
               <span className="opacity-70">
-                {(stats[f.stat] as number).toLocaleString("en-IN")}
+                {(stats[f.stat] as number).toLocaleString(DISPLAY_LOCALE)}
               </span>
             )}
           </button>
@@ -563,7 +564,7 @@ export default function AdminProjectContactsPage() {
       {data && data.totalPages > 1 && (
         <div className="flex items-center justify-between pt-2 text-sm">
           <span className="text-slate-500">
-            {data.total.toLocaleString("en-IN")} projects · page {data.page} of{" "}
+            {data.total.toLocaleString(DISPLAY_LOCALE)} projects · page {data.page} of{" "}
             {data.totalPages}
           </span>
           <div className="flex gap-2">

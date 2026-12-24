@@ -4,6 +4,7 @@ import { NumberInput } from "@/components/ui/number-input";
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, CalendarDays, IndianRupee, Percent } from "lucide-react";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 type TenureUnit = "years" | "months";
 const MIN_AMOUNT = 100_000;
@@ -11,7 +12,7 @@ const MAX_AMOUNT = 100_000_000;
 const MIN_RATE = 1;
 const MAX_RATE = 20;
 
-const formatINR = (value: number) => new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 }).format(Math.round(Number.isFinite(value) ? value : 0));
+const formatINR = (value: number) => new Intl.NumberFormat(DISPLAY_LOCALE, { maximumFractionDigits: 0 }).format(Math.round(Number.isFinite(value) ? value : 0));
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(Number.isFinite(value) ? value : min, min), max);
 const parseAmount = (value: string) => Number(value.replace(/[^\d]/g, ""));
 

@@ -12,6 +12,7 @@ import { adminApi, type AdminInteriorItem } from "@/features/admin/api";
 import { cn } from "@/lib/utils";
 import { interiorProfilePath } from "@/lib/interiors/profileUrl";
 import { PhotosLink } from "@/features/admin/PhotoManager";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 
 const QUEUES = [
   { id: "pending", label: "Waiting for review" },
@@ -22,7 +23,7 @@ const QUEUES = [
 ] as const;
 
 const fmt = (d?: string | null) =>
-  d ? new Date(d).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "—";
+  d ? new Date(d).toLocaleString(DISPLAY_LOCALE, { dateStyle: "medium", timeStyle: "short" }) : "—";
 const nameOf = (p: AdminInteriorItem) => p.businessName || p.displayName || `Profile #${p.id}`;
 
 export default function AdminInteriorsPage() {
@@ -222,7 +223,7 @@ function InteriorDetail({ p, onDone }: { p: AdminInteriorItem; onDone: () => voi
         <p className="text-sm text-slate-700 dark:text-slate-300">{(p.servicesOffered ?? []).join(" · ") || "—"}</p>
         <p className="mt-1 text-xs text-slate-500">{(p.designStyles ?? []).join(" · ")}</p>
         <p className="mt-1 text-xs text-slate-500">
-          {p.isCustomQuotationOnly ? "Quote only" : p.startingRateMin ? `From ₹${p.startingRateMin.toLocaleString("en-IN")}` : "No price"} · {(p.packages ?? []).length} packages ·{" "}
+          {p.isCustomQuotationOnly ? "Quote only" : p.startingRateMin ? `From ₹${p.startingRateMin.toLocaleString(DISPLAY_LOCALE)}` : "No price"} · {(p.packages ?? []).length} packages ·{" "}
           {(p.projects ?? []).length} projects · {gallery.length} gallery photos
         </p>
       </Box>
