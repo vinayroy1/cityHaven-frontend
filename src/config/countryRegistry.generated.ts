@@ -1,6 +1,6 @@
 // GENERATED from awasio-backend/src/config/countryRegistry.ts. Do not edit by hand:
 // change the backend file, then run `npm run countries:sync` in awasio-backend.
-// registry-sha256: 747f8db218f92105bf2c05bdeeeba213185a5702e9e352fe181cb6055a2fbe8d
+// registry-sha256: d0087cab67b7f0a3a6b642419d7e0b4dc90a4dcd2c9a3ccc39235144070f402a
 
 /**
  * Country registry: the MASTER copy. Everything that differs by country (money, phone,
@@ -100,10 +100,90 @@ export interface CountryProfile {
     /** UPI is offered as a payment method. */
     upi: boolean;
   };
+  /** Words the listing forms use in this country (see ListingWording). */
+  listing: ListingWording;
+}
+
+/**
+ * Listing-form wording for a country. The forms are written in Indian English; a country only lists what
+ * reads differently there, so India (preset "local") has no overrides and shows today's text exactly.
+ *
+ * text keys:
+ *   "<fieldId>=<optionValue>"  an option's label, e.g. "details.bedrooms=2" -> "2 Bed"
+ *   "name=<subTypeSlug>"       the property-type name used in titles, e.g. "name=storage" -> "Warehouse"
+ *   "term.<word>"              a word used when building text, e.g. "term.bedroomUnit" -> "Bed"
+ *   "label=<exact text>"       a shown word outside the form (filters, cards, pages), e.g. "label=Godown" -> "Warehouse"
+ *   any other key              the exact form text it replaces (a label, placeholder or help line)
+ * hidden: "<fieldId>=<optionValue>" options not offered for new listings (a saved choice stays visible).
+ */
+export interface ListingWording {
+  preset: ListingPreset;
+  text: Record<string, string>;
+  hidden: string[];
+}
+
+/** Ready-made wording sets; a country picks one and may add its own overrides on top. */
+export type ListingPreset = "local" | "international";
+
+const BEDS: Record<string, string> = {
+  "details.bedrooms=1": "1 Bed / Studio",
+  "details.bedrooms=2": "2 Bed",
+  "details.bedrooms=3": "3 Bed",
+  "details.bedrooms=4": "4 Bed",
+  "details.bedrooms=5": "5 Bed",
+  "details.bedrooms=6": "6+ Bed",
+};
+
+export const LISTING_PRESETS: Record<ListingPreset, Omit<ListingWording, "preset">> = {
+  local: { text: {}, hidden: [] },
+  international: {
+    text: {
+      "context.listingType=PG": "Room / Shared housing",
+      "context.propertySubTypeSlug=independent-house-villa": "House / Villa",
+      "context.propertySubTypeSlug=1rk-studio-apartment": "Studio",
+      "context.propertySubTypeSlug=serviced-apartment": "Serviced apartment",
+      "context.propertySubTypeSlug=storage": "Warehouse",
+      "name=independent-house-villa": "House / Villa",
+      "name=independent-builder-floor": "Floor / Unit",
+      "name=1rk-studio-apartment": "Studio",
+      "name=serviced-apartment": "Serviced Apartment",
+      "name=storage": "Warehouse",
+      "term.bedroomUnit": "Bed",
+      ...BEDS,
+      // Shown words on search filters, result cards and listing pages ("label=<exact text>").
+      "label=1 RK": "Studio",
+      "label=1RK": "Studio",
+      "label=1 RK / Studio": "Studio",
+      "label=1 Room-Kitchen (1 RK / Studio)": "Studio",
+      "label=Godown": "Warehouse",
+      "label=Warehouse / Godown": "Warehouse",
+      "label=Own House / Personal Home (Kothi / Villa)": "House / Villa",
+      "label=Builder Floor": "Floor / Unit",
+      "label=Builder Floor / Separate Floor": "Floor / Unit",
+      "label=Furnished / Serviced Flat": "Serviced Apartment",
+      "label=PG / Hostel / Lodge": "Room / Shared housing",
+      "label=Bedrooms (BHK)": "Bedrooms",
+      "e.g. Spacious 3 BHK Apartment in Green View Residency, Koramangala": "e.g. Spacious 3 Bed Apartment in Green View Residency, Downtown",
+      "Expected price (e.g. 50,00,000)": "Expected price (e.g. 500,000)",
+      "Monthly rent (e.g. 25,000)": "Monthly rent (e.g. 2,500)",
+      "Rent per bed / month (e.g. 5,000)": "Rent per bed / month (e.g. 800)",
+      "Monthly room rent (e.g. 4,000)": "Monthly room rent (e.g. 1,200)",
+    },
+    hidden: ["context.propertySubTypeSlug=independent-builder-floor"],
+  },
+};
+
+/** A preset plus the country's own overrides. */
+function listingWording(w?: { preset?: ListingPreset; text?: Record<string, string>; hidden?: string[] }): ListingWording {
+  const preset = w?.preset ?? "international";
+  const base = LISTING_PRESETS[preset];
+  return { preset, text: { ...base.text, ...w?.text }, hidden: w?.hidden ?? base.hidden };
 }
 
 /** What each entry below writes: the fields with a default may be left out. */
-type CountryEntry = Omit<CountryProfile, "address" | "legal" | "seo" | "payments"> & {
+type CountryEntry = Omit<CountryProfile, "address" | "legal" | "seo" | "payments" | "listing"> & {
+  /** Listing wording: the "international" preset unless set. */
+  listing?: { preset?: ListingPreset; text?: Record<string, string>; hidden?: string[] };
   address: Omit<CountryProfile["address"], "formRegionLabel" | "formRegionShort" | "cityData" | "closedLists" | "postalRequired" | "postalNumeric" | "postalMaxLength"> &
     Partial<CountryProfile["address"]>;
   legal: Omit<CountryProfile["legal"], "rentalRegistrationMonths"> & Partial<CountryProfile["legal"]>;
@@ -127,6 +207,7 @@ function withDefaults(e: CountryEntry): CountryProfile {
     legal: { rentalRegistrationMonths: null, ...e.legal },
     seo: { ogLocale: "en", postalWord: "Postcode", ...e.seo },
     payments: { upi: false, ...e.payments },
+    listing: listingWording(e.listing),
   };
 }
 
@@ -169,6 +250,7 @@ const ENTRIES: Record<CountryCode, CountryEntry> = {
       postalExample: "201301",
     },
     legal: { rera: true, rentalAgreement: true, rentalRegistrationMonths: 12 },
+    listing: { preset: "local" },
     features: ALL_FEATURES,
     seo: { urlPrefix: "", hreflang: "en-IN", defaultCity: "New Delhi", popularCities: [], ogLocale: "en_IN", postalWord: "Pincode" },
     payments: { taxLabel: "GST", upi: true },

@@ -1,4 +1,5 @@
 import { cdnImageUrl } from "@/config/cdn";
+import { bedLabel, countryOfCurrency, displayWord } from "@/lib/countryWords";
 import { isCoworkingListing, summarizePlans, unitLabel } from "@/features/coworking/model";
 import type { PropertySearchItem } from "@/types/propertySearch.types";
 import type { ResultCardProps } from "./resultCardTypes";
@@ -90,7 +91,7 @@ const decisionDetails = (item: PropertySearchItem): string[] => {
     );
   } else {
     details.push(
-      item.bedrooms ? `${item.bedrooms} BHK` : null,
+      item.bedrooms ? bedLabel(item.bedrooms, countryOfCurrency(item.currencyCode)) : null,
       area(item),
       listingType === "RENT" && item.deposit ? `${shortMoney(item.deposit, item.currencyCode)} deposit` : null,
       item.furnishing && readable(item.furnishing),
@@ -125,11 +126,13 @@ export function toResultCardProps(item: PropertySearchItem): ResultCardProps {
     bedrooms: item.bedrooms,
     bathrooms: item.bathrooms,
     // Most specific first: "Commercial Shops" beats "Retail".
-    type:
+    type: displayWord(
       item.propertySubCategory?.name ||
-      item.propertySubCategoryName ||
-      item.propertySubType?.name ||
-      item.propertySubTypeName || item.propertyType?.name || item.propertyTypeName,
+        item.propertySubCategoryName ||
+        item.propertySubType?.name ||
+        item.propertySubTypeName || item.propertyType?.name || item.propertyTypeName,
+      countryOfCurrency(item.currencyCode),
+    ),
     listingType: item.listingType,
     resCom: item.resCom,
     decisionDetails: decisionDetails(item),

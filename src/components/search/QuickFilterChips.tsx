@@ -1,5 +1,7 @@
 "use client";
 
+import { displayWord } from "@/lib/countryWords";
+import { getSelectedCountry } from "@/lib/country/countryStore";
 import React from "react";
 import { SlidersHorizontal, ChevronDown } from "lucide-react";
 import { Chip } from "./Chip";
@@ -114,7 +116,7 @@ export function QuickFilterChips({ state, onOpenFilters }: Props) {
             selected={!!active}
             onClick={() => onOpenFilters(section.key)}
           >
-            {active ?? DEFAULT_LABELS[section.key] ?? section.title}
+            {displayWord(active ?? DEFAULT_LABELS[section.key] ?? section.title, getSelectedCountry())}
             <ChevronDown className="h-3.5 w-3.5 opacity-50" />
           </Chip>
         );

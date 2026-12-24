@@ -1,5 +1,7 @@
 "use client";
 
+import { displayWord } from "@/lib/countryWords";
+import { getSelectedCountry } from "@/lib/country/countryStore";
 import React from "react";
 import { X } from "lucide-react";
 import {
@@ -39,11 +41,11 @@ export function AppliedChips({
         <button
           key={chip.id}
           type="button"
-          aria-label={`Remove ${chip.label}`}
+          aria-label={`Remove ${displayWord(chip.label, getSelectedCountry())}`}
           onClick={() => onChange(chip.remove(state))}
           className="group inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white py-1 pl-3 pr-2 text-[13px] font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-slate-600 dark:hover:bg-slate-700"
         >
-          {chip.label}
+          {displayWord(chip.label, getSelectedCountry())}
           <X className="h-3.5 w-3.5 text-slate-400 transition group-hover:text-slate-700 dark:group-hover:text-slate-200" />
         </button>
       ))}

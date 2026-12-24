@@ -1,6 +1,7 @@
 /**
  * Declarative config for the property-search filter UI.
  */
+import { displayWord } from "@/lib/countryWords";
 import {
   propertySubTypes,
   commercialPropertyCategories,
@@ -432,7 +433,23 @@ export function filterSectionsFor(intent: IntentKey, refine?: Pick<RefineState, 
     });
   }
 
-  return sections;
+  // Shown words in the portal country's terms ("Bed", "Studio" outside India); values stay as they are.
+  const cc = portalCountry().code;
+  return sections.map((s) => {
+    const o = s as { title: string; options?: { value: string; label: string }[] };
+    return {
+      ...s,
+      title: displayWord(o.title, cc),
+      // Two values that read the same there ("1 RK" and "Studio" -> "Studio") show once; search treats them alike.
+      ...(o.options
+        ? {
+            options: o.options
+              .map((x) => ({ ...x, label: displayWord(x.label, cc) }))
+              .filter((x, i, all) => all.findIndex((y) => y.label === x.label) === i),
+          }
+        : {}),
+    } as FilterSection;
+  });
 }
 
 export const CLIENT_REFINE_HINT =

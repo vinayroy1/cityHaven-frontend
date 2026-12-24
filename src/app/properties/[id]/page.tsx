@@ -1,4 +1,5 @@
 import React, { cache } from "react";
+import { bedLabel, displayWord } from "@/lib/countryWords";
 import { CoworkingPlansCard } from "./components/CoworkingPlansCard";
 import { unitLabel, type CoworkingPlan } from "@/features/coworking/model";
 import type { Metadata } from "next";
@@ -176,6 +177,19 @@ const normalizeR2Url = (url?: string | null): string => {
   return cdnImageUrl(url);
 };
 
+/** Type names in the listing country's words ("Warehouse" for "Godown" outside India); India unchanged. */
+function inLocalWords(p: PropertyDetails): PropertyDetails {
+  const cc = p.countryCode;
+  const sub = p.propertySubType?.name;
+  const type = p.propertyType?.name;
+  if (displayWord(sub, cc) === sub && displayWord(type, cc) === type) return p;
+  return {
+    ...p,
+    ...(p.propertySubType ? { propertySubType: { ...p.propertySubType, name: displayWord(sub, cc) } } : {}),
+    ...(p.propertyType ? { propertyType: { ...p.propertyType, name: displayWord(type, cc) } } : {}),
+  } as PropertyDetails;
+}
+
 const getProperty = cache(async (id: string): Promise<PropertyDetails | null> => {
   try {
     const rawEndpoint = API_ENDPOINTS.propertyListing.update(id);
@@ -189,7 +203,7 @@ const getProperty = cache(async (id: string): Promise<PropertyDetails | null> =>
     // for the whole revalidate window. A thrown error is not cached; the last good page stays.
     if (!response.ok) throw new Error(`property API responded ${response.status}`);
     const payload = (await response.json()) as { data?: PropertyDetails };
-    return payload.data ?? null;
+    return payload.data ? inLocalWords(payload.data) : null;
   } catch (error) {
     console.error(`[getProperty] Failed to fetch property ${id}:`, error);
     throw error;
@@ -325,7 +339,7 @@ function buildQuickFacts(property: PropertyDetails): QuickFact[] {
   } else if (property.bedrooms || property.bathrooms || property.balconies) {
     facts.push({
       label: "Configuration",
-      value: [property.bedrooms ? `${property.bedrooms} BHK` : null, property.bathrooms ? `${property.bathrooms} Bath` : null]
+      value: [property.bedrooms ? bedLabel(property.bedrooms, property.countryCode) : null, property.bathrooms ? `${property.bathrooms} Bath` : null]
         .filter(Boolean)
         .join(" · "),
       hint: property.balconies ? `${property.balconies} ${property.balconies === 1 ? "balcony" : "balconies"}` : "Room details",
@@ -680,11 +694,11 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
     : (property.sharingCapacity ? `${property.sharingCapacity} Sharing Room` : property.propertySubType?.name ?? "PG");
 
   const fallbackTitle = isPg
-    ? `${pgRoomType} in ${property.locality ?? property.cityName ?? "India"}`
-    : `${property.bedrooms ? `${property.bedrooms} BHK ` : ""}${property.propertySubType?.name ?? property.propertyType?.name ?? "Property"} in ${property.locality ?? property.cityName ?? "India"}`;
+    ? `${pgRoomType} in ${property.locality ?? property.cityName ?? getCountry(property.countryCode).name}`
+    : `${property.bedrooms ? `${bedLabel(property.bedrooms, property.countryCode)} ` : ""}${property.propertySubType?.name ?? property.propertyType?.name ?? "Property"} in ${property.locality ?? property.cityName ?? getCountry(property.countryCode).name}`;
 
   const rawTitle = property.title || fallbackTitle;
-  const title = isPg ? rawTitle.replace(/^1\s*BHK\s*[-–·,]?\s*/i, "") : rawTitle;
+  const title = isPg ? rawTitle.replace(/^1\s*(?:BHK|Bed)\s*[-–·,]?\s*/i, "") : rawTitle;
   const location = compact([property.subLocality, property.localityRef?.name ?? property.locality, property.city?.name ?? property.cityName]);
   const price = headlinePrice(property);
   const area = getArea(property);
@@ -750,10 +764,10 @@ export default async function PropertyDetailPage({ params }: { params: Promise<{
 
   const fallbackTitle = isPg
     ? `${pgRoomType} in ${property.locality ?? property.cityName ?? "Awasio"}`
-    : `${property.bedrooms ? `${property.bedrooms} BHK ` : ""}${property.propertySubType?.name ?? property.propertyType?.name ?? "Property"} in ${property.locality ?? property.cityName ?? "Awasio"}`;
+    : `${property.bedrooms ? `${bedLabel(property.bedrooms, property.countryCode)} ` : ""}${property.propertySubType?.name ?? property.propertyType?.name ?? "Property"} in ${property.locality ?? property.cityName ?? "Awasio"}`;
 
   const rawTitle = property.title || fallbackTitle;
-  const title = isPg ? rawTitle.replace(/^1\s*BHK\s*[-–·,]?\s*/i, "") : rawTitle;
+  const title = isPg ? rawTitle.replace(/^1\s*(?:BHK|Bed)\s*[-–·,]?\s*/i, "") : rawTitle;
 
   const price = headlinePrice(property);
   const area = getArea(property);

@@ -1,5 +1,6 @@
 "use client";
 
+import { bedLabel, displayWord } from "@/lib/countryWords";
 import React from "react";
 import { Bath, BedDouble, Calendar, Heart, Loader2, MapPin, Phone, Ruler } from "lucide-react";
 import { WhatsAppIcon } from "@/components/common/WhatsAppShareButton";
@@ -101,11 +102,11 @@ const SPEC_CHIP =
   "inline-flex shrink-0 items-center gap-1 rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300";
 
 /** Owner titles are sometimes one word ("flat"): then lead with the facts, "3 BHK Apartment". */
-function cardHeadline(title: string, bedrooms?: number | null, type?: string | null, isPg?: boolean) {
+function cardHeadline(title: string, bedrooms?: number | null, type?: string | null, isPg?: boolean, cc?: string) {
   const clean = title.trim();
   const thin = clean.length < 12 || !/[A-Z0-9]/.test(clean) || /^(flat|house|home|property|room|plot|shop|office|apartment|villa)s?$/i.test(clean);
   if (thin) {
-    const facts = [!isPg && bedrooms ? `${bedrooms} BHK` : null, type || null].filter(Boolean).join(" ");
+    const facts = [!isPg && bedrooms ? bedLabel(bedrooms, cc) : null, displayWord(type, cc) || null].filter(Boolean).join(" ");
     if (facts) return facts;
   }
   return clean.charAt(0).toUpperCase() + clean.slice(1);
@@ -158,13 +159,15 @@ export function ResultCardSummary({
   uniformContact = false,
 }: ResultCardSummaryProps) {
   const isPg = listingType?.toUpperCase() === "PG";
+  // The listing's country, from its price ("$2,500" -> outside India): its own words, "3 Bed" / "3 BHK".
+  const cc = countryFromPriceText(price);
   const saleLabel =
     listingType?.toUpperCase() === "SELL" && saleType ? (saleType === "NEW_BOOKING" ? "New booking" : "Resale") : null;
   const displayTitle = compact
     ? (title || "Property listing")
         .replace(/\s+for\s+(?:sale|rent|lease)\s+in\s+.+$/i, "")
         .replace(/\s+in\s+[^,]+(?:,.*)?$/i, "")
-        .replace(/^\d+\s+BHK\s+/i, "")
+        .replace(/^\d+\s+(?:BHK|Bed)\s+/i, "")
         .trim()
     : title || "Property listing";
   const compactArea = area
@@ -172,7 +175,7 @@ export function ResultCardSummary({
     .trim();
 
   if (compact) {
-    const headline = cardHeadline(displayTitle, bedrooms, type, isPg);
+    const headline = cardHeadline(displayTitle, bedrooms, type, isPg, cc);
     const place = dedupePlace(subtitle);
     const perSqft = listingType?.toUpperCase() === "SELL" ? pricePerSqft(price, compactArea) : null;
     const kicker = [owner ? `By ${owner}` : null, saleLabel].filter(Boolean).join(" · ");
@@ -207,7 +210,7 @@ export function ResultCardSummary({
           {!isPg && bedrooms != null && bedrooms > 0 && (
             <span className={SPEC_CHIP}>
               <BedDouble className="h-3 w-3 text-slate-400" aria-hidden />
-              {bedrooms} BHK
+              {bedLabel(bedrooms, cc)}
             </span>
           )}
           {bathrooms != null && bathrooms > 0 && (
@@ -284,7 +287,7 @@ export function ResultCardSummary({
         {!isPg && bedrooms != null && bedrooms > 0 && (
           <span className="inline-flex items-center gap-1.5 rounded-md bg-zinc-50 px-2 py-1.5 dark:bg-slate-800/80 sm:px-2.5">
             <BedDouble className="h-3.5 w-3.5 text-zinc-400" />
-            {bedrooms} BHK
+            {bedLabel(bedrooms, cc)}
           </span>
         )}
         {bathrooms != null && bathrooms > 0 && (

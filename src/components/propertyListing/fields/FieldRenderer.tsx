@@ -20,6 +20,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/components/ui/utils";
 import { evaluateCondition } from "@/features/propertyListing/formConfig/conditions";
 import { areaUnitOptions, monthOptions } from "@/features/propertyListing/formConfig/options";
+import { localizeField } from "@/features/propertyListing/formConfig/terms";
 import type { FieldConfig, FormValues, Option } from "@/features/propertyListing/formConfig/types";
 import { suggestDescription, suggestTitle } from "@/features/propertyListing/formConfig/derive";
 import type { PropertyListingFormValues } from "@/types/propertyListing.types";
@@ -134,9 +135,15 @@ export function FieldRenderer({ field: rawField, values }: Props) {
   const form = useFormContext();
   // Labels in the form config say "({currency})": show the listing country's currency.
   const country = getCountry((values as any)?.location?.countryCode);
-  const field = rawField.label?.includes(CURRENCY_TOKEN)
-    ? { ...rawField, label: currencyLabel(rawField.label, country.code) }
-    : rawField;
+  // …and the listing country's wording (Bed / House / Warehouse outside India; India reads as written).
+  const savedValue = get(values, rawField.id);
+  const localized = React.useMemo(
+    () => localizeField(rawField, country.code, savedValue),
+    [rawField, country.code, savedValue],
+  );
+  const field = localized.label?.includes(CURRENCY_TOKEN)
+    ? { ...localized, label: currencyLabel(localized.label, country.code) }
+    : localized;
 
   // A single-choice answer whose option is no longer offered (e.g. "Co-working operator" after
   // switching to a shop) is cleared, so the form never saves a choice the poster can't see.

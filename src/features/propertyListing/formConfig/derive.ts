@@ -5,10 +5,11 @@ import { PROPERTY_SUBTYPES } from "@/constants/backend-schema";
 import { COWORKING_SUBCATEGORY_SLUG, hoursLine, inclusionLabel, monthlySeatPrice, summarizePlans } from "@/features/coworking/model";
 import type { PropertyListingFormValues } from "@/types/propertyListing.types";
 import { getCountry } from "@/config/countries";
+import { localTypeName, term } from "./terms";
 import { formatMoney, formatMoneyShort, moneyPrefix } from "@/lib/money";
 
-const subTypeName = (slug?: string) =>
-  PROPERTY_SUBTYPES.find((s) => s.slug === slug)?.name ?? "Property";
+const subTypeName = (slug?: string, countryCode?: string) =>
+  localTypeName(slug, countryCode, PROPERTY_SUBTYPES.find((s) => s.slug === slug)?.name ?? "Property");
 
 /** e.g. "3 BHK", "Studio", "Plot", "Office", "2 Sharing in Student Lodge". */
 export function deriveConfiguration(v: PropertyListingFormValues): string {
@@ -30,9 +31,10 @@ export function deriveConfiguration(v: PropertyListingFormValues): string {
     const share = v.details?.sharingType ? `${v.details.sharingType} Bed` : "Bed";
     return `${share} in ${accType}`;
   }
-  if (v.context.resCom === "COMMERCIAL") return subTypeName(slug);
+  const cc = v.location?.countryCode;
+  if (v.context.resCom === "COMMERCIAL") return subTypeName(slug, cc);
   const beds = v.details.bedrooms;
-  return beds ? `${beds}${beds >= 6 ? "+" : ""} BHK` : subTypeName(slug);
+  return beds ? `${beds}${beds >= 6 ? "+" : ""} ${term("bedroomUnit", cc, "BHK")}` : subTypeName(slug, cc);
 }
 
 const listingVerb: Record<string, string> = { SELL: "for Sale", RENT: "for Rent", PG: "for Stay" };
@@ -40,7 +42,7 @@ const listingVerb: Record<string, string> = { SELL: "for Sale", RENT: "for Rent"
 /** e.g. "3 BHK Apartment for Rent in Whitefield, Bengaluru". */
 export function suggestTitle(v: PropertyListingFormValues): string {
   const config = isCoworkingForm(v) ? "" : deriveConfiguration(v);
-  const name = isCoworkingForm(v) ? "Co-working Space" : subTypeName(v.context.propertySubTypeSlug);
+  const name = isCoworkingForm(v) ? "Co-working Space" : subTypeName(v.context.propertySubTypeSlug, v.location?.countryCode);
   const verb = listingVerb[v.context.listingType] ?? "";
   const sectorStr = v.location?.sectorNumber
     ? v.location.sectorNumber.toLowerCase().startsWith("sector")
@@ -73,7 +75,7 @@ export function suggestDescription(v: PropertyListingFormValues): string {
   const sym = moneyPrefix(country.code);
   const num = (n: number) => n.toLocaleString(country.locale);
   const slug = v.context.propertySubTypeSlug ?? "";
-  const typeName = subTypeName(slug);
+  const typeName = subTypeName(slug, country.code);
   const verb = listingVerb[v.context.listingType] ?? "for Sale";
   const isPlotOrLand = slug.includes("plot-land") || v.context.propertyTypeSlug === "plot-land";
   const isCommercial = v.context.resCom === "COMMERCIAL";
