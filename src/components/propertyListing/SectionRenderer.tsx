@@ -8,6 +8,7 @@ import { evaluateCondition } from "@/features/propertyListing/formConfig/conditi
 import type { FormValues, SectionConfig } from "@/features/propertyListing/formConfig/types";
 import { isFieldFilled } from "@/features/propertyListing/formConfig/validation";
 import { FieldRenderer } from "./fields/FieldRenderer";
+import { AREA_TYPE_IDS, AreaPicker } from "./AreaPicker";
 import { sectionCard } from "./theme";
 
 const FULL_WIDTH_TYPES = new Set(["textarea", "chip-radio", "chip-multi", "chip-add", "chip-flags", "media", "price", "brokerage", "coworking-plans"]);
@@ -33,6 +34,11 @@ export function SectionRenderer({
     (f) => f.required || (f.requiredWhen ? evaluateCondition(values, f.requiredWhen) : false),
   );
   const missingInThisSection = requiredFields.filter((f) => !isFieldFilled(values, f.id));
+  // "Any one of these" sections count as mandatory when their condition holds.
+  const requireAnyOn = section.requireAny === true || (typeof section.requireAny === "object" && evaluateCondition(values, section.requireAny));
+  const anyFilled = visibleFields.some((f) => isFieldFilled(values, f.id));
+  // Building areas: one "Property area" box with a type picker instead of three optional boxes.
+  const areaFields = visibleFields.filter((f) => AREA_TYPE_IDS.includes(f.id));
   // Photos live in meta.draftState (not the field value): at least one is required to publish.
   const isPhotoSection = visibleFields.some((f) => f.type === "media");
   const photoAdded = ((values as { meta?: { draftState?: { mediaUploads?: Array<{ type?: string; error?: string }> } } }).meta?.draftState?.mediaUploads ?? [])
@@ -68,6 +74,16 @@ export function SectionRenderer({
                       Mandatory · min 1 photo
                     </span>
                   )
+                ) : requireAnyOn ? (
+                  anyFilled ? (
+                    <span className="rounded-full border border-emerald-200/90 bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300">
+                      ✓ Mandatory filled
+                    </span>
+                  ) : (
+                    <span className="rounded-full border border-amber-200/90 bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">
+                      Mandatory
+                    </span>
+                  )
                 ) : requiredFields.length === 0 ? (
                   <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-500 dark:bg-slate-800 dark:text-slate-400">
                     Optional section
@@ -82,7 +98,7 @@ export function SectionRenderer({
                   </span>
                 )}
               </div>
-              {section.requiredHint &&
+              {section.requiredHint && areaFields.length === 0 &&
                 (typeof section.requireAny !== "object" || evaluateCondition(values, section.requireAny)) && (
                 <p className="mt-0.5 text-sm font-medium text-rose-500">{section.requiredHint}</p>
               )}
@@ -115,6 +131,14 @@ export function SectionRenderer({
           )}
         >
           {visibleFields.map((field, i) => {
+            if (areaFields.length && AREA_TYPE_IDS.includes(field.id)) {
+              if (field.id !== areaFields[0].id) return null;
+              return (
+                <div key="area-picker" id={`field-container-${field.id}`} className={cn(section.mobileColumns === 2 ? "col-span-2" : "sm:col-span-2", "min-w-0")}>
+                  <AreaPicker fields={areaFields} values={values} required={requireAnyOn} />
+                </div>
+              );
+            }
             // Furnishing items: one dense block of tiles instead of a tall column of counters.
             if (field.tile) {
               if (visibleFields[i - 1]?.tile) return null;
