@@ -133,7 +133,7 @@ const pricingAmenitiesBase: StepConfig = {
           type: "price",
           required: true,
           perUnitField: "pricing.pricePerSqFt",
-          visibleWhen: preset("priceIsSell"),
+          visibleWhen: preset("priceIsSell"), // full row: it has a per-sq.ft. box beside it
         },
         {
           id: "pricing.price",
@@ -142,6 +142,7 @@ const pricingAmenitiesBase: StepConfig = {
           type: "price",
           required: true,
           visibleWhen: preset("priceIsRent"),
+          halfWidth: true,
         },
         {
           id: "pricing.price",
@@ -150,6 +151,7 @@ const pricingAmenitiesBase: StepConfig = {
           type: "price",
           required: true,
           visibleWhen: preset("priceIsPgBed"),
+          halfWidth: true,
         },
         {
           id: "pricing.price",
@@ -158,6 +160,7 @@ const pricingAmenitiesBase: StepConfig = {
           type: "price",
           required: true,
           visibleWhen: preset("priceIsPgRoom"),
+          halfWidth: true,
         },
         { id: "pricing.priceNegotiable", label: "Price negotiable", type: "checkbox" },
         { id: "pricing.allInclusivePrice", label: "All-inclusive price", type: "checkbox", visibleWhen: preset("isSell") },
@@ -221,7 +224,47 @@ const pricingAmenitiesBase: StepConfig = {
       group: "more",
       collapsible: true,
       defaultCollapsed: false,
+      visibleWhen: preset("isNotPG"),
       fields: amenityGroups,
+    },
+    {
+      id: "pg-included",
+      title: "What's included",
+      description: "Tap what tenants get. All optional.",
+      group: "more",
+      collapsible: true,
+      defaultCollapsed: false,
+      visibleWhen: preset("isPG"),
+      fields: [
+        {
+          id: AMENITY_ID,
+          hideOptionalTag: true,
+          label: "Services",
+          type: "chip-multi",
+          options: pick(
+            ["internet-wifi-connectivity", "water-purifier", "24x7-water", "maintenance-staff", "security-personnel", "security-fire-alarm", "visitor-parking", "fitness-centre-gym", "centrally-air-conditioned"],
+            {
+              "internet-wifi-connectivity": "Wi-Fi",
+              "water-purifier": "RO water",
+              "24x7-water": "24x7 water",
+              "maintenance-staff": "Housekeeping",
+              "security-personnel": "Security guard",
+              "security-fire-alarm": "Fire safety",
+              "visitor-parking": "Parking",
+              "fitness-centre-gym": "Gym",
+              "centrally-air-conditioned": "Central AC",
+            },
+          ),
+        },
+        {
+          id: AMENITY_ID,
+          hideOptionalTag: true,
+          label: "Power backup",
+          type: "chip-multi",
+          exclusive: true,
+          options: pick(["full-power-backup", "partial-power-backup", "no-power-backup"]),
+        },
+      ],
     },
   ],
 };

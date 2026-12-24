@@ -484,14 +484,15 @@ export function FieldRenderer({ field: rawField, values }: Props) {
           <div className={chipGrid(options)}>
             {options.map((o) => {
               const path = String(o.value);
-              const active = get(values, path) === true;
+              const raw = get(values, path);
+              const active = field.numericFlags ? Number(raw) > 0 : raw === true;
               return (
                 <Chip
                   key={path}
                   active={active}
                   disabled={disabled || optDisabled(o)}
                   onClick={() => {
-                    form.setValue(path, !active, { shouldDirty: true });
+                    form.setValue(path, field.numericFlags ? (active ? 0 : 1) : !active, { shouldDirty: true });
                     if (field.anyFlagPath) {
                       const anyOn = options.some((x) => (String(x.value) === path ? !active : get(form.getValues(), String(x.value)) === true));
                       form.setValue(field.anyFlagPath, anyOn, { shouldDirty: true });
@@ -803,7 +804,7 @@ function PriceField({
 
   return (
     <div className="space-y-2">
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className={cn("grid gap-3", field.perUnitField && "sm:grid-cols-2")}>
         <Controller
           name={field.id}
           control={form.control}

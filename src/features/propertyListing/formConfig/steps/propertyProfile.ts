@@ -237,8 +237,21 @@ const allProfileSections: StepConfig["sections"] = [
           tile: true,
           min: 0,
           max: 20,
-          visibleWhen: { field: "amenities.furnishing", in: item.modes },
+          visibleWhen: { and: [preset("isNotPG"), { field: "amenities.furnishing", in: item.modes }] },
         })),
+        {
+          // PG: tenants rent a bed / room, so "what's in the room" chips, not counts of chimneys.
+          id: "amenities.furnishingDetails",
+          label: "In the room",
+          type: "chip-flags",
+          numericFlags: true,
+          hideOptionalTag: true,
+          visibleWhen: { and: [preset("isPG"), { field: "amenities.furnishing", in: ["SEMI_FURNISHED", "FULLY_FURNISHED"] }] },
+          options: [
+            ["bed", "Bed"], ["wardrobe", "Wardrobe"], ["ac", "AC"], ["geyser", "Geyser"], ["fans", "Fan"],
+            ["lights", "Lights"], ["refrigerator", "Fridge"], ["tv", "TV"], ["washingMachine", "Washing machine"],
+          ].map(([key, label]) => ({ value: `amenities.furnishingDetails.${key}`, label })),
+        },
       ],
     },
 

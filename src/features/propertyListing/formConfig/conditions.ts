@@ -137,7 +137,7 @@ export const predicates: Record<string, Predicate> = {
   showMultiFloor: (v) => subType(v) === "independent-builder-floor",
   showStaircases: (v) => isOffice(v) || isStandaloneHome(v),
   showOpenSides: (v) => isPlot(v) || isStandaloneHome(v) || isShopCategory(v),
-  showPropertyFacing: (v) => isResidential(v) || isHospitality(v) || isPG(v) || isPlot(v),
+  showPropertyFacing: (v) => isResidential(v) || isHospitality(v) || isPlot(v), // not PG: tenants rent a bed, not a facing
   showWidthOfFacingRoad: (v) => isPlot(v) || isShopCategory(v),
 
   showFurnishing,
@@ -149,7 +149,7 @@ export const predicates: Record<string, Predicate> = {
   // ---- Construction & legal (listing-type aware) ----
   showLegal,
   showLegalOrPlot: (v) => showLegal(v) || isPlot(v),
-  showAvailabilityStatus: (v) => (isSell(v) || isPG(v)) && !isPlot(v),
+  showAvailabilityStatus: (v) => isSell(v) && !isPlot(v),
   showAvailableFrom: (v) => (isRent(v) || isPG(v)) && !isPlot(v),
   showConstructionType: (v) => isSell(v) && !isPlot(v),
   showAgeOfProperty: (v) => !isPlot(v) && (isResidential(v) || isCommercial(v) || isHospitality(v)),

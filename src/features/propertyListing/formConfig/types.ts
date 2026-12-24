@@ -92,6 +92,10 @@ export type FieldConfig = {
   resetOnHide?: boolean;
   /** chip-flags: also set this yes/no field to whether any chip is on (e.g. parkingAvailable). */
   anyFlagPath?: string;
+  /** chip-flags: store 1 / 0 instead of true / false (e.g. furnishing counts). */
+  numericFlags?: boolean;
+  /** Take half the row on desktop even if the type is normally full width (e.g. price + "negotiable" side by side). */
+  halfWidth?: boolean;
   /** chip-add: label shown on the add pill ("Pooja Room" -> "+ Pooja Room"). */
   meta?: Record<string, unknown>;
 };

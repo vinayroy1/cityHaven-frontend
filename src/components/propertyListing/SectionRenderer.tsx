@@ -140,7 +140,7 @@ export function SectionRenderer({
               key={`${field.id}:${i}`}
               id={`field-container-${field.id}`}
               className={cn(
-                FULL_WIDTH_TYPES.has(field.type)
+                FULL_WIDTH_TYPES.has(field.type) && !field.halfWidth
                   ? section.mobileColumns === 2
                     ? "col-span-2"
                     : "sm:col-span-2"
@@ -148,6 +148,8 @@ export function SectionRenderer({
                     field.type === "toggle" && section.mobileColumns === 2
                     ? "col-span-2 sm:col-span-1"
                     : undefined,
+                // A checkbox right after a half-width price sits beside it on desktop, centred on the input.
+                field.type === "checkbox" && visibleFields[i - 1]?.halfWidth && "sm:self-center",
                 "min-w-0 transition-all duration-300 rounded-xl",
               )}
             >
