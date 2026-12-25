@@ -8,6 +8,7 @@ import { usePathname } from "next/navigation";
 import { Gift, X } from "lucide-react";
 import { isPendingVerification, requestVerifyAccount, verifyCodeSentTo } from "@/lib/quickSignup";
 import { isListingFlowPath } from "@/lib/listingFormPath";
+import { useQuickSignupCredits } from "@/features/billing/useQuickSignupCredits";
 
 const DISMISS_KEY = "awasio_verify_bar_dismissed";
 const HIDDEN_ON = ["/login", "/auth"];
@@ -17,6 +18,7 @@ export function VerifyAccountBar() {
   const [pending, setPending] = useState(false);
   const [dismissed, setDismissed] = useState(true);
   const [codeTo, setCodeTo] = useState<string | null>(null);
+  const { extraText } = useQuickSignupCredits();
 
   useEffect(() => {
     const sync = () => {
@@ -50,7 +52,7 @@ export function VerifyAccountBar() {
           {codeTo ? "Enter your verification code" : "Verify your email"}
         </span>
         <span className="block truncate text-xs text-slate-600 dark:text-slate-400">
-          {codeTo ? `Sent to ${codeTo}. Get 975 more free credits.` : "Get 975 more free credits. Takes a minute."}
+          {codeTo ? `Sent to ${codeTo}. Get ${extraText} more free credits.` : `Get ${extraText} more free credits. Takes a minute.`}
         </span>
       </button>
       <button type="button" onClick={close} aria-label="Dismiss" className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">

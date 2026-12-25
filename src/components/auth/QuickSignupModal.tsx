@@ -30,6 +30,7 @@ import {
   type VerifyRequest,
 } from "@/lib/quickSignup";
 import { useActionPrice } from "@/features/billing/useActionPrice";
+import { useQuickSignupCredits } from "@/features/billing/useQuickSignupCredits";
 
 type Mode = "signup" | "login" | "verify";
 type ApiResult<T> = { ok: boolean; data?: T; code?: string; message?: string };
@@ -84,15 +85,15 @@ const PHONE_COUNTRIES = [...COUNTRY_LIST].sort((a, b) =>
 );
 
 
-const VERIFY_COPY: Record<NonNullable<VerifyRequest["reason"]>, string> = {
+const verifyCopy = (totalText: string): Record<NonNullable<VerifyRequest["reason"]>, string> => ({
   DAILY_LIMIT: "You've viewed today's free contacts. Verify your account to keep going.",
   CREDITS: "Your starter credits are used up. Verify to add the rest of your free credits.",
   ACTION: "Verify your account to continue. It takes a minute.",
-  PROMPT: "Verify your email to unlock your full 1,000 free credits.",
-};
+  PROMPT: `Verify your email to unlock your full ${totalText} free credits.`,
+});
 
 export function QuickSignupModal() {
-  const starter = useActionPrice("QUICK_SIGNUP_BONUS", { credits: 25, days: 0 }).credits;
+  const { starter, extraText, totalText } = useQuickSignupCredits();
   const unlock = useActionPrice("CONTACT_UNLOCK", { credits: 20, days: 0 }).credits;
   const starterContacts = Math.floor(starter / Math.max(1, unlock));
   const pathname = usePathname();
@@ -306,7 +307,7 @@ export function QuickSignupModal() {
         : codeSentTo
           ? forListing || verifyReason === "ACTION"
             ? "Verify & continue"
-            : "Verify & get 1,000 credits"
+            : `Verify & get ${totalText} credits`
           : "Send code";
 
   return (
@@ -330,8 +331,8 @@ export function QuickSignupModal() {
                 (justSignedUp
                   ? forListing
                     ? `We sent a 6-digit code to ${codeSentTo}. Verify now, or later: it's needed before your listing goes live.`
-                    : `We sent a 6-digit code to ${codeSentTo}. Verify now to get 1,000 free credits.`
-                  : VERIFY_COPY[verifyReason || "PROMPT"])}
+                    : `We sent a 6-digit code to ${codeSentTo}. Verify now to get ${totalText} free credits.`
+                  : verifyCopy(totalText)[verifyReason || "PROMPT"])}
             </p>
           </div>
         </div>
@@ -402,7 +403,7 @@ export function QuickSignupModal() {
             {!forListing && (
             <div className="rounded-2xl border border-amber-300 bg-gradient-to-r from-amber-50 to-rose-50 px-3 py-2.5 dark:border-amber-800/70 dark:from-amber-950/40 dark:to-rose-950/30">
               <p className="flex items-center gap-1.5 text-sm font-bold text-amber-900 dark:text-amber-200">
-                <Gift className="h-4 w-4 shrink-0" /> Verify your email, get 1,000 free credits
+                <Gift className="h-4 w-4 shrink-0" /> Verify your email, get {totalText} free credits
               </p>
               <p className="mt-0.5 text-xs text-amber-800/90 dark:text-amber-300/90">
                 Without verifying: {starter} credits, enough for {starterContacts} {starterContacts === 1 ? "contact" : "contacts"}. Limited-time signup offer.
@@ -437,7 +438,7 @@ export function QuickSignupModal() {
           <>
 {!justSignedUp && (
             <div className="flex items-center gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">
-              <Gift className="h-4 w-4 shrink-0" /> Get 975 more free credits when you verify
+              <Gift className="h-4 w-4 shrink-0" /> Get {extraText} more free credits when you verify
             </div>
             )}
             <label className="block space-y-1.5">
@@ -515,7 +516,7 @@ export function QuickSignupModal() {
                 toast.success(
                   forListing
                     ? "Account created. Verify your email before publishing; the code is in your inbox."
-                    : "25 free credits added. Verify any time from the reminder to get the rest.",
+                    : `${starter} free credits added. Verify any time from the reminder to get the rest.`,
                 );
                 finish(true);
               }}
