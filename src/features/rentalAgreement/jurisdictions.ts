@@ -1,3 +1,4 @@
+// country-guard: india-only (Indian rental agreement rules)
 import { COUNTRIES, type CountryCode } from "@/config/countries";
 
 /**

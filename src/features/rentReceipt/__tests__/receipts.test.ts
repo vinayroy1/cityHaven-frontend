@@ -1,3 +1,4 @@
+// country-guard: india-only (rent receipts for Indian HRA claims)
 import { buildReceipts, financialYear, hraExemption, isValidPan, receiptHints, type ReceiptInput } from "../receipts";
 
 const base: ReceiptInput = {

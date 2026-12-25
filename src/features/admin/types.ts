@@ -337,10 +337,13 @@ export interface AdminDashboard {
   activeDisputes: number;
   totalDisputes: number;
   pendingRefunds: number;
+  /** Home currency (INR) only; revenueByCurrency has every currency, never added together. */
   revenue: number;
+  revenueByCurrency?: { currency: string; amount: number; count: number }[];
   ordersCount: number;
   activeFraud: number;
   activeAskingValue: number;
+  activeAskingValueByCurrency?: { currency: string; amount: number; count: number }[];
   avgQcHours: number | null;
   pendingQcPreview: { id: number; title: string; price: number; cityName: string; locality: string; ownerType: string }[];
   pendingOrgPreview: { id: number; name: string; ownerName: string; activePlan: string | null }[];

@@ -98,7 +98,7 @@ export const PRICING_UNIT_OPTIONS: Option[] = PRICING_UNITS.filter((u) => u.valu
 }));
 
 export const PRICE_MODE_OPTIONS: Option[] = [
-  { value: "STARTING_PRICE", label: "Show a starting price", description: "Clients see “from ₹X” on your card." },
+  { value: "STARTING_PRICE", label: "Show a starting price", description: "Clients see “from {symbol}X” on your card." },
   { value: "QUOTE_ONLY", label: "Custom quotation only", description: "Prices shown as “On request” after a site visit." },
 ];
 

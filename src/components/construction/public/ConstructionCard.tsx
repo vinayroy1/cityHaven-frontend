@@ -13,7 +13,7 @@ import {
 import {
   SECTOR_OPTIONS,
   SERVICE_OPTIONS,
-  TURNOVER_OPTIONS,
+  turnoverOptions,
   constructionProfilePath,
   formatCr,
   formatRate,
@@ -58,7 +58,7 @@ export function ConstructionCard({
     ? p.maxContractCr
       ? { k: "Largest contract", v: formatCr(p.maxContractCr, p.countryCode) }
       : p.turnoverBand
-        ? { k: "Annual turnover", v: label(TURNOVER_OPTIONS, p.turnoverBand) }
+        ? { k: "Annual turnover", v: label(turnoverOptions(p.countryCode), p.turnoverBand) }
         : { k: "Infrastructure", v: "Govt & private works" }
     : { k: p.quoteOnly ? "Pricing" : "Starting from", v: p.quoteOnly || !p.startingRate ? "Price on request" : formatRate(p.startingRate, p.countryCode) };
   return (

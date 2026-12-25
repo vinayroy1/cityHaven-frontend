@@ -1,12 +1,13 @@
 "use client";
 
+import { useCountryCode } from "@/lib/country/useCountry";
 import { SearchableSelect } from "@/components/propertyListing/SearchableSelect";
 import React from "react";
 import { Loader2, Pencil, Plus, Star, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/components/ui/utils";
 import { useDeleteConstructionProjectMutation, useSaveConstructionProjectMutation } from "@/features/construction/api";
-import { BUILDING_TYPE_OPTIONS, FLOOR_OPTIONS, PROJECT_STATUS_OPTIONS, SECTOR_OPTIONS, formatCr, label } from "@/features/construction/options";
+import { BUILDING_TYPE_OPTIONS, FLOOR_OPTIONS, PROJECT_STATUS_OPTIONS, SECTOR_OPTIONS, formatCr, label, projectValueUnits } from "@/features/construction/options";
 import type { BuildingType, ConstructionProject, Floors, InfraSector, ProjectStatus } from "@/features/construction/types";
 import { Field, PhotoUploader, inputCls, primaryBtn, secondaryBtn, textareaCls, toInt } from "./ui";
 import { DISPLAY_LOCALE } from "@/lib/locale";
@@ -14,7 +15,12 @@ import { DISPLAY_LOCALE } from "@/lib/locale";
 type Draft = Partial<ConstructionProject> & { title: string; images: string[] };
 const empty = (city: string): Draft => ({ title: "", city, images: [], isFeatured: false });
 
+/** A value saved in crore / lakh, shown in the country's unit (x per stored unit). */
+const inUnit = (stored: number | null | undefined, per: number) => (stored == null ? "" : String(Number((stored * per).toFixed(4))));
+const fromUnit = (typed: string, per: number) => (typed ? Number(typed.replace(/[^\d.]/g, "")) / per || null : null);
+
 function ProjectEditor({ initial, profileId, infra, onClose }: { initial: Draft; profileId: number; infra: boolean; onClose: () => void }) {
+  const units = projectValueUnits(useCountryCode());
   const [p, setP] = React.useState<Draft>(initial);
   const [error, setError] = React.useState<string | null>(null);
   const [save, { isLoading }] = useSaveConstructionProjectMutation();
@@ -60,8 +66,8 @@ function ProjectEditor({ initial, profileId, infra, onClose }: { initial: Draft;
             <Field label="Client / department" htmlFor="pj-client">
               <input id="pj-client" className={inputCls} maxLength={120} placeholder="e.g. NHAI, Bihar PWD" value={p.clientAuthority ?? ""} onChange={(e) => set("clientAuthority", e.target.value)} />
             </Field>
-            <Field label="Contract value (₹ crore)" htmlFor="pj-cv">
-              <input id="pj-cv" inputMode="decimal" className={inputCls} placeholder="e.g. 42.5" value={p.contractValueCr ?? ""} onChange={(e) => set("contractValueCr", e.target.value ? Number(e.target.value.replace(/[^\d.]/g, "")) || null : null)} />
+            <Field label={`Contract value (${units.contractLabel})`} htmlFor="pj-cv">
+              <input id="pj-cv" inputMode="decimal" className={inputCls} placeholder="e.g. 42.5" value={inUnit(p.contractValueCr, units.contractPerStored)} onChange={(e) => set("contractValueCr", fromUnit(e.target.value, units.contractPerStored))} />
             </Field>
             <Field label="City / district" htmlFor="pj-city">
               <input id="pj-city" className={inputCls} maxLength={80} value={p.city ?? ""} onChange={(e) => set("city", e.target.value)} />
@@ -93,8 +99,8 @@ function ProjectEditor({ initial, profileId, infra, onClose }: { initial: Draft;
             <Field label="Locality" htmlFor="pj-loc">
               <input id="pj-loc" className={inputCls} maxLength={120} value={p.locality ?? ""} onChange={(e) => set("locality", e.target.value)} />
             </Field>
-            <Field label="Approx. cost (₹ lakh)" htmlFor="pj-cost">
-              <input id="pj-cost" inputMode="decimal" className={inputCls} placeholder="e.g. 35" value={p.costLakhs ?? ""} onChange={(e) => set("costLakhs", e.target.value ? Number(e.target.value.replace(/[^\d.]/g, "")) || null : null)} />
+            <Field label={`Approx. cost (${units.costLabel})`} htmlFor="pj-cost">
+              <input id="pj-cost" inputMode="decimal" className={inputCls} placeholder="e.g. 35" value={inUnit(p.costLakhs, units.costPerStored)} onChange={(e) => set("costLakhs", fromUnit(e.target.value, units.costPerStored))} />
             </Field>
             <Field label="Time taken (months)" htmlFor="pj-dur">
               <input id="pj-dur" inputMode="numeric" className={inputCls} value={p.durationMonths ?? ""} onChange={(e) => set("durationMonths", toInt(e.target.value))} />
@@ -121,6 +127,7 @@ function ProjectEditor({ initial, profileId, infra, onClose }: { initial: Draft;
 }
 
 export function ProjectsPanel({ projects, profileId, city, infra = false }: { projects: ConstructionProject[]; profileId: number; city: string; infra?: boolean }) {
+  const panelCountry = useCountryCode();
   const [editing, setEditing] = React.useState<Draft | null>(null);
   const [remove, { isLoading: removing }] = useDeleteConstructionProjectMutation();
 
@@ -158,7 +165,7 @@ export function ProjectsPanel({ projects, profileId, city, infra = false }: { pr
               <div className="p-3">
                 <p className="truncate text-sm font-bold text-slate-900 dark:text-white">{pj.title}</p>
                 <p className="truncate text-xs text-slate-500">
-                  {(infra ? [pj.projectStatus === "ONGOING" ? "Ongoing" : "", pj.clientAuthority, formatCr(pj.contractValueCr), pj.city] : [label(FLOOR_OPTIONS, pj.floors), pj.builtUpSqft ? `${pj.builtUpSqft.toLocaleString(DISPLAY_LOCALE)} sq.ft` : "", pj.city]).filter(Boolean).join(" · ")}
+                  {(infra ? [pj.projectStatus === "ONGOING" ? "Ongoing" : "", pj.clientAuthority, formatCr(pj.contractValueCr, panelCountry), pj.city] : [label(FLOOR_OPTIONS, pj.floors), pj.builtUpSqft ? `${pj.builtUpSqft.toLocaleString(DISPLAY_LOCALE)} sq.ft` : "", pj.city]).filter(Boolean).join(" · ")}
                 </p>
                 <div className="mt-2 flex gap-2">
                   <button type="button" className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-rose-600" onClick={() => setEditing({ ...pj })}>

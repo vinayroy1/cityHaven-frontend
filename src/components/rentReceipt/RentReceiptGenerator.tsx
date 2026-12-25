@@ -1,4 +1,5 @@
 "use client";
+// country-guard: india-only (rent receipts for Indian HRA claims)
 
 import React from "react";
 import { AlertTriangle, CheckCircle2, Download, FileDown, Info, Loader2, Sparkles, Wand2 } from "lucide-react";

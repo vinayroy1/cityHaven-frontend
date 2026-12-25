@@ -1,4 +1,5 @@
 "use client";
+// country-guard: india-only (Indian bank home-loan offers)
 
 import React from "react";
 import { useRouter, useSearchParams } from "next/navigation";

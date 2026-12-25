@@ -1,5 +1,8 @@
 "use client";
 
+import { DEFAULT_COUNTRY, getCountryProfile } from "@/config/countries";
+import { formatMoney, formatMoneyShort } from "@/lib/money";
+import { formatPlanPrice } from "@/lib/billing/planPrice";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useAdmin } from "@/features/admin/adminStore";
@@ -18,9 +21,9 @@ import {
   TrendingUp,
   ShieldAlert,
 } from "lucide-react";
-import { DISPLAY_LOCALE } from "@/lib/locale";
 
 export default function AdminOverviewPage() {
+  const homeCurrency = getCountryProfile(DEFAULT_COUNTRY).money.currency;
   const mounted = useIsMounted();
   const { currentStaff } = useAdmin();
   const [dashboard, setDashboard] = useState<AdminDashboard | null>(null);
@@ -184,8 +187,12 @@ export default function AdminOverviewPage() {
             )}
           </div>
           <div className="text-2xl font-bold text-slate-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-300 transition">
-            ₹{(d?.revenue ?? 0).toLocaleString(DISPLAY_LOCALE)}
+            {formatMoney(d?.revenue ?? 0, DEFAULT_COUNTRY) || formatMoney(0, DEFAULT_COUNTRY)}
           </div>
+          {/* Other currencies are shown apart, never added to the home-currency total. */}
+          {(d?.revenueByCurrency ?? []).filter((r: { currency: string }) => r.currency !== homeCurrency).map((r: { currency: string; amount: number }) => (
+            <div key={r.currency} className="text-xs font-semibold text-slate-600 dark:text-slate-300">+ {formatPlanPrice(r.amount, r.currency)}</div>
+          ))}
           <div className="text-xs font-medium text-slate-600 dark:text-slate-400 mt-1 flex items-center justify-between">
             <span>Verified Revenue</span>
             <ArrowUpRight className="w-4 h-4 text-slate-400 group-hover:text-emerald-500 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
@@ -201,7 +208,7 @@ export default function AdminOverviewPage() {
         <div className="flex flex-wrap items-center gap-6 text-xs">
           <div>
             <div className="text-slate-400 text-[10px]">Live asking value:</div>
-            <div className="font-bold text-white text-sm">₹{((d?.activeAskingValue ?? 0) / 10000000).toFixed(2)} Cr</div>
+            <div className="font-bold text-white text-sm">{formatMoneyShort(d?.activeAskingValue ?? 0, DEFAULT_COUNTRY) || formatMoney(0, DEFAULT_COUNTRY)}</div>
           </div>
           <div className="hidden sm:block border-l border-slate-800 pl-6">
             <div className="text-slate-400 text-[10px]">Avg QC turnaround:</div>
@@ -257,7 +264,7 @@ export default function AdminOverviewPage() {
                       <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 flex items-center gap-2">
                         <span>{item.locality}, {item.cityName}</span>
                         <span>•</span>
-                        <span className="font-semibold text-slate-700 dark:text-slate-300">₹{(item.price / 100000).toFixed(1)} Lakh</span>
+                        <span className="font-semibold text-slate-700 dark:text-slate-300">{formatMoneyShort(item.price, (item as { currencyCode?: string | null }).currencyCode, { units: "long" })}</span>
                         <span>•</span>
                         <span className="font-mono text-sky-600 dark:text-sky-400">{item.ownerType}</span>
                       </div>

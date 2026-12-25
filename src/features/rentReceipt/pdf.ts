@@ -1,3 +1,4 @@
+// country-guard: india-only (rent receipts for Indian HRA claims)
 import { FREQ_LABEL, PAY_LABEL, needsStamp, type Receipt, type ReceiptInput } from "./receipts";
 import { DISPLAY_LOCALE } from "@/lib/locale";
 

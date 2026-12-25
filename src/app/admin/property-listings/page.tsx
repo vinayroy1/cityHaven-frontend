@@ -1,5 +1,6 @@
 "use client";
 
+import { formatMoneyShort } from "@/lib/money";
 import React, { Suspense, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -9,16 +10,14 @@ import { bulkApi, downloadExport, listingsApi, type ListingListParams, type List
 import { useAdmin } from "@/features/admin/adminStore";
 import { AdminPageHeader, BulkBar, bulkSummary, buttonClass, CountPill, ErrorBanner, ExportButton, Pager, ReasonDialog, SearchBox, StatusPill, tableHeadClass, useServerList } from "@/features/admin/ui";
 import { formatDateSafe, useIsMounted } from "@/features/admin/dateUtils";
-import { DISPLAY_LOCALE } from "@/lib/locale";
 
 const PAGE_SIZE = 25;
 const STATUSES: (ListingStatus | "ALL")[] = ["ALL", "ACTIVE", "DRAFT", "INACTIVE", "SOLD", "RENTED", "ARCHIVED"];
 
-function formatPrice(price: number | null) {
+/** In the listing's own currency (India: ₹1.25 Cr / ₹45.5 L). */
+function formatPrice(price: number | null, currency?: string | null) {
   if (!price) return "—";
-  if (price >= 1e7) return `₹${(price / 1e7).toFixed(2)} Cr`;
-  if (price >= 1e5) return `₹${(price / 1e5).toFixed(1)} L`;
-  return `₹${price.toLocaleString(DISPLAY_LOCALE)}`;
+  return formatMoneyShort(price, currency);
 }
 
 export default function AdminPropertyListingsPage() {
@@ -170,7 +169,7 @@ function ListingsTable() {
                       <div>{l.locality || "—"}</div>
                       <div className="text-[10px] text-slate-400">{l.cityName}</div>
                     </td>
-                    <td className="py-3 px-4 font-semibold">{formatPrice(l.price)}</td>
+                    <td className="py-3 px-4 font-semibold">{formatPrice(l.price, (l as { currencyCode?: string | null }).currencyCode)}</td>
                     <td className="py-3 px-4">
                       {l.owner ? (
                         <>

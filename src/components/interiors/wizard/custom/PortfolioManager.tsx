@@ -1,5 +1,7 @@
 "use client";
 
+import { getCountry } from "@/config/countries";
+import { moneyPrefix } from "@/lib/money";
 import { getAuthToken } from "@/lib/auth/assistedSession";
 import { IMAGE_ACCEPT, imagesOnly } from "@/lib/media/imageOnly";
 import { SearchableSelect } from "@/components/propertyListing/SearchableSelect";
@@ -40,7 +42,17 @@ import {
 } from "./ui";
 import { DISPLAY_LOCALE } from "@/lib/locale";
 
-export const BUDGET_BANDS = ["Under ₹5L", "₹5–10L", "₹10–20L", "₹20–40L", "₹40L+"];
+/**
+ * Budget bands, saved as their text. Lakh countries keep the lakh bands ("Under ₹5L" in India, as before);
+ * others get thousand bands in their own currency ("Under $10K").
+ */
+export function budgetBands(countryCode?: string | null): string[] {
+  const c = getCountry(countryCode);
+  const p = moneyPrefix(c.code);
+  return c.bigNumbers === "lakh"
+    ? [`Under ${p}5L`, `${p}5–10L`, `${p}10–20L`, `${p}20–40L`, `${p}40L+`]
+    : [`Under ${p}10K`, `${p}10–25K`, `${p}25–50K`, `${p}50–100K`, `${p}100K+`];
+}
 const MIN_COVER_WIDTH = 1200;
 
 const emptyProject = (city: string): InteriorProjectDraft => ({
@@ -406,7 +418,7 @@ function ProjectEditor({
         {() => <ChipGroup label="Style" options={strOpts(DESIGN_STYLE_OPTIONS)} value={p.designStyle} onChange={(v) => set("designStyle", v as string)} />}
       </Field>
       <Field label="Budget band" required>
-        {() => <ChipGroup label="Budget band" options={BUDGET_BANDS.map((b) => ({ value: b, label: b }))} value={p.budgetRange} onChange={(v) => set("budgetRange", v as string)} />}
+        {() => <ChipGroup label="Budget band" options={budgetBands(countryCode).map((b) => ({ value: b, label: b }))} value={p.budgetRange} onChange={(v) => set("budgetRange", v as string)} />}
       </Field>
 
       <div className="space-y-3">

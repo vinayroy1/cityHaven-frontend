@@ -17,7 +17,7 @@ import {
   MATERIAL_GROUPS,
   SECTOR_OPTIONS,
   SERVICE_OPTIONS,
-  TURNOVER_OPTIONS,
+  turnoverOptions,
   constructionProfilePath,
   formatCr,
   formatRate,
@@ -130,7 +130,7 @@ export function ConstructionProfileView({ p }: { p: ConstructionProfile }) {
                   ? [
                       { icon: IndianRupee, k: "Largest contract", v: formatCr(p.maxContractCr, p.countryCode) || "—" },
                       { icon: CalendarClock, k: "Experience", v: p.experienceYears ? `${p.experienceYears} years` : "—" },
-                      { icon: FileBadge2, k: "Annual turnover", v: p.turnoverBand ? label(TURNOVER_OPTIONS, p.turnoverBand) : "—" },
+                      { icon: FileBadge2, k: "Annual turnover", v: p.turnoverBand ? label(turnoverOptions(p.countryCode), p.turnoverBand) : "—" },
                       { icon: Users, k: "Team", v: p.teamSize ? `${p.teamSize}+ people` : "—" },
                     ]
                   : [

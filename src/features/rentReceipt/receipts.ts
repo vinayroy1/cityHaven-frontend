@@ -1,3 +1,4 @@
+// country-guard: india-only (rent receipts for Indian HRA claims)
 import { amountInWords } from "@/features/rentalAgreement/numberToWords";
 import { DISPLAY_LOCALE } from "@/lib/locale";
 

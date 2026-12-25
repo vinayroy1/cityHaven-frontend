@@ -1,5 +1,6 @@
 "use client";
 
+import { formatMoneyShort } from "@/lib/money";
 import { AdminSelect } from "@/features/admin/ui";
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
@@ -561,7 +562,7 @@ export default function AdminPropertyQcPage() {
 
                         <td className="py-3.5 px-4">
                           <div className="font-semibold text-slate-900 dark:text-white">
-                            ₹{(item.price / 100000).toFixed(2)} Lakh
+                            {formatMoneyShort(item.price, (item as { currencyCode?: string | null }).currencyCode, { units: "long" })}
                           </div>
                           <div className="text-[10px] text-slate-500 dark:text-slate-400 font-mono">
                             {item.listingType} • {item.resCom}
@@ -917,7 +918,7 @@ export default function AdminPropertyQcPage() {
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 dark:bg-slate-950/60 p-4 rounded-xl border border-slate-200 dark:border-slate-800/80 text-xs">
                 <div>
                   <div className="text-slate-500 text-[10px]">Price</div>
-                  <div className="font-bold text-slate-900 dark:text-white text-sm">₹{(selectedProperty.price / 100000).toFixed(2)} L</div>
+                  <div className="font-bold text-slate-900 dark:text-white text-sm">{formatMoneyShort(selectedProperty.price, (selectedProperty as { currencyCode?: string | null }).currencyCode)}</div>
                 </div>
                 <div>
                   <div className="text-slate-500 text-[10px]">Carpet Area</div>

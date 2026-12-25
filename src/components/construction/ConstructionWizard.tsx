@@ -37,7 +37,8 @@ import {
   PACKAGE_PRESETS,
   SECTOR_OPTIONS,
   SERVICE_OPTIONS,
-  TURNOVER_OPTIONS,
+  turnoverOptions,
+  projectValueUnits,
 } from "@/features/construction/options";
 import type { ConstructionPackage, ConstructionSave, ConstructionSegment, ContractorRegistration, MyConstruction, TurnoverBand } from "@/features/construction/types";
 import { ChipMulti, Field, PhotoUploader, TagInput, inputCls, primaryBtn, secondaryBtn, textareaCls, toInt } from "./ui";
@@ -145,6 +146,10 @@ function stepErrors(step: StepId, f: ConstructionSave): Record<string, string> {
  * `setup`: first-time flow ending in "Submit for approval".
  * `edit`: same steps for a submitted / live listing; the last step just saves.
  */
+/** A value saved in crore / lakh, shown in the country's unit (x per stored unit). */
+const inUnit = (stored: number | null | undefined, per: number) => (stored == null ? "" : String(Number((stored * per).toFixed(4))));
+const fromUnit = (typed: string, per: number) => (typed ? Number(typed.replace(/[^\d.]/g, "")) / per || null : null);
+
 export function ConstructionWizard({ data, onDone, onCreated, mode = "setup" }: { data: MyConstruction | undefined; onDone?: () => void; onCreated?: (id: number) => void; mode?: "setup" | "edit" }) {
   const [form, setForm] = React.useState<ConstructionSave>(() => initialForm(data));
   // Currency and number style of the business's country (India: rupees, 12,34,567).
@@ -580,16 +585,16 @@ export function ConstructionWizard({ data, onDone, onCreated, mode = "setup" }: 
               </Field>
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="Annual turnover" htmlFor="c-turn">
-                  <SearchableSelect id="c-turn" value={form.turnoverBand ?? ""} onChange={(v) => set("turnoverBand", (v || null) as TurnoverBand | null)} options={TURNOVER_OPTIONS.map((o) => ({ value: o.value, label: o.label }))} placeholder="Prefer not to say" />
+                  <SearchableSelect id="c-turn" value={form.turnoverBand ?? ""} onChange={(v) => set("turnoverBand", (v || null) as TurnoverBand | null)} options={turnoverOptions(cur.code).map((o) => ({ value: o.value, label: o.label }))} placeholder="Prefer not to say" />
                 </Field>
-                <Field label={`Largest single contract (${cur.currencySymbol} crore)`} htmlFor="c-maxcr">
+                <Field label={`Largest single contract (${projectValueUnits(cur.code).contractLabel})`} htmlFor="c-maxcr">
                   <input
                     id="c-maxcr"
                     inputMode="decimal"
                     className={inputCls}
                     placeholder="e.g. 85"
-                    value={form.maxContractCr ?? ""}
-                    onChange={(e) => set("maxContractCr", e.target.value ? Number(e.target.value.replace(/[^\d.]/g, "")) || null : null)}
+                    value={inUnit(form.maxContractCr, projectValueUnits(cur.code).contractPerStored)}
+                    onChange={(e) => set("maxContractCr", fromUnit(e.target.value, projectValueUnits(cur.code).contractPerStored))}
                   />
                 </Field>
               </div>

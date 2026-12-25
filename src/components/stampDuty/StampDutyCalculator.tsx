@@ -1,4 +1,5 @@
 "use client";
+// country-guard: india-only (Indian state stamp duty)
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";

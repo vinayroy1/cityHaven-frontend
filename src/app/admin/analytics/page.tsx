@@ -4,16 +4,18 @@
  * Business & inventory analytics. Every figure is computed from live admin data loaded by the
  * admin store; the range switcher filters records by their created/unlocked date.
  */
+import { DEFAULT_COUNTRY, getCountryProfile } from "@/config/countries";
+import { formatMoney, formatMoneyShort } from "@/lib/money";
 import React, { useMemo, useState } from "react";
 import { useAdminData } from "@/features/admin/adminStore";
 import { BarChart3, Building2, CheckCircle2, Clock, CreditCard, IndianRupee, KeyRound, MapPin, ShieldCheck, TrendingUp, Users } from "lucide-react";
-import { DISPLAY_LOCALE } from "@/lib/locale";
 
 type Range = "7D" | "30D" | "90D" | "ALL";
 const RANGE_DAYS: Record<Range, number | null> = { "7D": 7, "30D": 30, "90D": 90, ALL: null };
 
-const inr = (n: number) => `₹${Math.round(n).toLocaleString(DISPLAY_LOCALE)}`;
-const crore = (n: number) => (n >= 1e7 ? `₹${(n / 1e7).toFixed(2)} Cr` : n >= 1e5 ? `₹${(n / 1e5).toFixed(1)} L` : inr(n));
+const HOME_CURRENCY = getCountryProfile(DEFAULT_COUNTRY).money.currency;
+const inr = (n: number) => formatMoney(Math.round(n), DEFAULT_COUNTRY) || formatMoney(0, DEFAULT_COUNTRY);
+const crore = (n: number) => (n >= 1e5 ? formatMoneyShort(n, DEFAULT_COUNTRY) : inr(n));
 const pct = (part: number, whole: number) => (whole > 0 ? `${Math.round((part / whole) * 100)}%` : "—");
 const hours = (ms: number[]) => (ms.length ? `${(ms.reduce((a, b) => a + b, 0) / ms.length / 3.6e6).toFixed(1)} hrs` : "—");
 
@@ -50,7 +52,8 @@ export default function AdminAnalyticsPage() {
     const inRange = (iso?: string | null) => !!iso && new Date(iso).getTime() >= since;
 
     const orders = billingOrders.filter((o) => inRange(o.createdAt));
-    const paid = orders.filter((o) => o.status === "SUCCESS");
+    // Money in the home currency only: orders in other currencies are not added to it.
+    const paid = orders.filter((o) => o.status === "SUCCESS" && (o.currency || HOME_CURRENCY) === HOME_CURRENCY);
     const revenue = paid.reduce((a, o) => a + o.amount, 0);
     const orgRevenue = paid.filter((o) => o.scope === "ORGANIZATION").reduce((a, o) => a + o.amount, 0);
     const attempted = orders.filter((o) => o.status === "SUCCESS" || o.status === "FAILED").length;

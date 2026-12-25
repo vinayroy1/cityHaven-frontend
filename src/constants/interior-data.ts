@@ -382,11 +382,12 @@ export const PROPERTY_TYPES = [
   "Retail Store / Cafe",
 ];
 
+/** Labels use "{symbol}": the listing engine fills in the form country's currency symbol. */
 export const PRICING_UNITS = [
-  { value: "PER_SQFT", label: "₹ per Sq. Ft. (Super built-up / Carpet)" },
-  { value: "FIXED_PRICE", label: "Fixed Lump-Sum Package (₹)" },
-  { value: "PER_ROOM", label: "₹ per Room" },
-  { value: "PER_PROJECT", label: "₹ per Complete Project" },
+  { value: "PER_SQFT", label: "{symbol} per Sq. Ft. (Super built-up / Carpet)" },
+  { value: "FIXED_PRICE", label: "Fixed Lump-Sum Package ({symbol})" },
+  { value: "PER_ROOM", label: "{symbol} per Room" },
+  { value: "PER_PROJECT", label: "{symbol} per Complete Project" },
   { value: "CUSTOM_QUOTATION", label: "Custom Quotation Only (Site Inspection)" },
 ];
 

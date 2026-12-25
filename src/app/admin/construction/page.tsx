@@ -10,7 +10,7 @@ import { toast } from "sonner";
 import { CheckCircle2, Circle, ExternalLink, Loader2, Mail, Phone, RefreshCw, User } from "lucide-react";
 import { adminApi, type AdminConstructionItem } from "@/features/admin/api";
 import { cn } from "@/lib/utils";
-import { SECTOR_OPTIONS, SERVICE_OPTIONS, TURNOVER_OPTIONS, constructionProfilePath, formatCr, formatRate, isInfra, label } from "@/features/construction/options";
+import { SECTOR_OPTIONS, SERVICE_OPTIONS, turnoverOptions, constructionProfilePath, formatCr, formatRate, isInfra, label } from "@/features/construction/options";
 import { PhotosLink } from "@/features/admin/PhotoManager";
 
 const QUEUES: [string, string][] = [
@@ -158,7 +158,7 @@ function Detail({ item: p, onDone }: { item: AdminConstructionItem; onDone: () =
             <div><dt className="text-xs text-slate-500">Segment</dt><dd className="font-semibold text-amber-700">Infrastructure / Govt contractor</dd></div>
             <div><dt className="text-xs text-slate-500">Sectors</dt><dd>{p.sectors.map((s) => label(SECTOR_OPTIONS, s)).join(", ") || "—"}</dd></div>
             <div><dt className="text-xs text-slate-500">Registrations</dt><dd>{p.registrations.map((r) => [r.authority, r.contractorClass, r.number].filter(Boolean).join(" · ")).join("; ") || "—"}</dd></div>
-            <div><dt className="text-xs text-slate-500">Turnover / largest contract</dt><dd>{[p.turnoverBand ? label(TURNOVER_OPTIONS, p.turnoverBand) : "", formatCr(p.maxContractCr)].filter(Boolean).join(" · ") || "—"}</dd></div>
+            <div><dt className="text-xs text-slate-500">Turnover / largest contract</dt><dd>{[p.turnoverBand ? label(turnoverOptions(p.countryCode), p.turnoverBand) : "", formatCr(p.maxContractCr, p.countryCode)].filter(Boolean).join(" · ") || "—"}</dd></div>
             <div><dt className="text-xs text-slate-500">Clients</dt><dd>{p.majorClients.join(", ") || "—"}</dd></div>
           </>
         ) : (

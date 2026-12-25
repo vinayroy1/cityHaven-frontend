@@ -4,6 +4,7 @@
  * "is this India?" rules belong in the country registry (src/config/countryRegistry*.ts)
  * and its helpers, so a new country is one registry entry, not a code hunt.
  *
+ * A file that serves India only opts out with "// country-guard: india-only (reason)" near its top.
  * Files that already have them are listed in baseline.json with their counts. The check fails when
  * a file gets more than its baseline, or a new file has any. Fewer is always fine.
  *
@@ -30,6 +31,9 @@ const RULES = {
   "+91": { re: /\+91/g, use: "the country's phone.code (toInternationalPhone / maskPhone)" },
 };
 
+/** File marker for code that serves India only; the reason must be given in brackets. */
+const INDIA_ONLY = /\/\/\s*country-guard:\s*india-only\s*\(.+\)/;
+
 const EXCLUDE = [
   /^src\/config\/countr/, // the registry and its helpers
   /(^|\/)__tests__\//,
@@ -52,6 +56,9 @@ function scan() {
     const rel = relative(root, abs).split("\\").join("/");
     if (EXCLUDE.some((x) => x.test(rel))) continue;
     const text = readFileSync(abs, "utf8");
+    // A file that only serves India (an India-only tool, India's own phone rules) says so near its top:
+    //   // country-guard: india-only (why)
+    if (INDIA_ONLY.test(text.slice(0, 2000))) continue;
     for (const [rule, { re }] of Object.entries(RULES)) {
       const n = (text.match(re) || []).length;
       if (n) (counts[rel] ??= {})[rule] = n;

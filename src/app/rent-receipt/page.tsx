@@ -1,3 +1,4 @@
+// country-guard: india-only (rent receipts for Indian HRA claims)
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, BadgeCheck, CalendarRange, FileText, Lock, Sparkles, Stamp } from "lucide-react";

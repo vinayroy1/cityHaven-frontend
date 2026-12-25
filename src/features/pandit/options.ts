@@ -1,3 +1,4 @@
+// country-guard: india-only (pandit services are offered in India only)
 import type { ConsultMode, PanditLeadStatus, PanditSegment, ServiceKey } from "./types";
 import { cityDetailPath } from "@/lib/seo/countryPath";
 import { formatMoney } from "@/lib/money";

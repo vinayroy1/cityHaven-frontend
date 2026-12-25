@@ -1,5 +1,6 @@
 "use client";
 
+import { formatPlanPrice } from "@/lib/billing/planPrice";
 import { NumberInput } from "@/components/ui/number-input";
 import React, { useState } from "react";
 import { useAdminData } from "@/features/admin/adminStore";
@@ -216,7 +217,7 @@ export default function AdminBillingPage() {
 
                       <td className="py-3.5 px-4">
                         <div className="font-bold text-slate-900 dark:text-white text-sm">
-                          ₹{order.amount.toLocaleString(DISPLAY_LOCALE)}
+                          {formatPlanPrice(order.amount, order.currency || undefined)}
                         </div>
                         <div className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
                           {order.paymentMethod} {order.gatewayPaymentId ? `(${order.gatewayPaymentId.slice(0, 10)}...)` : ""}

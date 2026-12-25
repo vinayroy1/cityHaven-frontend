@@ -1,7 +1,7 @@
 import type { BuildingType, Certification, ConstructionService, EnquiryType, Floors, InfraSector, InHouse, LeadStatus, ProjectStatus, StartWhen, TurnoverBand } from "./types";
 import { cityDetailPath } from "@/lib/seo/countryPath";
 import { formatMoney, formatMoneyShort, moneyPrefix } from "@/lib/money";
-import { getCountry } from "@/config/countries";
+import { DEFAULT_COUNTRY, getCountry } from "@/config/countries";
 
 /** Labels for option keys. Keys must match the backend construction.constants.ts. */
 export const SERVICE_OPTIONS: { value: ConstructionService; label: string; hint: string; icon: string }[] = [
@@ -94,13 +94,46 @@ export const SECTOR_OPTIONS: { value: InfraSector; label: string; hint: string; 
   { value: "HOUSING_SCHEMES", label: "Housing schemes", hint: "PMAY, govt housing, townships", icon: "🏘️" },
 ];
 
-export const TURNOVER_OPTIONS: { value: TurnoverBand; label: string }[] = [
-  { value: "UNDER_5CR", label: "Under ₹5 Cr" },
-  { value: "5_25CR", label: "₹5–25 Cr" },
-  { value: "25_100CR", label: "₹25–100 Cr" },
-  { value: "100_500CR", label: "₹100–500 Cr" },
-  { value: "ABOVE_500CR", label: "Above ₹500 Cr" },
-];
+/**
+ * Turnover bands are saved as keys counted in crores (10 million) of the company's own currency.
+ * Lakh countries read them in crore (India as before); others in million ("Under $50 M").
+ */
+export function turnoverOptions(countryCode?: string | null): { value: TurnoverBand; label: string }[] {
+  const c = getCountry(countryCode);
+  if (c.bigNumbers === "lakh") {
+    const p = moneyPrefix(c.code);
+    return [
+      { value: "UNDER_5CR", label: `Under ${p}5 Cr` },
+      { value: "5_25CR", label: `${p}5–25 Cr` },
+      { value: "25_100CR", label: `${p}25–100 Cr` },
+      { value: "100_500CR", label: `${p}100–500 Cr` },
+      { value: "ABOVE_500CR", label: `Above ${p}500 Cr` },
+    ];
+  }
+  const m = (cr: number) => formatMoneyShort(cr * 1e7, c.code, { decimals: "trim" });
+  return [
+    { value: "UNDER_5CR", label: `Under ${m(5)}` },
+    { value: "5_25CR", label: `${m(5)} – ${m(25)}` },
+    { value: "25_100CR", label: `${m(25)} – ${m(100)}` },
+    { value: "100_500CR", label: `${m(100)} – ${m(500)}` },
+    { value: "ABOVE_500CR", label: `Above ${m(500)}` },
+  ];
+}
+
+/**
+ * Units of the project value fields, which are saved in crore (contract value) and lakh (cost):
+ * lakh countries type them as they are; others type million / thousand, converted on save.
+ */
+export function projectValueUnits(countryCode?: string | null) {
+  const c = getCountry(countryCode);
+  const sym = c.currencySymbol;
+  return c.bigNumbers === "lakh"
+    ? { contractLabel: `${sym} crore`, contractPerStored: 1, costLabel: `${sym} lakh`, costPerStored: 1 }
+    : { contractLabel: `${sym} million`, contractPerStored: 10, costLabel: `${sym} thousand`, costPerStored: 100 };
+}
+
+/** India's bands; use turnoverOptions(country) for what a company sees. */
+export const TURNOVER_OPTIONS = turnoverOptions(DEFAULT_COUNTRY);
 
 export const CERTIFICATION_OPTIONS: { value: Certification; label: string }[] = [
   { value: "ISO_9001", label: "ISO 9001 (Quality)" },

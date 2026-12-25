@@ -1,3 +1,4 @@
+// country-guard: india-only (Indian state stamp duty)
 // State-wise stamp duty & registration charges for residential property sale deeds (2026-27).
 // Compiled 24 Nov 2026 from two independent 2026 compilations and cross-checked:
 //   A = Taxaj "Stamp Duty & Registration Charges State-Wise 2026-27" (updated 26 Oct 2026; cites G.O.s / dates)

@@ -1,5 +1,6 @@
 "use client";
 
+import { currencySymbol } from "@/lib/money";
 import { DEFAULT_COUNTRY, getCountry, type CountryCode } from "@/config/countries";
 import React, { useEffect, useRef, useState } from "react";
 import { Minus, Phone, Plus, X } from "lucide-react";
@@ -67,6 +68,10 @@ type RendererProps = {
 };
 
 /** Country picked in the form: meta.countryPath, default location.countryCode; the default country when unset. */
+function withSymbol<T extends string | undefined>(t: T, sym: string): T {
+  return (t ? t.replace(/\{symbol\}/g, sym) : t) as T;
+}
+
 function formCountry(field: FieldConfig, scope: FormValues): string {
   const path = String(field.meta?.countryPath ?? "location.countryCode");
   const v = path.split(".").reduce<unknown>((o, k) => (o && typeof o === "object" ? (o as Record<string, unknown>)[k] : undefined), scope);
@@ -188,12 +193,14 @@ function ControlledField({
   const id = domId(name);
   const err = fieldState.error?.message;
   const meta = field.meta ?? {};
+  // "{symbol}" in a label, help text or option reads as the form country's currency symbol ("$ per Sq. Ft." in the US).
+  const sym = currencySymbol(formCountry(field, scope));
   const shell = {
     id,
-    label: field.label,
+    label: withSymbol(field.label, sym),
     required,
     publishOnly: field.requiredFor === "PUBLISH",
-    help: field.helpText,
+    help: withSymbol(field.helpText, sym),
     error: err,
   };
   const aria = {
@@ -202,7 +209,11 @@ function ControlledField({
     "aria-required": required || undefined,
   };
   const inputCls = cn(inputBase, err && "border-rose-400 focus:border-rose-500 focus:ring-rose-100");
-  const options = visibleOptions(field.options, scope, engine.predicates);
+  const options = visibleOptions(field.options, scope, engine.predicates).map((o) => ({
+    ...o,
+    label: withSymbol(o.label, sym),
+    ...(o.description ? { description: withSymbol(o.description, sym) } : {}),
+  }));
   const str = f.value === null || f.value === undefined ? "" : String(f.value);
 
   switch (field.type) {

@@ -1,3 +1,4 @@
+// country-guard: india-only (Indian state stamp duty)
 // Server-rendered stamp duty pages: /stamp-duty-calculator (all states) and /stamp-duty-calculator/[state].
 import Link from "next/link";
 import { ExternalLink, Landmark, MapPin, ShieldCheck } from "lucide-react";
