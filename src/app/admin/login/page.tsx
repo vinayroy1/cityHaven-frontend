@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAdmin } from "@/features/admin/adminStore";
 import { Mail, KeyRound, ArrowRight, AlertCircle, Sun, Moon } from "lucide-react";
@@ -12,75 +12,58 @@ export default function AdminLoginPage() {
   const router = useRouter();
   const { theme, setTheme, resolvedTheme } = useTheme();
   const mounted = useIsMounted();
-  const { loginStaff, requestOtp } = useAdmin();
+  const { loginStaff, verifyStaffCode, resendStaffCode } = useAdmin();
 
+  // Two steps: password, then the code emailed to the staff address.
   const [loginId, setLoginId] = useState("");
   const [password, setPassword] = useState("");
-  const isOtpEnabled = process.env.NEXT_PUBLIC_ENABLE_OTP_FLOW === "true";
-  const [authMode, setAuthMode] = useState<"PASSWORD" | "OTP">(isOtpEnabled ? "OTP" : "PASSWORD");
   const [mfaCode, setMfaCode] = useState("");
   const [step, setStep] = useState<"INPUT" | "MFA">("INPUT");
+  const [challengeId, setChallengeId] = useState<string | null>(null);
+  const [sentTo, setSentTo] = useState<string>("");
+  const [resendAt, setResendAt] = useState<number>(0);
+  const [now, setNow] = useState(() => Date.now());
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [devOtp, setDevOtp] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (step !== "MFA") return;
+    const t = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(t);
+  }, [step]);
+  const resendIn = Math.max(0, Math.ceil((resendAt - now) / 1000));
+
+  const backToPassword = (message?: string) => {
+    setStep("INPUT");
+    setChallengeId(null);
+    setMfaCode("");
+    setDevOtp(null);
+    setStatusMessage(null);
+    setPassword("");
+    setError(message ?? null);
+  };
+
   const handlePasswordSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     setStatusMessage(null);
-
-    const cleanLoginId = loginId.trim();
-    if (!cleanLoginId) {
-      setError("Please provide your staff email or mobile number.");
-      return;
-    }
-    if (!password) {
-      setError("Please enter your staff password.");
-      return;
-    }
+    if (!loginId.trim()) return setError("Please provide your staff email or mobile number.");
+    if (!password) return setError("Please enter your staff password.");
 
     setLoading(true);
     try {
-      const res = await loginStaff(cleanLoginId, password, true);
-      if (res.success) {
-        router.push("/admin");
-      } else {
-        setError(res.message || "Invalid staff credentials.");
-      }
-    } catch (err: any) {
-      setError(err?.response?.data?.error || err?.message || "Failed to authenticate staff account.");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleEmailSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError(null);
-    setStatusMessage(null);
-
-    const cleanLoginId = loginId.trim().toLowerCase();
-    if (!cleanLoginId) {
-      setError("Please provide your staff email address.");
-      return;
-    }
-
-    setLoading(true);
-    try {
-      const res = await requestOtp(cleanLoginId);
-      if (res.success) {
-        setStatusMessage(res.message);
-        if (res.devOtp) {
-          setDevOtp(res.devOtp);
-          setMfaCode(res.devOtp);
-        }
-        setStep("MFA");
-      } else {
-        setError(res.message || "Unable to send authorization code. Please verify your staff email.");
-      }
-    } catch (err: any) {
-      setError(err?.response?.data?.error || err?.message || "Failed to connect to authentication service.");
+      const res = await loginStaff(loginId.trim(), password);
+      if (!res.success || !res.challenge) return setError(res.message || "Invalid staff credentials.");
+      setChallengeId(res.challenge.challengeId);
+      setSentTo(res.challenge.email);
+      setResendAt(Date.now() + res.challenge.resendAfterSeconds * 1000);
+      setNow(Date.now());
+      setDevOtp(res.challenge.devCode ?? null);
+      setMfaCode(res.challenge.devCode ?? "");
+      setStatusMessage(`We emailed a 6-digit code to ${res.challenge.email}. It is valid for 10 minutes.`);
+      setStep("MFA");
     } finally {
       setLoading(false);
     }
@@ -88,18 +71,32 @@ export default function AdminLoginPage() {
 
   const handleMfaSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!challengeId) return backToPassword();
     setError(null);
     setLoading(true);
-
     try {
-      const res = await loginStaff(loginId.trim(), mfaCode.trim(), false);
-      if (res.success) {
-        router.push("/admin");
-      } else {
-        setError(res.message || "Invalid or expired authorization code.");
-      }
-    } catch (err: any) {
-      setError(err?.response?.data?.error || err?.message || "An unexpected error occurred during authentication.");
+      const res = await verifyStaffCode(challengeId, mfaCode);
+      if (res.success) return router.push("/admin");
+      if (res.expired) return backToPassword(res.message || "The code expired. Sign in again.");
+      setError(res.message || "Wrong code.");
+      setMfaCode("");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResend = async () => {
+    if (!challengeId || resendIn > 0) return;
+    setError(null);
+    setLoading(true);
+    try {
+      const res = await resendStaffCode(challengeId);
+      if (!res.success) return setError(res.message || "Could not send a new code.");
+      setResendAt(Date.now() + (res.resendAfterSeconds ?? 60) * 1000);
+      setNow(Date.now());
+      setDevOtp(res.devCode ?? null);
+      setMfaCode(res.devCode ?? "");
+      setStatusMessage(`A new code was sent to ${sentTo}. Earlier codes no longer work.`);
     } finally {
       setLoading(false);
     }
@@ -131,7 +128,7 @@ export default function AdminLoginPage() {
 
         <div className="text-center mb-6">
           <h1 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">Awasio Admin</h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Sign in with your staff account</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{step === "MFA" ? "Step 2 of 2 · Enter the code from your email" : "Step 1 of 2 · Sign in with your staff password"}</p>
         </div>
 
         {statusMessage && (
@@ -147,44 +144,8 @@ export default function AdminLoginPage() {
           </div>
         )}
 
-        {isOtpEnabled && (
-          <div className="flex bg-slate-100 dark:bg-slate-800 p-1 rounded-xl mb-4">
-            <button
-              type="button"
-              onClick={() => {
-                setAuthMode("PASSWORD");
-                setStep("INPUT");
-                setError(null);
-              }}
-              className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition ${
-                authMode === "PASSWORD"
-                  ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm"
-                  : "text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
-              }`}
-            >
-              Password
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setAuthMode("OTP");
-                setStep("INPUT");
-                setError(null);
-              }}
-              className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition ${
-                authMode === "OTP"
-                  ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm"
-                  : "text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
-              }`}
-            >
-              Email OTP
-            </button>
-          </div>
-        )}
-
         {step === "INPUT" ? (
           <div className="space-y-4">
-            {authMode === "PASSWORD" ? (
               <form onSubmit={handlePasswordSubmit} className="space-y-4">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
@@ -233,57 +194,28 @@ export default function AdminLoginPage() {
                   disabled={loading}
                   className="w-full py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-semibold rounded-xl text-xs flex items-center justify-center gap-2 shadow-lg shadow-rose-950/20 transition disabled:opacity-50 cursor-pointer"
                 >
-                  <span>{loading ? "Signing in…" : "Sign in"}</span>
+                  <span>{loading ? "Checking…" : "Continue"}</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
               </form>
-            ) : (
-              <form onSubmit={handleEmailSubmit} className="space-y-4">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                    Authorized Staff Email
-                  </label>
-                  <div className="relative">
-                    <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                    <input
-                      type="email"
-                      value={loginId}
-                      onChange={(e) => setLoginId(e.target.value)}
-                      placeholder="name@awasio.in"
-                      required
-                      disabled={loading}
-                      className="w-full pl-9 pr-3 py-2.5 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 focus:border-rose-500 focus:ring-1 focus:ring-rose-500 rounded-xl text-xs text-slate-900 dark:text-white placeholder:text-slate-400 outline-none transition"
-                    />
-                  </div>
-                  <p className="text-[10px] text-slate-500 mt-1">We&apos;ll email a one-time code to this address.</p>
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="w-full py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-semibold rounded-xl text-xs flex items-center justify-center gap-2 shadow-lg shadow-rose-950/20 transition disabled:opacity-50 cursor-pointer"
-                >
-                  <span>{loading ? "Sending code…" : "Send sign-in code"}</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-              </form>
-            )}
           </div>
         ) : (
           <form onSubmit={handleMfaSubmit} className="space-y-4 animate-in fade-in duration-200">
             <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800/80 text-xs">
-              <div className="text-slate-500 dark:text-slate-400 text-[11px]">Staff Account:</div>
-              <div className="font-mono font-semibold text-rose-600 dark:text-rose-300">{loginId}</div>
+              <div className="text-slate-500 dark:text-slate-400 text-[11px]">Code sent to</div>
+              <div className="font-mono font-semibold text-rose-600 dark:text-rose-300">{sentTo}</div>
             </div>
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                6-Digit Security Passcode
+                6-digit code from the email
               </label>
               <div className="relative">
                 <KeyRound className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
                   maxLength={6}
                   value={mfaCode}
                   onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, ""))}
@@ -311,13 +243,16 @@ export default function AdminLoginPage() {
 
             <button
               type="button"
-              onClick={() => {
-                setStep("INPUT");
-                setError(null);
-                setStatusMessage(null);
-                setDevOtp(null);
-                setMfaCode("");
-              }}
+              onClick={() => void handleResend()}
+              disabled={loading || resendIn > 0}
+              className="w-full text-center text-xs font-semibold text-rose-600 dark:text-rose-400 hover:underline disabled:text-slate-400 disabled:no-underline py-1 transition cursor-pointer disabled:cursor-default"
+            >
+              {resendIn > 0 ? `Send a new code in ${resendIn}s` : "Send a new code"}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => backToPassword()}
               className="w-full text-center text-xs text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 py-1 transition cursor-pointer"
             >
               ← Back

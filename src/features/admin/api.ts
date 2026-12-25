@@ -111,6 +111,16 @@ export type AdminProjectContactList = {
   cities: { city: string; count: number }[];
 };
 
+export interface AdminCodeChallenge {
+  mfaRequired: true;
+  challengeId: string;
+  /** Masked staff email the code went to. */
+  email: string;
+  expiresInSeconds: number;
+  resendAfterSeconds: number;
+  devCode?: string;
+}
+
 export const adminApi = {
   async listProjectContacts(qs: string) {
     return unwrap(await apiClient.get<AdminProjectContactList>(API_ENDPOINTS.admin.projectContacts.list(qs)));
@@ -140,27 +150,16 @@ export const adminApi = {
     return unwrap(await apiClient.post<{ sent: boolean; message?: string }>(`${API_ENDPOINTS.admin.base}/assisted/notify`, body));
   },
 
-  async requestOtp(email: string) {
-    return unwrap(
-      await apiClient.post<{ success: boolean; message: string; email: string; devOtp?: string }>(
-        API_ENDPOINTS.admin.auth.requestOtp,
-        { email }
-      )
-    );
+  /** Step 1: password. Emails a sign-in code; no session yet. */
+  async login(loginId: string, password: string) {
+    return unwrap(await apiClient.post<AdminCodeChallenge>(API_ENDPOINTS.admin.auth.login, { loginId, password }));
   },
-  async login(loginId: string, secret?: string, isPassword?: boolean) {
-    return unwrap(
-      await apiClient.post<{ token?: string; accessToken?: string; staff?: StaffUser }>(
-        API_ENDPOINTS.admin.auth.login,
-        {
-          loginId,
-          email: loginId,
-          password: isPassword ? secret : undefined,
-          otp: !isPassword ? secret : undefined,
-          mfaCode: !isPassword ? secret : undefined,
-        }
-      )
-    );
+  /** Step 2: the emailed code. Returns the admin session. */
+  async verifyCode(challengeId: string, code: string) {
+    return unwrap(await apiClient.post<{ token?: string; accessToken?: string; staff?: StaffUser }>(API_ENDPOINTS.admin.auth.verifyCode, { challengeId, code }));
+  },
+  async resendCode(challengeId: string) {
+    return unwrap(await apiClient.post<Omit<AdminCodeChallenge, "challengeId" | "mfaRequired">>(API_ENDPOINTS.admin.auth.resendCode, { challengeId }));
   },
   async me() {
     return unwrap(await apiClient.get<StaffUser>(API_ENDPOINTS.admin.auth.me));

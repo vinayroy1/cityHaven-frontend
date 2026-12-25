@@ -173,7 +173,8 @@ export const API_ENDPOINTS = {
   admin: {
     base: `${BASE}/admin`,
     auth: {
-      requestOtp: `${BASE}/admin/auth/request-otp`,
+      verifyCode: `${BASE}/admin/auth/verify-code`,
+      resendCode: `${BASE}/admin/auth/resend-code`,
       login: `${BASE}/admin/auth/login`,
       verifyMfa: `${BASE}/admin/auth/verify-mfa`,
       me: `${BASE}/admin/auth/me`,

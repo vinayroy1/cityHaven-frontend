@@ -3,7 +3,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { serverLogout } from "@/lib/auth/serverLogout";
 import { APP_CONFIG } from "@/constants/app-config";
-import { adminApi } from "./api";
+import { adminApi, type AdminCodeChallenge } from "./api";
 import type {
   StaffUser,
   StaffRole,
@@ -64,8 +64,11 @@ interface AdminContextType {
   auditLogs: AdminAuditLog[];
   
   // Actions
-  requestOtp: (email: string) => Promise<{ success: boolean; message: string; email?: string; devOtp?: string }>;
-  loginStaff: (loginId: string, secret?: string, isPassword?: boolean) => Promise<{ success: boolean; message?: string }>;
+  /** Sign-in step 1: password. On success a code has been emailed; finish with verifyStaffCode. */
+  loginStaff: (loginId: string, password: string) => Promise<{ success: boolean; message?: string; challenge?: AdminCodeChallenge }>;
+  /** Sign-in step 2: the emailed code. Starts the admin session. */
+  verifyStaffCode: (challengeId: string, code: string) => Promise<{ success: boolean; message?: string; expired?: boolean }>;
+  resendStaffCode: (challengeId: string) => Promise<{ success: boolean; message?: string; devCode?: string; resendAfterSeconds?: number }>;
   logoutStaff: () => void;
   switchStaffRole: (role: StaffRole) => void;
   hasPermission: (permission: AdminPermission) => boolean;
@@ -326,33 +329,42 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
     setAuditLogs((prev) => [newEntry, ...prev]);
   };
 
-  const requestOtp = async (email: string) => {
-    return adminApi.requestOtp(email);
+  const errorText = (err: unknown, fallback: string) => {
+    const e = err as { response?: { data?: { message?: string; code?: string } }; data?: { message?: string }; message?: string };
+    return e?.response?.data?.message || e?.data?.message || e?.message || fallback;
+  };
+  const errorCode = (err: unknown) => (err as { response?: { data?: { code?: string; error?: { code?: string } } } })?.response?.data?.code;
+
+  const loginStaff = async (loginId: string, password: string) => {
+    if (!loginId.trim() || !password) return { success: false, message: "Enter your staff email (or mobile) and password." };
+    try {
+      const challenge = await adminApi.login(loginId.trim(), password);
+      return { success: true, challenge };
+    } catch (err) {
+      return { success: false, message: errorText(err, "Invalid credentials.") };
+    }
   };
 
-  const loginStaff = async (loginId: string, secret?: string, isPassword?: boolean) => {
-    if (!secret || secret.trim().length === 0) {
-      return { success: false, message: isPassword ? "Password is required." : "Valid verification code required." };
-    }
-
-    const cleanLoginId = loginId.trim();
-
+  const verifyStaffCode = async (challengeId: string, code: string) => {
     try {
-      const loginRes = await adminApi.login(cleanLoginId, secret.trim(), isPassword);
-      const token = (loginRes as any)?.accessToken || (loginRes as any)?.token;
-      if (token && typeof window !== "undefined") {
-        localStorage.setItem(APP_CONFIG.AUTH.ADMIN_TOKEN_KEY, token);
-      }
-      if ((loginRes as any)?.staff) {
-        setCurrentStaff((loginRes as any).staff);
-      }
-
+      const res = await adminApi.verifyCode(challengeId, code.trim());
+      const token = res?.accessToken || res?.token;
+      if (token && typeof window !== "undefined") localStorage.setItem(APP_CONFIG.AUTH.ADMIN_TOKEN_KEY, token);
+      if (res?.staff) setCurrentStaff(res.staff);
       startAdminSession();
-
       return { success: true };
-    } catch (err: any) {
-      const msg = err?.response?.data?.message || err?.message || "Invalid credentials or unauthorized staff account.";
-      return { success: false, message: msg };
+    } catch (err) {
+      const message = errorText(err, "Invalid or expired code.");
+      return { success: false, message, expired: errorCode(err) === "ADMIN_CODE_EXPIRED" || /expired|sign in again/i.test(message) };
+    }
+  };
+
+  const resendStaffCode = async (challengeId: string) => {
+    try {
+      const res = await adminApi.resendCode(challengeId);
+      return { success: true, devCode: res?.devCode, resendAfterSeconds: res?.resendAfterSeconds };
+    } catch (err) {
+      return { success: false, message: errorText(err, "Could not send a new code.") };
     }
   };
 
@@ -797,8 +809,9 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         updateGovernanceSettings,
         autoDistributeWorkload,
         assignTicketToStaff,
-        requestOtp,
         loginStaff,
+        verifyStaffCode,
+        resendStaffCode,
         logoutStaff,
         switchStaffRole,
         hasPermission,
