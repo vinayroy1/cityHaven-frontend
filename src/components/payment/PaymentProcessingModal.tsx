@@ -1,5 +1,7 @@
 "use client";
 
+import { formatPlanPrice } from "@/lib/billing/planPrice";
+import { useCountryCode } from "@/lib/country/useCountry";
 import React, { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { useLocalPrice } from "@/lib/fx/useLocalPrice";
@@ -38,6 +40,8 @@ export interface PaymentPlanSummary {
   name: string;
   price: number;
   currency?: string;
+  /** Same as currency (a Plan passed as it is). */
+  currencyCode?: string;
   contactCredits?: number;
   period?: string;
   category?: string;
@@ -127,6 +131,7 @@ export function PaymentProcessingModal({
 
   const planName = successData?.planName || plan?.name || "Contact Pack";
   const planPrice = successData?.amountPaid ?? plan?.price ?? 0;
+  const planCurrency = (plan?.currency || plan?.currencyCode || "INR").toUpperCase();
   const creditsAdded = successData?.creditsAdded ?? plan?.contactCredits ?? 0;
   const orderId = successData?.orderId;
 
@@ -227,9 +232,9 @@ export function PaymentProcessingModal({
                   </div>
                   <div className="text-right shrink-0">
                     <span className="text-base font-black text-slate-900 dark:text-white">
-                      ₹{plan.price.toLocaleString(DISPLAY_LOCALE)}
+                      {formatPlanPrice(plan.price, planCurrency)}
                     </span>
-                    {approx(plan.price) && (
+                    {planCurrency === "INR" && approx(plan.price) && (
                       <span className="block text-[11px] font-semibold text-slate-500">{approx(plan.price)} · charged in INR</span>
                     )}
                   </div>
@@ -366,7 +371,7 @@ export function PaymentProcessingModal({
                 <div className="flex items-center justify-between">
                   <span className="text-slate-500 dark:text-slate-400">Amount Paid:</span>
                   <span className="font-extrabold text-slate-900 dark:text-white">
-                    ₹{planPrice.toLocaleString(DISPLAY_LOCALE)} (Incl. GST)
+                    {formatPlanPrice(planPrice, planCurrency)}{planCurrency === "INR" ? " (Incl. GST)" : ""}
                   </span>
                 </div>
               )}

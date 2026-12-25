@@ -255,6 +255,7 @@ export const API_ENDPOINTS = {
       orders: `${BASE}/admin/billing/orders`,
       transactions: `${BASE}/admin/billing/transactions`,
       plans: `${BASE}/admin/billing/plans`,
+      planPrice: (planId: number | string, country: string) => `${BASE}/admin/billing/plans/${planId}/prices/${country}`,
       refunds: `${BASE}/admin/billing/refunds`,
       approveRefund: (id: number | string) => `${BASE}/admin/billing/refunds/${id}/approve`,
       decideRefund: (id: number | string) => `${BASE}/admin/billing/refunds/${id}/decision`,

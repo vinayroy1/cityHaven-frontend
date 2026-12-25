@@ -1,4 +1,7 @@
 import { useEnquiryActionsEnabled } from "@/lib/featureFlags";
+import { getSelectedCountry } from "@/lib/country/countryStore";
+import { formatPlanPrice } from "@/lib/billing/planPrice";
+import { useCountryCode } from "@/lib/country/useCountry";
 import { planHeadline, sellableInThisClient } from "@/lib/appStorePlans";
 import { isExpoWebView } from "@/lib/navigation/backNavigation";
 import { useRouter } from "next/navigation";
@@ -132,7 +135,8 @@ export function ResultCard({
   const { data: orgsData } = useMyOrganizationsQuery(undefined, { skip: !getToken() });
   const orgs = orgsData ?? [];
 
-  const { data: platformResponse } = useGetCreditPlatformConfigQuery();
+  const pricingCountry = useCountryCode();
+  const { data: platformResponse } = useGetCreditPlatformConfigQuery({ country: pricingCountry });
   const plansResponse = { data: platformResponse?.data?.plans ?? [] };
   const contactCost = platformResponse?.data?.actions.find((action) => action.key === "CONTACT_UNLOCK")?.creditAmount ?? 5;
   const creditPurchasesEnabled = platformResponse?.data?.flags.find((flag) => flag.key === "CREDIT_PURCHASES_ENABLED")?.isEnabled ?? false;
@@ -164,7 +168,9 @@ export function ResultCard({
           contacts: features.serviceBundle ? planHeadline(plan, credits) : features.contactsLabel || `${credits} verified contact${credits === 1 ? "" : "s"}`,
           credits,
           description: plan.tagline || plan.description || "",
-          price: `₹${plan.price.toLocaleString(DISPLAY_LOCALE)}`,
+          price: formatPlanPrice(plan.price, plan.currencyCode || "INR"),
+          priceValue: plan.price,
+          currency: plan.currencyCode || "INR",
           popular: Boolean(plan.isPopular || features.popular),
         };
       });
@@ -497,6 +503,7 @@ export function ResultCard({
 
       const orderRes = await createBillingOrderMutation({
         planId,
+        countryCode: getSelectedCountry(),
         target: isOrg ? "ORG" : "USER",
         organizationId: orgId,
       }).unwrap();
@@ -712,7 +719,8 @@ export function ResultCard({
             currentPlan
               ? {
                   name: currentPlan.name,
-                  price: parseFloat(currentPlan.price.replace(/[^\d.]/g, "")) || 0,
+                  price: currentPlan.priceValue ?? (parseFloat(currentPlan.price.replace(/[^\d.]/g, "")) || 0),
+                  currency: currentPlan.currency,
                   contactCredits: currentPlan.credits,
                 }
               : null

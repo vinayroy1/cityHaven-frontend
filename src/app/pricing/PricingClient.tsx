@@ -1,5 +1,7 @@
 "use client";
 
+import { formatPlanPrice } from "@/lib/billing/planPrice";
+import { useCountryCode } from "@/lib/country/useCountry";
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -91,7 +93,9 @@ export function PricingClient() {
   const router = useRouter();
 
   // Fetch all active plans from backend DB
-  const { data: platformData, isLoading: isPlansLoading } = useGetCreditPlatformConfigQuery();
+  // Plans come priced in the selected country's currency (signed-in buyers: their profile country).
+  const pricingCountry = useCountryCode();
+  const { data: platformData, isLoading: isPlansLoading } = useGetCreditPlatformConfigQuery({ country: pricingCountry });
   const creditsFor = (key: string) => platformData?.data.actions?.find((a) => a.key === key)?.creditAmount ?? 50;
   const postCredits = creditsFor("PROPERTY_POST");
   const flatmateCredits = creditsFor("FLATMATE_POST");
@@ -224,6 +228,7 @@ export function PricingClient() {
       // 1. Create order on backend which registers with Cashfree
       const orderRes = await createBillingOrder({
         planId: plan.id,
+        countryCode: pricingCountry,
         target: billingScope === "ORGANIZATION" ? "ORG" : "USER",
         organizationId: effectiveOrgId,
       }).unwrap();
@@ -519,10 +524,11 @@ export function PricingClient() {
                     : plan.billingCycle.toLowerCase();
 
                 // Effective per credit rate
+                // A stored rate text is written in rupees, so it only fits plans charged in rupees.
                 const perCreditRateText =
-                  plan.features?.perCreditRate ||
+                  (plan.currencyCode === "INR" ? plan.features?.perCreditRate : null) ||
                   (creditsAmount > 0 && plan.price > 0
-                    ? `₹${(plan.price / creditsAmount).toFixed(2)} / credit`
+                    ? `${formatPlanPrice(Math.round((plan.price / creditsAmount) * 100) / 100, plan.currencyCode)} / credit`
                     : null);
 
                 return (
@@ -594,12 +600,12 @@ export function PricingClient() {
                       <div className="mt-4 flex flex-col items-center text-center">
                         <div className="flex items-baseline gap-2">
                           <span className="text-3xl font-black text-slate-950 dark:text-white">
-                            {isFree ? "Free" : `₹${plan.price.toLocaleString(DISPLAY_LOCALE)}`}
+                            {isFree ? "Free" : formatPlanPrice(plan.price, plan.currencyCode)}
                           </span>
 
                           {hasDiscount && (
                             <span className="text-sm font-semibold text-slate-400 line-through">
-                              ₹{plan.originalPrice?.toLocaleString(DISPLAY_LOCALE)}
+                              {formatPlanPrice(plan.originalPrice ?? 0, plan.currencyCode)}
                             </span>
                           )}
 
@@ -610,7 +616,7 @@ export function PricingClient() {
                           )}
                         </div>
 
-                        {!isFree && approx(plan.price) && (
+                        {!isFree && plan.currencyCode === "INR" && approx(plan.price) && (
                           <span className="mt-1 text-sm font-bold text-slate-600 dark:text-slate-300">
                             {approx(plan.price)} <span className="text-[11px] font-medium text-slate-400">· charged in INR</span>
                           </span>
@@ -697,7 +703,7 @@ export function PricingClient() {
                         </>
                       ) : (
                         <>
-                          <span>{purchaseEnabled ? (plan.ctaText || (isFree ? "Get Started" : `Get ${plan.name}`)) : "Purchases launching soon"}</span>
+                          <span>{purchaseEnabled ? ((plan.priceSource === "base" || isFree ? plan.ctaText : null) || (isFree ? "Get Started" : `Get ${plan.name}`)) : "Purchases launching soon"}</span>
                           <ArrowRight className="h-3.5 w-3.5" />
                         </>
                       )}

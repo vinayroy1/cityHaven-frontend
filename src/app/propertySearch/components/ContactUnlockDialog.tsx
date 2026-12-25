@@ -1,4 +1,5 @@
 import React from "react";
+import { DEFAULT_COUNTRY, getCountryProfile } from "@/config/countries";
 import Link from "next/link";
 import { CheckCircle2, PhoneCall, ShieldCheck, UserCheck, Zap, Building2, User, AlertCircle, Lock, Loader2, X, Sparkles, Gift } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -440,6 +441,8 @@ export function PlanSelectionStep(props: {
   } = props;
   // Plan prices are INR strings ("₹499"); outside India add the visitor's-currency estimate.
   const { approx } = useLocalPrice();
+  // Plans in the home currency can show an estimate in the visitor's; plans already priced locally need none.
+  const DEFAULT_CURRENCY = getCountryProfile(DEFAULT_COUNTRY).money.currency;
   const inr = (price: string) => parseFloat(price.replace(/[^\d.]/g, "")) || 0;
 
   // In the app only service packages are sold; with none set up there is nothing to buy here.
@@ -531,7 +534,7 @@ export function PlanSelectionStep(props: {
               <div className="mt-3 flex items-baseline justify-between border-t border-zinc-100 pt-2.5">
                 <span className="text-xl font-black text-zinc-950">
                   {plan.price}
-                  {approx(inr(plan.price)) && (
+                  {(!plan.currency || plan.currency === DEFAULT_CURRENCY) && approx(inr(plan.price)) && (
                     <span className="ml-1.5 text-xs font-bold text-zinc-500">{approx(inr(plan.price))}</span>
                   )}
                 </span>

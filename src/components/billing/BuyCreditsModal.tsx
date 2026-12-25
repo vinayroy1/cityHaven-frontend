@@ -5,6 +5,8 @@
 // against the balance, the credit packs, and takes the payment in place (Cashfree), so the visitor never
 // loses the page they were on. Mounted once in Providers.
 
+import { formatPlanPrice } from "@/lib/billing/planPrice";
+import { useCountryCode } from "@/lib/country/useCountry";
 import React from "react";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -57,7 +59,8 @@ export function BuyCreditsModal() {
   const { data: me } = useMeQuery(undefined, { skip: !open || !isLoggedIn() });
   const { data: config } = useGetCreditPlatformConfigQuery(undefined, { skip: !open });
   const purchaseEnabled = config?.data?.flags.find((f) => f.key === "CREDIT_PURCHASES_ENABLED")?.isEnabled ?? true;
-  const plansQuery = useGetPlansQuery(undefined, { skip: !open });
+  const pricingCountry = useCountryCode();
+  const plansQuery = useGetPlansQuery({ country: pricingCountry }, { skip: !open });
   const plans = (plansQuery.data?.data ?? [])
     .filter((p) => (Number(p.contactCredits) > 0 || Number(p.features?.creditsIncluded) > 0) && p.price > 0 && p.isActive !== false && sellableInThisClient(p))
     .map((p) => {
@@ -70,7 +73,8 @@ export function BuyCreditsModal() {
         credits,
         contacts: planHeadline(p, credits),
         priceValue: p.price,
-        price: new Intl.NumberFormat(DISPLAY_LOCALE, { style: "currency", currency: p.currencyCode || "INR", maximumFractionDigits: 0 }).format(p.price),
+        price: formatPlanPrice(p.price, p.currencyCode || "INR"),
+        currency: p.currencyCode || "INR",
         popular: Boolean(p.isPopular || p.features?.popular),
       };
     });
@@ -100,7 +104,7 @@ export function BuyCreditsModal() {
     setPaySuccess(null);
     setPayOpen(true);
     try {
-      const order = (await createBillingOrder({ planId: currentPlan.dbId, target: "USER" }).unwrap()).data;
+      const order = (await createBillingOrder({ planId: currentPlan.dbId, countryCode: pricingCountry, target: "USER" }).unwrap()).data;
       if (order?.paymentSessionId) {
         setPayStatus("CONNECTING_GATEWAY");
         const checkout = await launchCashfreeCheckout(order.paymentSessionId, { redirectTarget: "_modal" });
@@ -187,7 +191,7 @@ export function BuyCreditsModal() {
       <PaymentProcessingModal
         isOpen={payOpen}
         status={payStatus}
-        plan={currentPlan ? { name: currentPlan.name, price: currentPlan.priceValue, contactCredits: currentPlan.credits } : null}
+        plan={currentPlan ? { name: currentPlan.name, price: currentPlan.priceValue, currency: currentPlan.currency, contactCredits: currentPlan.credits } : null}
         errorMessage={payError}
         successData={paySuccess}
         onRetry={() => void buy()}

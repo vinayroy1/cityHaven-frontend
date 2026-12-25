@@ -1,4 +1,7 @@
 "use client";
+import { getSelectedCountry } from "@/lib/country/countryStore";
+import { formatPlanPrice } from "@/lib/billing/planPrice";
+import { useCountryCode } from "@/lib/country/useCountry";
 import { CARD_ACTION, CARD_CONTACT_LABEL, CARD_WHATSAPP_LABEL } from "@/components/common/cardContactStyle";
 import { WhatsAppIcon } from "@/components/common/WhatsAppShareButton";
 import { openContactLink } from "@/lib/hooks/useGatedContact";
@@ -92,7 +95,8 @@ export function ContactAccessFlow({
   });
   const orgs = orgsQuery.data ?? [];
 
-  const plansQuery = useGetPlansQuery(undefined, { skip: !open || step !== "plans" });
+  const pricingCountry = useCountryCode();
+  const plansQuery = useGetPlansQuery({ country: pricingCountry }, { skip: !open || step !== "plans" });
   const plans = (plansQuery.data?.data ?? [])
     .filter((p) => (Number(p.contactCredits) > 0 || Number(p.features?.creditsIncluded) > 0) && p.price > 0 && p.isActive !== false && sellableInThisClient(p))
     .map((p) => {
@@ -104,11 +108,9 @@ export function ContactAccessFlow({
         description: p.tagline || p.description || "",
         credits,
         contacts: planHeadline(p, credits),
-        price: new Intl.NumberFormat(DISPLAY_LOCALE, {
-          style: "currency",
-          currency: p.currencyCode || "INR",
-          maximumFractionDigits: 0,
-        }).format(p.price),
+        price: formatPlanPrice(p.price, p.currencyCode || "INR"),
+        priceValue: p.price,
+        currency: p.currencyCode || "INR",
         popular: Boolean(p.isPopular || p.features?.popular),
       };
     });
@@ -473,6 +475,7 @@ export function ContactAccessFlow({
 
                       const orderRes = await createBillingOrder({
                         planId: currentPlan.dbId,
+                        countryCode: getSelectedCountry(),
                         target: isOrgScope ? "ORG" : "USER",
                         organizationId: isOrgScope && typeof selectedScope === "number" ? selectedScope : undefined,
                       }).unwrap();
@@ -547,7 +550,8 @@ export function ContactAccessFlow({
           currentPlan
             ? {
                 name: currentPlan.name,
-                price: parseFloat(currentPlan.price.replace(/[^\d.]/g, "")) || 0,
+                price: currentPlan.priceValue,
+                currency: currentPlan.currency,
                 contactCredits: currentPlan.credits,
               }
             : null

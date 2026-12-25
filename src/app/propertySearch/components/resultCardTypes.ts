@@ -48,6 +48,9 @@ export type ContactPlan = {
   contacts: string;
   credits: number;
   description: string;
+  /** Shown as it is, already formatted in its currency ("$5.99"). */
   price: string;
+  priceValue?: number;
+  currency?: string;
   popular?: boolean;
 };

@@ -73,6 +73,18 @@ export interface PlanFeatureItem {
   highlight?: boolean;
 }
 
+export interface PlanCountryPrice {
+  id: number;
+  planId: number;
+  countryCode: string;
+  currencyCode: string;
+  price: number;
+  originalPrice: number | null;
+  isActive: boolean;
+  startsAt: string | null;
+  endsAt: string | null;
+}
+
 export interface Plan {
   id: number;
   code?: string;
@@ -85,9 +97,18 @@ export interface Plan {
   sortOrder?: number;
   isPopular?: boolean;
   isActive?: boolean;
+  /** In the buyer's country currency (see priceSource). */
   price: number;
   originalPrice?: number | null;
   currencyCode: string;
+  /** The plan's own (Indian) price, before country pricing. */
+  basePrice?: number;
+  baseOriginalPrice?: number | null;
+  baseCurrencyCode?: string;
+  countryCode?: string;
+  /** country = set for that country by an admin; base = plan's own price; converted = exchange rate x markup. */
+  priceSource?: "country" | "base" | "converted" | "hidden";
+  prices?: PlanCountryPrice[];
   billingCycle: string;
   durationDays: number | null;
   contactCredits?: number;
@@ -200,6 +221,8 @@ export interface CreateOrderPayload {
   target?: "USER" | "ORG";
   organizationId?: number;
   returnUrl?: string;
+  /** The country picked on the site: the order is priced and paid in it. */
+  countryCode?: string;
 }
 
 export interface VerifyPaymentPayload {
@@ -265,19 +288,20 @@ export const contactVerifyApi = createApi({
   baseQuery: baseQueryWithReauth,
   tagTypes: ["ContactVerify", "Credits", "UnlockedContact", "Plans", "BillingSummary", "OrgCredits", "CreditConfig", "Promotions", "Coupons"],
   endpoints: (builder) => ({
-    getPlans: builder.query<{ success: boolean; data: Plan[] }, { category?: string; all?: boolean } | void>({
+    // country: price the plans for it (signed-in buyers are priced by their profile country on the server).
+    getPlans: builder.query<{ success: boolean; data: Plan[] }, { category?: string; all?: boolean; country?: string } | void>({
       query: (params) => ({
         url: API_ENDPOINTS.billing.plans,
         method: "GET",
-        params: params ? { category: params.category, all: params.all } : undefined,
+        params: params ? { category: params.category, all: params.all, country: params.country } : undefined,
       }),
       providesTags: ["Plans"],
     }),
-    getCreditPlatformConfig: builder.query<{ success: boolean; data: CreditPlatformConfig }, { admin?: boolean } | void>({
+    getCreditPlatformConfig: builder.query<{ success: boolean; data: CreditPlatformConfig }, { admin?: boolean; country?: string } | void>({
       query: (params) => ({
         url: params?.admin ? API_ENDPOINTS.admin.billing.platformConfig : API_ENDPOINTS.billing.platformConfig,
         method: "GET",
-        params: params?.admin ? { all: true } : undefined,
+        params: params?.admin ? { all: true } : params?.country ? { country: params.country } : undefined,
       }),
       providesTags: ["CreditConfig", "Plans"],
     }),
@@ -332,6 +356,24 @@ export const contactVerifyApi = createApi({
       query: ({ id, data }) => ({ url: API_ENDPOINTS.admin.billing.coupon(id), method: "PATCH", body: data }),
       transformResponse: (response: { success: boolean; data: CreditCoupon }) => response.data,
       invalidatesTags: ["Coupons"],
+    }),
+    // Every plan with its own price rows, priced as the given country sees it.
+    adminGetPlans: builder.query<Plan[], { country: string }>({
+      query: ({ country }) => ({ url: API_ENDPOINTS.admin.billing.plans, method: "GET", params: { country } }),
+      transformResponse: (response: { success: boolean; data: Plan[] }) => response.data,
+      providesTags: ["Plans"],
+    }),
+    adminSavePlanPrice: builder.mutation<
+      PlanCountryPrice,
+      { planId: number; country: string; data: { price: number; originalPrice?: number | null; currencyCode?: string; isActive?: boolean; startsAt?: string | null; endsAt?: string | null } }
+    >({
+      query: ({ planId, country, data }) => ({ url: API_ENDPOINTS.admin.billing.planPrice(planId, country), method: "PUT", body: data }),
+      transformResponse: (response: { success: boolean; data: PlanCountryPrice }) => response.data,
+      invalidatesTags: ["Plans"],
+    }),
+    adminRemovePlanPrice: builder.mutation<{ deleted: boolean }, { planId: number; country: string }>({
+      query: ({ planId, country }) => ({ url: API_ENDPOINTS.admin.billing.planPrice(planId, country), method: "DELETE" }),
+      invalidatesTags: ["Plans"],
     }),
     getBillingSummary: builder.query<{ success: boolean; data: BillingSummary }, { target?: "USER" | "ORG"; organizationId?: number } | void>({
       query: (params) => ({
@@ -496,6 +538,9 @@ export const {
   useAdminGetCouponsQuery,
   useAdminCreateCouponMutation,
   useAdminUpdateCouponMutation,
+  useAdminGetPlansQuery,
+  useAdminSavePlanPriceMutation,
+  useAdminRemovePlanPriceMutation,
   useGetBillingSummaryQuery,
   useLazyGetBillingSummaryQuery,
   useRequestContactOtpMutation,
