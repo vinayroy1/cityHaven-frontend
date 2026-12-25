@@ -1,4 +1,5 @@
 import { cdnImageUrl } from "@/config/cdn";
+import { CONTACT_PHONE } from "@/components/common/InfoPage";
 import React from "react";
 import type { Metadata } from "next";
 import { HeaderNav } from "./homePage/components/HeaderNav";
@@ -184,9 +185,9 @@ export default async function RootPage() {
         "@id": `${SITE_URL}/#organization`,
         name: "Awasio",
         alternateName: ["awasio.com", "Awasio Properties"],
-        telephone: "+91-9818040629",
+        telephone: CONTACT_PHONE,
         email: "contact@awasio.com",
-        contactPoint: [{ "@type": "ContactPoint", telephone: "+91-9818040629", email: "contact@awasio.com", contactType: "customer support", areaServed: "IN", availableLanguage: ["en", "hi"] }],
+        contactPoint: [{ "@type": "ContactPoint", telephone: CONTACT_PHONE, email: "contact@awasio.com", contactType: "customer support", areaServed: "IN", availableLanguage: ["en", "hi"] }],
         url: `${SITE_URL}/`,
         sameAs: SOCIAL_SAME_AS,
         logo: { "@type": "ImageObject", url: `${SITE_URL}/icon-512.png`, width: 512, height: 512 },

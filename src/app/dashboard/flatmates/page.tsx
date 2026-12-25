@@ -1,5 +1,6 @@
 "use client";
 
+import { formatMoney } from "@/lib/money";
 import React, { useState, useMemo } from "react";
 import Link from "next/link";
 import {
@@ -384,11 +385,11 @@ export default function DashboardFlatmatesPage() {
 
                                 <span className="text-xs font-black text-rose-600 dark:text-rose-400">
                                   {isPlace
-                                    ? `Rent: ₹${(item.rent ?? 0).toLocaleString(DISPLAY_LOCALE)}/mo`
+                                    ? `Rent: ${formatMoney(item.rent ?? 0, (item as { countryCode?: string | null }).countryCode)}/mo`
                                     : item.budgetMin && item.budgetMax
-                                    ? `Budget: ₹${item.budgetMin.toLocaleString(DISPLAY_LOCALE)} - ₹${item.budgetMax.toLocaleString(DISPLAY_LOCALE)}/mo`
+                                    ? `Budget: ${formatMoney(item.budgetMin, (item as { countryCode?: string | null }).countryCode)} - ${formatMoney(item.budgetMax, (item as { countryCode?: string | null }).countryCode)}/mo`
                                     : item.budgetMax
-                                    ? `Budget: Up to ₹${item.budgetMax.toLocaleString(DISPLAY_LOCALE)}/mo`
+                                    ? `Budget: Up to ${formatMoney(item.budgetMax, (item as { countryCode?: string | null }).countryCode)}/mo`
                                     : "Flexible Budget"}
                                 </span>
                               </div>

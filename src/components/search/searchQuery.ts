@@ -10,6 +10,8 @@
  * are namespaced `r.*` so they can never leak into `toApiParams`.
  */
 
+import { DEFAULT_COUNTRY } from "@/config/countries";
+import { formatMoney } from "@/lib/money";
 import type { FlatmateListing } from "@/types/flatmate.types";
 import { COWORKING_SUBCATEGORY_SLUG, planTypeMeta } from "@/features/coworking/model";
 import { countrySegment } from "@/lib/seo/countryPath";
@@ -871,7 +873,7 @@ export function describeFilters(
   } = {},
 ): FilterChip[] {
   const chips: FilterChip[] = [];
-  const money = labels.money ?? ((v: number) => `₹${v}`);
+  const money = labels.money ?? ((v: number) => formatMoney(v, DEFAULT_COUNTRY));
 
   state.localities.forEach((loc) => {
     chips.push({

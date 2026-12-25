@@ -1,4 +1,6 @@
 "use client";
+import { moneyPrefix } from "@/lib/money";
+import { DEFAULT_COUNTRY } from "@/config/countries";
 import { RateAreaPromo } from "@/components/localityReview/RateAreaPromo";
 import { cdnImageUrl } from "@/config/cdn";
 import { ProjectImagePlaceholder } from "@/components/projects/ProjectImagePlaceholder";
@@ -462,7 +464,7 @@ export function HomeExperience({
           title={
             `${
               isIndia
-                ? searchState.intent === "RENT" ? "Rentals under ₹50,000/month" : "Homes under ₹1 crore"
+                ? searchState.intent === "RENT" ? `Rentals under ${formatMoney(50000, DEFAULT_COUNTRY)}/month` : `Homes under ${moneyPrefix(DEFAULT_COUNTRY)}1 crore`
                 : searchState.intent === "RENT"
                   ? `Rentals under ${formatMoney(budgetMax, country.code)}/month`
                   : `Homes under ${formatMoneyShort(budgetMax, country.code, { units: "long" })}`
@@ -597,11 +599,10 @@ function ListingBlock({
   );
 }
 
-function formatProjectPrice(value?: number) {
+/** ₹1.2 Cr / ₹45 L in India; the project's own country's money elsewhere. */
+function formatProjectPrice(value?: number, countryCode?: string | null) {
   if (!value) return "Price on request";
-  if (value >= 10000000) return `₹${(value / 10000000).toFixed(2).replace(/\.?0+$/, "")} Cr`;
-  if (value >= 100000) return `₹${(value / 100000).toFixed(2).replace(/\.?0+$/, "")} L`;
-  return `₹${value.toLocaleString(DISPLAY_LOCALE)}`;
+  return formatMoneyShort(value, countryCode, { decimals: "trim" });
 }
 
 function FeaturedProjectCard({ project, priority = false }: { project: any; priority?: boolean }) {
@@ -712,7 +713,7 @@ function FeaturedProjectCard({ project, priority = false }: { project: any; prio
         <div className="absolute inset-x-2.5 bottom-2.5 z-10 flex items-end justify-between pointer-events-none">
           <div>
             <span className="text-[9px] font-bold uppercase text-slate-300 drop-shadow-xs">Starts at</span>
-            <p className="text-sm font-black text-white drop-shadow-md">{formatProjectPrice(project.priceMin)}</p>
+            <p className="text-sm font-black text-white drop-shadow-md">{formatProjectPrice(project.priceMin, (project as { countryCode?: string | null }).countryCode)}</p>
           </div>
 
           {hasCarousel && (

@@ -3,6 +3,8 @@
  * Owner's single Leads inbox: property enquiries, site visits, flatmate requests and interior
  * enquiries in one list, split into New / In progress / Closed.
  */
+import { moneyPrefix } from "@/lib/money";
+import { useCountryCode } from "@/lib/country/useCountry";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -637,6 +639,7 @@ function NoteAndFollowUp({
   now: number;
   onSave: (patch: { ownerNote?: string | null; followUpAt?: string | null }) => Promise<boolean>;
 }) {
+  const noteCountry = useCountryCode();
   const [mode, setMode] = useState<null | "note" | "follow">(null);
   const [note, setNote] = useState(l.ownerNote ?? "");
   const [when, setWhen] = useState(l.followUpAt ? toLocalInput(new Date(l.followUpAt)) : "");
@@ -703,7 +706,7 @@ function NoteAndFollowUp({
             maxLength={1000}
             rows={2}
             autoFocus
-            placeholder="Private note, e.g. wants 2nd floor, budget ₹40k, call after 6 PM"
+            placeholder={`Private note, e.g. wants 2nd floor, budget ${moneyPrefix(noteCountry)}40k, call after 6 PM`}
             className="w-full resize-none bg-transparent text-sm outline-none"
           />
           <div className="mt-1 flex justify-end gap-2">

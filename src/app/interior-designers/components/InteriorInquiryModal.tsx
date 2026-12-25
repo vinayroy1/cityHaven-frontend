@@ -1,5 +1,6 @@
 "use client";
 
+import { usePhoneExample } from "@/lib/country/useCountry";
 import React, { useState, useMemo } from "react";
 import { X, CheckCircle2, Sparkles, Building2, User, MapPin, ShieldCheck } from "lucide-react";
 import type { InteriorProfile } from "@/types/interior.types";
@@ -17,6 +18,7 @@ interface InquiryModalProps {
 }
 
 export function InteriorInquiryModal({ profile, isOpen, onClose }: InquiryModalProps) {
+  const phoneExample = usePhoneExample();
   const [step, setStep] = useState<"form" | "success">("form");
   const [clientName, setClientName] = useState("");
   const [clientPhone, setClientPhone] = useState("");
@@ -274,7 +276,7 @@ export function InteriorInquiryModal({ profile, isOpen, onClose }: InquiryModalP
                   required
                   value={clientPhone}
                   onChange={(e) => setClientPhone(e.target.value)}
-                  placeholder="e.g. +91 98765 43210"
+                  placeholder={`e.g. ${phoneExample}`}
                   className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                 />
               </div>

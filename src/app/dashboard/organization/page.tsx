@@ -1,5 +1,6 @@
 "use client";
 
+import { formatMoney } from "@/lib/money";
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -1141,7 +1142,7 @@ function OrganizationDashboardContent() {
                                   <>
                                     <span>·</span>
                                     <span className="font-bold text-rose-600 dark:text-rose-400">
-                                      ₹{Number(property.price).toLocaleString(DISPLAY_LOCALE)}
+                                      {formatMoney(property.price, property.currencyCode ?? property.countryCode)}
                                     </span>
                                   </>
                                 )}

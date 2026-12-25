@@ -1,4 +1,5 @@
 import React from "react";
+import { formatMoney } from "@/lib/money";
 import { advisorPhoto } from "@/features/advisors/avatar";
 import { CheckCircle2, ChevronDown, HelpCircle, ShieldCheck } from "lucide-react";
 import { HeaderNav } from "@/app/homePage/components/HeaderNav";
@@ -135,7 +136,7 @@ export function AgentsDirectoryView({
                 <p className="text-xs text-slate-500">Monthly Site Visits</p>
               </div>
               <div className="rounded-xl border border-slate-100 bg-slate-50/80 p-3 dark:border-slate-800 dark:bg-slate-900/50">
-                <p className="text-lg font-extrabold text-slate-950 dark:text-white">₹0 Fee</p>
+                <p className="text-lg font-extrabold text-slate-950 dark:text-white">{formatMoney(0, country)} Fee</p>
                 <p className="text-xs text-slate-500">For Buyer Walkthroughs</p>
               </div>
               <div className="rounded-xl border border-slate-100 bg-slate-50/80 p-3 dark:border-slate-800 dark:bg-slate-900/50">

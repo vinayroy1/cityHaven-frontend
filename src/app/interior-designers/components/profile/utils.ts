@@ -4,6 +4,7 @@ import type {
   InteriorProject,
   MaterialCategory,
 } from "@/types/interior.types";
+import { formatMoneyShort } from "@/lib/money";
 import { formatMoney, intlMobile, whatsappNumber } from "@/lib/money";
 import { isCommercialProjectType } from "@/features/interiors/wizard/options";
 import { DISPLAY_LOCALE } from "@/lib/locale";
@@ -107,8 +108,9 @@ export const projectMeta = (p: InteriorProject) => {
   return nonEmpty([...head, p.locality || p.cityName, p.designStyle]).join(" · ");
 };
 
-export const projectBudget = (p: InteriorProject) =>
-  p.budgetRange || (p.projectBudget ? `₹${(p.projectBudget / 100000).toFixed(1)}L` : "");
+/** "₹12.5 L" in India; the studio's country's money elsewhere. */
+export const projectBudget = (p: InteriorProject, countryCode?: string | null) =>
+  p.budgetRange || (p.projectBudget ? formatMoneyShort(p.projectBudget, countryCode, { decimals: "trim" }) : "");
 
 export const telHref = (phone?: string | null) => (phone ? `tel:${intlMobile(phone)}` : "");
 export const waHref = (phone?: string | null, text?: string) =>

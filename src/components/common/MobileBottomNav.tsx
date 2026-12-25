@@ -1,5 +1,6 @@
 "use client";
 
+import { CONTACT_PHONE_TEL } from "@/components/common/InfoPage";
 import { ListOnAwasioSheet } from "@/components/common/ListOnAwasioSheet";
 import { serverLogout } from "@/lib/auth/serverLogout";
 import { clearListingDrafts } from "@/lib/auth/listingDrafts";
@@ -121,7 +122,7 @@ const companyAndSupportLinks = [
   { label: "Search properties", href: "/buy", icon: Search },
   { label: "Saved properties", href: "/favorites", icon: Heart },
   { label: "Email support", href: "mailto:contact@awasio.com", icon: Mail },
-  { label: "Call support", href: "tel:+919818040629", icon: Phone },
+  { label: "Call support", href: CONTACT_PHONE_TEL, icon: Phone },
 ];
 
 export function MobileBottomNav() {

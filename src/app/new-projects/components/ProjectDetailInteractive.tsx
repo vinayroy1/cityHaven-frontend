@@ -1,4 +1,5 @@
 "use client";
+import { usePhoneExample } from "@/lib/country/useCountry";
 import { CARD_ACTION, CARD_CONTACT_BUTTON, CARD_CONTACT_LABEL, CARD_WHATSAPP_LABEL } from "@/components/common/cardContactStyle";
 import { useEnquiryActionsEnabled } from "@/lib/featureFlags";
 import { formatMoney, formatMoneyShort } from "@/lib/money";
@@ -35,6 +36,7 @@ const normalizeR2Url = (url?: string | null): string => {
 export function ProjectDetailInteractive({ project }: { project: ProjectListing }) {
   // Enquiry form: most projects have no builder on Awasio to answer yet, so it follows the
   // ENQUIRY_ACTIONS_ENABLED platform flag (off by default); visitors call the sales desk instead.
+  const phoneExample = usePhoneExample();
   const PROJECT_ENQUIRY_ENABLED = useEnquiryActionsEnabled();
   const [createInquiry, { isLoading: isSubmittingInquiry }] = useCreateProjectInquiryMutation();
   const [selectedBhkTab, setSelectedBhkTab] = useState<string>("ALL");
@@ -528,7 +530,7 @@ export function ProjectDetailInteractive({ project }: { project: ProjectListing 
                     required
                     value={inquiryPhone}
                     onChange={(e) => setInquiryPhone(e.target.value)}
-                    placeholder="+91-XXXXXXXXXX"
+                    placeholder={phoneExample}
                     className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-semibold focus:border-rose-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800"
                   />
                 </div>

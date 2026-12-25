@@ -1,4 +1,5 @@
 "use client";
+import { formatMoney } from "@/lib/money";
 import Link from "next/link";
 import { CARD_ACTION } from "@/components/common/cardContactStyle";
 import { ViewContactButton } from "@/app/interior-designers/components/profile/ContactReveal";
@@ -30,7 +31,7 @@ export function InteriorDesignerShowcaseCard({ profile }: { profile: InteriorPro
   const styles = (profile.designStyles?.length ? profile.designStyles : profile.servicesOffered || []).slice(0, 3);
   const price = profile.isCustomQuotationOnly || !profile.startingRateMin
     ? null
-    : `₹${Number(profile.startingRateMin).toLocaleString(DISPLAY_LOCALE)}`;
+    : formatMoney(profile.startingRateMin, (profile as { countryCode?: string | null }).countryCode);
   const unit = profile.pricingUnit === "PER_SQFT" ? "/sq.ft" : "";
 
   return (

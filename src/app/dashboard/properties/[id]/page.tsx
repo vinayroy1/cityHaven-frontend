@@ -1,5 +1,6 @@
 "use client";
 
+import { formatMoney } from "@/lib/money";
 import React from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -71,8 +72,8 @@ export default function ManagePropertyPage() {
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="rounded-xl border border-slate-100 bg-slate-50 p-4 text-sm">
                 <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">Pricing</p>
-                <p className="mt-1 text-base font-semibold text-slate-900">{item.price ? `₹${item.price?.toLocaleString?.() || item.price}` : "—"}</p>
-                {item.deposit ? <p className="text-xs text-slate-600">Deposit ₹{item.deposit}</p> : null}
+                <p className="mt-1 text-base font-semibold text-slate-900">{item.price ? formatMoney(item.price, (item as { currencyCode?: string | null; countryCode?: string | null }).currencyCode ?? (item as { currencyCode?: string | null; countryCode?: string | null }).countryCode) : "—"}</p>
+                {item.deposit ? <p className="text-xs text-slate-600">Deposit {formatMoney(item.deposit, (item as { currencyCode?: string | null; countryCode?: string | null }).currencyCode ?? (item as { currencyCode?: string | null; countryCode?: string | null }).countryCode)}</p> : null}
               </div>
               <div className="rounded-xl border border-slate-100 bg-slate-50 p-4 text-sm">
                 <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">Location</p>

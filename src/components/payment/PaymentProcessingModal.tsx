@@ -1,5 +1,6 @@
 "use client";
 
+import { CONTACT_PHONE, CONTACT_PHONE_TEL } from "@/components/common/InfoPage";
 import { formatPlanPrice } from "@/lib/billing/planPrice";
 import { useCountryCode } from "@/lib/country/useCountry";
 import React, { useState, useEffect } from "react";
@@ -501,8 +502,8 @@ export function PaymentProcessingModal({
                 contact@awasio.com
               </a>{" "}
               or call{" "}
-              <a href="tel:+919818040629" className="font-semibold underline hover:text-slate-700 dark:hover:text-slate-300">
-                +91-9818040629
+              <a href={CONTACT_PHONE_TEL} className="font-semibold underline hover:text-slate-700 dark:hover:text-slate-300">
+                {CONTACT_PHONE}
               </a>
             </p>
           </div>

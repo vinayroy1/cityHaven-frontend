@@ -3,8 +3,10 @@
 import { NumberInput } from "@/components/ui/number-input";
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, CalendarDays, IndianRupee, Percent } from "lucide-react";
-import { DISPLAY_LOCALE } from "@/lib/locale";
+import { ArrowRight, Banknote, CalendarDays, IndianRupee, Percent } from "lucide-react";
+import { formatMoney, formatMoneyShort, formatNumber, moneyPrefix } from "@/lib/money";
+import { isDefaultCountry } from "@/config/countries";
+import { useCountryCode } from "@/lib/country/useCountry";
 
 type TenureUnit = "years" | "months";
 const MIN_AMOUNT = 100_000;
@@ -12,7 +14,8 @@ const MAX_AMOUNT = 100_000_000;
 const MIN_RATE = 1;
 const MAX_RATE = 20;
 
-const formatINR = (value: number) => new Intl.NumberFormat(DISPLAY_LOCALE, { maximumFractionDigits: 0 }).format(Math.round(Number.isFinite(value) ? value : 0));
+/** Grouped whole amount in the selected country's style (India: 12,34,567). */
+const groupAmount = (value: number, countryCode: string) => formatNumber(Math.round(Number.isFinite(value) ? value : 0), countryCode) || "0";
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(Number.isFinite(value) ? value : min, min), max);
 const parseAmount = (value: string) => Number(value.replace(/[^\d]/g, ""));
 
@@ -39,6 +42,10 @@ function RangeField({ label, icon, children, min, max, step, value, onChange, mi
 }
 
 export function EmiCalculator() {
+  const cc = useCountryCode();
+  const home = isDefaultCountry(cc);
+  const sym = moneyPrefix(cc);
+  const money = (v: number) => `${sym}${groupAmount(v, cc)}`;
   const [amount, setAmount] = useState(3_000_000);
   const [rate, setRate] = useState(8.8);
   const [tenure, setTenure] = useState(20);
@@ -72,10 +79,10 @@ export function EmiCalculator() {
             <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">Move the sliders or enter exact values. Your estimate updates instantly.</p>
           </div>
           <div className="space-y-8">
-            <RangeField label="Loan amount" icon={<IndianRupee className="h-4 w-4" />} min={MIN_AMOUNT} max={MAX_AMOUNT} step={50_000} value={amount} onChange={setAmount} minLabel="₹1 lakh" maxLabel="₹10 crore">
+            <RangeField label="Loan amount" icon={home ? <IndianRupee className="h-4 w-4" /> : <Banknote className="h-4 w-4" />} min={MIN_AMOUNT} max={MAX_AMOUNT} step={50_000} value={amount} onChange={setAmount} minLabel={home ? `${sym}1 lakh` : formatMoney(MIN_AMOUNT, cc)} maxLabel={home ? `${sym}10 crore` : formatMoneyShort(MAX_AMOUNT, cc, { units: "long", decimals: "trim" })}>
               <div className="flex h-11 w-44 items-center rounded-xl border border-slate-200 bg-slate-50 px-3 focus-within:border-rose-400 focus-within:ring-2 focus-within:ring-rose-100 dark:border-slate-700 dark:bg-slate-800">
-                <span className="mr-1 text-sm font-semibold text-slate-400">₹</span>
-                <input aria-label="Enter loan amount" inputMode="numeric" value={formatINR(amount)} onChange={(event) => setAmount(clamp(parseAmount(event.target.value), MIN_AMOUNT, MAX_AMOUNT))} className="min-w-0 flex-1 bg-transparent text-right text-base font-bold text-slate-900 outline-none dark:text-white" />
+                <span className="mr-1 text-sm font-semibold text-slate-400">{sym.trim()}</span>
+                <input aria-label="Enter loan amount" inputMode="numeric" value={groupAmount(amount, cc)} onChange={(event) => setAmount(clamp(parseAmount(event.target.value), MIN_AMOUNT, MAX_AMOUNT))} className="min-w-0 flex-1 bg-transparent text-right text-base font-bold text-slate-900 outline-none dark:text-white" />
               </div>
             </RangeField>
             <RangeField label="Interest rate" icon={<Percent className="h-4 w-4" />} min={MIN_RATE} max={MAX_RATE} step={0.1} value={rate} onChange={setRate} minLabel="1%" maxLabel="20%">
@@ -99,7 +106,7 @@ export function EmiCalculator() {
           <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-rose-500/20 blur-3xl" />
           <div className="relative">
             <p className="text-xs font-bold uppercase tracking-[0.16em] text-rose-300">Your monthly EMI</p>
-            <p className="mt-2 text-4xl font-bold tracking-tight sm:text-5xl">₹{formatINR(emi)}</p>
+            <p className="mt-2 text-4xl font-bold tracking-tight sm:text-5xl">{money(emi)}</p>
             <p className="mt-2 text-sm text-slate-400">for {months} monthly payments</p>
             <div className="my-8 flex items-center justify-center">
               <div className="relative grid h-48 w-48 place-items-center rounded-full" style={{ background: `conic-gradient(#fb7185 ${principalShare * 3.6}deg, #fb923c 0deg)` }} role="img" aria-label={`${principalShare.toFixed(0)} percent principal and ${(100 - principalShare).toFixed(0)} percent interest`}>
@@ -107,9 +114,9 @@ export function EmiCalculator() {
               </div>
             </div>
             <div className="divide-y divide-white/10 rounded-xl border border-white/10 bg-white/5 px-4">
-              <div className="flex items-center justify-between py-3.5 text-sm"><span className="flex items-center gap-2 text-slate-300"><span className="h-2.5 w-2.5 rounded-full bg-rose-400" />Principal amount</span><strong>₹{formatINR(amount)}</strong></div>
-              <div className="flex items-center justify-between py-3.5 text-sm"><span className="flex items-center gap-2 text-slate-300"><span className="h-2.5 w-2.5 rounded-full bg-orange-400" />Total interest</span><strong>₹{formatINR(totalInterest)}</strong></div>
-              <div className="flex items-center justify-between py-3.5 text-sm"><span className="text-slate-300">Total payable</span><strong>₹{formatINR(totalPayable)}</strong></div>
+              <div className="flex items-center justify-between py-3.5 text-sm"><span className="flex items-center gap-2 text-slate-300"><span className="h-2.5 w-2.5 rounded-full bg-rose-400" />Principal amount</span><strong>{money(amount)}</strong></div>
+              <div className="flex items-center justify-between py-3.5 text-sm"><span className="flex items-center gap-2 text-slate-300"><span className="h-2.5 w-2.5 rounded-full bg-orange-400" />Total interest</span><strong>{money(totalInterest)}</strong></div>
+              <div className="flex items-center justify-between py-3.5 text-sm"><span className="text-slate-300">Total payable</span><strong>{money(totalPayable)}</strong></div>
             </div>
             <Link href="/home-loans" className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-rose-600 to-orange-500 px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-rose-950/30 transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">Explore home loans <ArrowRight className="h-4 w-4" /></Link>
             <p className="mt-3 text-center text-[11px] leading-relaxed text-slate-500">Indicative calculation only. Actual lender terms may vary.</p>

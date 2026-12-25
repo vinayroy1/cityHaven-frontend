@@ -1,5 +1,7 @@
 "use client";
 
+import { formatMoney } from "@/lib/money";
+import { DEFAULT_COUNTRY } from "@/config/countries";
 import { formatPlanPrice } from "@/lib/billing/planPrice";
 import { useCountryCode } from "@/lib/country/useCountry";
 import React, { useMemo, useState } from "react";
@@ -70,13 +72,13 @@ const CATEGORY_CONFIG: Record<PlanCategory | string, CategoryMeta> = {
   FLATMATE: {
     label: "Flatmates & Rooms",
     badgeLabel: "Direct Connect & Fast Fill",
-    subtitle: "Direct room connects from ₹49, urgent move-in locality spotlights, and verified roomie trust badges.",
+    subtitle: "Direct room connects from {fromPrice}, urgent move-in locality spotlights, and verified roomie trust badges.",
     icon: Users,
   },
   OWNER_LANDLORD: {
     label: "Property Owners",
     badgeLabel: "0% Commission",
-    subtitle: "Post your property for ₹0. Boost visibility with top-rank locality spotlights and rental agreement assistance.",
+    subtitle: "Post your property for {free}. Boost visibility with top-rank locality spotlights and rental agreement assistance.",
     icon: Home,
   },
   AGENCY_BROKER: {
@@ -100,6 +102,10 @@ export function PricingClient() {
   const postCredits = creditsFor("PROPERTY_POST");
   const flatmateCredits = creditsFor("FLATMATE_POST");
   const plans: Plan[] = platformData?.data?.plans ?? [];
+  // "From 49 rupees" in India, "From $13.99" in the US: the cheapest paid plan as this country sees it.
+  const cheapest = plans.filter((p) => p.price > 0 && p.isActive !== false).sort((a, b) => a.price - b.price)[0];
+  const fromPrice = cheapest ? formatPlanPrice(cheapest.price, cheapest.currencyCode) : formatMoney(49, DEFAULT_COUNTRY);
+  const fillPrices = (text: string) => text.replace("{fromPrice}", fromPrice).replace("{free}", formatMoney(0, pricingCountry));
   const purchaseEnabled = platformData?.data?.flags.find((flag) => flag.key === "CREDIT_PURCHASES_ENABLED")?.isEnabled ?? false;
 
   // Group plans dynamically by category as provided by DB
@@ -365,7 +371,7 @@ export function PricingClient() {
             {/* Category Description Banner */}
             <div className="mt-4 rounded-xl bg-slate-100/80 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 px-4 py-2.5 text-xs text-slate-600 dark:text-slate-400 inline-block max-w-2xl">
               <span className="font-bold text-rose-600 dark:text-rose-400 mr-1.5">{categoryMeta.badgeLabel}:</span>
-              {categoryMeta.subtitle}
+              {fillPrices(categoryMeta.subtitle)}
             </div>
 
             {/* Early Launch Notice if Purchases are Disabled */}
@@ -723,7 +729,7 @@ export function PricingClient() {
               <h2 className="mt-2 text-2xl sm:text-3xl font-black text-slate-950 dark:text-white">
                 {foreign
                   ? "Why Pay a Month's Rent in Agent Fees?"
-                  : "Why Pay ₹25,000 Brokerage When You Can Pay ₹49?"}
+                  : `Why Pay ${formatMoney(25000, DEFAULT_COUNTRY)} Brokerage When You Can Pay ${fromPrice}?`}
               </h2>
               <p className="mt-2 text-xs sm:text-sm text-slate-600 dark:text-slate-400">
                 See how Awasio eliminates traditional rental brokerage and inflated portal subscription fees.
@@ -734,7 +740,7 @@ export function PricingClient() {
               <div className="rounded-2xl border border-slate-200 bg-slate-50 p-6 dark:border-slate-800 dark:bg-slate-950/50">
                 <p className="font-bold text-slate-400 uppercase tracking-wider text-[11px]">Traditional Brokers</p>
                 <p className="text-xl font-black text-slate-900 dark:text-white mt-1">1 Month Rent</p>
-                <p className="text-xs text-rose-600 font-semibold mt-0.5">{foreign ? "Often a month's rent or more" : "₹15,000 – ₹50,000 fee"}</p>
+                <p className="text-xs text-rose-600 font-semibold mt-0.5">{foreign ? "Often a month's rent or more" : `${formatMoney(15000, DEFAULT_COUNTRY)} – ${formatMoney(50000, DEFAULT_COUNTRY)} fee`}</p>
                 <ul className="mt-4 space-y-2 text-slate-500 text-xs">
                   <li>&times; Biased recommendations</li>
                   <li>&times; Heavy upfront commission</li>
@@ -745,7 +751,7 @@ export function PricingClient() {
 
               <div className="rounded-2xl border border-slate-200 bg-slate-50 p-6 dark:border-slate-800 dark:bg-slate-950/50">
                 <p className="font-bold text-slate-400 uppercase tracking-wider text-[11px]">Old Property Portals</p>
-                <p className="text-xl font-black text-slate-900 dark:text-white mt-1">{foreign ? "Monthly fees" : "₹2,999 – ₹6,999"}</p>
+                <p className="text-xl font-black text-slate-900 dark:text-white mt-1">{foreign ? "Monthly fees" : `${formatMoney(2999, DEFAULT_COUNTRY)} – ${formatMoney(6999, DEFAULT_COUNTRY)}`}</p>
                 <p className="text-xs text-amber-600 font-semibold mt-0.5">Strict monthly expiry</p>
                 <ul className="mt-4 space-y-2 text-slate-500 text-xs">
                   <li>&times; Unused contacts expire in 30 days</li>
@@ -758,7 +764,7 @@ export function PricingClient() {
               <div className="rounded-2xl border-2 border-rose-500 bg-rose-50/50 p-6 dark:bg-rose-950/20 shadow-lg shadow-rose-100 dark:shadow-rose-950/50">
                 <p className="font-bold text-rose-600 uppercase tracking-wider text-[11px]">Awasio Packages</p>
                 <p className="text-xl font-black text-slate-950 dark:text-white mt-1">
-                  From ₹49{approx(49) && <span className="ml-1 text-sm font-bold text-slate-500">({approx(49)})</span>}
+                  From {fromPrice}
                 </p>
                 <p className="text-xs text-emerald-600 font-bold mt-0.5">Lifetime Validity &bull; 0% Commission</p>
                 <ul className="mt-4 space-y-2 text-slate-700 dark:text-slate-300 text-xs font-medium">
@@ -805,7 +811,7 @@ export function PricingClient() {
                   Is property listing really 100% free for owners?
                 </p>
                 <p>
-                  Yes! Genuine property owners can list their property for ₹0, and Awasio takes no commission. If you want faster occupancy, you can boost your listing to the top of its locality for 7 days (50 credits), or choose the Owner Assist package for an on-site verification visit, a property photo shoot and a document check by our team.
+                  Yes! Genuine property owners can list their property for {formatMoney(0, pricingCountry)}, and Awasio takes no commission. If you want faster occupancy, you can boost your listing to the top of its locality for 7 days (50 credits), or choose the Owner Assist package for an on-site verification visit, a property photo shoot and a document check by our team.
                 </p>
               </div>
 

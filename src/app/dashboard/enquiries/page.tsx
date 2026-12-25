@@ -1,5 +1,6 @@
 "use client";
 
+import { formatMoney } from "@/lib/money";
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Heart, MapPin, MessageCircle, PhoneCall, RefreshCw } from "lucide-react";
@@ -40,7 +41,7 @@ export default function EnquiriesPage() {
                   </span>
                 )}
                 {item.status && <span>{item.status}</span>}
-                {item.price ? <span>₹{item.price.toLocaleString()}</span> : null}
+                {item.price ? <span>{formatMoney(item.price, (item as { currencyCode?: string | null; countryCode?: string | null }).currencyCode ?? (item as { currencyCode?: string | null; countryCode?: string | null }).countryCode)}</span> : null}
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2 text-sm">

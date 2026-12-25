@@ -20,3 +20,9 @@ export function useCountry() {
   return getCountry(useCountryCode());
 }
 
+
+/** Example mobile in the selected country's format, for placeholders: its code and example number. */
+export function usePhoneExample(): string {
+  const c = useCountry();
+  return `${c.phoneCode} ${c.phoneExample}`;
+}

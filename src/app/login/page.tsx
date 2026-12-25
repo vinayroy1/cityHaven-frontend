@@ -1,5 +1,7 @@
 "use client";
 
+import { formatMoney, formatMoneyShort } from "@/lib/money";
+import { useCountry } from "@/lib/country/useCountry";
 import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -174,6 +176,7 @@ function AuthFormError({ message, onSignInInstead }: { message: string | null; o
 }
 
 function LoginContent() {
+  const loginCountry = useCountry();
   const year = new Date().getFullYear();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -1393,14 +1396,14 @@ function LoginContent() {
               <div className="grid grid-cols-2 gap-3 text-xs mb-3.5">
                 <div className="rounded-2xl border border-slate-150 bg-slate-50/80 p-3 dark:border-slate-800/80 dark:bg-slate-950/60">
                   <span className="block text-[10px] uppercase font-bold tracking-wider text-slate-500 dark:text-slate-400">Expected Price</span>
-                  <span className="text-base font-black text-slate-900 dark:text-white">₹1.45 Cr</span>
+                  <span className="text-base font-black text-slate-900 dark:text-white">{isDefaultCountry(loginCountry.code) ? formatMoneyShort(14500000, loginCountry.code, { decimals: "trim" }) : formatMoneyShort(1450000, loginCountry.code, { decimals: "trim" })}</span>
                 </div>
                 <div className="rounded-2xl border border-emerald-200/70 bg-emerald-50/70 p-3 dark:border-emerald-900/50 dark:bg-emerald-950/40">
                   <div className="flex items-center justify-between">
                     <span className="block text-[10px] uppercase font-bold tracking-wider text-emerald-700 dark:text-emerald-400">Brokerage</span>
                     <span className="rounded-md bg-emerald-100 px-1.5 py-0.5 text-[9px] font-black text-emerald-800 dark:bg-emerald-900/80 dark:text-emerald-200">100% SAVED</span>
                   </div>
-                  <span className="text-base font-black text-emerald-600 dark:text-emerald-400">₹0 (Zero)</span>
+                  <span className="text-base font-black text-emerald-600 dark:text-emerald-400">{formatMoney(0, loginCountry.code)} (Zero)</span>
                 </div>
               </div>
 
@@ -1414,7 +1417,7 @@ function LoginContent() {
                       <span>Owner Contact Verified</span>
                       <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                     </p>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">+91 98••• •••89 • Instant Access</p>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">{loginCountry.phoneCode} 98••• •••89 • Instant Access</p>
                   </div>
                 </div>
                 <span className="inline-flex items-center gap-1 text-[11px] font-bold bg-slate-950 text-white dark:bg-rose-600 dark:text-white px-3 py-1.5 rounded-xl shadow-md transition hover:bg-slate-800 dark:hover:bg-rose-500">

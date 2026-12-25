@@ -1,5 +1,7 @@
 "use client";
 
+import { formatMoneyShort } from "@/lib/money";
+import { useCountryCode } from "@/lib/country/useCountry";
 import React from "react";
 import Link from "next/link";
 import { Inbox, Loader2, Lock, MessageCircle, Phone, Unlock } from "lucide-react";
@@ -21,13 +23,14 @@ const timeAgo = (iso: string) => {
 function LeadCard({ lead, unlockCost }: { lead: ConstructionLead; unlockCost: number }) {
   const [unlock, { isLoading: unlocking }] = useUnlockConstructionLeadMutation();
   const [update, { isLoading: updating }] = useUpdateConstructionLeadMutation();
+  const leadCountry = useCountryCode();
   const facts = [
     lead.organization ?? "",
     lead.enquiryType ? label(ENQUIRY_TYPE_OPTIONS, lead.enquiryType) : "",
     lead.floors ? label(FLOOR_OPTIONS, lead.floors) : "",
     lead.plotSizeSqft ? `${lead.plotSizeSqft.toLocaleString(DISPLAY_LOCALE)} sq.ft plot` : "",
     lead.buildingType ? label(BUILDING_TYPE_OPTIONS, lead.buildingType) : "",
-    lead.budgetLakhs ? `₹${lead.budgetLakhs} L budget` : "",
+    lead.budgetLakhs ? `${formatMoneyShort(lead.budgetLakhs * 100000, leadCountry, { decimals: "trim" })} budget` : "",
     lead.startWhen ? `Start: ${label(START_WHEN_OPTIONS, lead.startWhen)}` : "",
     lead.city ?? "",
   ].filter(Boolean);

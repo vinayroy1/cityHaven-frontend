@@ -1,4 +1,6 @@
 "use client";
+import { formatMoney } from "@/lib/money";
+import { usePhoneExample } from "@/lib/country/useCountry";
 import { useEnquiryActionsEnabled } from "@/lib/featureFlags";
 import { AgentContactButtons } from "../components/AgentContactButtons";
 import { advisorPhoto } from "@/features/advisors/avatar";
@@ -41,6 +43,7 @@ interface AgentProfileClientProps {
 }
 
 export function AgentProfileClient({ agent: initialAgent, similarAgents }: AgentProfileClientProps) {
+  const phoneExample = usePhoneExample();
   const agent = initialAgent;
 
 
@@ -292,7 +295,7 @@ export function AgentProfileClient({ agent: initialAgent, similarAgents }: Agent
                 </div>
                 <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-2.5 dark:border-slate-800 dark:bg-slate-850 col-span-2 sm:col-span-1">
                   <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Site Visit Fee</p>
-                  <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400 truncate mt-0.5">₹0 (100% Free)</p>
+                  <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400 truncate mt-0.5">{formatMoney(0, agent.countryCode)} (100% Free)</p>
                 </div>
               </div>
 
@@ -545,7 +548,7 @@ export function AgentProfileClient({ agent: initialAgent, similarAgents }: Agent
                       <input
                         type="tel"
                         required
-                        placeholder="+91 98765 43210"
+                        placeholder={phoneExample}
                         value={clientPhone}
                         onChange={(e) => setClientPhone(e.target.value)}
                         className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 outline-none focus:border-rose-500 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-white"

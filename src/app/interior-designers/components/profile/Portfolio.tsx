@@ -1,5 +1,6 @@
 "use client";
 
+import { useCountryCode } from "@/lib/country/useCountry";
 import { DEFAULT_INTERIOR_IMAGE } from "@/config/cdn";
 import Image from "next/image";
 import { isOptimizableImage } from "../../lib/image";
@@ -27,6 +28,7 @@ import { DISPLAY_LOCALE } from "@/lib/locale";
 /* -------------------------------------------------------------------------- */
 
 export function PortfolioGrid({ projects }: { projects: InteriorProject[] }) {
+  const portfolioCountry = useCountryCode();
   const [openId, setOpenId] = useState<number | null>(null);
   const active = projects.find((p) => p.id === openId) ?? null;
 
@@ -36,7 +38,7 @@ export function PortfolioGrid({ projects }: { projects: InteriorProject[] }) {
         {projects.map((project) => {
           const cover = project.coverImage || project.afterImages?.[0] || project.images?.[0] || DEFAULT_INTERIOR_IMAGE;
           const photoCount = projectGalleries(project)[0]?.images.length ?? 0;
-          const budget = projectBudget(project);
+          const budget = projectBudget(project, portfolioCountry);
           return (
             <li key={project.id}>
               <button
@@ -102,6 +104,7 @@ export function PortfolioGrid({ projects }: { projects: InteriorProject[] }) {
 /* -------------------------------------------------------------------------- */
 
 function ProjectDetailDialog({ project, onClose }: { project: InteriorProject | null; onClose: () => void }) {
+  const portfolioCountry = useCountryCode();
   const [tab, setTab] = useState("ALL");
   const [mode, setMode] = useState<"after" | "before">("after");
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
@@ -115,7 +118,7 @@ function ProjectDetailDialog({ project, onClose }: { project: InteriorProject | 
   const images = mode === "before" ? beforeImages : activeGroup?.images ?? [];
   const duration = project.durationDays ?? project.executionDurationDays;
   const area = project.areaSqft ?? project.carpetAreaSqft;
-  const budget = projectBudget(project);
+  const budget = projectBudget(project, portfolioCountry);
   const materials = nonEmpty(project.materialsUsed);
   const legacySpecs = nonEmpty([
     project.actualBoardSpec && `Board: ${project.actualBoardSpec}`,

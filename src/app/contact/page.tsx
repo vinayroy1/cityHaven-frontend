@@ -11,11 +11,11 @@ import { CONTACT_PHONE, CONTACT_PHONE_TEL } from "@/components/common/InfoPage";
 
 export const metadata: Metadata = {
   title: "Contact Awasio Support",
-  description: "Call +91-9818040629 or email Awasio for listings, payments, account help or to report a listing.",
+  description: `Call ${CONTACT_PHONE} or email Awasio for listings, payments, account help or to report a listing.`,
   alternates: { canonical: buildCanonical("/contact") },
   openGraph: {
     title: "Contact Awasio Support",
-    description: "Call +91-9818040629 or email Awasio for listings, payments, account help or to report a listing.",
+    description: `Call ${CONTACT_PHONE} or email Awasio for listings, payments, account help or to report a listing.`,
     url: buildCanonical("/contact"),
     type: "website",
     images: [{ url: OG_IMAGE_URL, width: 1200, height: 630, alt: "Awasio" }],

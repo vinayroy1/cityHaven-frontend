@@ -1,5 +1,6 @@
 "use client";
 
+import { formatMoney } from "@/lib/money";
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -216,7 +217,7 @@ export default function FavoritesPage() {
                       id={item.id}
                       title={item.title}
                       subtitle={[item.locality, item.subLocality, item.cityName].filter(Boolean).join(" · ")}
-                      price={item.price ? `₹${item.price.toLocaleString(DISPLAY_LOCALE)}` : "Price on request"}
+                      price={item.price ? formatMoney(item.price, (item as { currencyCode?: string | null; countryCode?: string | null }).currencyCode ?? (item as { currencyCode?: string | null; countryCode?: string | null }).countryCode) : "Price on request"}
                       area={
                         item.builtUpArea
                           ? `${item.builtUpArea} ${item.builtUpAreaUnit || "sq.ft"}`

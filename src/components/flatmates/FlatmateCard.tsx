@@ -1,4 +1,5 @@
 "use client";
+import { DISPLAY_LOCALE } from "@/lib/locale";
 import { cdnImageUrl } from "@/config/cdn";
 import { flatmatePath } from "@/features/flatmates/paths";
 
@@ -338,7 +339,7 @@ export function FlatmateCard({
                       <Calendar className="h-3 w-3 text-slate-500" />
                       Available{" "}
                       {new Date(listing.availableFrom).toLocaleDateString(
-                        "en-IN",
+                        DISPLAY_LOCALE,
                         {
                           month: "short",
                           day: "numeric",
@@ -729,7 +730,7 @@ export function FlatmateCard({
               <span className="font-medium text-slate-600 dark:text-slate-300 shrink-0">
                 {listing.availableFrom
                   ? new Date(listing.availableFrom).toLocaleDateString(
-                      "en-IN",
+                      DISPLAY_LOCALE,
                       {
                         month: "short",
                         day: "numeric",

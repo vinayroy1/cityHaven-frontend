@@ -1,4 +1,5 @@
 "use client";
+import { usePhoneExample } from "@/lib/country/useCountry";
 import { useListingFunnel } from "@/lib/listingFunnel";
 import { agentPath } from "@/features/advisors/paths";
 
@@ -131,6 +132,7 @@ export function AdvisorProfileEditor({
   /** City / locality page: a new profile starts in this city and area. */
   prefill?: ListingPlacePrefill;
 } = {}) {
+  const phoneExample = usePhoneExample();
   const authed = useAuthed();
   // Funnel tracking on the public /become-property-advisor form only (not the dashboard editor).
   const funnel = useListingFunnel("advisor", { disabled: !publicPage });
@@ -648,7 +650,7 @@ export function AdvisorProfileEditor({
                     <span className={fieldLabel}>Phone (WhatsApp for site visits) *</span>
                     <span className="relative block">
                       <Phone className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                      <input type="tel" required value={profile.phone} onChange={(e) => handleFieldChange("phone", e.target.value)} className={inputBase + " pl-10"} placeholder="+91 98101 24590" />
+                      <input type="tel" required value={profile.phone} onChange={(e) => handleFieldChange("phone", e.target.value)} className={inputBase + " pl-10"} placeholder={phoneExample} />
                     </span>
                   </label>
                   <div className="space-y-2 sm:col-span-2">

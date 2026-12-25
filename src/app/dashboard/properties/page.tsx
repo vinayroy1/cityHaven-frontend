@@ -1,5 +1,7 @@
 "use client";
 
+import { DEFAULT_COUNTRY, isDefaultCountry } from "@/config/countries";
+import { useCountryCode } from "@/lib/country/useCountry";
 import { useActionPrice } from "@/features/billing/useActionPrice";
 import React, { Suspense, useEffect, useMemo, useState, useRef } from "react";
 import Link from "next/link";
@@ -53,7 +55,7 @@ import { CreditBoostButton } from "@/components/billing/CreditBoostButton";
 import { BackButton } from "@/components/common/BackButton";
 
 import { APP_CONFIG } from "@/constants/app-config";
-import { formatMoneyShort } from "@/lib/money";
+import { formatMoney, formatMoneyShort } from "@/lib/money";
 import { DISPLAY_LOCALE } from "@/lib/locale";
 
 type ListingStatus = "ACTIVE" | "INACTIVE" | "DRAFT" | "UNDER_REVIEW" | "REJECTED" | string;
@@ -111,6 +113,7 @@ function formatPrice(val?: number | string | null, currency?: string | null): st
 }
 
 function PropertiesContent() {
+  const dashCountry = useCountryCode();
   const postPrice = useActionPrice("PROPERTY_POST");
   const unlockPrice = useActionPrice("CONTACT_UNLOCK", { credits: 20, days: 0 });
   const router = useRouter();
@@ -1166,7 +1169,7 @@ function PropertiesContent() {
                 Universal Credit Packs
               </p>
               <p className="mt-0.5 text-[11px] leading-relaxed">
-                Purchase credit packs starting at just ₹49. Credits never expire and can be used for property listings, contacts, and visibility boosts.
+                Purchase credit packs{isDefaultCountry(dashCountry) ? ` starting at just ${formatMoney(49, DEFAULT_COUNTRY)}` : ""}. Credits never expire and can be used for property listings, contacts, and visibility boosts.
               </p>
             </div>
 

@@ -1,4 +1,5 @@
 import { useEnquiryActionsEnabled } from "@/lib/featureFlags";
+import { isDefaultCountry } from "@/config/countries";
 import { getSelectedCountry } from "@/lib/country/countryStore";
 import { formatPlanPrice } from "@/lib/billing/planPrice";
 import { useCountryCode } from "@/lib/country/useCountry";
@@ -175,9 +176,9 @@ export function ResultCard({
         };
       });
     }
-    if (isExpoWebView()) return [];
+    if (isExpoWebView() || !isDefaultCountry(pricingCountry)) return [];
     return CONTACT_PLANS.map((plan) => ({ ...plan, dbId: undefined, credits: 1 }));
-  }, [plansResponse]);
+  }, [plansResponse, pricingCountry]);
 
   const currentPlan = plansList.find((plan) => plan.id === selectedPlan || String(plan.dbId) === String(selectedPlan)) ?? plansList[0];
   const photoCount = safeImages.length;

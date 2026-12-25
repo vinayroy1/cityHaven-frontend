@@ -1,5 +1,6 @@
 "use client";
 
+import { usePhoneExample } from "@/lib/country/useCountry";
 import React, { useState } from "react";
 import { BadgeCheck, Calendar, CheckCircle2, Clock, MapPin, Phone, ShieldCheck, User } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -22,6 +23,7 @@ export function BookVisitModal({ agent, isOpen, onClose, propertyTitle }: BookVi
     name: "BookVisitModal",
   });
 
+  const phoneExample = usePhoneExample();
   const [tourDay, setTourDay] = useState("This Weekend");
   const [tourSlot, setTourSlot] = useState("Afternoon (1 PM - 4 PM)");
   const [clientName, setClientName] = useState("");
@@ -211,7 +213,7 @@ export function BookVisitModal({ agent, isOpen, onClose, propertyTitle }: BookVi
                 <input
                   type="tel"
                   required
-                  placeholder="+91 98765 43210"
+                  placeholder={phoneExample}
                   value={clientPhone}
                   onChange={(e) => setClientPhone(e.target.value)}
                   className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 outline-none transition focus:border-rose-500 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-white"
