@@ -36,6 +36,7 @@ const amenityGroups: FieldConfig[] = [
   {
     id: AMENITY_ID,
     hideOptionalTag: true,
+    key: "amenities.society",
     label: "Society & building",
     type: "chip-multi",
     options: pick([
@@ -47,6 +48,7 @@ const amenityGroups: FieldConfig[] = [
   {
     id: AMENITY_ID,
     hideOptionalTag: true,
+    key: "amenities.home",
     label: "Inside the home",
     type: "chip-multi",
     options: pick([
@@ -58,6 +60,7 @@ const amenityGroups: FieldConfig[] = [
   {
     id: AMENITY_ID,
     hideOptionalTag: true,
+    key: "amenities.powerBackup",
     label: "Power backup",
     type: "chip-multi",
     exclusive: true,
@@ -66,6 +69,7 @@ const amenityGroups: FieldConfig[] = [
   {
     id: AMENITY_ID,
     hideOptionalTag: true,
+    key: "amenities.waterSupply",
     label: "Water supply",
     type: "chip-multi",
     options: pick(["24x7-water", "municipal-corporation", "borewell-tank"], { "municipal-corporation": "Municipal" }),
@@ -73,6 +77,7 @@ const amenityGroups: FieldConfig[] = [
   {
     id: AMENITY_ID,
     hideOptionalTag: true,
+    key: "amenities.flooring",
     label: "Flooring",
     type: "chip-multi",
     options: pick(["vitrified-flooring", "marble-flooring", "granite-flooring", "wood-flooring", "ceramic-flooring", "mosaic-flooring"]),
@@ -80,6 +85,7 @@ const amenityGroups: FieldConfig[] = [
   {
     id: AMENITY_ID,
     hideOptionalTag: true,
+    key: "amenities.overlooking",
     label: "Overlooking",
     type: "chip-multi",
     options: pick(["park-garden-overlooking", "pool-overlooking", "club-overlooking", "main-road-overlooking"]),
@@ -87,6 +93,7 @@ const amenityGroups: FieldConfig[] = [
   {
     id: AMENITY_ID,
     hideOptionalTag: true,
+    key: "amenities.other",
     label: "Other features",
     type: "chip-multi",
     options: pick([
@@ -239,6 +246,7 @@ const pricingAmenitiesBase: StepConfig = {
         {
           id: AMENITY_ID,
           hideOptionalTag: true,
+          key: "amenities.services",
           label: "Services",
           type: "chip-multi",
           options: pick(
@@ -259,6 +267,7 @@ const pricingAmenitiesBase: StepConfig = {
         {
           id: AMENITY_ID,
           hideOptionalTag: true,
+          key: "amenities.powerBackup",
           label: "Power backup",
           type: "chip-multi",
           exclusive: true,

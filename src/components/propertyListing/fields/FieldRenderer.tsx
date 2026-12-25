@@ -20,7 +20,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/components/ui/utils";
 import { evaluateCondition } from "@/features/propertyListing/formConfig/conditions";
 import { areaUnitOptions, monthOptions } from "@/features/propertyListing/formConfig/options";
-import { localizeField } from "@/features/propertyListing/formConfig/terms";
+import { isFieldShown, localizeField } from "@/features/propertyListing/formConfig/terms";
 import type { FieldConfig, FormValues, Option } from "@/features/propertyListing/formConfig/types";
 import { suggestDescription, suggestTitle } from "@/features/propertyListing/formConfig/derive";
 import type { PropertyListingFormValues } from "@/types/propertyListing.types";
@@ -160,7 +160,7 @@ export function FieldRenderer({ field: rawField, values }: Props) {
     if (!chosenIsOffered) form.setValue(field.id, "", { shouldDirty: true });
   }, [chosenIsOffered, field.id, form]);
 
-  if (!evaluateCondition(values, field.visibleWhen)) return null;
+  if (!isFieldShown(field, values)) return null;
 
   const options = (field.options ?? []).filter((o) => evaluateCondition(values, o.visibleWhen));
   const disabled = field.disabledIf ? evaluateCondition(values, field.disabledIf) : false;

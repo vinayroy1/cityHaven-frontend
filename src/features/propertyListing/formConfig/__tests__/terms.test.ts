@@ -1,7 +1,8 @@
 import { PROFILE_LIST, getCountryProfile } from "@/config/countries";
 import { PROPERTY_SUBTYPES, PROPERTY_TYPES } from "@/constants/backend-schema";
 import { propertySubTypes } from "@/app/propertySearch/data";
-import { BHK_OPTIONS, FLATMATE_BHK_OPTIONS } from "@/components/search/searchConfig";
+import { BHK_OPTIONS, FLATMATE_BHK_OPTIONS, filterSectionsFor } from "@/components/search/searchConfig";
+import { amenityOptions } from "@/features/propertyListing/constants";
 import { bedLabel, displayWord } from "@/lib/countryWords";
 import { listingSteps } from "../steps";
 import { localizeField, localText, localTypeName, term } from "../terms";
@@ -24,7 +25,11 @@ function allFields(): FieldConfig[] {
   return out;
 }
 const fields = allFields();
-const formTexts = new Set(fields.flatMap((f) => [f.label, f.placeholder, f.helpText].filter(Boolean) as string[]));
+const formTexts = new Set([
+  ...fields.flatMap((f) => [f.label, f.placeholder, f.helpText].filter(Boolean) as string[]),
+  // Section titles and descriptions are reworded too.
+  ...listingSteps.flatMap((st) => st.sections ?? []).flatMap((sec) => [sec.title, sec.description].filter(Boolean) as string[]),
+]);
 const optionKeys = new Set(fields.flatMap((f) => (f.options ?? []).map((o) => `${f.id}=${String(o.value)}`)));
 const typeSlugs = new Set<string>(PROPERTY_SUBTYPES.map((s) => s.slug));
 /** Words shown outside the form: type names (schema + search), bedroom chips, filter titles. */
@@ -36,6 +41,15 @@ const shownLabels = new Set<string>([
   ...FLATMATE_BHK_OPTIONS.map((o) => o.label),
   "Bedrooms (BHK)",
   "1RK",
+  // Search filter options and amenity names
+  ...(["BUY", "RENT", "PG", "FLATMATE", "COMMERCIAL", "PLOT"] as const).flatMap((i) =>
+    filterSectionsFor(i).flatMap((sec) => [sec.title, ...((sec as { options?: { label: string }[] }).options ?? []).map((o) => o.label)]),
+  ),
+  ...amenityOptions.map((a) => a.label),
+  // Property page row labels (app/properties/[id]/page.tsx)
+  // Search page headings (app/propertySearch/SearchPageClient.tsx)
+  "Flats, Houses & Builder Floors for Sale", "Flats & Houses for Rent", "PG & Co-Living Spaces", "Flatmates & Shared Homes", "Plots & Land",
+  "Maintenance", "Maintenance period", "Lift", "Possession by", "Built-up area", "Plot area", "Brokerage",
 ]);
 
 const sample = (countryCode: string, patch: Partial<PropertyListingFormValues["details"]> = {}, slug = "apartment") =>
@@ -81,7 +95,9 @@ describe.each(PROFILE_LIST.map((p) => [p.code, p] as const))("%s listing wording
     }
   });
   it("hidden options exist", () => {
-    for (const key of hidden) expect(optionKeys).toContain(key);
+    // Whole questions / sections ("field=", "section=") are checked in countryQuestions.test.ts.
+    // field= / section= keys: countryQuestions.test.ts; search= keys: countrySearchFilters.test.ts.
+    for (const key of hidden.filter((k) => !/^(field|section|search)=/.test(k))) expect(optionKeys).toContain(key);
   });
   it("no reworded text is empty", () => {
     for (const v of Object.values(text)) expect(v.trim()).not.toBe("");

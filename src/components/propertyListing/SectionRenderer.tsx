@@ -7,6 +7,7 @@ import { cn } from "@/components/ui/utils";
 import { evaluateCondition } from "@/features/propertyListing/formConfig/conditions";
 import type { FormValues, SectionConfig } from "@/features/propertyListing/formConfig/types";
 import { isFieldFilled } from "@/features/propertyListing/formConfig/validation";
+import { isFieldShown, isSectionShown, localText } from "@/features/propertyListing/formConfig/terms";
 import { FieldRenderer } from "./fields/FieldRenderer";
 import { AREA_TYPE_IDS, AreaPicker } from "./AreaPicker";
 import { sectionCard } from "./theme";
@@ -25,9 +26,10 @@ export function SectionRenderer({
   const [collapsed, setCollapsed] = useState(Boolean(section.defaultCollapsed));
   const [tab, setTab] = useState(0);
 
-  if (!evaluateCondition(values, section.visibleWhen)) return null;
+  if (!isSectionShown(section, values)) return null;
+  const countryCode = (values as { location?: { countryCode?: string } }).location?.countryCode;
 
-  const visibleFields = section.fields.filter((f) => evaluateCondition(values, f.visibleWhen));
+  const visibleFields = section.fields.filter((f) => isFieldShown(f, values));
   if (visibleFields.length === 0) return null;
 
   const requiredFields = visibleFields.filter(
@@ -62,7 +64,7 @@ export function SectionRenderer({
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 {section.title && (
-                  <h3 className="text-base font-semibold text-slate-900 dark:text-white">{section.title}</h3>
+                  <h3 className="text-base font-semibold text-slate-900 dark:text-white">{localText(section.title, countryCode)}</h3>
                 )}
                 {isPhotoSection ? (
                   photoAdded ? (
@@ -103,7 +105,7 @@ export function SectionRenderer({
                 <p className="mt-0.5 text-sm font-medium text-rose-500">{section.requiredHint}</p>
               )}
               {section.description && (
-                <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">{section.description}</p>
+                <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">{localText(section.description, countryCode)}</p>
               )}
             </div>
           </div>
@@ -206,6 +208,7 @@ function TabbedFields({
     return v.filter((x) => own.has(x)).length;
   };
   const active = fields[tab];
+  const countryCode = (values as { location?: { countryCode?: string } }).location?.countryCode;
   return (
     <div className="mt-4">
       <div
@@ -229,7 +232,7 @@ function TabbedFields({
                   : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300",
               )}
             >
-              {f.label}
+              {localText(f.label, countryCode)}
               {n > 0 && (
                 <span
                   className={cn(

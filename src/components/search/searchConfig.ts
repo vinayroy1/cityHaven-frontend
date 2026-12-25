@@ -9,7 +9,7 @@ import {
 import type { IntentKey, RefineState, SearchState } from "./searchQuery";
 import { COWORKING_SUBCATEGORY_SLUG, PLAN_TYPES } from "@/features/coworking/model";
 import { PLOT_SUBTYPE_SLUGS } from "./searchQuery";
-import { getCountry, DEFAULT_COUNTRY } from "@/config/countries";
+import { getCountry, getCountryProfile, DEFAULT_COUNTRY } from "@/config/countries";
 import { getSelectedCountry } from "@/lib/country/countryStore";
 import { formatMoney as fullMoney, formatMoneyShort, moneyPrefix } from "@/lib/money";
 
@@ -435,7 +435,9 @@ export function filterSectionsFor(intent: IntentKey, refine?: Pick<RefineState, 
 
   // Shown words in the portal country's terms ("Bed", "Studio" outside India); values stay as they are.
   const cc = portalCountry().code;
-  return sections.map((s) => {
+  // Filters and options the country leaves out ("search=<key>", "search=<key>=<value>" in its listing settings).
+  const hidden = new Set(getCountryProfile(cc).listing.hidden.filter((h) => h.startsWith("search=")).map((h) => h.slice(7)));
+  return sections.filter((s) => !hidden.has(s.key)).map((s) => {
     const o = s as { title: string; options?: { value: string; label: string }[] };
     return {
       ...s,
@@ -444,6 +446,7 @@ export function filterSectionsFor(intent: IntentKey, refine?: Pick<RefineState, 
       ...(o.options
         ? {
             options: o.options
+              .filter((x) => !hidden.has(`${s.key}=${x.value}`))
               .map((x) => ({ ...x, label: displayWord(x.label, cc) }))
               .filter((x, i, all) => all.findIndex((y) => y.label === x.label) === i),
           }

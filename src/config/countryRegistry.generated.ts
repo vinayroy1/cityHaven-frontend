@@ -1,6 +1,6 @@
 // GENERATED from awasio-backend/src/config/countryRegistry.ts. Do not edit by hand:
 // change the backend file, then run `npm run countries:sync` in awasio-backend.
-// registry-sha256: d0087cab67b7f0a3a6b642419d7e0b4dc90a4dcd2c9a3ccc39235144070f402a
+// registry-sha256: 7560c49dc33ab25b715b849ec79452d0005fae72769caede0d5c5e663ca3c012
 
 /**
  * Country registry: the MASTER copy. Everything that differs by country (money, phone,
@@ -114,7 +114,17 @@ export interface CountryProfile {
  *   "term.<word>"              a word used when building text, e.g. "term.bedroomUnit" -> "Bed"
  *   "label=<exact text>"       a shown word outside the form (filters, cards, pages), e.g. "label=Godown" -> "Warehouse"
  *   any other key              the exact form text it replaces (a label, placeholder or help line)
- * hidden: "<fieldId>=<optionValue>" options not offered for new listings (a saved choice stays visible).
+ * hidden (what is not asked in that country; a value already saved on a listing always stays visible):
+ *   "<fieldId>=<optionValue>"  one option of a question, e.g. "details.otherRooms=POOJA_ROOM"
+ *   "field=<fieldId or key>"   a whole question, e.g. "field=amenities.approvedBy" (amenity groups use their key,
+ *                              e.g. "field=amenities.powerBackup")
+ *   "section=<sectionId>"      a whole section of the form
+ *   "search=<filterKey>"       a whole search filter, e.g. "search=gatedCommunity"
+ *   "search=<filterKey>=<value>" one search filter option, e.g. "search=amenities=POWER_BACKUP"
+ * Result cards and the property page reword their labels with the same "label=<exact text>" keys.
+ *
+ * A country = one preset + any packs (in order) + its own text / hidden on top. Packs are reusable sets,
+ * so a new country usually needs one line, e.g. listing: { packs: ["no-india-questions"] }.
  */
 export interface ListingWording {
   preset: ListingPreset;
@@ -173,17 +183,117 @@ export const LISTING_PRESETS: Record<ListingPreset, Omit<ListingWording, "preset
   },
 };
 
-/** A preset plus the country's own overrides. */
-function listingWording(w?: { preset?: ListingPreset; text?: Record<string, string>; hidden?: string[] }): ListingWording {
+/**
+ * Reusable sets on top of a preset. Add a pack here once; any country switches it on by name.
+ *   no-india-questions  questions and options that only make sense in India (authorities, Vaastu, power backup…)
+ *   us-terms            US words (single-family home, condo, HOA fee, lot size, elevator…)
+ */
+export type ListingPack = "no-india-questions" | "us-terms";
+
+export const LISTING_PACKS: Record<ListingPack, Omit<ListingWording, "preset">> = {
+  "no-india-questions": {
+    text: {},
+    hidden: [
+      // Whole questions
+      "field=amenities.approvedBy",
+      "field=details.widthOfFacingRoad",
+      "field=details.propertyFacing",
+      "field=details.carpetArea",
+      "field=details.superBuiltUpArea",
+      "field=amenities.powerBackup",
+      "field=amenities.waterSupply",
+      "field=pricing.taxAndGovtExcluded",
+      "field=amenities.fireNoc",
+      "field=amenities.boundaryWall",
+      "field=availability.constructionType",
+      "field=details.kitchenType",
+      // Single options
+      "details.otherRooms=POOJA_ROOM",
+      "details.otherRooms=SERVANT_ROOM",
+      "amenities.ownershipType=CO_OPERATIVE",
+      "amenities.ownershipType=POWER_OF_ATTORNEY",
+      "amenities.amenityIds=feng-shui-vaastu-compliant",
+      "amenities.amenityIds=separate-entry-servant-room",
+      "amenities.amenityIds=no-open-drainage-around",
+      "amenities.amenityIds=low-density-society",
+      // Search filters
+      "search=amenities=POWER_BACKUP",
+      "search=subType=independent-builder-floor",
+      "amenities.amenityIds=mosaic-flooring",
+    ],
+  },
+  "us-terms": {
+    text: {
+      // Property types (form choices, titles, and shown words on cards / filters / pages)
+      "context.propertySubTypeSlug=independent-house-villa": "Single-family home",
+      "context.propertySubTypeSlug=apartment": "Condo / Apartment",
+      "context.propertySubTypeSlug=plot-land-res": "Land / Lot",
+      "context.propertySubTypeSlug=farmhouse": "Farm / Ranch",
+      "context.propertySubTypeSlug=serviced-apartment": "Furnished rental",
+      "name=independent-house-villa": "Single-Family Home",
+      "name=apartment": "Condo / Apartment",
+      "name=plot-land-res": "Land / Lot",
+      "name=farmhouse": "Farm / Ranch",
+      "name=serviced-apartment": "Furnished Rental",
+      "label=Own House / Personal Home (Kothi / Villa)": "Single-family home",
+      "label=Flat / Apartment": "Condo / Apartment",
+      "label=Plot / Residential Land": "Land / Lot",
+      "label=Farmhouse / Farm Home": "Farm / Ranch",
+      "label=Furnished / Serviced Flat": "Furnished rental",
+      // Questions
+      "Maintenance ({currency})": "HOA fee ({currency})",
+      "Maintenance frequency": "HOA billing",
+      "Built-up area": "Living area",
+      "Plot area": "Lot size",
+      "Brokerage details": "Agent commission",
+      "Brokerage terms": "Commission terms",
+      "Age of property": "Property age",
+      "Possession by": "Closing / move-in by",
+      "Lift in the building": "Elevator in the building",
+      "Property on floor": "Floor / unit level",
+      "Society & building": "Community & building",
+      "amenities.amenityIds=in-gated-society": "Gated community",
+      // Search filters, result cards and the property page ("label=<exact text>")
+      "label=Independent House": "Single-family home",
+      "label=Farmhouse": "Farm / Ranch",
+      "label=Plot / Land": "Land / Lot",
+      "label=New booking": "New construction",
+      "label=In a gated society": "Gated community",
+      "label=Maintenance": "HOA fee",
+      "label=Maintenance period": "HOA billing",
+      "label=Lift": "Elevator",
+      "label=Possession by": "Closing / move-in by",
+      "label=Built-up area": "Living area",
+      "label=Plot area": "Lot size",
+      "label=Brokerage": "Agent commission",
+      // Search page headings
+      "label=Flats, Houses & Builder Floors for Sale": "Homes for Sale",
+      "label=Flats & Houses for Rent": "Homes for Rent",
+      "label=PG & Co-Living Spaces": "Rooms & Shared Housing",
+      "label=Flatmates & Shared Homes": "Roommates & Shared Homes",
+      "label=Plots & Land": "Land & Lots",
+    },
+    hidden: [],
+  },
+};
+
+type ListingSettings = { preset?: ListingPreset; packs?: ListingPack[]; text?: Record<string, string>; hidden?: string[] };
+
+/** The preset, then each pack in order, then the country's own text / hidden. */
+function listingWording(w?: ListingSettings): ListingWording {
   const preset = w?.preset ?? "international";
-  const base = LISTING_PRESETS[preset];
-  return { preset, text: { ...base.text, ...w?.text }, hidden: w?.hidden ?? base.hidden };
+  const layers = [LISTING_PRESETS[preset], ...(w?.packs ?? []).map((p) => LISTING_PACKS[p]), { text: w?.text ?? {}, hidden: w?.hidden ?? [] }];
+  return {
+    preset,
+    text: Object.assign({}, ...layers.map((l) => l.text)),
+    hidden: [...new Set(layers.flatMap((l) => l.hidden))],
+  };
 }
 
 /** What each entry below writes: the fields with a default may be left out. */
 type CountryEntry = Omit<CountryProfile, "address" | "legal" | "seo" | "payments" | "listing"> & {
   /** Listing wording: the "international" preset unless set. */
-  listing?: { preset?: ListingPreset; text?: Record<string, string>; hidden?: string[] };
+  listing?: ListingSettings;
   address: Omit<CountryProfile["address"], "formRegionLabel" | "formRegionShort" | "cityData" | "closedLists" | "postalRequired" | "postalNumeric" | "postalMaxLength"> &
     Partial<CountryProfile["address"]>;
   legal: Omit<CountryProfile["legal"], "rentalRegistrationMonths"> & Partial<CountryProfile["legal"]>;
@@ -539,6 +649,8 @@ const ENTRIES: Record<CountryCode, CountryEntry> = {
       postalPattern: /^\d{5}(-\d{4})?$/,
     },
     legal: { rera: false, rentalAgreement: false },
+    // US words and no India-only questions; reuse "no-india-questions" for any other country.
+    listing: { packs: ["no-india-questions", "us-terms"] },
     features: ALL_FEATURES,
     seo: { urlPrefix: "us", hreflang: "en-US", defaultCity: "New York City", popularCities: ["New York City","Los Angeles","Chicago","Houston","Miami","San Francisco","Seattle","Austin"], ogLocale: "en_US" },
     payments: { taxLabel: "Sales tax" },

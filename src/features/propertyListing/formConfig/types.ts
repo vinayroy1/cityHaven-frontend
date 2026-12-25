@@ -92,6 +92,11 @@ export type FieldConfig = {
   perUnitField?: string;
   /** scoring weight; defaults to 2 for required, 1 for optional. */
   weight?: number;
+  /**
+   * Stable name for country settings ("field=<key>") when several fields share one id
+   * (e.g. the amenity groups all write amenities.amenityIds). Defaults to the id.
+   */
+  key?: string;
   /** clear the value when `visibleWhen` becomes false. Default true. */
   resetOnHide?: boolean;
   /** chip-flags: also set this yes/no field to whether any chip is on (e.g. parkingAvailable). */

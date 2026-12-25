@@ -39,6 +39,7 @@ import { getUserPreferredCity, detectUserLocation, setUserPreferredCity } from "
 import type { PropertySearchItem } from "@/types/propertySearch.types";
 import type { FlatmateListing } from "@/types/flatmate.types";
 import { setSelectedCountry, useCountry } from "@/lib/country/countryStore";
+import { displayWord } from "@/lib/countryWords";
 import { CountryResultsBanner, useUrlCountry } from "@/components/country/CountryResultsBanner";
 import { getCountry } from "@/config/countries";
 
@@ -218,8 +219,9 @@ function SearchPageView({
   );
 
   const results = useSearchResults(state, initialItems, initialTotal);
-  const h1Label = verticalOf(state)?.label ?? H1_LABEL[state.intent as string] ?? "Properties for Sale";
   const portalCountry = useCountry();
+  // In the site country's words ("Homes for Sale" in the US); the server renders India's, as before.
+  const h1Label = displayWord(verticalOf(state)?.label ?? H1_LABEL[state.intent as string] ?? "Properties for Sale", portalCountry.code);
   const resultsCountry = React.useMemo(() => {
     if (!state.cityName) return null;
     const first = (results.visible as Array<{ countryCode?: string | null }> | undefined)?.find((i) => i?.countryCode);
@@ -284,13 +286,13 @@ function SearchPageView({
       }
     } else {
       items.push({
-        label: `${intentLabel} in India`,
+        label: `${intentLabel} in ${portalCountry.name}`,
         href: intentSlug,
       });
     }
 
     return items;
-  }, [state.intent, state.cityName, state.localities]);
+  }, [state.intent, state.cityName, state.localities, portalCountry.name]);
 
   return (
     <main className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-150">

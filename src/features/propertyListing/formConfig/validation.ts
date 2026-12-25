@@ -3,6 +3,7 @@
 // `stepValidations` map (which drifted out of sync with the rendered fields).
 
 import { evaluateCondition } from "./conditions";
+import { isFieldShown, isSectionShown } from "./terms";
 import type { FormValues, StepConfig } from "./types";
 import { currencyLabel, listingCountry } from "./labels";
 
@@ -14,9 +15,9 @@ export function requiredPathsForStep(step: StepConfig, values: FormValues): stri
   // Location block inside a config step (Basics): same essentials.
   const paths: string[] = step.component === "location" ? ["location.cityName", "location.locality"] : [];
   for (const section of step.sections ?? []) {
-    if (!evaluateCondition(values, section.visibleWhen)) continue;
+    if (!isSectionShown(section, values)) continue;
     for (const field of section.fields) {
-      if (!evaluateCondition(values, field.visibleWhen)) continue;
+      if (!isFieldShown(field, values)) continue;
       const required =
         field.required || (field.requiredWhen ? evaluateCondition(values, field.requiredWhen) : false);
       if (required) paths.push(field.id);
@@ -30,9 +31,9 @@ export function unmetAnySections(step: StepConfig, values: FormValues): Required
   if (step.kind === "custom") return [];
   const result: RequiredFieldMeta[] = [];
   for (const section of step.sections ?? []) {
-    if (!section.requireAny || !evaluateCondition(values, section.visibleWhen)) continue;
+    if (!section.requireAny || !isSectionShown(section, values)) continue;
     if (section.requireAny !== true && !evaluateCondition(values, section.requireAny)) continue;
-    const visible = section.fields.filter((f) => evaluateCondition(values, f.visibleWhen));
+    const visible = section.fields.filter((f) => isFieldShown(f, values));
     if (visible.length && !visible.some((f) => isFieldFilled(values, f.id))) {
       result.push({ id: visible[0].id, label: section.requiredHint ?? `Fill one of: ${section.title ?? section.id}`, sectionTitle: section.title });
     }
@@ -59,9 +60,9 @@ export function getRequiredFieldsForStep(step: StepConfig, values: FormValues): 
   }
   const result: RequiredFieldMeta[] = [];
   for (const section of step.sections ?? []) {
-    if (!evaluateCondition(values, section.visibleWhen)) continue;
+    if (!isSectionShown(section, values)) continue;
     for (const field of section.fields) {
-      if (!evaluateCondition(values, field.visibleWhen)) continue;
+      if (!isFieldShown(field, values)) continue;
       const required =
         field.required || (field.requiredWhen ? evaluateCondition(values, field.requiredWhen) : false);
       if (required) {

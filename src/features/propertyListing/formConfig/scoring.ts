@@ -3,6 +3,7 @@
 // the share of weighted fields that have a value.
 
 import { evaluateCondition, getValue } from "./conditions";
+import { isFieldShown, isSectionShown } from "./terms";
 import type { FieldConfig, FormValues, StepConfig } from "./types";
 
 const isFilled = (value: unknown): boolean => {
@@ -38,9 +39,9 @@ export function computeListingScore(steps: StepConfig[], values: FormValues): Li
       continue;
     }
     for (const section of step.sections ?? []) {
-      if (!evaluateCondition(values, section.visibleWhen)) continue;
+      if (!isSectionShown(section, values)) continue;
       for (const field of section.fields) {
-        if (!evaluateCondition(values, field.visibleWhen)) continue;
+        if (!isFieldShown(field, values)) continue;
         const weight = fieldWeight(field, values);
         totalWeight += weight;
         if (isFilled(getValue(values, field.id))) filledWeight += weight;

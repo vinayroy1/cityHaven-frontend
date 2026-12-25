@@ -178,6 +178,11 @@ const normalizeR2Url = (url?: string | null): string => {
 };
 
 /** Type names in the listing country's words ("Warehouse" for "Godown" outside India); India unchanged. */
+/** Detail rows in the listing country's words ("Maintenance" -> "HOA fee" in the US); India reads as written. */
+function inLocalLabels<G extends { title: string; items: Array<{ label: string }> }>(groups: G[], cc?: string | null): G[] {
+  return groups.map((g) => ({ ...g, title: displayWord(g.title, cc), items: g.items.map((i) => ({ ...i, label: displayWord(i.label, cc) })) }));
+}
+
 function inLocalWords(p: PropertyDetails): PropertyDetails {
   const cc = p.countryCode;
   const sub = p.propertySubType?.name;
@@ -990,8 +995,8 @@ export default async function PropertyDetailPage({ params }: { params: Promise<{
                 taxExtra={property.taxAndGovtExcluded}
               />
             )}
-            <AboutHighlights aboutCopy={property.description || "This property is listed on Awasio with key pricing, location, media, and owner information. Contact the owner to confirm visit slots, documents, and negotiation details."} highlights={buildHighlights(property)} amenities={amenities} />
-            <PropertyDetailsGrid groups={buildDetailGroups(property)} />
+            <AboutHighlights aboutCopy={property.description || "This property is listed on Awasio with key pricing, location, media, and owner information. Contact the owner to confirm visit slots, documents, and negotiation details."} highlights={buildHighlights(property)} amenities={(amenities ?? []).map((a) => displayWord(a, property.countryCode))} />
+            <PropertyDetailsGrid groups={inLocalLabels(buildDetailGroups(property), property.countryCode)} />
             <LocationCard
               headline={location || property.address || "Location details"}
               description="Exact address (flat / house no.) is shared after you unlock the owner's contact."
