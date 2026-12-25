@@ -1,6 +1,6 @@
 // GENERATED from awasio-backend/src/config/countryRegistry.ts. Do not edit by hand:
 // change the backend file, then run `npm run countries:sync` in awasio-backend.
-// registry-sha256: 7560c49dc33ab25b715b849ec79452d0005fae72769caede0d5c5e663ca3c012
+// registry-sha256: 94ab8b6f759cd5f6b5247b0bfb39a930cf4ea7f494a1e24694c144bd226f473b
 
 /**
  * Country registry: the MASTER copy. Everything that differs by country (money, phone,
@@ -28,7 +28,12 @@ export type CountryFeature =
   | "construction"
   | "architect"
   | "pandit"
-  | "stay";
+  | "stay"
+  // India-only tools
+  | "stampDuty"
+  | "rentalAgreement"
+  | "rentReceipt"
+  | "homeLoans";
 
 export interface CountryProfile {
   code: CountryCode;
@@ -333,7 +338,35 @@ const ALL_FEATURES: Record<CountryFeature, boolean> = {
   architect: true,
   pandit: true,
   stay: true,
+  stampDuty: true,
+  rentalAgreement: true,
+  rentReceipt: true,
+  homeLoans: true,
 };
+
+/** Every feature except the ones named: a country lists only what it leaves out. */
+const allBut = (...off: CountryFeature[]): Record<CountryFeature, boolean> =>
+  Object.fromEntries(Object.keys(ALL_FEATURES).map((k) => [k, !off.includes(k as CountryFeature)])) as Record<CountryFeature, boolean>;
+
+/**
+ * Ready-made feature sets (what each country offers on the site). Switch one feature for one
+ * country with allBut(...) or by spreading a set: { ...FEATURE_SETS.world, pandit: true }.
+ *   all              everything (India)
+ *   propertyOnly     property listings (buy, rent, PG / rooms), flatmates, new projects and hotels / stays
+ *   propertyPlus     propertyOnly + interior designers (countries that already have those listings)
+ *   southAsia        no pandit / vastu
+ *   world            no pandit / vastu and no India-only tools (stamp duty, rental agreement, rent receipt, home loans)
+ */
+const onlyThese = (...on: CountryFeature[]): Record<CountryFeature, boolean> =>
+  Object.fromEntries(Object.keys(ALL_FEATURES).map((k) => [k, on.includes(k as CountryFeature)])) as Record<CountryFeature, boolean>;
+
+export const FEATURE_SETS = {
+  all: ALL_FEATURES,
+  propertyOnly: onlyThese("property", "pg", "flatmate", "projects", "stay"),
+  propertyPlus: onlyThese("property", "pg", "flatmate", "projects", "stay", "interiors"),
+  southAsia: allBut("pandit"),
+  world: allBut("pandit", "stampDuty", "rentalAgreement", "rentReceipt", "homeLoans"),
+} satisfies Record<string, Record<CountryFeature, boolean>>;
 
 export const DEFAULT_COUNTRY: CountryCode = "IN";
 
@@ -361,7 +394,7 @@ const ENTRIES: Record<CountryCode, CountryEntry> = {
     },
     legal: { rera: true, rentalAgreement: true, rentalRegistrationMonths: 12 },
     listing: { preset: "local" },
-    features: ALL_FEATURES,
+    features: FEATURE_SETS.all,
     seo: { urlPrefix: "", hreflang: "en-IN", defaultCity: "New Delhi", popularCities: [], ogLocale: "en_IN", postalWord: "Pincode" },
     payments: { taxLabel: "GST", upi: true },
   },
@@ -379,7 +412,7 @@ const ENTRIES: Record<CountryCode, CountryEntry> = {
       postalPattern: /^\d{5}$/,
     },
     legal: { rera: false, rentalAgreement: true },
-    features: ALL_FEATURES,
+    features: FEATURE_SETS.world,
     seo: { urlPrefix: "np", hreflang: "en-NP", defaultCity: "Kathmandu", popularCities: ["Kathmandu","Lalitpur","Bhaktapur","Pokhara","Biratnagar","Bharatpur","Butwal","Birgunj"] },
     payments: { taxLabel: "VAT" },
   },
@@ -397,7 +430,7 @@ const ENTRIES: Record<CountryCode, CountryEntry> = {
       postalPattern: /^\d{4}$/,
     },
     legal: { rera: false, rentalAgreement: true },
-    features: ALL_FEATURES,
+    features: FEATURE_SETS.world,
     seo: { urlPrefix: "bd", hreflang: "en-BD", defaultCity: "Dhaka", popularCities: ["Dhaka","Chattogram","Khulna","Rajshahi","Sylhet","Gazipur","Narayanganj","Cumilla"] },
     payments: { taxLabel: "VAT" },
   },
@@ -415,7 +448,7 @@ const ENTRIES: Record<CountryCode, CountryEntry> = {
       postalPattern: /^\d{5}$/,
     },
     legal: { rera: false, rentalAgreement: true },
-    features: ALL_FEATURES,
+    features: FEATURE_SETS.world,
     seo: { urlPrefix: "lk", hreflang: "en-LK", defaultCity: "Colombo", popularCities: ["Colombo","Negombo","Kandy","Galle","Moratuwa","Dehiwala-Mount Lavinia","Jaffna","Kurunegala"] },
     payments: { taxLabel: "VAT" },
   },
@@ -433,7 +466,7 @@ const ENTRIES: Record<CountryCode, CountryEntry> = {
       postalPattern: /^\d{0,6}$/,
     },
     legal: { rera: false, rentalAgreement: true },
-    features: ALL_FEATURES,
+    features: FEATURE_SETS.world,
     seo: { urlPrefix: "ae", hreflang: "en-AE", defaultCity: "Dubai", popularCities: ["Dubai","Abu Dhabi","Sharjah","Ajman","Al Ain","Ras al-Khaimah","Fujairah"] },
     payments: { taxLabel: "VAT" },
   },
@@ -451,7 +484,7 @@ const ENTRIES: Record<CountryCode, CountryEntry> = {
       postalPattern: /^\d{4}$/,
     },
     legal: { rera: false, rentalAgreement: true },
-    features: ALL_FEATURES,
+    features: FEATURE_SETS.world,
     seo: { urlPrefix: "au", hreflang: "en-AU", defaultCity: "Sydney", popularCities: ["Sydney","Melbourne","Brisbane","Perth","Adelaide","Gold Coast","Canberra"] },
     payments: { taxLabel: "GST" },
   },
@@ -469,7 +502,7 @@ const ENTRIES: Record<CountryCode, CountryEntry> = {
       postalPattern: /^[A-Za-z]{1,2}\d[A-Za-z\d]?( ?\d[A-Za-z]{2})?$/,
     },
     legal: { rera: false, rentalAgreement: true },
-    features: ALL_FEATURES,
+    features: FEATURE_SETS.world,
     seo: { urlPrefix: "uk", hreflang: "en-GB", defaultCity: "London", popularCities: ["London","Manchester","Birmingham","Leeds","Glasgow","Edinburgh","Bristol","Leicester"], ogLocale: "en_GB" },
     payments: { taxLabel: "VAT" },
   },
@@ -487,7 +520,7 @@ const ENTRIES: Record<CountryCode, CountryEntry> = {
       postalPattern: /^\d{6}$/,
     },
     legal: { rera: false, rentalAgreement: true },
-    features: ALL_FEATURES,
+    features: FEATURE_SETS.world,
     seo: { urlPrefix: "sg", hreflang: "en-SG", defaultCity: "Singapore", popularCities: ["Singapore"] },
     payments: { taxLabel: "GST" },
   },
@@ -505,7 +538,7 @@ const ENTRIES: Record<CountryCode, CountryEntry> = {
       postalPattern: /^[A-Za-z]\d[\dWw] ?[A-Za-z\d]{4}$/,
     },
     legal: { rera: false, rentalAgreement: true },
-    features: ALL_FEATURES,
+    features: FEATURE_SETS.world,
     seo: { urlPrefix: "ie", hreflang: "en-IE", defaultCity: "Dublin", popularCities: ["Dublin","Cork","Galway","Limerick","Waterford"] },
     payments: { taxLabel: "VAT" },
   },
@@ -523,7 +556,7 @@ const ENTRIES: Record<CountryCode, CountryEntry> = {
       postalPattern: /^\d{4}$/,
     },
     legal: { rera: false, rentalAgreement: true },
-    features: ALL_FEATURES,
+    features: FEATURE_SETS.world,
     seo: { urlPrefix: "nz", hreflang: "en-NZ", defaultCity: "Auckland", popularCities: ["Auckland","Wellington","Christchurch","Hamilton","Tauranga","Dunedin"] },
     payments: { taxLabel: "GST" },
   },
@@ -541,7 +574,7 @@ const ENTRIES: Record<CountryCode, CountryEntry> = {
       postalPattern: /^\d{5}$/,
     },
     legal: { rera: false, rentalAgreement: false },
-    features: ALL_FEATURES,
+    features: FEATURE_SETS.world,
     seo: { urlPrefix: "my", hreflang: "en-MY", defaultCity: "Kuala Lumpur", popularCities: ["Kuala Lumpur","Johor Bahru","George Town","Petaling Jaya","Shah Alam","Ipoh","Kota Kinabalu","Kuching"] },
     payments: { taxLabel: "SST" },
   },
@@ -559,7 +592,7 @@ const ENTRIES: Record<CountryCode, CountryEntry> = {
       postalPattern: /^\d{5}$/,
     },
     legal: { rera: false, rentalAgreement: false },
-    features: ALL_FEATURES,
+    features: FEATURE_SETS.world,
     seo: { urlPrefix: "sa", hreflang: "en-SA", defaultCity: "Riyadh", popularCities: ["Riyadh","Jeddah","Dammam","Mecca","Medina","Khobar","Dhahran"] },
     payments: { taxLabel: "VAT" },
   },
@@ -577,7 +610,7 @@ const ENTRIES: Record<CountryCode, CountryEntry> = {
       postalPattern: /^\d{0,6}$/,
     },
     legal: { rera: false, rentalAgreement: false },
-    features: ALL_FEATURES,
+    features: FEATURE_SETS.world,
     seo: { urlPrefix: "qa", hreflang: "en-QA", defaultCity: "Doha", popularCities: ["Doha","Al Wakrah","Al Rayyan","Lusail"] },
     payments: { taxLabel: null },
   },
@@ -595,7 +628,7 @@ const ENTRIES: Record<CountryCode, CountryEntry> = {
       postalPattern: /^\d{5}$/,
     },
     legal: { rera: false, rentalAgreement: false },
-    features: ALL_FEATURES,
+    features: FEATURE_SETS.world,
     seo: { urlPrefix: "kw", hreflang: "en-KW", defaultCity: "Kuwait City", popularCities: ["Kuwait City","Salmiya","Hawalli","Farwaniya","Jahra"] },
     payments: { taxLabel: null },
   },
@@ -613,7 +646,7 @@ const ENTRIES: Record<CountryCode, CountryEntry> = {
       postalPattern: /^\d{3}$/,
     },
     legal: { rera: false, rentalAgreement: false },
-    features: ALL_FEATURES,
+    features: FEATURE_SETS.world,
     seo: { urlPrefix: "om", hreflang: "en-OM", defaultCity: "Muscat", popularCities: ["Muscat","Seeb","Salalah","Sohar","Nizwa"] },
     payments: { taxLabel: "VAT" },
   },
@@ -631,7 +664,7 @@ const ENTRIES: Record<CountryCode, CountryEntry> = {
       postalPattern: /^\d{3,4}$/,
     },
     legal: { rera: false, rentalAgreement: false },
-    features: ALL_FEATURES,
+    features: FEATURE_SETS.world,
     seo: { urlPrefix: "bh", hreflang: "en-BH", defaultCity: "Manama", popularCities: ["Manama","Riffa","Muharraq","Hamad Town","Isa Town"] },
     payments: { taxLabel: "VAT" },
   },
@@ -651,7 +684,7 @@ const ENTRIES: Record<CountryCode, CountryEntry> = {
     legal: { rera: false, rentalAgreement: false },
     // US words and no India-only questions; reuse "no-india-questions" for any other country.
     listing: { packs: ["no-india-questions", "us-terms"] },
-    features: ALL_FEATURES,
+    features: FEATURE_SETS.world,
     seo: { urlPrefix: "us", hreflang: "en-US", defaultCity: "New York City", popularCities: ["New York City","Los Angeles","Chicago","Houston","Miami","San Francisco","Seattle","Austin"], ogLocale: "en_US" },
     payments: { taxLabel: "Sales tax" },
   },
@@ -669,7 +702,7 @@ const ENTRIES: Record<CountryCode, CountryEntry> = {
       postalPattern: /^\d{4}$/,
     },
     legal: { rera: false, rentalAgreement: false },
-    features: ALL_FEATURES,
+    features: FEATURE_SETS.world,
     seo: { urlPrefix: "ch", hreflang: "en-CH", defaultCity: "Zürich", popularCities: ["Zürich","Geneva","Basel","Lausanne","Bern","Winterthur","Luzern","Lugano"] },
     payments: { taxLabel: "VAT" },
   },

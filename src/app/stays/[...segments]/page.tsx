@@ -1,3 +1,4 @@
+import { FeatureOffPage, featureOffInUrl, featureOffMetadata } from "@/components/country/FeatureOffPage";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { listingPath, splitCountry, titleFromSlug } from "@/lib/seo/countryPath";
@@ -39,6 +40,9 @@ async function resolve(segments: string[]) {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  // Country without this feature (country registry `features`): notice page, noindex.
+  const off = featureOffInUrl("/stays", (await params).segments);
+  if (off) return featureOffMetadata(off.feature, off.countryCode);
   const r = await resolve((await params).segments);
   if (!r) return {};
   if (r.kind === "stay") return stayMetadata(r.stay);
@@ -50,6 +54,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function StaysRoute({ params }: Props) {
+  const offPage = featureOffInUrl("/stays", (await params).segments);
+  if (offPage) return <FeatureOffPage feature={offPage.feature} countryCode={offPage.countryCode} />;
   const segments = (await params).segments;
   const path = `/stays/${segments.join("/")}`;
   const r = await resolve(segments);

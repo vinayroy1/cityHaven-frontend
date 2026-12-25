@@ -30,7 +30,7 @@
     "seo:google": "node scripts/google-indexing.mjs",
     "check:countries": "node scripts/check-country-registry.mjs",
     "check:country-guard": "node scripts/country-guard/check.mjs",
-    "test:countries": "jest src/config/__tests__/countryMatrix.test.ts src/features/propertyListing/formConfig/__tests__/terms.test.ts src/features/propertyListing/formConfig/__tests__/countryQuestions.test.ts src/components/search/__tests__/countrySearchFilters.test.ts src/lib/__tests__/anyPhone.test.ts src/lib/money.test.ts",
+    "test:countries": "jest src/config/__tests__/countryMatrix.test.ts src/config/__tests__/featurePages.test.ts src/lib/geo/__tests__/homeCity.test.ts src/features/propertyListing/formConfig/__tests__/terms.test.ts src/features/propertyListing/formConfig/__tests__/countryQuestions.test.ts src/components/search/__tests__/countrySearchFilters.test.ts src/lib/__tests__/anyPhone.test.ts src/lib/money.test.ts",
     "check:countries-all": "node scripts/check-country-registry.mjs && node scripts/country-guard/check.mjs && npm run -s test:countries"
   },
   "dependencies": {

@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import { ArrowRight, BadgeCheck, BedDouble, Building2, ChevronRight, PencilRuler, Flame, HardHat, Home, IndianRupee, MessageCircle, Paintbrush, Sparkles, UserCheck, Users, type LucideIcon } from "lucide-react";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/components/ui/utils";
+import { linksFor } from "@/config/featurePages";
+import { useCountryCode } from "@/lib/country/useCountry";
 
 export type ListingType = { label: string; short: string; /** Shorter name for the desktop chips. */ chip?: string; hint: string; href: string; icon: LucideIcon; gradient: string; popular?: boolean };
 
@@ -22,8 +24,14 @@ export const LISTING_TYPES: ListingType[] = [
   { label: "Property advisor", chip: "Advisor", short: "Advisor", hint: "Get clients as an agent", href: "/become-property-advisor", icon: UserCheck, gradient: "from-emerald-500 to-green-600" },
 ];
 
-const POPULAR = LISTING_TYPES.filter((t) => t.popular);
-const SERVICES = LISTING_TYPES.filter((t) => !t.popular);
+/** The listing types the site country offers (country registry `features`), split into popular / services. */
+function useListingTypes() {
+  const cc = useCountryCode();
+  return React.useMemo(() => {
+    const all = linksFor(LISTING_TYPES, (t) => t.href, cc);
+    return { all, popular: all.filter((t) => t.popular), services: all.filter((t) => !t.popular) };
+  }, [cc]);
+}
 
 function GradientIcon({ t, size = "md" }: { t: ListingType; size?: "sm" | "md" }) {
   return (
@@ -75,9 +83,10 @@ function TypeTile({ t, onPick }: { t: ListingType; onPick?: () => void }) {
 
 /** Every listing type as slim chips (icon + name) in 3 columns: the desktop home section. */
 export function ListingTypesGrid({ onPick }: { onPick?: () => void }) {
+  const types = useListingTypes();
   return (
     <ul className="grid grid-cols-3 gap-2">
-      {LISTING_TYPES.map((t) => (
+      {types.all.map((t) => (
         <li key={t.href}>
           <Link
             href={t.href}
@@ -111,12 +120,13 @@ const PERKS: [LucideIcon, string][] = [
 export function ListOnAwasioSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
   const close = () => onOpenChange(false);
   const router = useRouter();
+  const types = useListingTypes();
   // Start loading the most-picked forms while the user is still choosing, so the page opens ready
   // instead of on an empty "loading" box (the forms are large client bundles).
   React.useEffect(() => {
     if (!open) return;
-    for (const t of LISTING_TYPES) if (t.popular) router.prefetch(t.href);
-  }, [open, router]);
+    for (const t of types.popular) router.prefetch(t.href);
+  }, [open, router, types.popular]);
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
@@ -148,7 +158,7 @@ export function ListOnAwasioSheet({ open, onOpenChange }: { open: boolean; onOpe
           <div>
             <p className="mb-2 px-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">Most popular</p>
             <ul className="grid gap-2 sm:grid-cols-3">
-              {POPULAR.map((t) => (
+              {types.popular.map((t) => (
                 <li key={t.href}>
                   <TypeCard t={t} onPick={close} />
                 </li>
@@ -159,14 +169,14 @@ export function ListOnAwasioSheet({ open, onOpenChange }: { open: boolean; onOpe
             <p className="mb-2 px-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">Businesses &amp; services</p>
             {/* Phones: compact tiles. Tablet+: cards with hints. */}
             <ul className="grid grid-cols-3 gap-2 sm:hidden">
-              {SERVICES.map((t) => (
+              {types.services.map((t) => (
                 <li key={t.href}>
                   <TypeTile t={t} onPick={close} />
                 </li>
               ))}
             </ul>
             <ul className="hidden gap-2 sm:grid sm:grid-cols-3">
-              {SERVICES.map((t) => (
+              {types.services.map((t) => (
                 <li key={t.href}>
                   <TypeCard t={t} onPick={close} />
                 </li>

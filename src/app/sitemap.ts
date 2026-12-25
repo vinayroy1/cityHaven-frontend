@@ -23,6 +23,7 @@ import { countrySegment, listingPath } from "@/lib/seo/countryPath";
 import { stayPath } from "@/features/stays/options";
 import { flatmatePath } from "@/features/flatmates/paths";
 import { panditProfilePath } from "@/features/pandit/options";
+import { isPathOn } from "@/config/featurePages";
 
 const CITY_CANONICAL_MAP: Record<string, string> = {
   delhi: "new-delhi",
@@ -403,13 +404,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ];
   // Construction companies: directory, one page per city that has listings, and each profile.
   // One entry per city page (country-prefixed outside India).
+  // Only countries that offer the feature (country registry `features`); India offers all.
+  const offered = (base: string) => (r: { countryCode?: string | null }) => isPathOn(base, r.countryCode);
   const cityPages = (rows: SlugRow[], base: string) =>
-    Array.from(new Set(rows.filter((r) => r.city).map((r) => listingPath(base, r.city, null, r.countryCode))));
+    Array.from(new Set(rows.filter((r) => r.city && offered(base)(r)).map((r) => listingPath(base, r.city, null, r.countryCode))));
   const constructionCities = cityPages(construction, "/construction-companies");
   const constructionRoutes: MetadataRoute.Sitemap = [
     { url: `${SITE_URL}/construction-companies`, lastModified: now, changeFrequency: "daily", priority: 0.8 },
     ...constructionCities.map((path) => ({ url: `${SITE_URL}${path}`, lastModified: now, changeFrequency: "daily" as const, priority: 0.75 })),
-    ...construction.filter((r) => r.slug && r.city).map((r) => ({
+    ...construction.filter((r) => r.slug && r.city && offered("/construction-companies")(r)).map((r) => ({
       url: `${SITE_URL}${constructionProfilePath({ slug: r.slug!, city: r.city!, countryCode: r.countryCode })}`,
       lastModified: lastMod(r),
       changeFrequency: "weekly" as const,
@@ -421,7 +424,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const architectRoutes: MetadataRoute.Sitemap = [
     { url: `${SITE_URL}/architects`, lastModified: now, changeFrequency: "daily", priority: 0.8 },
     ...architectCities.map((path) => ({ url: `${SITE_URL}${path}`, lastModified: now, changeFrequency: "daily" as const, priority: 0.75 })),
-    ...architects.filter((r) => r.slug && r.city).map((r) => ({
+    ...architects.filter((r) => r.slug && r.city && offered("/architects")(r)).map((r) => ({
       url: `${SITE_URL}${architectProfilePath({ slug: r.slug!, city: r.city!, countryCode: r.countryCode })}`,
       lastModified: lastMod(r),
       changeFrequency: "weekly" as const,
@@ -433,7 +436,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const panditRoutes: MetadataRoute.Sitemap = [
     { url: `${SITE_URL}/pandit-vastu`, lastModified: now, changeFrequency: "daily", priority: 0.8 },
     ...panditCities.map((path) => ({ url: `${SITE_URL}${path}`, lastModified: now, changeFrequency: "daily" as const, priority: 0.75 })),
-    ...pandits.filter((r) => r.slug && r.city).map((r) => ({
+    ...pandits.filter((r) => r.slug && r.city && offered("/pandit-vastu")(r)).map((r) => ({
       url: `${SITE_URL}${panditProfilePath({ slug: r.slug!, city: r.city!, countryCode: r.countryCode })}`,
       lastModified: lastMod(r),
       changeFrequency: "weekly" as const,
@@ -442,7 +445,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ];
   const interiorRoutes: MetadataRoute.Sitemap = [
     { url: `${SITE_URL}/interior-designers`, lastModified: now, changeFrequency: "daily", priority: 0.8 },
-    ...Array.from(new Set(interiors.filter((r) => r.primaryCity).map((r) => listingPath("/interior-designers", r.primaryCity, null, r.countryCode)))).map((path) => ({
+    ...Array.from(new Set(interiors.filter((r) => r.primaryCity && offered("/interior-designers")(r)).map((r) => listingPath("/interior-designers", r.primaryCity, null, r.countryCode)))).map((path) => ({
       url: `${SITE_URL}${path}`,
       lastModified: now,
       changeFrequency: "daily" as const,

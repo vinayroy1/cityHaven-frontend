@@ -57,6 +57,8 @@ import dynamic from "next/dynamic";
 import { isListingFlowPath } from "@/lib/listingFormPath";
 import { usePendingPath } from "./NavigationProgress";
 import { Loader2 } from "lucide-react";
+import { useCountryCode } from "@/lib/country/useCountry";
+import { isPathOn } from "@/config/featurePages";
 
 const CreditWalletModal = dynamic(
   () => import("@/components/billing/CreditWalletModal").then((m) => m.CreditWalletModal),
@@ -123,6 +125,9 @@ const companyAndSupportLinks = [
 ];
 
 export function MobileBottomNav() {
+  // Links to features the site country doesn't offer are left out (country registry `features`).
+  const siteCountry = useCountryCode();
+  const offered = (item: { href: string }) => isPathOn(item.href, siteCountry);
   const pathname = usePathname();
   // Highlight the tapped tab immediately, before the new route has rendered.
   const pendingPath = usePendingPath();
@@ -564,7 +569,7 @@ export function MobileBottomNav() {
                     Property Categories
                   </p>
                   <div className="mt-2 grid grid-cols-2 gap-2">
-                    {categoryLinks.map((item) => {
+                    {categoryLinks.filter(offered).map((item) => {
                       const Icon = item.icon;
                       return (
                         <Link
@@ -592,7 +597,7 @@ export function MobileBottomNav() {
                     Calculators &amp; Advisory
                   </p>
                   <div className="mt-2 grid grid-cols-2 gap-1">
-                    {activeResourceLinks.map((item) => {
+                    {activeResourceLinks.filter(offered).map((item) => {
                       const Icon = item.icon;
                       if (item.onClick) {
                         return (
@@ -632,7 +637,7 @@ export function MobileBottomNav() {
                     Awasio &amp; Support
                   </p>
                   <div className="mt-2 grid grid-cols-2 gap-1">
-                    {companyAndSupportLinks.map((item) => {
+                    {companyAndSupportLinks.filter(offered).map((item) => {
                       const Icon = item.icon;
                       return (
                         <Link

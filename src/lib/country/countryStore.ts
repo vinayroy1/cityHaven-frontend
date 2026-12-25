@@ -65,6 +65,7 @@ export function setSelectedCountry(code: string, source: CountrySource): boolean
     // The saved home city belongs to the old country — drop it so pages fall back to the new capital.
     try {
       localStorage.removeItem("awasio.home.city");
+      localStorage.removeItem("awasio.home.city.country");
     } catch {
       /* ignore */
     }

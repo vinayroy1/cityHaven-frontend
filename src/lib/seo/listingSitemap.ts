@@ -15,6 +15,8 @@ import {
   type ListingCity,
 } from "@/constants/listingCities";
 import { ALL_LOCALITIES_COUNTRIES, getListingLocalities, LOCALITIES_PER_CITY } from "@/lib/seo/listingLocalities";
+import { isPathOn } from "@/config/featurePages";
+import { countryCodeFromName } from "@/lib/listingPlacePrefill";
 
 /**
  * Sitemaps for the "list / post your property or business" pages, served from /sitemaps/<file>:
@@ -126,6 +128,9 @@ export const LISTING_SITEMAP_FILES: readonly string[] = [
 
 type SitemapUrl = { path: string; priority: number };
 
+/** The city's country offers this page type (country registry `features`); India offers all, so its files are unchanged. */
+const offeredIn = (path: string, c: ListingCity) => isPathOn(path, countryCodeFromName(c.country));
+
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 const urlset = (urls: SitemapUrl[]) =>
@@ -150,7 +155,7 @@ function landingAndCityUrls(): SitemapUrl[] {
   };
   for (const p of LISTING_LANDING_PAGES) add(p, p === "/post-property-free" ? 0.95 : 0.85);
   for (const k of PROPERTY_CATEGORY_ORDER) add(PROPERTY_CATEGORY_PAGES[k].path, 0.85);
-  for (const path of TOP_LISTING_CITY_PATHS) for (const c of LISTING_CITIES) add(`${path}/${c.slug}`, 0.8);
+  for (const path of TOP_LISTING_CITY_PATHS) for (const c of LISTING_CITIES) if (offeredIn(path, c)) add(`${path}/${c.slug}`, 0.8);
   return out;
 }
 
@@ -162,7 +167,7 @@ function extraCityUrls(part: number): SitemapUrl[] {
 
 /** City pages of one country's extra cities, every page type. */
 const worldCityUrls = (cities: readonly ListingCity[]): SitemapUrl[] =>
-  TOP_LISTING_CITY_PATHS.flatMap((path) => cities.map((c) => ({ path: `${path}/${c.slug}`, priority: 0.6 })));
+  TOP_LISTING_CITY_PATHS.flatMap((path) => cities.filter((c) => offeredIn(path, c)).map((c) => ({ path: `${path}/${c.slug}`, priority: 0.6 })));
 
 /** One part of a country's locality pages: its slice of cities, every page type. */
 async function localityUrls(country: ListingCity["country"], part: number): Promise<SitemapUrl[]> {
@@ -173,7 +178,7 @@ async function localityUrls(country: ListingCity["country"], part: number): Prom
     lists.push(...(await Promise.all(cities.slice(i, i + 8).map((c) => getListingLocalities(c)))));
   }
   return LOCALITY_PAGE_PATHS.flatMap((path) =>
-    cities.flatMap((c, j) => lists[j].map((l) => ({ path: `${path}/${c.slug}/${l.key}`, priority: 0.7 }))),
+    cities.flatMap((c, j) => (offeredIn(path, c) ? lists[j].map((l) => ({ path: `${path}/${c.slug}/${l.key}`, priority: 0.7 })) : [])),
   );
 }
 

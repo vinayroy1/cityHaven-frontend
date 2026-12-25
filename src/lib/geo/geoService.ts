@@ -1,4 +1,5 @@
 import { resolveMetroCluster, type MetroCluster, DEFAULT_COUNTRY } from "@/config/regionalClusters";
+import { getSelectedCountry } from "@/lib/country/countryStore";
 
 export interface UserLocationProfile {
   city: string;
@@ -36,19 +37,54 @@ export function getCachedLocation(): UserLocationProfile | null {
   return null;
 }
 
+// The home city is saved with its country, so a city from one country is never used in another
+// (e.g. "Delhi" after switching the site to the UAE). Older saves without a country count as India.
+const HOME_CITY = "awasio.home.city";
+const HOME_CITY_COUNTRY = "awasio.home.city.country";
+
+/** The saved home city, only when it belongs to the site's current country. */
+export function savedHomeCity(): string | undefined {
+  if (typeof window === "undefined") return undefined;
+  try {
+    const city = localStorage.getItem(HOME_CITY)?.trim();
+    if (!city) return undefined;
+    const savedFor = localStorage.getItem(HOME_CITY_COUNTRY) || DEFAULT_COUNTRY;
+    return savedFor === getSelectedCountry() ? city : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Save (or with an empty value, forget) the home city for the site's current country. */
+export function saveHomeCity(city?: string | null): void {
+  if (typeof window === "undefined") return;
+  try {
+    const value = city?.trim();
+    if (value) {
+      localStorage.setItem(HOME_CITY, value);
+      localStorage.setItem(HOME_CITY_COUNTRY, getSelectedCountry());
+    } else {
+      localStorage.removeItem(HOME_CITY);
+      localStorage.removeItem(HOME_CITY_COUNTRY);
+    }
+  } catch {
+    // storage unavailable (private mode / quota): nothing to remember
+  }
+}
+
 /**
- * Returns the currently preferred/stored city for the user synchronously from
- * localStorage ("awasio.home.city" or "awasio_user_geo").
+ * Returns the currently preferred/stored city for the user synchronously from localStorage: the saved
+ * home city, else the detected city — each only when it is in the site's current country.
  * If no stored city is available, returns fallbackCity (which defaults to undefined).
  */
 export function getUserPreferredCity(fallbackCity?: string): string | undefined {
   if (typeof window === "undefined") return fallbackCity;
   try {
-    const savedHomeCity = localStorage.getItem("awasio.home.city");
-    if (savedHomeCity?.trim()) return savedHomeCity.trim();
+    const home = savedHomeCity();
+    if (home) return home;
 
     const cachedGeo = getCachedLocation();
-    if (cachedGeo?.city?.trim()) return cachedGeo.city.trim();
+    if (cachedGeo?.city?.trim() && (cachedGeo.country || DEFAULT_COUNTRY) === getSelectedCountry()) return cachedGeo.city.trim();
   } catch {
     // ignore localStorage errors
   }
@@ -61,13 +97,7 @@ export function getUserPreferredCity(fallbackCity?: string): string | undefined 
  * An empty value is ignored: clearing a filter on one page should not forget the visitor's city.
  */
 export function setUserPreferredCity(city?: string | null): void {
-  const value = city?.trim();
-  if (typeof window === "undefined" || !value) return;
-  try {
-    localStorage.setItem("awasio.home.city", value);
-  } catch {
-    // storage unavailable (private mode / quota): nothing to remember
-  }
+  if (city?.trim()) saveHomeCity(city);
 }
 
 function saveLocation(profile: UserLocationProfile): void {

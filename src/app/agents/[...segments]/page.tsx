@@ -1,3 +1,4 @@
+import { FeatureOffPage, featureOffInUrl, featureOffMetadata } from "@/components/country/FeatureOffPage";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { agentPath, agentsListPath } from "@/features/advisors/paths";
@@ -37,6 +38,9 @@ async function resolve(segments: string[]) {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  // Country without this feature (country registry `features`): notice page, noindex.
+  const off = featureOffInUrl("/agents", (await params).segments);
+  if (off) return featureOffMetadata(off.feature, off.countryCode);
   const r = await resolve((await params).segments);
   if (!r) return {};
   if (r.kind === "agent") return profileMetadata(r.agent);
@@ -55,6 +59,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function AgentsRoute({ params }: Props) {
+  const offPage = featureOffInUrl("/agents", (await params).segments);
+  if (offPage) return <FeatureOffPage feature={offPage.feature} countryCode={offPage.countryCode} />;
   const segments = (await params).segments;
   const path = `/agents/${segments.join("/")}`;
   const r = await resolve(segments);

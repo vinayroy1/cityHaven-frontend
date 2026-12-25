@@ -35,6 +35,7 @@ import { CountryResultsBanner, useUrlCountry } from "@/components/country/Countr
 import { CountryContextChip } from "@/components/country/CountryContextChip";
 import { FooterLinks } from "@/app/homePage/components/FooterLinks";
 import { getCountryProfile } from "@/config/countries";
+import { setUserPreferredCity } from "@/lib/geo/geoService";
 
 const FilterSheet = dynamic(
   () => import("@/components/search/FilterSheet").then((mod) => mod.FilterSheet),
@@ -209,7 +210,7 @@ export default function FlatmatesDiscoveryPage({
     setAppliedFilterState(nextFilters);
     setPage(1);
     navigateToLocation(cityDraft, localityDrafts, nextFilters);
-    if (cityDraft && typeof window !== "undefined") window.localStorage.setItem("awasio.home.city", cityDraft);
+    if (cityDraft) setUserPreferredCity(cityDraft);
   };
 
   const hasInitialData = initialItems.length > 0;

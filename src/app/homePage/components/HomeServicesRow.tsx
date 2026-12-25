@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ForCountry } from "@/components/country/ForCountry";
 import { ArrowRight, Flame, HardHat, MapPin, Paintbrush, PencilRuler, type LucideIcon } from "lucide-react";
 
 /**
@@ -24,8 +25,9 @@ export function HomeServicesRow() {
       {/* Phones: one white card (like the search box above) holding five shortcuts. */}
       <div className="grid grid-cols-5 rounded-2xl border border-slate-200/90 bg-white px-1 py-2.5 shadow-xs sm:gap-3 sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none sm:grid-cols-3 lg:grid-cols-5 dark:border-slate-800 dark:bg-slate-900 sm:dark:bg-transparent">
         {SERVICES.map(({ label, short, hint, href, icon: Icon, gradient, glow, soft }) => (
+          // Left out in the browser when the site country doesn't offer it (country registry `features`).
+          <ForCountry key={href} href={href}>
           <Link
-            key={href}
             href={href}
             prefetch={false}
             aria-label={label}
@@ -47,6 +49,7 @@ export function HomeServicesRow() {
             </span>
             <ArrowRight className="hidden h-4 w-4 shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-rose-500 sm:block lg:hidden" />
           </Link>
+          </ForCountry>
         ))}
       </div>
     </nav>

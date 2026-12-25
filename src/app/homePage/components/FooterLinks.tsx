@@ -1,5 +1,6 @@
 import React from "react";
 import Link from "next/link";
+import { ForCountry } from "@/components/country/ForCountry";
 import { Mail, Phone, Linkedin, Youtube, Instagram, Facebook } from "lucide-react";
 import { BrandLogo } from "@/components/common/BrandLogo";
 import { SOCIAL_LINKS } from "@/constants/seo";
@@ -129,14 +130,16 @@ export function FooterLinks() {
                 </p>
                 <div className="mt-2.5 flex flex-col gap-1.5 sm:gap-2 text-xs sm:text-sm text-slate-600 dark:text-slate-400">
                   {col.links.map((link) => (
-                    <Link
-                      key={link.label}
-                      className="hover:text-rose-600 dark:hover:text-rose-400 transition-colors"
-                      href={link.href}
-                      prefetch={false}
-                    >
-                      {link.label}
-                    </Link>
+                    // Left out in the browser when the site country doesn't offer it (country registry `features`).
+                    <ForCountry key={link.label} href={link.href}>
+                      <Link
+                        className="hover:text-rose-600 dark:hover:text-rose-400 transition-colors"
+                        href={link.href}
+                        prefetch={false}
+                      >
+                        {link.label}
+                      </Link>
+                    </ForCountry>
                   ))}
                 </div>
               </div>

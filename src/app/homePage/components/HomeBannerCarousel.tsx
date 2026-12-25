@@ -6,7 +6,10 @@
  */
 import { ListOnAwasioSheet } from "@/components/common/ListOnAwasioSheet";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { linksFor } from "@/config/featurePages";
+import { getCountryProfile } from "@/config/countries";
+import { useCountryCode } from "@/lib/country/useCountry";
 import { ArrowRight, BadgePercent, Building2, ChevronLeft, ChevronRight, Flame, Hotel, Paintbrush, PlusCircle, Zap, type LucideIcon } from "lucide-react";
 
 type Slide = {
@@ -14,6 +17,8 @@ type Slide = {
   eyebrow: string;
   title: string;
   highlight: string;
+  /** Title / highlight for countries without RERA (country registry legal.rera). */
+  withoutRera?: { title: string; highlight: string };
   body: string;
   cta: string;
   href: string;
@@ -62,6 +67,8 @@ const SLIDES: Slide[] = [
     eyebrow: "New launches",
     title: "RERA-approved",
     highlight: "new projects",
+    // Countries without RERA (country registry legal.rera) see this instead.
+    withoutRera: { title: "Latest", highlight: "new projects" },
     body: "Compare builders, floor plans and prices in one place.",
     cta: "Explore projects",
     href: "/new-projects",
@@ -115,6 +122,12 @@ const SLIDES: Slide[] = [
 const AUTO_MS = 5000;
 
 export function HomeBannerCarousel() {
+  // Slides for features the site country doesn't offer are left out (country registry `features`).
+  const siteCountry = useCountryCode();
+  const slides = useMemo(() => {
+    const rera = getCountryProfile(siteCountry).legal.rera;
+    return linksFor(SLIDES, (s) => s.href, siteCountry).map((s) => (!rera && s.withoutRera ? { ...s, ...s.withoutRera } : s));
+  }, [siteCountry]);
   const trackRef = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -123,10 +136,10 @@ export function HomeBannerCarousel() {
   const goTo = useCallback((i: number) => {
     const track = trackRef.current;
     if (!track) return;
-    const n = (i + SLIDES.length) % SLIDES.length;
+    const n = (i + slides.length) % slides.length;
     const slide = track.children[n] as HTMLElement | undefined;
     if (slide) track.scrollTo({ left: slide.offsetLeft - parseFloat(getComputedStyle(track).paddingLeft || "0"), behavior: "smooth" });
-  }, []);
+  }, [slides.length]);
 
   // Track the visible slide as the user swipes.
   useEffect(() => {
@@ -168,7 +181,7 @@ export function HomeBannerCarousel() {
         ref={trackRef}
         className="relative -mx-4 flex scroll-px-4 snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:scroll-px-0 sm:px-0 [&::-webkit-scrollbar]:hidden"
       >
-        {SLIDES.map((s, i) => {
+        {slides.map((s, i) => {
           return (
             <Link
               key={s.id}
@@ -187,7 +200,7 @@ export function HomeBannerCarousel() {
                 }
               }}
               aria-roledescription="slide"
-              aria-label={`${i + 1} of ${SLIDES.length}: ${s.title} ${s.highlight}`}
+              aria-label={`${i + 1} of ${slides.length}: ${s.title} ${s.highlight}`}
               className={`group relative isolate flex min-h-[150px] w-[88%] shrink-0 snap-start items-center overflow-hidden rounded-2xl px-4 py-4 text-white shadow-md transition hover:shadow-xl sm:min-h-[190px] sm:w-full sm:px-8 sm:py-6 bg-gradient-to-br ${s.bg}`}
             >
               {/* Soft decoration over the gradient */}
@@ -248,7 +261,7 @@ export function HomeBannerCarousel() {
 
       {/* Dots */}
       <div className="mt-2 flex justify-center gap-1.5">
-        {SLIDES.map((s, i) => (
+        {slides.map((s, i) => (
           <button
             key={s.id}
             type="button"

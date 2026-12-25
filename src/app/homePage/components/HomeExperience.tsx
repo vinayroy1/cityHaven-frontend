@@ -23,7 +23,7 @@ import { ResultCard } from "@/app/propertySearch/components/ResultCard";
 import { toResultCardProps } from "@/app/propertySearch/components/propertyCardAdapter";
 import type { PropertySearchItem } from "@/types/propertySearch.types";
 
-import { detectUserLocation, getCachedLocation, getUserPreferredCity } from "@/lib/geo/geoService";
+import { detectUserLocation, getCachedLocation, getUserPreferredCity, saveHomeCity, savedHomeCity } from "@/lib/geo/geoService";
 import { useSearchProjectsQuery } from "@/features/projects/api";
 import { useSearchFlatmatesQuery } from "@/features/flatmates/api";
 import dynamic from "next/dynamic";
@@ -59,6 +59,8 @@ import { HomeListOnAwasio } from "./HomeListOnAwasio";
 import { HomeServicesRow } from "./HomeServicesRow";
 import { PhotoDots } from "@/components/common/PhotoDots";
 import { DISPLAY_LOCALE } from "@/lib/locale";
+import { featureOn } from "@/config/featurePages";
+import type { CountryFeature } from "@/config/countries";
 
 const normalizeR2Url = (url?: string | null): string => {
   if (!url) return "";
@@ -66,7 +68,6 @@ const normalizeR2Url = (url?: string | null): string => {
 };
 
 const CITY_OPTIONS = ["Delhi", "Gurugram", "Noida", "Mumbai", "Bengaluru", "Pune", "Hyderabad"];
-const STORAGE_KEY = "awasio.home.city";
 
 function useIdleState(timeoutMs = 1200) {
   const [isIdle, setIsIdle] = React.useState(false);
@@ -107,6 +108,8 @@ export function HomeExperience({
   const [searchState, setSearchState] = React.useState<SearchState>(() => initialSearchState(""));
   // Portal country (header switcher / auto-detected). The default country (India) gets the server-rendered listings.
   const country = useCountry();
+  // Sections for features the site country doesn't offer are left out (country registry `features`).
+  const offers = (feature: CountryFeature) => featureOn(feature, country.code);
   const isIndia = isDefaultCountry(country.code);
 
   const isExplicitCityRef = React.useRef(false);
@@ -121,7 +124,7 @@ export function HomeExperience({
     if (!isIndia) {
       let saved = "";
       try {
-        saved = window.localStorage.getItem(STORAGE_KEY)?.trim() || "";
+        saved = savedHomeCity() || "";
       } catch {
         // ignore
       }
@@ -156,7 +159,7 @@ export function HomeExperience({
         setSelectedCity(matched);
         setSearchState((prev) => ({ ...prev, cityName: matched }));
         try {
-          window.localStorage.setItem(STORAGE_KEY, matched);
+          saveHomeCity(matched);
         } catch {
           // ignore
         }
@@ -175,8 +178,7 @@ export function HomeExperience({
     setSelectedCity(city);
     setSearchState((prev) => ({ ...prev, cityName: city || undefined }));
     try {
-      if (city) window.localStorage.setItem(STORAGE_KEY, city);
-      else window.localStorage.removeItem(STORAGE_KEY);
+      saveHomeCity(city);
     } catch {
       // Storage may be unavailable in private/restricted browser contexts.
       // Search and navigation must remain functional without persistence.
@@ -402,10 +404,12 @@ export function HomeExperience({
 
         <RateAreaPromo source="home" city={selectedCity || null} className="my-6" />
 
-        <FeaturedProjectsSection
-          selectedCity={isGeoCity && !isExplicitCity ? "" : selectedCity}
-          initialProjects={initialProjects}
-        />
+        {offers("projects") && (
+          <FeaturedProjectsSection
+            selectedCity={isGeoCity && !isExplicitCity ? "" : selectedCity}
+            initialProjects={initialProjects}
+          />
+        )}
 
         <ListingBlock
           isFirstBlock
@@ -426,9 +430,11 @@ export function HomeExperience({
 
         <div ref={belowFoldRef} aria-hidden />
 
-        <RenderWhenNear minHeight={260}>
-          <PreferredAgentsSection selectedCity={selectedCity} initialAgents={featuredAgents} />
-        </RenderWhenNear>
+        {offers("advisors") && (
+          <RenderWhenNear minHeight={260}>
+            <PreferredAgentsSection selectedCity={selectedCity} initialAgents={featuredAgents} />
+          </RenderWhenNear>
+        )}
 
         <ListingBlock
           title={
@@ -482,7 +488,7 @@ export function HomeExperience({
         />
 
         {/* Shared rooms + flatmate seekers: hidden until there are real listings (flip SHOW_FLATMATE_SECTIONS). */}
-        {SHOW_FLATMATE_SECTIONS && (
+        {SHOW_FLATMATE_SECTIONS && offers("flatmate") && (
           <>
             <RenderWhenNear minHeight={360}>
               <FeaturedFlatAvailableSection selectedCity={selectedCity} />
@@ -495,17 +501,23 @@ export function HomeExperience({
         )}
 
         {/* Build, then furnish: builders sit right before interior designers. */}
-        <RenderWhenNear minHeight={420}>
-          <HomeBuildersSection selectedCity={selectedCity} />
-        </RenderWhenNear>
+        {offers("construction") && (
+          <RenderWhenNear minHeight={420}>
+            <HomeBuildersSection selectedCity={selectedCity} />
+          </RenderWhenNear>
+        )}
 
-        <RenderWhenNear minHeight={420}>
-          <InteriorDesignersSection selectedCity={selectedCity} />
-        </RenderWhenNear>
+        {offers("interiors") && (
+          <RenderWhenNear minHeight={420}>
+            <InteriorDesignersSection selectedCity={selectedCity} />
+          </RenderWhenNear>
+        )}
 
-        <RenderWhenNear minHeight={420}>
-          <HomeStaysSection selectedCity={selectedCity} />
-        </RenderWhenNear>
+        {offers("stay") && (
+          <RenderWhenNear minHeight={420}>
+            <HomeStaysSection selectedCity={selectedCity} />
+          </RenderWhenNear>
+        )}
 
       </main>
       </div>

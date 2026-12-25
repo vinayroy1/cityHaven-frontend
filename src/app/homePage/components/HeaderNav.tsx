@@ -49,6 +49,8 @@ import { useCreditsRefetchOnEvents } from "@/lib/creditsEvents";
 import { useGetMyCreditsQuery, useGetCreditPlatformConfigQuery } from "@/features/contactVerify/api";
 import dynamic from "next/dynamic";
 import { CountrySwitcher } from "@/components/country/CountrySwitcher";
+import { useCountryCode } from "@/lib/country/useCountry";
+import { isPathOn } from "@/config/featurePages";
 import { useMeQuery } from "@/features/auth/api";
 import { useGetLeadInboxSummaryQuery } from "@/features/leads/api";
 
@@ -134,6 +136,9 @@ interface HeaderNavProps {
 
 export function HeaderNav({ isMobileHidden = false, hideOnPhone = false }: HeaderNavProps = {}) {
   const pathname = usePathname();
+  // Links to features the site country doesn't offer are left out (country registry `features`).
+  const siteCountry = useCountryCode();
+  const offered = (item: { href: string }) => isPathOn(item.href, siteCountry);
   const pendingPath = usePendingPath();
   const router = useRouter();
   const [listSheetOpen, setListSheetOpen] = React.useState(false);
@@ -366,7 +371,7 @@ export function HeaderNav({ isMobileHidden = false, hideOnPhone = false }: Heade
         {/* Center Desktop Navigation - Guaranteed Single Line */}
         <nav className="hidden shrink-0 items-center gap-0.5 rounded-full border border-slate-200/70 bg-slate-100/60 p-1 backdrop-blur-md dark:border-slate-800/70 dark:bg-slate-900/60 lg:flex">
           {primaryNavLinks
-            .filter((link) => link.href !== "/pricing" || purchaseEnabled)
+            .filter((link) => (link.href !== "/pricing" || purchaseEnabled) && offered(link))
             .map((link) => {
             const active = isLinkActive(link.href);
             return (
@@ -430,7 +435,7 @@ export function HeaderNav({ isMobileHidden = false, hideOnPhone = false }: Heade
                       </p>
                     </div>
                     <div className="space-y-0.5">
-                      {propertyExploreLinks.map((item) => {
+                      {propertyExploreLinks.filter(offered).map((item) => {
                         const Icon = item.icon;
                         const active = isLinkActive(item.href);
                         return (
@@ -474,7 +479,7 @@ export function HeaderNav({ isMobileHidden = false, hideOnPhone = false }: Heade
                       </p>
                     </div>
                     <div className="space-y-0.5">
-                      {homeServiceLinks.map((item) => {
+                      {homeServiceLinks.filter(offered).map((item) => {
                         const Icon = item.icon;
                         const active = isLinkActive(item.href);
                         return (
@@ -518,7 +523,7 @@ export function HeaderNav({ isMobileHidden = false, hideOnPhone = false }: Heade
                       </p>
                     </div>
                     <div className="space-y-0.5">
-                      {emiCalculatorLinks.map((item) => {
+                      {emiCalculatorLinks.filter(offered).map((item) => {
                         const Icon = item.icon;
                         const active = isLinkActive(item.href);
                         return (
@@ -578,7 +583,7 @@ export function HeaderNav({ isMobileHidden = false, hideOnPhone = false }: Heade
                     </Link>
                   </div>
                   <div className="grid grid-cols-3 gap-1">
-                    {companySupportLinks.map((item) => {
+                    {companySupportLinks.filter(offered).map((item) => {
                       const Icon = item.icon;
                       const active = isLinkActive(item.href);
                       return (
