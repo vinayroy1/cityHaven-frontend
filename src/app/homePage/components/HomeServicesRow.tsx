@@ -23,7 +23,7 @@ export function HomeServicesRow() {
         Home services
       </p>
       {/* Phones: one white card (like the search box above) holding five shortcuts. */}
-      <div className="grid grid-cols-5 rounded-2xl border border-slate-200/90 bg-white px-1 py-2.5 shadow-xs sm:gap-3 sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none sm:grid-cols-3 lg:grid-cols-5 dark:border-slate-800 dark:bg-slate-900 sm:dark:bg-transparent">
+      <div className="flex flex-wrap justify-center rounded-2xl border border-slate-200/90 bg-white px-1 py-2.5 shadow-xs sm:gap-3 sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none dark:border-slate-800 dark:bg-slate-900 sm:dark:bg-transparent">
         {SERVICES.map(({ label, short, hint, href, icon: Icon, gradient, glow, soft }) => (
           // Left out in the browser when the site country doesn't offer it (country registry `features`).
           <ForCountry key={href} href={href}>
@@ -31,7 +31,7 @@ export function HomeServicesRow() {
             href={href}
             prefetch={false}
             aria-label={label}
-            className={`group flex flex-col items-center gap-1.5 rounded-xl px-1 py-0.5 text-center transition active:scale-95 sm:flex-row sm:gap-3 lg:flex-col lg:items-center lg:gap-2 lg:px-2 lg:py-3.5 lg:text-center sm:border sm:border-slate-200 sm:bg-white sm:p-3 sm:text-left sm:shadow-xs sm:hover:-translate-y-0.5 sm:hover:border-transparent sm:hover:shadow-lg sm:dark:border-slate-800 sm:dark:bg-slate-900 ${glow}`}
+            className={`group flex w-1/5 sm:w-[calc((100%-1.5rem)/3)] lg:w-[calc((100%-3rem)/5)] flex-col items-center gap-1.5 rounded-xl px-1 py-0.5 text-center transition active:scale-95 sm:flex-row sm:gap-3 lg:flex-col lg:items-center lg:gap-2 lg:px-2 lg:py-3.5 lg:text-center sm:border sm:border-slate-200 sm:bg-white sm:p-3 sm:text-left sm:shadow-xs sm:hover:-translate-y-0.5 sm:hover:border-transparent sm:hover:shadow-lg sm:dark:border-slate-800 sm:dark:bg-slate-900 ${glow}`}
           >
             {/* Phones: soft tinted icon. Tablet / desktop: bold gradient icon. */}
             <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ring-1 sm:hidden ${soft}`}>

@@ -71,11 +71,22 @@ export type UseInteriorWizardResult = {
   isPublishing: boolean;
 };
 
+/**
+ * The listing the posting page has created (startNew). Kept outside React state because several
+ * section saves can run before the next render, and they must all share one create request.
+ */
+const creation: { id?: number; pending: Promise<number> | null } = { pending: null };
+
 export function useInteriorWizard(opts: UseInteriorWizardOptions = {}): UseInteriorWizardResult {
   // startNew (public posting page): no listing exists yet. It's created at the first section save,
   // so opening the form and leaving creates nothing (and needs no account until that save).
   const [createdId, setCreatedId] = useState<number | undefined>(undefined);
   const profileId = opts.profileId ?? createdId;
+  // A fresh posting page starts with no listing created yet.
+  useState(() => {
+    creation.id = undefined;
+    creation.pending = null;
+  });
   // Scope every /interiors/me call (saves, publish, status, billing) to this listing.
   // Set during render so it is in place before any query or mutation fires.
   setActiveInteriorProfileId(profileId);
@@ -98,7 +109,9 @@ export function useInteriorWizard(opts: UseInteriorWizardOptions = {}): UseInter
       const stepNo = sectionToWizardStep(section);
       const wizardStep = Math.max(v.wizardStep || 1, stepNo, serverStep);
       try {
-        if (notCreatedYet) {
+        // Several saves can run before the next render (back-to-back sections), so the created
+        // listing is tracked in `creation` and one create request is shared: never more than one listing.
+        if (notCreatedYet && !creation.id) {
           // Logged out: sign up first, with the name / phone / email from the form filled in.
           if (!getAuthToken()) {
             const c = v.contact;
@@ -109,10 +122,22 @@ export function useInteriorWizard(opts: UseInteriorWizardOptions = {}): UseInter
             });
             if (!ok) throw new InteriorSaveError("Sign up to save your listing.");
           }
-          const created = await createListing({}).unwrap();
-          setActiveInteriorProfileId(created.id);
-          setCreatedId(created.id);
+          if (!creation.pending) {
+            creation.pending = createListing({})
+              .unwrap()
+              .then((created) => {
+                creation.id = created.id;
+                setActiveInteriorProfileId(created.id);
+                setCreatedId(created.id);
+                return created.id;
+              })
+              .finally(() => {
+                creation.pending = null;
+              });
+          }
+          await creation.pending;
         }
+        if (notCreatedYet && creation.id) setActiveInteriorProfileId(creation.id);
         await patchSection({ section, data: formToProfilePayload(section, v), wizardStep }).unwrap();
       } catch (err) {
         throw toSaveError(err);
