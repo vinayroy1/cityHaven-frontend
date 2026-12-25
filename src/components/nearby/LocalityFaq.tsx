@@ -24,7 +24,7 @@ const ICONS: Array<[RegExp, LucideIcon, string]> = [
   [/college/i, BookOpen, "bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-300"],
   [/mall/i, ShoppingBag, "bg-violet-50 text-violet-600 dark:bg-violet-950/40 dark:text-violet-300"],
   [/airport/i, Plane, "bg-fuchsia-50 text-fuchsia-600 dark:bg-fuchsia-950/40 dark:text-fuchsia-300"],
-  [/pincode/i, Mail, "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"],
+  [/pincode|postcode|postal code|zip code/i, Mail, "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"],
   [/live/i, Home, "bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-300"],
 ];
 

@@ -84,7 +84,8 @@ export function localityFaqs(p: LocalitySeoInput): Faq[] {
     });
   }
   if (p.pincode) {
-    faqs.push({ q: `What is the pincode of ${p.name}, ${p.city}?`, a: `The pincode of ${place} is ${p.pincode}.` });
+    const word = getCountryProfile(countryOfSlug(p.slug)).seo.postalWord.toLowerCase();
+    faqs.push({ q: `What is the ${word} of ${p.name}, ${p.city}?`, a: `The ${word} of ${place} is ${p.pincode}.` });
   }
   faqs.push({
     q: `Is ${p.name} a good place to live?`,
@@ -136,8 +137,8 @@ export function localityMetadata(p: LocalitySeoInput): Metadata {
     `colleges near ${p.name}`,
     `malls near ${p.name}`,
     `${p.name} to airport distance`,
-    p.pincode ? `${p.name} pincode` : null,
-    p.pincode ? `${p.pincode} pincode area` : null,
+    p.pincode ? `${p.name} ${codeLabel.toLowerCase()}` : null,
+    p.pincode ? `${p.pincode} ${codeLabel.toLowerCase()} area` : null,
     `flats for rent in ${p.name}`,
     `PG in ${p.name}`,
     `${p.name} locality review`,
@@ -191,7 +192,7 @@ export function localityJsonLd(p: LocalitySeoInput, faqs: Faq[], cityHref?: stri
       "@type": "Place",
       name: `${p.name}, ${p.city}`,
       url,
-      address: { "@type": "PostalAddress", addressLocality: p.name, addressRegion: p.city, postalCode: p.pincode, addressCountry: "IN" },
+      address: { "@type": "PostalAddress", addressLocality: p.name, addressRegion: p.city, postalCode: p.pincode, addressCountry: countryOfSlug(p.slug) },
       ...(p.coordinates ? { geo: { "@type": "GeoCoordinates", latitude: p.coordinates.lat, longitude: p.coordinates.lng } } : {}),
     },
     {
