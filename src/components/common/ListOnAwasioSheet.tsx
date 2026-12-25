@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, BadgeCheck, BedDouble, Building2, ChevronRight, PencilRuler, Flame, HardHat, Home, IndianRupee, MessageCircle, Paintbrush, Sparkles, UserCheck, Users, type LucideIcon } from "lucide-react";
+import { ArrowRight, BadgeCheck, BedDouble, Building2, ChevronRight, PencilRuler, Plus, Flame, HardHat, Home, IndianRupee, MessageCircle, Paintbrush, Sparkles, UserCheck, Users, type LucideIcon } from "lucide-react";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/components/ui/utils";
 import { linksFor } from "@/config/featurePages";
@@ -99,7 +99,7 @@ export function ListingTypesGrid({ onPick }: { onPick?: () => void }) {
               <t.icon className="h-4 w-4" />
             </span>
             <span className="min-w-0 flex-1 text-[13px] font-semibold leading-tight text-slate-800 dark:text-slate-100">{t.chip ?? t.label}</span>
-            <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-rose-500" />
+            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-rose-500 text-white shadow-sm transition group-hover:scale-110 group-hover:bg-rose-600"><Plus className="h-3 w-3" strokeWidth={3} /></span>
           </Link>
         </li>
       ))}
