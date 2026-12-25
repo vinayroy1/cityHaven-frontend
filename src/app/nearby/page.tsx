@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
-import { ArrowUpRight, HeartPulse, MapPin, Search, TramFront } from "lucide-react";
+import { ArrowUpRight, HeartPulse, MapPin, TramFront } from "lucide-react";
 import { HeaderNav } from "@/app/homePage/components/HeaderNav";
-import { NearbyFinder } from "@/components/nearby/NearbyFinder";
+import { NearbySearchCard } from "@/components/nearby/NearbySearchCard";
 import { fetchNearbyData } from "@/components/nearby/NearbyPlaces";
-import { CATEGORY_META, categoryOf, fmtKm, type CategoryKey, type ExplorerItem } from "@/components/nearby/nearbyCategories";
+import { categoryOf, fmtKm, type CategoryKey, type ExplorerItem } from "@/components/nearby/nearbyCategories";
 import { flattenGroups } from "@/components/nearby/LocalityGuide";
 import { getGuideCities, guideCityKey } from "@/components/nearby/guideData";
 import { CountryContextChip } from "@/components/country/CountryContextChip";
@@ -82,14 +82,14 @@ export default async function NearbyIndexPage() {
           <div className="absolute -bottom-40 -left-24 h-80 w-80 rounded-full bg-amber-50/70 blur-3xl dark:bg-amber-950/10" />
         </div>
 
-        <div className="relative mx-auto max-w-3xl px-4 pb-6 pt-4 text-center sm:px-6 lg:pb-16 lg:pt-16">
+        <div className="relative mx-auto max-w-5xl px-4 pb-6 pt-4 text-center sm:px-6 lg:pb-16 lg:pt-16">
           <span className="hidden items-center rounded-full bg-rose-50 px-3 sm:inline-flex py-1 text-xs font-semibold text-rose-700 ring-1 ring-rose-200/70 dark:bg-rose-950/40 dark:text-rose-300 dark:ring-rose-900">
             Free locality guide · 2.5 lakh+ localities
           </span>
           <div className="mt-3 hidden sm:block">
             <CountryContextChip what="Locality guides" />
           </div>
-          <h1 className="text-2xl font-black leading-tight sm:mt-4 sm:leading-[1.08] tracking-tight text-slate-900 dark:text-white sm:text-5xl lg:text-6xl">
+          <h1 className="mx-auto max-w-3xl text-2xl font-black leading-tight sm:mt-4 sm:leading-[1.08] tracking-tight text-slate-900 dark:text-white sm:text-5xl lg:text-6xl">
             Know the neighbourhood{" "}
             <span className="bg-gradient-to-r from-rose-600 via-rose-500 to-amber-600 bg-clip-text text-transparent">
               before you move.
@@ -99,30 +99,7 @@ export default async function NearbyIndexPage() {
             Nearest metro, hospitals, schools, colleges, malls and airport for any locality — with walking and driving time.
           </p>
 
-          <div className="relative mx-auto mt-4 max-w-2xl sm:mt-8 text-left">
-            <div aria-hidden className="pointer-events-none absolute -inset-4 rounded-[28px] bg-gradient-to-r from-rose-300/40 via-rose-200/30 to-amber-200/40 blur-2xl dark:from-rose-900/30 dark:to-amber-900/20" />
-            <div className="relative rounded-2xl bg-gradient-to-r from-rose-500 via-rose-400 to-amber-400 p-[1.5px] shadow-xl shadow-rose-900/10">
-              <div className="rounded-[15px] bg-white p-2 dark:bg-slate-900">
-                <div className="flex flex-wrap items-center justify-between gap-2 px-3 pb-1 pt-2">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-200">
-                    <Search className="h-3.5 w-3.5 text-rose-600" /> Pick a city, then your locality
-                  </span>
-                  <span className="flex items-center gap-1">
-                    {(["metro", "hospital", "school", "mall", "airport"] as const).map((k) => {
-                      const meta = CATEGORY_META[k];
-                      const Icon = meta.icon;
-                      return (
-                        <span key={k} title={meta.label} className={`inline-flex h-6 w-6 items-center justify-center rounded-full ${meta.dot}`}>
-                          <Icon className="h-3 w-3" />
-                        </span>
-                      );
-                    })}
-                  </span>
-                </div>
-                <NearbyFinder bare countryCode={country} />
-              </div>
-            </div>
-          </div>
+          <NearbySearchCard countryCode={country} className="mx-auto mt-4 max-w-5xl sm:mt-8" />
 
           {sample && (
             <div className="mt-4 flex flex-wrap items-center justify-center sm:mt-5 gap-2">

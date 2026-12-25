@@ -10,7 +10,7 @@ import { ChevronRight } from "lucide-react";
 import { HeaderNav } from "@/app/homePage/components/HeaderNav";
 import { getGuideCities, getGuideCityPage, guideCityKey } from "@/components/nearby/guideData";
 import { fetchNearbyData } from "@/components/nearby/NearbyPlaces";
-import { NearbyFinder } from "@/components/nearby/NearbyFinder";
+import { NearbySearchCard } from "@/components/nearby/NearbySearchCard";
 import { cityJsonLd } from "@/components/nearby/seo";
 import { COUNTRY_PREFIXES, countryOfKey } from "./prefix";
 import { FooterLinks } from "@/app/homePage/components/FooterLinks";
@@ -85,8 +85,8 @@ export async function CityView({ cityKey: key }: { cityKey: string }) {
           <div aria-hidden className="pointer-events-none absolute inset-0 opacity-[0.35] [background-image:radial-gradient(#cbd5e1_1px,transparent_1px)] [background-size:18px_18px] dark:opacity-10" />
           <div aria-hidden className="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-rose-100/60 blur-3xl dark:bg-rose-950/20" />
         </div>
-        <div className="relative mx-auto max-w-6xl px-4 pb-5 pt-3 sm:px-6 sm:pb-8 sm:pt-8">
-          <nav className="flex items-center gap-1 text-xs text-slate-500">
+        <div className="relative mx-auto max-w-5xl px-4 pb-6 pt-3 text-center sm:px-6 sm:pt-8 lg:pb-14">
+          <nav className="flex items-center justify-center gap-1 text-xs text-slate-500">
             <Link href="/nearby" className="hover:text-slate-800">
               Locality guide
             </Link>
@@ -95,13 +95,16 @@ export async function CityView({ cityKey: key }: { cityKey: string }) {
           <h1 className="mt-2 text-xl font-black sm:mt-3 tracking-tight text-slate-900 dark:text-white sm:text-5xl">
             Best areas to live in {d.city.name}
           </h1>
-          <p className="mt-2 hidden max-w-2xl text-sm sm:block text-slate-600 dark:text-slate-400 sm:text-base">
+          <p className="mx-auto mt-3 hidden max-w-2xl text-sm sm:block text-slate-600 dark:text-slate-400 sm:text-base">
             Metro, hospitals, schools, colleges and malls for {d.localities.length.toLocaleString(DISPLAY_LOCALE)} localities in{" "}
             {d.city.name}. Pick an area to see everything nearby.
           </p>
-          <div className="mt-3 max-w-2xl sm:mt-5">
-            <NearbyFinder defaultCity={d.city.name} countryCode={countryOfKey(cityKey)} />
-          </div>
+          <NearbySearchCard
+            title={`Explore ${d.city.name} or pick another city`}
+            defaultCity={d.city.name}
+            countryCode={countryOfKey(cityKey)}
+            className="mx-auto mt-4 max-w-5xl sm:mt-8"
+          />
         </div>
       </section>
 
