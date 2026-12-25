@@ -250,8 +250,9 @@ const allProfileSections: StepConfig["sections"] = [
           // Shown unless the PG is marked unfurnished (furnishing is optional for PG).
           visibleWhen: { and: [preset("isPG"), { field: "amenities.furnishing", notEquals: "UNFURNISHED" }] },
           options: [
-            ["wardrobe", "Wardrobe"], ["ac", "AC"], ["geyser", "Geyser"], ["fans", "Fan"],
-            ["lights", "Lights"], ["refrigerator", "Fridge"], ["tv", "TV"], ["washingMachine", "Washing machine"],
+            ["wardrobe", "Wardrobe"], ["ac", "AC"], ["cooler", "Cooler"], ["geyser", "Geyser"], ["fans", "Fan"],
+            ["lights", "Lights"], ["studyTable", "Study table"], ["balcony", "Balcony"], ["refrigerator", "Fridge"],
+            ["tv", "TV"], ["washingMachine", "Washing machine"],
           ].map(([key, label]) => ({ value: `amenities.furnishingDetails.${key}`, label })),
         },
       ],
@@ -360,13 +361,10 @@ const allProfileSections: StepConfig["sections"] = [
           min: 0,
         }),
 
-        // Essential student & living amenities
+        // Room basics
         { id: "details.attachedBathroom", label: "Attached washroom (Private for room)", type: "toggle" },
-        { id: "details.hasStudyTable", label: "Study table & chair in room", type: "toggle" },
-        { id: "details.hasRoWater", label: "RO clean drinking water provided", type: "toggle" },
-        { id: "details.hasPowerBackup", label: "Power backup / Inverter facility", type: "toggle" },
-        { id: "details.acAvailable", label: "AC / Air cooler provided", type: "toggle" },
-        { id: "details.attachedBalcony", label: "Attached balcony / window ventilation", type: "toggle" },
+        // Study table, AC / cooler and balcony are "In the room" chips; RO water and power backup are
+        // under "What's included" — asked once each (see pgRoomFeatures.ts).
 
         // Gate closing time & rules
         {

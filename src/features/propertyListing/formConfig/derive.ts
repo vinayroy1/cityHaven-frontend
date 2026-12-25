@@ -7,6 +7,7 @@ import type { PropertyListingFormValues } from "@/types/propertyListing.types";
 import { getCountry } from "@/config/countries";
 import { localTypeName, term } from "./terms";
 import { formatMoney, formatMoneyShort, moneyPrefix } from "@/lib/money";
+import { pgLegacyFlags } from "../pgRoomFeatures";
 
 const subTypeName = (slug?: string, countryCode?: string) =>
   localTypeName(slug, countryCode, PROPERTY_SUBTYPES.find((s) => s.slug === slug)?.name ?? "Property");
@@ -152,11 +153,12 @@ export function suggestDescription(v: PropertyListingFormValues): string {
     }
 
     const amenitiesList: string[] = [];
+    const pg = pgLegacyFlags(v);
     if (v.details?.attachedBathroom) amenitiesList.push("attached washroom");
-    if (v.details?.hasStudyTable) amenitiesList.push("study desk & chair");
-    if (v.details?.hasRoWater) amenitiesList.push("RO clean drinking water");
-    if (v.details?.hasPowerBackup) amenitiesList.push("power backup / inverter");
-    if (v.details?.acAvailable) amenitiesList.push("AC / air cooler");
+    if (pg.hasStudyTable) amenitiesList.push("study desk & chair");
+    if (pg.hasRoWater) amenitiesList.push("RO clean drinking water");
+    if (pg.hasPowerBackup) amenitiesList.push("power backup / inverter");
+    if (pg.acAvailable) amenitiesList.push("AC / air cooler");
     if (amenitiesList.length > 0) {
       parts.push(`Features include ${amenitiesList.join(", ")}.`);
     }

@@ -2,6 +2,7 @@ import type { PropertyListingFormValues } from "@/types/propertyListing.types";
 import { COWORKING_SUBCATEGORY_SLUG } from "@/features/coworking/model";
 import { propertyTypes, propertySubTypeCatalog } from "./constants";
 import { toIsoStringOrNull } from "@/lib/date";
+import { pgLegacyFlags } from "./pgRoomFeatures";
 
 const toNumber = (value?: string | number | null) => {
   if (value === null || value === undefined || value === "") return undefined;
@@ -76,6 +77,7 @@ export const mapFormToApiPayload = (form: PropertyListingFormValues) => {
   const safeOtherRooms = details.otherRooms && typeof details.otherRooms === "object" ? details.otherRooms : undefined;
 
   const isPgListing = context.listingType === "PG" || resolvedTypeSlug === "pg";
+  const pgFlags = isPgListing ? pgLegacyFlags(form) : undefined;
   const rawBedrooms = details.bedrooms;
   const cleanBedrooms = isPgListing
     ? undefined
@@ -200,13 +202,13 @@ export const mapFormToApiPayload = (form: PropertyListingFormValues) => {
     electricityType: details.electricityType || undefined,
     electricityRatePerUnit: details.electricityRatePerUnit ?? undefined,
     electricityMonthlyCharge: details.electricityMonthlyCharge ?? undefined,
-    hasStudyTable: details.hasStudyTable ?? undefined,
-    hasRoWater: details.hasRoWater ?? undefined,
-    hasPowerBackup: details.hasPowerBackup ?? undefined,
+    hasStudyTable: pgFlags ? pgFlags.hasStudyTable : details.hasStudyTable ?? undefined,
+    hasRoWater: pgFlags ? pgFlags.hasRoWater : details.hasRoWater ?? undefined,
+    hasPowerBackup: pgFlags ? pgFlags.hasPowerBackup : details.hasPowerBackup ?? undefined,
     gateClosingTime: isPgListing ? details.gateClosingTime || undefined : undefined,
-    acAvailable: details.acAvailable ?? undefined,
+    acAvailable: pgFlags ? pgFlags.acAvailable : details.acAvailable ?? undefined,
     attachedBathroom: details.attachedBathroom ?? undefined,
-    attachedBalcony: details.attachedBalcony ?? undefined,
+    attachedBalcony: pgFlags ? pgFlags.attachedBalcony : details.attachedBalcony ?? undefined,
     availableFor: details.availableFor || undefined,
     maxNoOfSeats: details.maxNoOfSeats ?? undefined,
     minNoOfSeats: details.minNoOfSeats ?? undefined,
@@ -317,9 +319,9 @@ export const mapFormToApiPayload = (form: PropertyListingFormValues) => {
       sharingCapacity: details.sharingCapacity ?? undefined,
       availableBeds: details.availableBeds ?? undefined,
       foodIncluded: details.foodIncluded ?? undefined,
-      acAvailable: details.acAvailable ?? undefined,
+      acAvailable: pgFlags ? pgFlags.acAvailable : details.acAvailable ?? undefined,
       attachedBathroom: details.attachedBathroom ?? undefined,
-      attachedBalcony: details.attachedBalcony ?? undefined,
+      attachedBalcony: pgFlags ? pgFlags.attachedBalcony : details.attachedBalcony ?? undefined,
       pantryType: amenities.pantryType || undefined,
       pantrySize: amenities.pantrySize ?? undefined,
       pantryUnit: amenities.pantryUnit || undefined,

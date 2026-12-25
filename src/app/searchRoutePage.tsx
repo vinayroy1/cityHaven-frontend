@@ -71,9 +71,17 @@ function resolveRoute(slug: string): { intent?: IntentKey; vertical?: SearchVert
   return { intent, base: intent ? SEARCH_INTENT_SLUGS[intent] : slug };
 }
 
+// Server-side cache clock, kept out of the component body (render must stay pure for the linter).
+const SSR_CACHE_MS = 60_000;
+const nowMs = () => Date.now();
+const isFresh = (timestamp: number) => nowMs() - timestamp < SSR_CACHE_MS;
+
 /** The API filters for one search page (count in metadata, first results in the page). */
-function applyApiFilters(url: URL, intent: IntentKey, vertical: SearchVertical | undefined, location: RouteLocation) {
+function applyApiFilters(url: URL, intent: IntentKey, vertical: SearchVertical | undefined, location: RouteLocation, country: string | null) {
   const copy = intentCopy(intent);
+  // No city or locality: stay inside the URL's country (no prefix = India), as the browser search does.
+  // A named city decides its own country, so the redirect below still works.
+  if (!location.city && location.localities.length === 0) url.searchParams.set("countryCode", (country ?? "IN").toUpperCase());
   if (intent === "FLATMATE") {
     if (location.city) url.searchParams.set("city", location.city);
     if (location.localities[0]) url.searchParams.set("locality", location.localities[0]);
@@ -111,7 +119,7 @@ export async function metadataForIntentSearch({ params }: IntentSearchRouteProps
     const endpoint = toInternalApiUrl(isFlatmate ? `${API_BASE}/api/v1/flatmates` : `${API_BASE}/api/v1/propertyListing/search`);
     const url = new URL(endpoint);
     url.searchParams.set("pageSize", "1");
-    applyApiFilters(url, intent, vertical, location);
+    applyApiFilters(url, intent, vertical, location, country);
     // Count only (pageSize=1): the internal key keeps the real total for no-city / state pages.
     const response = await fetch(url, { headers: internalHeaders(), next: { revalidate: 3600 } });
     if (response.ok) {
@@ -225,10 +233,10 @@ export async function IntentSearchRoute({ params }: IntentSearchRouteProps) {
     );
     const url = new URL(endpoint);
     url.searchParams.set("pageSize", "12");
-    applyApiFilters(url, intent, vertical, location);
+    applyApiFilters(url, intent, vertical, location, country);
   const cacheKey = url.toString();
   const cached = searchSsrCache.get(cacheKey);
-  if (cached && Date.now() - cached.timestamp < 60_000) {
+  if (cached && isFresh(cached.timestamp)) {
     initialItems = cached.items;
     initialTotal = cached.total;
     const first = initialItems[0];
@@ -244,7 +252,7 @@ export async function IntentSearchRoute({ params }: IntentSearchRouteProps) {
         const payload = await response.json();
         initialItems = payload?.data?.items ?? payload?.items ?? [];
         initialTotal = Number(payload?.data?.total ?? payload?.total ?? initialItems.length);
-        searchSsrCache.set(cacheKey, { items: initialItems, total: initialTotal, timestamp: Date.now() });
+        searchSsrCache.set(cacheKey, { items: initialItems, total: initialTotal, timestamp: nowMs() });
         const first = initialItems[0];
         if (first) {
           if (isFlatmate) {

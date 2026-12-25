@@ -4,6 +4,7 @@
 import type { PropertyListingFormValues } from "@/types/propertyListing.types";
 import type { CoworkingPlan } from "@/features/coworking/model";
 import { initialPropertyListingFormValues } from "./slice";
+import { pgLegacyToForm } from "./pgRoomFeatures";
 
 type Flat = Record<string, unknown>;
 
@@ -345,5 +346,5 @@ export function mapApiToForm(flat: Flat): PropertyListingFormValues {
     return out as T;
   };
 
-  return merge(initialPropertyListingFormValues, partial as Partial<PropertyListingFormValues>);
+  return pgLegacyToForm(merge(initialPropertyListingFormValues, partial as Partial<PropertyListingFormValues>));
 }
