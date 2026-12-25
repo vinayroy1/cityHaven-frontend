@@ -1,6 +1,6 @@
 // GENERATED from awasio-backend/src/config/countryRegistry.ts. Do not edit by hand:
 // change the backend file, then run `npm run countries:sync` in awasio-backend.
-// registry-sha256: d92a2b3c5f6b9e015f424229bde4bd49e19c7247b6272ba6d3ebb605c24efc41
+// registry-sha256: 61829c219f4d8c5ff814d8afb77ac62803624a43a95ba0f32cfb4757b3f07458
 
 /**
  * Country registry: the MASTER copy. Everything that differs by country (money, phone,
@@ -15,7 +15,7 @@
  * India ("IN") is the default everywhere, so existing data behaves exactly as before.
  */
 
-export type CountryCode = "IN" | "NP" | "BD" | "LK" | "AE" | "AU" | "GB" | "SG" | "IE" | "NZ" | "MY" | "SA" | "QA" | "KW" | "OM" | "BH" | "US" | "CH";
+export type CountryCode = "IN" | "NP" | "BD" | "LK" | "AE" | "AU" | "GB" | "SG" | "IE" | "NZ" | "MY" | "SA" | "QA" | "KW" | "OM" | "BH" | "US" | "CH" | "CA";
 
 /** Products that can be switched on or off per country. */
 export type CountryFeature =
@@ -321,6 +321,9 @@ type CountryEntry = Omit<CountryProfile, "address" | "legal" | "seo" | "payments
   seo: Omit<CountryProfile["seo"], "ogLocale" | "postalWord"> & Partial<CountryProfile["seo"]>;
   payments: Omit<CountryProfile["payments"], "upi" | "gateways" | "planPricing"> & Partial<CountryProfile["payments"]>;
 };
+
+/** Canadian NANP area codes (CRTC, 2026). +1 numbers with these belong to Canada, all others to the US. */
+const CA_AREA_CODES = "204|226|236|249|250|257|263|289|306|343|354|365|367|368|382|387|403|416|418|428|431|437|438|450|460|468|474|506|514|519|548|579|581|584|587|600|604|613|622|639|647|672|683|705|709|742|753|778|780|782|807|819|825|867|873|879|902|905|942";
 
 function withDefaults(e: CountryEntry): CountryProfile {
   return {
@@ -693,7 +696,8 @@ const ENTRIES: Record<CountryCode, CountryEntry> = {
     flag: "🇺🇸",
     timeZone: "America/New_York",
     money: { currency: "USD", symbol: "$", locale: "en-US", bigNumbers: "million" },
-    phone: { code: "+1", pattern: /^[2-9]\d{2}[2-9]\d{6}$/, example: "212 555 0123", digits: 10 },
+    // +1 is shared with Canada: Canadian area codes (CA_AREA_CODES) belong to CA, every other one to the US.
+    phone: { code: "+1", pattern: new RegExp(`^(?!(?:${CA_AREA_CODES})\\d{7}$)[2-9]\\d{2}[2-9]\\d{6}$`), example: "212 555 0123", digits: 10 },
     address: {
       regionLabel: "State",
       regions: ["Alabama","Alaska","Arizona","Arkansas","California","Colorado","Connecticut","Delaware","District of Columbia","Florida","Georgia","Hawaii","Idaho","Illinois","Indiana","Iowa","Kansas","Kentucky","Louisiana","Maine","Maryland","Massachusetts","Michigan","Minnesota","Mississippi","Missouri","Montana","Nebraska","Nevada","New Hampshire","New Jersey","New Mexico","New York","North Carolina","North Dakota","Ohio","Oklahoma","Oregon","Pennsylvania","Rhode Island","South Carolina","South Dakota","Tennessee","Texas","Utah","Vermont","Virginia","Washington","West Virginia","Wisconsin","Wyoming"],
@@ -724,6 +728,31 @@ const ENTRIES: Record<CountryCode, CountryEntry> = {
     features: FEATURE_SETS.world,
     seo: { urlPrefix: "ch", hreflang: "en-CH", defaultCity: "Zürich", popularCities: ["Zürich","Geneva","Basel","Lausanne","Bern","Winterthur","Luzern","Lugano"] },
     payments: { taxLabel: "VAT", planPricing: { whenNotSet: "convert", markup: 5 } },
+  },
+  CA: {
+    code: "CA",
+    name: "Canada",
+    flag: "🇨🇦",
+    timeZone: "America/Toronto",
+    money: { currency: "CAD", symbol: "C$", locale: "en-CA", bigNumbers: "million" },
+    // North American numbering plan, shared +1 with the US: only Canadian area codes
+    phone: { code: "+1", pattern: new RegExp(`^(?:${CA_AREA_CODES})[2-9]\\d{6}$`), example: "416 555 0123", digits: 10 },
+    address: {
+      regionLabel: "Province",
+      formRegionLabel: "Province / Territory",
+      formRegionShort: "Province",
+      regions: ["Alberta","British Columbia","Manitoba","New Brunswick","Newfoundland and Labrador","Northwest Territories","Nova Scotia","Nunavut","Ontario","Prince Edward Island","Quebec","Saskatchewan","Yukon"],
+      postalLabel: "Postal code",
+      postalPattern: /^[A-Za-z]\d[A-Za-z][ -]?\d[A-Za-z]\d$/,
+      postalMaxLength: 7,
+      postalExample: "M5V 3L9",
+    },
+    legal: { rera: false, rentalAgreement: false },
+    // North American listing words (condo, single-family home, lot size…) like the US
+    listing: { packs: ["no-india-questions", "us-terms"] },
+    features: FEATURE_SETS.world,
+    seo: { urlPrefix: "ca", hreflang: "en-CA", defaultCity: "Toronto", popularCities: ["Toronto","Montreal","Vancouver","Calgary","Edmonton","Ottawa","Mississauga","Winnipeg"], ogLocale: "en_CA", postalWord: "Postal code" },
+    payments: { taxLabel: "GST/HST", planPricing: { whenNotSet: "convert", markup: 25 } },
   },
 };
 

@@ -153,18 +153,26 @@ export function toStoredMobile(raw: string | null | undefined, countryCode?: str
 }
 
 /** Stored mobile -> { country, local digits }. Bare 10 digits are Indian. */
+/**
+ * Longest matching phone code wins ("+977" before "+97…"). Countries that share a code (+1: US and Canada)
+ * are told apart by their number pattern (area code); the first of them is used when none matches.
+ */
+function pickByCode(cands: CountryConfig[], digitsWithCode: string): CountryConfig | undefined {
+  if (!cands.length) return undefined;
+  const len = Math.max(...cands.map((c) => c.phoneCode.length));
+  const top = cands.filter((c) => c.phoneCode.length === len);
+  const rest = digitsWithCode.slice(len - 1);
+  return top.find((c) => c.phonePattern.test(rest)) ?? top[0];
+}
+
 export function splitStoredMobile(stored: string | null | undefined): { countryCode: string; local: string } {
   const v = String(stored || "").replace(/[^\d+]/g, "");
   if (v.startsWith("+")) {
-    const match = COUNTRY_LIST.filter((c) => v.startsWith(c.phoneCode)).sort((a, b) => b.phoneCode.length - a.phoneCode.length)[0];
+    const match = pickByCode(COUNTRY_LIST.filter((c) => v.startsWith(c.phoneCode)), v.slice(1));
     if (match) return { countryCode: match.code, local: v.slice(match.phoneCode.length) };
   }
-  for (const c of COUNTRY_LIST) {
-    const code = c.phoneCode.replace("+", "");
-    if (!isDefaultCountry(c.code) && v.startsWith(code) && v.length > 10) {
-      return { countryCode: c.code, local: v.slice(code.length) };
-    }
-  }
+  const bare = pickByCode(COUNTRY_LIST.filter((c) => !isDefaultCountry(c.code) && v.startsWith(c.phoneCode.replace("+", "")) && v.length > 10), v);
+  if (bare) return { countryCode: bare.code, local: v.slice(bare.phoneCode.length - 1) };
   // Bare numbers are the default country's (India: 10 digits, optionally written with 91).
   const home = getCountry(DEFAULT_COUNTRY);
   const homeCode = home.phoneCode.replace("+", "");
