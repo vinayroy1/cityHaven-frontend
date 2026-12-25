@@ -264,6 +264,8 @@ export const API_ENDPOINTS = {
       featureFlag: (key: string) => `${BASE}/admin/billing/feature-flags/${key}`,
       coupons: `${BASE}/admin/billing/coupons`,
       coupon: (id: number | string) => `${BASE}/admin/billing/coupons/${id}`,
+      paymentGateways: `${BASE}/admin/billing/payment-gateways`,
+      paymentGateway: (id: string) => `${BASE}/admin/billing/payment-gateways/${id}`,
     },
     disputes: {
       list: `${BASE}/admin/disputes`,

@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { CreditPlatformAdmin } from "./CreditPlatformAdmin";
 import { PlanCountryPricesAdmin } from "./PlanCountryPricesAdmin";
+import { PaymentGatewaysAdmin } from "./PaymentGatewaysAdmin";
 import { DISPLAY_LOCALE } from "@/lib/locale";
 
 export default function AdminBillingPage() {
@@ -130,6 +131,7 @@ export default function AdminBillingPage() {
         </div>
       )}
 
+      <PaymentGatewaysAdmin />
       <CreditPlatformAdmin />
       <PlanCountryPricesAdmin />
 

@@ -2,6 +2,7 @@ import { useEnquiryActionsEnabled } from "@/lib/featureFlags";
 import { isDefaultCountry } from "@/config/countries";
 import { getSelectedCountry } from "@/lib/country/countryStore";
 import { formatPlanPrice } from "@/lib/billing/planPrice";
+import { needsCheckout } from "@/lib/payments/launchCheckout";
 import { useCountryCode } from "@/lib/country/useCountry";
 import { planHeadline, sellableInThisClient } from "@/lib/appStorePlans";
 import { isExpoWebView } from "@/lib/navigation/backNavigation";
@@ -510,10 +511,10 @@ export function ResultCard({
       }).unwrap();
 
       const orderData = orderRes.data;
-      if (orderData?.paymentSessionId) {
+      if (needsCheckout(orderData)) {
         setPaymentFlowStatus("CONNECTING_GATEWAY");
-        const { launchCashfreeCheckout } = await import("@/lib/cashfree/cashfreeCheckout");
-        const checkoutResult = await launchCashfreeCheckout(orderData.paymentSessionId, {
+        const { launchCheckout } = await import("@/lib/payments/launchCheckout");
+        const checkoutResult = await launchCheckout(orderData, {
           redirectTarget: "_modal",
         });
 

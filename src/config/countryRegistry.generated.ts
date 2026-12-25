@@ -1,6 +1,6 @@
 // GENERATED from awasio-backend/src/config/countryRegistry.ts. Do not edit by hand:
 // change the backend file, then run `npm run countries:sync` in awasio-backend.
-// registry-sha256: 61829c219f4d8c5ff814d8afb77ac62803624a43a95ba0f32cfb4757b3f07458
+// registry-sha256: 3e0beb000cac55a5898773c3a5b4b515e27b47314bf5e2ffeabba23d274b7d09
 
 /**
  * Country registry: the MASTER copy. Everything that differs by country (money, phone,
@@ -36,7 +36,7 @@ export type CountryFeature =
   | "homeLoans";
 
 /** Payment gateways the backend can take money through (src/modules/billing/gateways). */
-export type PaymentGatewayId = "cashfree"; // add an id here with its adapter in billing/gateways
+export type PaymentGatewayId = "cashfree" | "payu"; // add an id here with its adapter in billing/gateways
 
 export interface CountryProfile {
   code: CountryCode;
@@ -418,7 +418,7 @@ const ENTRIES: Record<CountryCode, CountryEntry> = {
     listing: { preset: "local" },
     features: FEATURE_SETS.all,
     seo: { urlPrefix: "", hreflang: "en-IN", defaultCity: "New Delhi", popularCities: [], ogLocale: "en_IN", postalWord: "Pincode" },
-    payments: { taxLabel: "GST", upi: true, gateways: ["cashfree"] },
+    payments: { taxLabel: "GST", upi: true, gateways: ["cashfree", "payu"] },
   },
   NP: {
     code: "NP",

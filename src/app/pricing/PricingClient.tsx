@@ -44,7 +44,7 @@ import {
   useGetBillingSummaryQuery,
   useRedeemCreditCouponMutation,
 } from "@/features/contactVerify/api";
-import { launchCashfreeCheckout } from "@/lib/cashfree/cashfreeCheckout";
+import { launchCheckout, needsCheckout } from "@/lib/payments/launchCheckout";
 import { isExpoWebView } from "@/lib/navigation/backNavigation";
 import { sellableInThisClient } from "@/lib/appStorePlans";
 import { toast } from "sonner";
@@ -240,7 +240,7 @@ export function PricingClient() {
       }).unwrap();
 
       const orderData = orderRes.data;
-      if (!orderData?.paymentSessionId) {
+      if (!needsCheckout(orderData)) {
         // Direct / free activation fallback
         const creditsAdded = plan.contactCredits ?? 0;
         setPaymentSuccessData({
@@ -256,7 +256,7 @@ export function PricingClient() {
 
       // 2. Open Cashfree checkout modal with connecting gateway state
       setPaymentFlowStatus("CONNECTING_GATEWAY");
-      const checkoutResult = await launchCashfreeCheckout(orderData.paymentSessionId, {
+      const checkoutResult = await launchCheckout(orderData, {
         redirectTarget: "_modal",
       });
 

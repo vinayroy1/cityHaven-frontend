@@ -1,6 +1,7 @@
 "use client";
 
 import { createApi } from "@reduxjs/toolkit/query/react";
+import type { GatewayCheckout } from "@/lib/payments/launchCheckout";
 import { API_ENDPOINTS } from "@/constants/api-endpoints";
 import { baseQueryWithReauth } from "@/lib/api/baseQueryWithReauth";
 import { propertyListingApi } from "@/features/propertyListing/api";
@@ -253,6 +254,28 @@ export interface PlatformFeatureFlag {
   isEnabled: boolean;
 }
 
+/** A payment gateway as the admin dashboard sees it. Keys are never sent: only whether they are set. */
+export interface AdminPaymentGateway {
+  id: string;
+  label: string;
+  currencies: string[];
+  countries: string[];
+  isEnabled: boolean;
+  mode: "live" | "test";
+  /** Mode is fixed by the server env (Cashfree). */
+  modeLocked: boolean;
+  priority: number;
+  minAmount: number | null;
+  maxAmount: number | null;
+  keys: { live: boolean; test: boolean };
+  /** On, and able to take a payment right now. */
+  active: boolean;
+  updatedByStaffName: string | null;
+  updatedAt: string | null;
+}
+
+export type AdminPaymentGatewayUpdate = Partial<Pick<AdminPaymentGateway, "isEnabled" | "mode" | "priority" | "minAmount" | "maxAmount">>;
+
 export interface CreditPlatformConfig {
   actions: CreditActionConfig[];
   flags: PlatformFeatureFlag[];
@@ -286,7 +309,7 @@ export interface CreditCoupon {
 export const contactVerifyApi = createApi({
   reducerPath: "contactVerifyApi",
   baseQuery: baseQueryWithReauth,
-  tagTypes: ["ContactVerify", "Credits", "UnlockedContact", "Plans", "BillingSummary", "OrgCredits", "CreditConfig", "Promotions", "Coupons"],
+  tagTypes: ["ContactVerify", "Credits", "UnlockedContact", "Plans", "BillingSummary", "OrgCredits", "CreditConfig", "Promotions", "Coupons", "PaymentGateways"],
   endpoints: (builder) => ({
     // country: price the plans for it (signed-in buyers are priced by their profile country on the server).
     getPlans: builder.query<{ success: boolean; data: Plan[] }, { category?: string; all?: boolean; country?: string } | void>({
@@ -358,6 +381,16 @@ export const contactVerifyApi = createApi({
       invalidatesTags: ["Coupons"],
     }),
     // Every plan with its own price rows, priced as the given country sees it.
+    adminGetPaymentGateways: builder.query<AdminPaymentGateway[], void>({
+      query: () => ({ url: API_ENDPOINTS.admin.billing.paymentGateways, method: "GET" }),
+      transformResponse: (response: { success: boolean; data: AdminPaymentGateway[] }) => response.data,
+      providesTags: ["PaymentGateways"],
+    }),
+    adminUpdatePaymentGateway: builder.mutation<AdminPaymentGateway, { id: string; data: AdminPaymentGatewayUpdate }>({
+      query: ({ id, data }) => ({ url: API_ENDPOINTS.admin.billing.paymentGateway(id), method: "PUT", body: data }),
+      transformResponse: (response: { success: boolean; data: AdminPaymentGateway }) => response.data,
+      invalidatesTags: ["PaymentGateways"],
+    }),
     adminGetPlans: builder.query<Plan[], { country: string }>({
       query: ({ country }) => ({ url: API_ENDPOINTS.admin.billing.plans, method: "GET", params: { country } }),
       transformResponse: (response: { success: boolean; data: Plan[] }) => response.data,
@@ -488,6 +521,9 @@ export const contactVerifyApi = createApi({
         success: boolean;
         data: {
           orderId: string;
+          /** Which gateway takes this payment, and how the browser opens it. */
+          gateway?: string | null;
+          checkout?: GatewayCheckout | null;
           paymentSessionId: string | null;
           cfOrderId?: string | null;
           plan: Plan;
@@ -539,6 +575,8 @@ export const {
   useAdminCreateCouponMutation,
   useAdminUpdateCouponMutation,
   useAdminGetPlansQuery,
+  useAdminGetPaymentGatewaysQuery,
+  useAdminUpdatePaymentGatewayMutation,
   useAdminSavePlanPriceMutation,
   useAdminRemovePlanPriceMutation,
   useGetBillingSummaryQuery,

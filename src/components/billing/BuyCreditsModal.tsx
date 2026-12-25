@@ -22,7 +22,7 @@ import {
 } from "@/features/contactVerify/api";
 import { authApi, useMeQuery } from "@/features/auth/api";
 import { useAppDispatch } from "@/store/hooks";
-import { launchCashfreeCheckout } from "@/lib/cashfree/cashfreeCheckout";
+import { launchCheckout, needsCheckout } from "@/lib/payments/launchCheckout";
 import { planHeadline, sellableInThisClient } from "@/lib/appStorePlans";
 import { markBuyCreditsMounted, onBuyCreditsOpen, type BuyCreditsRequest } from "@/lib/buyCredits";
 import { isLoggedIn } from "@/lib/quickSignup";
@@ -105,9 +105,9 @@ export function BuyCreditsModal() {
     setPayOpen(true);
     try {
       const order = (await createBillingOrder({ planId: currentPlan.dbId, countryCode: pricingCountry, target: "USER" }).unwrap()).data;
-      if (order?.paymentSessionId) {
+      if (needsCheckout(order)) {
         setPayStatus("CONNECTING_GATEWAY");
-        const checkout = await launchCashfreeCheckout(order.paymentSessionId, { redirectTarget: "_modal" });
+        const checkout = await launchCheckout(order, { redirectTarget: "_modal" });
         if (checkout.status === "CLOSED" || checkout.status === "FAILED") {
           setPayStatus("FAILED");
           setPayError(checkout.status === "CLOSED" ? "The payment window was closed before completing checkout." : checkout.error || "Payment was not completed by the gateway or bank.");

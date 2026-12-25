@@ -30,7 +30,7 @@ import {
   useUnlockPropertyContactMutation,
   BillingSummary,
 } from "@/features/contactVerify/api";
-import { launchCashfreeCheckout } from "@/lib/cashfree/cashfreeCheckout";
+import { launchCheckout, needsCheckout } from "@/lib/payments/launchCheckout";
 import {
   PaymentProcessingModal,
   PaymentFlowStatus,
@@ -481,9 +481,9 @@ export function ContactAccessFlow({
                       }).unwrap();
 
                       const orderData = orderRes.data;
-                      if (orderData?.paymentSessionId) {
+                      if (needsCheckout(orderData)) {
                         setPaymentFlowStatus("CONNECTING_GATEWAY");
-                        const checkoutResult = await launchCashfreeCheckout(orderData.paymentSessionId, {
+                        const checkoutResult = await launchCheckout(orderData, {
                           redirectTarget: "_modal",
                         });
 
