@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
+import { matchPlaces } from "@/lib/search/placeMatch.generated";
 import {
   MapPin,
   Search,
@@ -326,10 +327,7 @@ export function AdvisorLocalitySelector({
       } catch {
         // Fallback search in popular list if API fails
         if (activeReqRef.current === reqId) {
-          const lower = trimmed.toLowerCase();
-          const filtered = popularInCity
-            .filter((p) => p.toLowerCase().includes(lower))
-            .map((p) => ({ name: p, subtitle: cleanCity }));
+          const filtered = matchPlaces(trimmed, popularInCity, (p) => p).map((p) => ({ name: p, subtitle: cleanCity }));
           setApiSuggestions(filtered);
         }
       } finally {
@@ -352,10 +350,7 @@ export function AdvisorLocalitySelector({
     displayList = apiSuggestions;
     // If api suggestions are empty, filter popular localities
     if (displayList.length === 0) {
-      const lower = currentQuery.toLowerCase();
-      displayList = popularInCity
-        .filter((name) => name.toLowerCase().includes(lower))
-        .map((name) => ({ name, subtitle: cleanCity }));
+      displayList = matchPlaces(currentQuery, popularInCity, (name) => name).map((name) => ({ name, subtitle: cleanCity }));
     }
   } else {
     // Show popular localities for this city

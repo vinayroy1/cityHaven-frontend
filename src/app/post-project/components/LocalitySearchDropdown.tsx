@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Building2, Check, Loader2, MapPin, Plus, Sparkles, X } from "lucide-react";
 import { fetchAwasioSuggestions, type AwasioSuggestion } from "@/lib/awasioSuggestions";
+import { matchPlaces } from "@/lib/search/placeMatch.generated";
 
 interface LocalitySearchDropdownProps {
   value: string;
@@ -97,11 +98,8 @@ export function LocalitySearchDropdown({
   // Filter popular localities for current query when short or matching
   const filteredPopular = useMemo(() => {
     if (!popularLocalities.length) return [];
-    const q = query.trim().toLowerCase();
-    if (!q) return popularLocalities.slice(0, 10);
-    return popularLocalities
-      .filter((loc) => loc.toLowerCase().includes(q))
-      .slice(0, 8);
+    if (!query.trim()) return popularLocalities.slice(0, 10);
+    return matchPlaces(query, popularLocalities, (loc) => loc, 8);
   }, [popularLocalities, query]);
 
   const handleSelectSuggestion = (s: AwasioSuggestion) => {
