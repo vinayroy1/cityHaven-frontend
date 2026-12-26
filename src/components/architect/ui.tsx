@@ -10,7 +10,7 @@ import { gateImageForUpload } from "@/lib/utils/imageCompression";
 import { cn } from "@/components/ui/utils";
 
 export const inputCls =
-  "h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-rose-400 focus:ring-2 focus:ring-rose-100 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:focus:ring-rose-900/40";
+  "h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:focus:ring-emerald-900/40";
 export const textareaCls = cn(inputCls, "h-auto resize-y py-2.5 leading-6");
 export const primaryBtn =
   "inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-rose-600 px-5 text-sm font-bold text-white shadow-sm shadow-rose-200 transition hover:bg-rose-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 dark:shadow-none";
@@ -76,8 +76,8 @@ export function Chip({
       className={cn(
         "min-h-9 rounded-full border px-3.5 py-1.5 text-sm font-medium transition",
         active
-          ? "border-rose-600 bg-rose-600 text-white shadow-sm"
-          : "border-slate-200 bg-white text-slate-700 hover:border-rose-300 hover:text-rose-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200",
+          ? "border-emerald-600 bg-emerald-600 text-white shadow-sm"
+          : "border-slate-200 bg-white text-slate-700 hover:border-emerald-300 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200",
       )}
     >
       {children}
@@ -151,14 +151,14 @@ export function TagInput({
         {value.map((t) => (
           <span
             key={t}
-            className="inline-flex items-center gap-1 rounded-full bg-rose-50 py-1 pl-3 pr-1.5 text-sm font-medium text-rose-700 dark:bg-rose-950/50 dark:text-rose-200"
+            className="inline-flex items-center gap-1 rounded-full bg-emerald-50 py-1 pl-3 pr-1.5 text-sm font-medium text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-200 dark:ring-emerald-900"
           >
             {t}
             <button
               type="button"
               aria-label={`Remove ${t}`}
               onClick={() => onChange(value.filter((x) => x !== t))}
-              className="rounded-full p-0.5 hover:bg-rose-100 dark:hover:bg-rose-900"
+              className="rounded-full p-0.5 hover:bg-emerald-100 dark:hover:bg-emerald-900"
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -169,7 +169,7 @@ export function TagInput({
             key={s}
             type="button"
             onClick={() => add(s)}
-            className="rounded-full border border-dashed border-slate-300 px-3 py-1 text-sm text-slate-600 hover:border-rose-300 hover:text-rose-700 dark:border-slate-700 dark:text-slate-300"
+            className="rounded-full border border-dashed border-slate-300 px-3 py-1 text-sm text-slate-600 hover:border-emerald-300 hover:text-emerald-700 dark:border-slate-700 dark:text-slate-300"
           >
             + {s}
           </button>
@@ -329,7 +329,7 @@ export function PhotoUploader({
             type="button"
             onClick={() => ref.current?.click()}
             disabled={busy > 0}
-            className="flex aspect-square flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-slate-300 text-slate-500 transition hover:border-rose-300 hover:text-rose-600 disabled:opacity-60 dark:border-slate-700"
+            className="flex aspect-square flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-slate-300 text-slate-500 transition hover:border-emerald-300 hover:text-emerald-600 disabled:opacity-60 dark:border-slate-700"
           >
             {busy > 0 ? (
               <Loader2 className="h-5 w-5 animate-spin" />

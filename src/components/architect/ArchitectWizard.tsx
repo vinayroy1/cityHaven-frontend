@@ -580,7 +580,7 @@ export function ArchitectWizard({ data, onDone, onCreated, mode = "setup" }: { d
                                   role="radio"
                                   aria-checked={pk.unit === u.value}
                                   onClick={() => upd({ unit: u.value })}
-                                  className={cn("rounded-lg text-xs font-semibold transition", pk.unit === u.value ? "bg-rose-600 text-white" : "text-slate-600 dark:text-slate-300")}
+                                  className={cn("rounded-lg text-xs font-semibold transition", pk.unit === u.value ? "bg-emerald-600 text-white" : "text-slate-600 dark:text-slate-300")}
                                 >
                                   {u.value === "PER_SQFT" ? "/ sq.ft" : "Fixed"}
                                 </button>

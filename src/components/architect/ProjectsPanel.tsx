@@ -62,7 +62,7 @@ function ProjectEditor({ initial, profileId, onClose }: { initial: Draft; profil
                       type="button"
                       aria-pressed={on}
                       onClick={() => setP((x) => ({ ...x, plotWidthFt: w, plotDepthFt: d }))}
-                      className={cn("rounded-full border px-3 py-1 text-xs font-semibold transition", on ? "border-rose-600 bg-rose-600 text-white" : "border-slate-200 text-slate-700 hover:border-rose-300 dark:border-slate-700 dark:text-slate-200")}
+                      className={cn("rounded-full border px-3 py-1 text-xs font-semibold transition", on ? "border-emerald-600 bg-emerald-600 text-white" : "border-slate-200 text-slate-700 hover:border-emerald-300 dark:border-slate-700 dark:text-slate-200")}
                     >
                       {w}×{d}
                     </button>
@@ -98,13 +98,13 @@ function ProjectEditor({ initial, profileId, onClose }: { initial: Draft; profil
             </Field>
           </div>
           <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
-            <input type="checkbox" className="h-4 w-4 accent-rose-600" checked={!!p.vastu} onChange={(e) => set("vastu", e.target.checked)} /> Vastu-compliant design
+            <input type="checkbox" className="h-4 w-4 accent-emerald-600" checked={!!p.vastu} onChange={(e) => set("vastu", e.target.checked)} /> Vastu-compliant design
           </label>
           <Field label="About this design" htmlFor="pj-desc">
             <textarea id="pj-desc" rows={3} maxLength={3000} className={textareaCls} value={p.description ?? ""} onChange={(e) => set("description", e.target.value)} />
           </Field>
           <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
-            <input type="checkbox" className="h-4 w-4 accent-rose-600" checked={!!p.isFeatured} onChange={(e) => set("isFeatured", e.target.checked)} /> Show this design first
+            <input type="checkbox" className="h-4 w-4 accent-emerald-600" checked={!!p.isFeatured} onChange={(e) => set("isFeatured", e.target.checked)} /> Show this design first
           </label>
           {error && <p className="text-sm font-medium text-rose-600" role="alert">{error}</p>}
         </div>
