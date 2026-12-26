@@ -183,13 +183,9 @@ export const predicates: Record<string, Predicate> = {
   priceIsPg: isPG,
   priceIsPgBed: (v) => isPG(v) && str(getValue(v, "details.pricingBasis")) !== "PER_ROOM",
   priceIsPgRoom: (v) => isPG(v) && str(getValue(v, "details.pricingBasis")) === "PER_ROOM",
-  showPricePerSqFt: (v) => isSell(v) && !isPG(v),
   showDeposit: (v) => (isRent(v) || isPG(v)) && !isCoworking(v),
   showMaintenance: (v) => (isSell(v) || isRent(v)) && (isBuildingUnit(v) || insideComplex(v)) && !isCoworking(v),
-  showSocietyCharges: (v) => isSell(v) && isBuildingUnit(v),
-  showBookingAmount: (v) => isSell(v),
   showBrokerage: (v) => postedAsAgent(v) && !isPG(v),
-  showRentalYield: (v) => isSell(v) && isResidential(v),
 };
 
 export function evaluateCondition(values: FormValues, condition?: Condition): boolean {

@@ -145,8 +145,8 @@ const pricingAmenitiesBase: StepConfig = {
           placeholder: "Expected price (e.g. 50,00,000)",
           type: "price",
           required: true,
-          perUnitField: "pricing.pricePerSqFt",
-          visibleWhen: preset("priceIsSell"), // full row: it has a per-sq.ft. box beside it
+          // No price-per-sq.ft. box: the property page and search cards work it out from price ÷ area.
+          visibleWhen: preset("priceIsSell"),
         },
         {
           id: "pricing.price",
@@ -191,13 +191,9 @@ const pricingAmenitiesBase: StepConfig = {
       // Asked right under the price on step 1 (still optional).
       firstStep: true,
       visibleWhen: {
-        or: [
-          preset("showDeposit"),
-          preset("showMaintenance"),
-          preset("showBookingAmount"),
-          preset("showSocietyCharges"),
-          preset("showRentalYield"),
-        ],
+        // Booking amount, membership charge, annual dues and expected rental were removed (2026-12-26):
+        // buyers never saw them. Old listings keep any saved values.
+        or: [preset("showDeposit"), preset("showMaintenance")],
       },
       fields: [
         money("pricing.deposit", "Security deposit ({currency})", { visibleWhen: preset("showDeposit") }),
@@ -208,10 +204,6 @@ const pricingAmenitiesBase: StepConfig = {
           unitOptions: maintenanceFrequencyOptions,
           visibleWhen: preset("showMaintenance"),
         }),
-        money("pricing.bookingAmount", "Booking amount ({currency})", { visibleWhen: preset("showBookingAmount") }),
-        money("pricing.membershipCharge", "Membership charge ({currency})", { visibleWhen: preset("showSocietyCharges") }),
-        money("pricing.annualDuesPayable", "Annual dues payable ({currency})", { visibleWhen: preset("showSocietyCharges") }),
-        money("pricing.expectedRental", "Expected monthly rental ({currency})", { visibleWhen: preset("showRentalYield") }),
       ],
     },
     {

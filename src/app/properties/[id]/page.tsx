@@ -273,6 +273,26 @@ function getArea(property: PropertyDetails) {
   return { label: "Area", value: "Ask owner" };
 }
 
+/**
+ * Sale price ÷ the main area (carpet, then built-up, then plot), only when that area is in sq.ft.
+ * Worked out instead of typed in, so it always matches the search card's rate.
+ */
+function pricePerSqFt(property: PropertyDetails): number | null {
+  if (property.listingType?.toUpperCase() !== "SELL" || !property.price) return null;
+  const main = property.carpetArea
+    ? { v: property.carpetArea, u: property.carpetAreaUnit ?? property.areaUnit }
+    : property.builtUpArea
+      ? { v: property.builtUpArea, u: property.builtUpAreaUnit ?? property.areaUnit }
+      : property.plotArea
+        ? { v: property.plotArea, u: property.plotAreaUnit ?? property.areaUnit }
+        : null;
+  if (!main || !(main.v > 0)) return null;
+  const unit = (main.u ?? "").toUpperCase().replace(/[^A-Z]/g, "");
+  if (unit && !["SQFT", "SQUAREFEET", "SQUAREFOOT", "SQFEET"].includes(unit)) return null;
+  const per = Math.round(property.price / main.v);
+  return per > 0 ? per : null;
+}
+
 function formatArea(value?: number | null, unit?: string | null, locale = getCountry(DEFAULT_COUNTRY).locale) {
   if (!value && value !== 0) return null;
   return `${value.toLocaleString(locale)} ${formatEnum(unit) || "sq.ft"}`;
@@ -616,7 +636,7 @@ function buildDetailGroups(property: PropertyDetails): DetailGroup[] {
       items: [
         { label: "Price", value: property.price ? formatMoney(property.price, property.currencyCode) : null },
         { label: "Deposit", value: property.deposit ? formatMoney(property.deposit, property.currencyCode) : null },
-        { label: "Price per sq.ft", value: property.pricePerSqFt ? formatMoney(property.pricePerSqFt, property.currencyCode) : null },
+        { label: "Price per sq.ft", value: (() => { const per = pricePerSqFt(property); return per ? formatMoney(per, property.currencyCode) : null; })() },
         { label: "Maintenance", value: property.maintenance ? formatMoney(property.maintenance, property.currencyCode) : null },
         { label: "Maintenance period", value: formatEnum(property.maintenancePaymentPeriod) },
         {
