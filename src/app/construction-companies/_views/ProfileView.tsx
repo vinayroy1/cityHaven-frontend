@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { EnquiryOnly } from "@/components/common/EnquiryOnly";
 import Link from "next/link";
 import { BadgeCheck, Building2, CalendarClock, CheckCircle2, FileBadge2, HardHat, IndianRupee, MapPin, ShieldCheck, Users } from "lucide-react";
-import { buildCanonical, OG_IMAGE_URL } from "@/constants/seo";
+import { buildCanonical } from "@/constants/seo";
+import { DEFAULT_CONSTRUCTION_IMAGE } from "@/config/cdn";
 import { HeaderNav } from "@/app/homePage/components/HeaderNav";
 import { FooterLinks } from "@/app/homePage/components/FooterLinks";
 import { PageBreadcrumbs } from "@/components/common/PageBreadcrumbs";
@@ -44,14 +45,14 @@ export function profileMetadata(p: ConstructionProfile): Metadata {
     const title = `${p.businessName} – Infrastructure Contractor in ${p.city} | Awasio`;
     const description = `${p.businessName}, ${where}. ${sectors}${p.majorClients.length ? `. Worked for ${p.majorClients.slice(0, 3).join(", ")}` : ""}. See projects and send an enquiry.`;
     const url = buildCanonical(constructionProfilePath(p));
-    const image = p.coverImage || p.workGallery[0] || p.projects[0]?.coverImage || OG_IMAGE_URL;
+    const image = p.coverImage || p.workGallery[0] || p.projects[0]?.coverImage || DEFAULT_CONSTRUCTION_IMAGE;
     return { title: { absolute: title }, description, alternates: { canonical: url }, openGraph: { title, description, url, type: "profile", images: [{ url: image, alt: p.businessName }] } };
   }
   const rate = p.quoteOnly || !p.startingRate ? "" : ` from ${formatRate(p.startingRate, p.countryCode)}`;
   const title = `${p.businessName} – House Construction in ${p.city}${rate} | Awasio`;
   const description = `${p.businessName}, ${where}. ${p.services.slice(0, 3).map((s) => label(SERVICE_OPTIONS, s)).join(", ")}. See rates, completed homes and get a free quote.`;
   const url = buildCanonical(constructionProfilePath(p));
-  const image = p.coverImage || p.workGallery[0] || p.projects[0]?.coverImage || OG_IMAGE_URL;
+  const image = p.coverImage || p.workGallery[0] || p.projects[0]?.coverImage || DEFAULT_CONSTRUCTION_IMAGE;
   return {
     title: { absolute: title },
     description,
@@ -71,7 +72,7 @@ export function ConstructionProfileView({ p }: { p: ConstructionProfile }) {
     "@type": "GeneralContractor",
     name: p.businessName,
     url: buildCanonical(constructionProfilePath(p)),
-    image: gallery[0] || p.logo || undefined,
+    image: gallery[0] || p.logo || DEFAULT_CONSTRUCTION_IMAGE,
     logo: p.logo || undefined,
     description: p.about || undefined,
     address: { "@type": "PostalAddress", addressLocality: p.city, addressRegion: p.state || undefined, addressCountry: p.countryCode || "IN", streetAddress: p.locality || undefined },
@@ -88,7 +89,7 @@ export function ConstructionProfileView({ p }: { p: ConstructionProfile }) {
         <GalleryProvider>
         {/* Hero */}
         <section className="relative bg-slate-900">
-          <HeroGallery images={gallery} title={p.businessName} />
+          <HeroGallery images={gallery.length ? gallery : [DEFAULT_CONSTRUCTION_IMAGE]} title={p.businessName} />
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/40 to-transparent" />
           <div className="pointer-events-none absolute inset-x-0 bottom-0">
             <div className="mx-auto flex max-w-6xl items-end gap-4 px-4 pb-5 sm:px-6">

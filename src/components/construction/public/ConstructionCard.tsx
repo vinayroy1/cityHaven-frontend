@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { DEFAULT_CONSTRUCTION_IMAGE } from "@/config/cdn";
 import { EnquiryOnly } from "@/components/common/EnquiryOnly";
 import Link from "next/link";
 import { CARD_CONTACT_BUTTON, CARD_CONTACT_LABEL } from "@/components/common/cardContactStyle";
@@ -69,7 +70,7 @@ export function ConstructionCard({
         aria-label={p.businessName}
       >
         <InteriorPhotoCarousel
-          photos={photos}
+          photos={photos.length ? photos : [DEFAULT_CONSTRUCTION_IMAGE]}
           alt={p.businessName}
           fallback={
             <span className="flex h-full w-full items-center justify-center">
