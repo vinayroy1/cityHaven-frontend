@@ -22,11 +22,7 @@ const ARCHITECT_PAGE_GROUPS = [["basics", "location", "services", "pricing", "ph
 import { cn } from "@/components/ui/utils";
 import { useArchitectReviewPolicyQuery, useSaveMyArchitectMutation, useSubmitMyArchitectMutation } from "@/features/architect/api";
 import {
-  BUILDING_TYPE_OPTIONS,
-  LANGUAGE_SUGGESTIONS,
-  PACKAGE_PRESETS,
-  PROVIDER_OPTIONS,
-  SERVICE_OPTIONS,
+  architectFormCopy,
   UNIT_OPTIONS,
 } from "@/features/architect/options";
 import type { ArchitectPackage, ArchitectSave, MyArchitect } from "@/features/architect/types";
@@ -35,7 +31,8 @@ import { isCreditGateError, requestListingSignup } from "@/lib/quickSignup";
 import { getAuthToken } from "@/lib/auth/assistedSession";
 import { loginUrlForCurrentPage } from "@/lib/auth/loginRedirect";
 import { isValidAnyPhone } from "@/lib/money";
-import { isDefaultCountry } from "@/config/countries";
+import { getCountry, isDefaultCountry } from "@/config/countries";
+import { getSelectedCountry } from "@/lib/country/countryStore";
 
 type StepId = "basics" | "location" | "services" | "pricing" | "photos" | "contact";
 type Step = { id: StepId; label: string; title: string; sub: string };
@@ -70,8 +67,9 @@ function initialForm(d: MyArchitect | undefined): ArchitectSave {
     licenceAuthority: p?.licenceAuthority ?? "",
     licenceNumber: p?.licenceNumber ?? "",
     canSignApprovals: p?.canSignApprovals ?? false,
-    languages: p?.languages?.length ? p.languages : ["Hindi", "English"],
-    ...({ country: (p as { country?: string } | null)?.country ?? "India" } as Record<string, unknown>),
+    languages: p?.languages?.length ? p.languages : isDefaultCountry(getSelectedCountry()) ? ["Hindi", "English"] : ["English"],
+    // New listings start in the site's selected country (same as the property form).
+    ...({ country: (p as { country?: string } | null)?.country ?? getCountry(getSelectedCountry()).name } as Record<string, unknown>),
     state: p?.state ?? "",
     city: p?.city ?? "",
     locality: p?.locality ?? "",
@@ -85,7 +83,9 @@ function initialForm(d: MyArchitect | undefined): ArchitectSave {
     revisionsIncluded: p?.revisionsIncluded ?? null,
     siteVisit: p?.siteVisit ?? false,
     quoteOnly: p?.quoteOnly ?? false,
-    packages: p?.packages?.length ? p.packages : PACKAGE_PRESETS.map((x) => ({ ...x, includes: [...x.includes] })),
+    packages: p?.packages?.length
+      ? p.packages
+      : architectFormCopy(isDefaultCountry((p as { country?: string } | null)?.country ? countryFromName((p as { country?: string }).country).code : getSelectedCountry())).packages.map((x) => ({ ...x, includes: [...x.includes] })),
     workGallery: p?.workGallery ?? [],
     phone: p?.phone ?? me?.mobileNumber ?? "",
     whatsapp: p?.whatsapp ?? "",
@@ -102,11 +102,12 @@ const savablePackages = (pk: ArchitectPackage[] = []) =>
 
 function stepErrors(step: StepId, f: ArchitectSave): Record<string, string> {
   const e: Record<string, string> = {};
+  const india = isDefaultCountry(countryFromName((f as { country?: string }).country).code);
   if (step === "basics") {
     if (!f.businessName?.trim()) e.businessName = "Enter your name or studio name";
-    else if (f.providerType !== "ARCHITECT" && ARCHITECT_WORD.test(f.businessName))
+    else if (india && f.providerType !== "ARCHITECT" && ARCHITECT_WORD.test(f.businessName))
       e.businessName = 'Only COA-registered architects can use the word "Architect". Pick "COA-registered architect" above, or use a name like "Sharma Home Planners".';
-    if (f.providerType === "ARCHITECT" && !f.coaNumber?.trim()) e.coaNumber = "Enter your COA registration number, e.g. CA/2015/12345";
+    if (f.providerType === "ARCHITECT" && !f.coaNumber?.trim()) e.coaNumber = architectFormCopy(india).regError;
   }
   if (step === "location" && !f.city?.trim()) e.city = "Choose your city";
   if (step === "services" && !(f.services ?? []).length) e.services = "Pick at least one service";
@@ -121,10 +122,23 @@ function stepErrors(step: StepId, f: ArchitectSave): Record<string, string> {
  * `setup`: first-time flow ending in "Submit for approval".
  * `edit`: same steps for a submitted / live listing; the last step just saves.
  */
-export function ArchitectWizard({ data, onDone, onCreated, mode = "setup" }: { data: MyArchitect | undefined; onDone?: () => void; onCreated?: (id: number) => void; mode?: "setup" | "edit" }) {
+type WizardProps = { data: MyArchitect | undefined; onDone?: () => void; onCreated?: (id: number) => void; mode?: "setup" | "edit" };
+const noopSubscribe = () => () => {};
+
+/** The form starts in the site's selected country, which only the browser knows: render it client-side. */
+export function ArchitectWizard(props: WizardProps) {
+  const isClient = React.useSyncExternalStore(noopSubscribe, () => true, () => false);
+  if (!isClient) return <div className="h-[60vh] animate-pulse rounded-3xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900" aria-hidden />;
+  return <ArchitectWizardInner {...props} />;
+}
+
+function ArchitectWizardInner({ data, onDone, onCreated, mode = "setup" }: WizardProps) {
   const [form, setForm] = React.useState<ArchitectSave>(() => initialForm(data));
   // Currency and number style of the business's country (India: rupees, 12,34,567).
   const cur = countryFromName((form as { country?: string }).country);
+  // Wording follows the business's country: COA / naksha / vastu / GST only for India.
+  const india = isDefaultCountry(cur.code);
+  const tx = architectFormCopy(india);
   const [stepIdx, setStepIdx] = React.useState(0);
   const [errors, setErrors] = React.useState<Record<string, string>>({});
   const [save, { isLoading: saving }] = useSaveMyArchitectMutation();
@@ -133,9 +147,10 @@ export function ArchitectWizard({ data, onDone, onCreated, mode = "setup" }: { d
   // One page. Contact shows only when editing from the dashboard, or when the account has no mobile to use.
   const [needPhone, setNeedPhone] = React.useState(false);
   const showContact = mode === "edit" || needPhone;
-  const sections = STEPS.filter((s) => s.id !== "contact" || showContact);
+  const sections = STEPS.filter((s) => s.id !== "contact" || showContact).map((s) => (s.id === "photos" ? { ...s, sub: tx.photosSub } : s));
   const steps = groupWizardSections(sections, ARCHITECT_PAGE_GROUPS);
   const isArchitect = form.providerType === "ARCHITECT";
+
   const step = steps[stepIdx];
   // Funnel tracking for first-time setup (not edits); inline field errors are recorded as blockers.
   const funnelSteps = steps.map((s) => s.label);
@@ -294,7 +309,7 @@ export function ArchitectWizard({ data, onDone, onCreated, mode = "setup" }: { d
               <div>
                 <p className="mb-2 text-sm font-semibold text-slate-800 dark:text-slate-200">Which describes you?</p>
                 <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Profile type">
-                  {PROVIDER_OPTIONS.map((o) => (
+                  {tx.providers.map((o) => (
                     <button
                       key={o.value}
                       type="button"
@@ -313,17 +328,17 @@ export function ArchitectWizard({ data, onDone, onCreated, mode = "setup" }: { d
                   ))}
                 </div>
                 <p className="mt-2 text-xs text-slate-500">
-                  By law only COA-registered architects can be called &ldquo;Architect&rdquo;. Engineers and naksha designers are shown with their own badge.
+                  {tx.lawNote}
                 </p>
               </div>
               {isArchitect && (
                 <div className="grid gap-4 rounded-2xl border border-emerald-200 bg-emerald-50/50 p-3 sm:grid-cols-2 sm:p-4 dark:border-emerald-900 dark:bg-emerald-950/20">
-                  <Field label="COA registration number" required htmlFor="a-coa" error={errors.coaNumber} hint="We check it on the Council of Architecture register before your profile goes live.">
-                    <input id="a-coa" className={cn(inputCls, "uppercase")} maxLength={40} placeholder="e.g. CA/2015/12345" value={form.coaNumber ?? ""} onChange={(e) => set("coaNumber", e.target.value.toUpperCase())} />
+                  <Field label={tx.regLabel} required htmlFor="a-coa" error={errors.coaNumber} hint={tx.regHint}>
+                    <input id="a-coa" className={cn(inputCls, "uppercase")} maxLength={40} placeholder={tx.regPlaceholder} value={form.coaNumber ?? ""} onChange={(e) => set("coaNumber", e.target.value.toUpperCase())} />
                   </Field>
                   <div className="flex items-start gap-2 text-xs text-emerald-800 sm:pt-7 dark:text-emerald-200">
                     <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
-                    Verified architects get a &ldquo;COA verified&rdquo; badge, which people trust most.
+                    {tx.regBadge}
                   </div>
                 </div>
               )}
@@ -354,7 +369,7 @@ export function ArchitectWizard({ data, onDone, onCreated, mode = "setup" }: { d
                     id="a-name"
                     className={inputCls}
                     maxLength={120}
-                    placeholder={isArchitect ? "e.g. Sharma Architects" : form.providerType === "ENGINEER" ? "e.g. Er. Rakesh Sharma" : "e.g. Sharma Home Planners"}
+                    placeholder={tx.namePlaceholder[form.providerType as "ARCHITECT" | "ENGINEER" | "DESIGNER"] ?? tx.namePlaceholder.DESIGNER}
                     value={form.businessName ?? ""}
                     onChange={(e) => set("businessName", e.target.value)}
                   />
@@ -369,13 +384,13 @@ export function ArchitectWizard({ data, onDone, onCreated, mode = "setup" }: { d
               <label className="flex items-start gap-3 rounded-2xl border border-slate-200 p-3 dark:border-slate-700">
                 <input type="checkbox" className="mt-1 h-4 w-4 accent-emerald-600" checked={!!form.canSignApprovals} onChange={(e) => set("canSignApprovals", e.target.checked)} />
                 <span>
-                  <span className="block text-sm font-bold text-slate-900 dark:text-white">I can sign drawings for map approval</span>
-                  <span className="block text-xs text-slate-500">Licensed or empanelled with a municipal corporation or development authority.</span>
+                  <span className="block text-sm font-bold text-slate-900 dark:text-white">{tx.approvalLabel}</span>
+                  <span className="block text-xs text-slate-500">{tx.approvalHint}</span>
                 </span>
               </label>
               {form.canSignApprovals && (
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label="Licensed with" htmlFor="a-lic-auth" hint="e.g. Lucknow Development Authority, BBMP, Surat Municipal Corporation">
+                  <Field label="Licensed with" htmlFor="a-lic-auth" hint={tx.licensedWithHint}>
                     <input id="a-lic-auth" className={inputCls} maxLength={120} value={form.licenceAuthority ?? ""} onChange={(e) => set("licenceAuthority", e.target.value)} />
                   </Field>
                   <Field label="Licence number" htmlFor="a-lic-no" hint="Not shown publicly. Used for verification.">
@@ -390,7 +405,7 @@ export function ArchitectWizard({ data, onDone, onCreated, mode = "setup" }: { d
                 <textarea id="a-about" rows={4} maxLength={3000} className={textareaCls} value={form.about ?? ""} onChange={(e) => set("about", e.target.value)} />
               </Field>
               <Field label="Languages you speak">
-                <TagInput value={form.languages ?? []} max={12} suggestions={LANGUAGE_SUGGESTIONS} placeholder="e.g. Hindi" onChange={(v) => set("languages", v)} />
+                <TagInput value={form.languages ?? []} max={12} suggestions={tx.languages} placeholder={tx.languagePlaceholder} onChange={(v) => set("languages", v)} />
               </Field>
             </>
           )}
@@ -407,6 +422,12 @@ export function ArchitectWizard({ data, onDone, onCreated, mode = "setup" }: { d
                     set("city", "");
                     set("locality", "");
                     set("pincode", "");
+                    // Untouched suggested packages follow the country ("Basic naksha" in India, "Floor plan" elsewhere).
+                    const pk = form.packages ?? [];
+                    const names = pk.map((x) => x.name).join("|");
+                    const untouched = pk.every((x) => !x.price) && [true, false].some((ind) => architectFormCopy(ind).packages.map((q) => q.name).join("|") === names);
+                    const next = architectFormCopy(isDefaultCountry(countryFromName(name).code)).packages;
+                    if (untouched) set("packages", next.map((q) => ({ ...q, includes: [...q.includes] })));
                   }}
                   onStateChange={(v) => {
                     // Same as the property form: a new state clears the city / locality picked under the old one.
@@ -454,7 +475,7 @@ export function ArchitectWizard({ data, onDone, onCreated, mode = "setup" }: { d
               <label className="flex items-start gap-3 rounded-2xl border border-slate-200 p-3 dark:border-slate-700">
                 <input type="checkbox" className="mt-1 h-4 w-4 accent-emerald-600" checked={!!form.worksOnline} onChange={(e) => set("worksOnline", e.target.checked)} />
                 <span>
-                  <span className="flex items-center gap-1.5 text-sm font-bold text-slate-900 dark:text-white"><Globe2 className="h-4 w-4 text-sky-600" /> I deliver drawings online, anywhere in India</span>
+                  <span className="flex items-center gap-1.5 text-sm font-bold text-slate-900 dark:text-white"><Globe2 className="h-4 w-4 text-sky-600" /> I deliver drawings online, anywhere in {cur.name}</span>
                   <span className="block text-xs text-slate-500">You&apos;ll also appear when people search other cities.</span>
                 </span>
               </label>
@@ -494,7 +515,7 @@ export function ArchitectWizard({ data, onDone, onCreated, mode = "setup" }: { d
             <>
               <Field label="Services" required error={errors.services}>
                 <div className="grid gap-2 sm:grid-cols-2">
-                  {SERVICE_OPTIONS.map((o) => {
+                  {tx.services.map((o) => {
                     const on = (form.services ?? []).includes(o.value);
                     return (
                       <button
@@ -519,7 +540,7 @@ export function ArchitectWizard({ data, onDone, onCreated, mode = "setup" }: { d
                 </div>
               </Field>
               <Field label="Buildings you design">
-                <ChipMulti options={BUILDING_TYPE_OPTIONS} value={form.buildingTypes ?? []} onChange={(v) => set("buildingTypes", v)} />
+                <ChipMulti options={tx.buildings} value={form.buildingTypes ?? []} onChange={(v) => set("buildingTypes", v)} />
               </Field>
               <label className="flex items-start gap-3">
                 <input type="checkbox" className="mt-1 h-4 w-4 accent-emerald-600" checked={!!form.siteVisit} onChange={(e) => set("siteVisit", e.target.checked)} />
@@ -635,9 +656,11 @@ export function ArchitectWizard({ data, onDone, onCreated, mode = "setup" }: { d
                 <Field label="Email" htmlFor="a-email">
                   <input id="a-email" type="email" className={inputCls} maxLength={160} value={form.email ?? ""} onChange={(e) => set("email", e.target.value)} />
                 </Field>
-                <Field label="GSTIN (optional)" htmlFor="a-gst" hint="Helps you get the Verified badge.">
-                  <input id="a-gst" className={cn(inputCls, "uppercase")} maxLength={15} value={form.gstin ?? ""} onChange={(e) => set("gstin", e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))} />
-                </Field>
+                {tx.gst && (
+                  <Field label="GSTIN (optional)" htmlFor="a-gst" hint="Helps you get the Verified badge.">
+                    <input id="a-gst" className={cn(inputCls, "uppercase")} maxLength={15} value={form.gstin ?? ""} onChange={(e) => set("gstin", e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))} />
+                  </Field>
+                )}
               </div>
               <label className="flex items-start gap-3">
                 <input type="checkbox" className="mt-1 h-4 w-4 accent-emerald-600" checked={!!form.showPhone} onChange={(e) => set("showPhone", e.target.checked)} />
