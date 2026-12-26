@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import { EnquiryOnly } from "@/components/common/EnquiryOnly";
 import Link from "next/link";
 import { BadgeCheck, CalendarClock, CheckCircle2, Compass, Flame, GraduationCap, IndianRupee, Languages, MapPin, PlayCircle, Star, Video } from "lucide-react";
-import { buildCanonical, OG_IMAGE_URL } from "@/constants/seo";
+import { buildCanonical } from "@/constants/seo";
 import { HeaderNav } from "@/app/homePage/components/HeaderNav";
 import { FooterLinks } from "@/app/homePage/components/FooterLinks";
 import { PageBreadcrumbs } from "@/components/common/PageBreadcrumbs";
+import { DEFAULT_PANDIT_COVER } from "@/config/cdn";
 import { GalleryProvider, HeroGallery, PhotoGrid } from "@/components/construction/public/ConstructionGallery";
 import { CompanyAvatar } from "@/components/construction/public/CompanyAvatar";
 import { ContactButton, EnquiryForm } from "@/components/pandit/public/EnquiryForm";
@@ -42,7 +43,7 @@ export function profileMetadata(p: PanditProfile): Metadata {
   const title = `${name} – ${vastu ? "Vastu Consultant" : "Pandit for Puja"} in ${p.city}${p.startingPrice ? ` from ${formatInr(p.startingPrice, p.countryCode)}` : ""} | Awasio`;
   const description = `${name}, ${[p.locality, p.city].filter(Boolean).join(", ")}. ${top}.${rating} Languages: ${p.languages.slice(0, 3).map((l) => label(LANGUAGE_OPTIONS, l)).join(", ")}. Check availability for your date.`;
   const url = buildCanonical(panditProfilePath(p));
-  const image = p.coverImage || p.gallery[0] || p.photo || OG_IMAGE_URL;
+  const image = p.coverImage || p.gallery[0] || p.photo || DEFAULT_PANDIT_COVER;
   return { title: { absolute: title }, description, alternates: { canonical: url }, openGraph: { title, description, url, type: "profile", images: [{ url: image, alt: name }] } };
 }
 
@@ -96,7 +97,7 @@ export function PanditProfileView({ p }: { p: PanditProfile }) {
       <main className="flex-1 pb-24 sm:pb-0">
         <GalleryProvider>
           <section className="relative bg-gradient-to-br from-amber-700 via-orange-800 to-rose-900">
-            <HeroGallery images={gallery} title={name} />
+            <HeroGallery images={gallery.length ? gallery : [DEFAULT_PANDIT_COVER]} title={name} />
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/40 to-transparent" />
             <div className="pointer-events-none absolute inset-x-0 bottom-0">
               <div className="mx-auto flex max-w-6xl items-end gap-4 px-4 pb-5 sm:px-6">

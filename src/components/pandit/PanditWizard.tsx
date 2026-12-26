@@ -6,33 +6,35 @@ import { useListingFunnel } from "@/lib/listingFunnel";
 import { submitCopy, toastSubmitOutcome } from "@/lib/listingReview";
 import React from "react";
 import { registerBackHandler } from "@/lib/navigation/backNavigation";
-import { ArrowLeft, ArrowRight, CheckCircle2, Compass, Flame, Loader2, Send, User, Users, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Camera, CheckCircle2, Compass, Flame, Loader2, Send, User, Users, X } from "lucide-react";
+import { IMAGE_ACCEPT, imagesOnly } from "@/lib/media/imageOnly";
 import { toast } from "sonner";
 import { CountryStateSelects, countryFromName } from "@/components/propertyListing/CountryStateSelects";
 import { PropertyListingCitySelector } from "@/components/propertyListing/PropertyListingCitySelector";
 import { PropertyListingLocalitySelector } from "@/components/propertyListing/PropertyListingLocalitySelector";
-import { ChipMulti, Field, PhotoUploader, TagInput, inputCls, primaryBtn, textareaCls, toInt } from "@/components/construction/ui";
-import { groupWizardSections, WizardPartHeading } from "@/components/common/wizardPages";
+import { ChipMulti, Field, PhotoUploader, useConstructionUpload, inputCls, primaryBtn, textareaCls, toInt } from "@/components/construction/ui";
+import { groupWizardSections } from "@/components/common/wizardPages";
 
 /**
- * 2 pages: about you + location + contact (everything needed to reach you), then services + fees
- * + photos with the publish button. No separate review page.
+ * One page with the publish button. Contact details come from the signed-in account (the signup
+ * popup opens at publish when signed out); the dashboard edit keeps a Contact section to change them.
  */
-const PANDIT_PAGE_GROUPS = [["basics", "location", "contact"], ["services", "pricing", "photos"]] as const;
+const PANDIT_PAGE_GROUPS = [["basics", "location", "services", "pricing", "photos", "contact"]] as const;
 import { cn } from "@/components/ui/utils";
 import { getStoredUserContact } from "@/lib/auth/storedUser";
 import { useSaveMyPanditMutation, useSubmitMyPanditMutation } from "@/features/pandit/api";
 import {
   ALL_SERVICE_OPTIONS,
   CONSULT_MODE_OPTIONS,
-  HONORIFIC_SUGGESTIONS,
   LANGUAGE_OPTIONS,
   SERVICE_GROUPS,
   TRADITION_OPTIONS,
   serviceLabel,
 } from "@/features/pandit/options";
 import type { ConsultMode, MyPandit, PanditSave, PanditSegment, RateCardItem } from "@/features/pandit/types";
-import { isCreditGateError } from "@/lib/quickSignup";
+import { isCreditGateError, requestListingSignup } from "@/lib/quickSignup";
+import { getAuthToken } from "@/lib/auth/assistedSession";
+import { loginUrlForCurrentPage } from "@/lib/auth/loginRedirect";
 import { isValidAnyPhone } from "@/lib/money";
 
 type StepId = "basics" | "location" | "services" | "pricing" | "photos" | "contact";
@@ -115,12 +117,14 @@ export function PanditWizard({ data, onDone, onCreated, mode = "setup" }: { data
   const [endRef, endInView] = useInView();
   const [submit, { isLoading: submitting }] = useSubmitMyPanditMutation();
   const vastu = form.segment === "VASTU";
-  // 6 sections on 2 pages: About you + Location + Contact, Services + Fees + Photos (publish).
-  const sections = steps(vastu);
-  const STEPS = groupWizardSections(sections, PANDIT_PAGE_GROUPS, {
-    basics: `${sections[0].label} & contact`,
-    services: `${sections[2].label}, ${sections[3].label.toLowerCase()} & photos`,
-  });
+  // One page. Photos and Contact show only when editing from the dashboard
+  // (Contact also when the account has no mobile to use).
+  const [needPhone, setNeedPhone] = React.useState(false);
+  const showContact = mode === "edit" || needPhone;
+  const sections = steps(vastu).filter(
+    (s) => (s.id !== "contact" || showContact) && (s.id !== "photos" || mode === "edit"),
+  );
+  const STEPS = groupWizardSections(sections, PANDIT_PAGE_GROUPS);
   const step = STEPS[stepIdx];
   // Funnel tracking for first-time setup (not edits); inline field errors are recorded as blockers.
   const funnelSteps = STEPS.map((s) => s.label);
@@ -143,21 +147,21 @@ export function PanditWizard({ data, onDone, onCreated, mode = "setup" }: { data
   const createdId = React.useRef<number | null>(null);
   const top = React.useRef<HTMLDivElement>(null);
 
-  const payload = (): PanditSave => {
-    const services = form.services ?? [];
+  const payload = (f: PanditSave = form): PanditSave => {
+    const services = f.services ?? [];
     return {
-      ...form,
-      phone: form.phone ? cleanPhone(form.phone) : form.phone,
-      whatsapp: form.whatsapp ? cleanPhone(form.whatsapp) : "",
-      displayName: form.displayName?.trim() || undefined,
-      city: form.city?.trim() || undefined,
-      rateCard: (form.rateCard ?? []).filter((r) => services.includes(r.service) && r.priceFrom > 0),
+      ...f,
+      phone: f.phone ? cleanPhone(f.phone) : f.phone,
+      whatsapp: f.whatsapp ? cleanPhone(f.whatsapp) : "",
+      displayName: f.displayName?.trim() || undefined,
+      city: f.city?.trim() || undefined,
+      rateCard: (f.rateCard ?? []).filter((r) => services.includes(r.service) && r.priceFrom > 0),
     };
   };
 
-  const persist = async () => {
+  const persist = async (f: PanditSave = form) => {
     try {
-      const res = await save({ profileId: createdId.current ?? data?.profile?.id ?? "new", body: payload() }).unwrap();
+      const res = await save({ profileId: createdId.current ?? data?.profile?.id ?? "new", body: payload(f) }).unwrap();
       if (res.profile && !createdId.current && !data?.profile?.id) {
         createdId.current = res.profile.id;
         onCreated?.(res.profile.id);
@@ -214,7 +218,25 @@ export function PanditWizard({ data, onDone, onCreated, mode = "setup" }: { data
         return;
       }
     }
-    const saved = await persist();
+    let f = form;
+    if (mode === "setup") {
+      if (!getAuthToken()) {
+        const ok = await requestListingSignup("your listing", loginUrlForCurrentPage(), { name: form.displayName?.trim() || undefined });
+        if (!ok) return;
+      }
+      // People reach you on your account's number and email unless you typed others.
+      const me = getStoredUserContact();
+      const country = form as { country?: string };
+      const phone = form.phone && phoneOk(cleanPhone(form.phone), country) ? form.phone : me?.mobileNumber ?? "";
+      f = { ...form, phone, email: form.email?.trim() || me?.email || "" };
+      setForm(f);
+      if (!phoneOk(cleanPhone(phone), country)) {
+        setNeedPhone(true);
+        showErrors({ phone: "Add the mobile number people should call" });
+        return;
+      }
+    }
+    const saved = await persist(f);
     if (!saved) return;
     if (mode === "edit") {
       toast.success("Changes saved");
@@ -256,21 +278,28 @@ export function PanditWizard({ data, onDone, onCreated, mode = "setup" }: { data
 
   return (
     <div ref={top} data-listing-form className="scroll-mt-24">
-      <div className="mb-5 rounded-2xl border border-slate-200 bg-white p-2 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-        <StepTrack steps={STEPS} current={stepIdx} maxVisited={stepIdx} onNavigate={(i) => i < stepIdx && go(i)} />
-      </div>
+      {STEPS.length > 1 && (
+        <div className="mb-5 rounded-2xl border border-slate-200 bg-white p-2 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+          <StepTrack steps={STEPS} current={stepIdx} maxVisited={stepIdx} onNavigate={(i) => i < stepIdx && go(i)} />
+        </div>
+      )}
 
       <section className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-7 dark:border-slate-800 dark:bg-slate-900">
-        <p className="text-xs font-semibold uppercase tracking-wider text-rose-600">Step {stepIdx + 1} of {STEPS.length}</p>
-        <h2 className="mt-1 text-xl font-black tracking-tight text-slate-950 sm:text-2xl dark:text-white">{step.title}</h2>
-        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{step.sub}</p>
+        {STEPS.length > 1 && <p className="text-xs font-semibold uppercase tracking-wider text-rose-600">Step {stepIdx + 1} of {STEPS.length}</p>}
+        <div className="mt-1 flex items-start gap-3">
+          {STEPS.length === 1 && <StepBadge n={1} />}
+          <div>
+            <h2 className="text-xl font-black tracking-tight text-slate-950 sm:text-2xl dark:text-white">{step.title}</h2>
+            <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">{step.sub}</p>
+          </div>
+        </div>
 
         <div className="mt-6 space-y-5">
           {has("basics") && (
             <>
               <div>
                 <p className="mb-2 text-sm font-semibold text-slate-800 dark:text-slate-200">What do you offer?</p>
-                <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Kind of service">
+                <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Kind of service">
                   {([
                     ["PANDIT", "Pandit / Purohit", "Pujas, katha, havan, sanskars, weddings", Flame],
                     ["VASTU", "Vastu consultant", "Home, plot, office & floor plan vastu", Compass],
@@ -286,12 +315,12 @@ export function PanditWizard({ data, onDone, onCreated, mode = "setup" }: { data
                         // Keep only services that fit the new kind (vastu shanti puja stays for both).
                         set("services", (form.services ?? []).filter((s) => (v === "VASTU" ? s.startsWith("VASTU") || ["MUHURAT", "KUNDALI"].includes(s) : !s.startsWith("VASTU_") || s === "VASTU_SHANTI")));
                       }}
-                      className={cn("flex items-start gap-3 rounded-2xl border-2 p-3 text-left transition sm:p-4", form.segment === v ? "border-emerald-600 bg-emerald-50 dark:bg-emerald-950/30" : "border-slate-200 hover:border-slate-300 dark:border-slate-700")}
+                      className={cn("flex flex-col items-start gap-1.5 rounded-2xl border-2 p-3 text-left transition sm:flex-row sm:gap-3 sm:p-4", form.segment === v ? "border-emerald-600 bg-emerald-50 dark:bg-emerald-950/30" : "border-slate-200 hover:border-slate-300 dark:border-slate-700")}
                     >
                       <Icon className={cn("mt-0.5 h-5 w-5 shrink-0", form.segment === v ? "text-emerald-600" : "text-slate-400")} />
                       <span>
                         <span className="block text-sm font-bold text-slate-900 dark:text-white">{l}</span>
-                        <span className="block text-xs text-slate-500">{h}</span>
+                        <span className="block text-[11px] leading-snug text-slate-500 sm:text-xs">{h}</span>
                       </span>
                     </button>
                   ))}
@@ -301,50 +330,33 @@ export function PanditWizard({ data, onDone, onCreated, mode = "setup" }: { data
               <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Individual or team">
                 {([
                   ["INDIVIDUAL", "Individual", "Just me", User],
-                  ["TEAM", vastu ? "Firm / team" : "Pandit mandali / team", vastu ? "Several consultants" : "Several pandits & assistants", Users],
+                  ["TEAM", vastu ? "Firm / team" : "Mandali / team", vastu ? "Several consultants" : "Several pandits & assistants", Users],
                 ] as const).map(([v, l, h, Icon]) => (
-                  <button key={v} type="button" role="radio" aria-checked={form.providerType === v} onClick={() => set("providerType", v)} className={cn("flex flex-col gap-1 rounded-2xl border-2 p-3 text-left transition sm:p-4", form.providerType === v ? "border-emerald-600 bg-emerald-50 dark:bg-emerald-950/30" : "border-slate-200 hover:border-slate-300 dark:border-slate-700")}>
-                    <Icon className={cn("h-5 w-5", form.providerType === v ? "text-emerald-600" : "text-slate-400")} />
-                    <span className="text-sm font-bold text-slate-900 dark:text-white">{l}</span>
-                    <span className="text-xs text-slate-500">{h}</span>
+                  <button key={v} type="button" role="radio" aria-checked={form.providerType === v} onClick={() => set("providerType", v)} className={cn("flex items-center gap-2.5 rounded-2xl border-2 p-2.5 text-left transition sm:p-3", form.providerType === v ? "border-emerald-600 bg-emerald-50 dark:bg-emerald-950/30" : "border-slate-200 hover:border-slate-300 dark:border-slate-700")}>
+                    <Icon className={cn("h-5 w-5 shrink-0", form.providerType === v ? "text-emerald-600" : "text-slate-400")} />
+                    <span className="min-w-0">
+                      <span className="block text-[13px] font-bold leading-tight text-slate-900 sm:text-sm dark:text-white">{l}</span>
+                      <span className="block text-[11px] text-slate-500 sm:text-xs">{h}</span>
+                    </span>
                   </button>
                 ))}
               </div>
-              <div className="grid gap-4 sm:grid-cols-[160px_1fr]">
-                <Field label="Title" htmlFor="p-hon">
-                  <input id="p-hon" list="p-hon-list" className={inputCls} maxLength={40} placeholder={vastu ? "Vastu Acharya" : "Pandit"} value={form.honorific ?? ""} onChange={(e) => set("honorific", e.target.value)} />
-                  <datalist id="p-hon-list">{HONORIFIC_SUGGESTIONS.map((h) => <option key={h} value={h} />)}</datalist>
-                </Field>
+              <div className="grid grid-cols-[1fr_6.5rem] gap-3 sm:grid-cols-2 sm:gap-4">
                 <Field label={form.providerType === "TEAM" ? "Name of your team / firm" : "Your name"} required htmlFor="p-name" error={errors.displayName}>
                   <input id="p-name" className={inputCls} maxLength={120} placeholder={vastu ? "e.g. Ramesh Sharma" : "e.g. Shivnarayan Tripathi"} value={form.displayName ?? ""} onChange={(e) => set("displayName", e.target.value)} />
                 </Field>
-              </div>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Years of experience" htmlFor="p-exp">
-                  <input id="p-exp" inputMode="numeric" className={inputCls} placeholder="e.g. 15" maxLength={2} value={form.experienceYears ?? ""} onChange={(e) => set("experienceYears", toInt(e.target.value))} />
-                </Field>
-                {form.providerType === "TEAM" && (
-                  <Field label="Team size" htmlFor="p-team">
-                    <input id="p-team" inputMode="numeric" className={inputCls} placeholder="e.g. 5" value={form.teamSize ?? ""} onChange={(e) => set("teamSize", toInt(e.target.value))} />
-                  </Field>
-                )}
-                <Field label="Qualification" htmlFor="p-qual" hint={vastu ? "e.g. Vastu Shastra diploma, B.Arch" : "e.g. Acharya, Shastri, Vedacharya"}>
-                  <input id="p-qual" className={inputCls} maxLength={200} value={form.qualification ?? ""} onChange={(e) => set("qualification", e.target.value)} />
-                </Field>
-                <Field label={vastu ? "Institute" : "Gurukul / Sanskrit university"} htmlFor="p-guru">
-                  <input id="p-guru" className={inputCls} maxLength={200} placeholder={vastu ? "" : "e.g. Sampurnanand Sanskrit University, Varanasi"} value={form.gurukul ?? ""} onChange={(e) => set("gurukul", e.target.value)} />
+                <Field label="Experience" htmlFor="p-exp">
+                  <input id="p-exp" inputMode="numeric" className={inputCls} placeholder="Years" maxLength={2} value={form.experienceYears ?? ""} onChange={(e) => set("experienceYears", toInt(e.target.value))} />
                 </Field>
               </div>
-              <Field label="Your photo" hint="A clear photo builds trust. Square works best.">
-                <PhotoUploader single value={form.photo ? [form.photo] : []} onChange={(v) => set("photo", v[0] ?? "")} entityId={entityId} folder="photo" label="Upload photo" />
-              </Field>
+              <ProfilePhotoPicker value={form.photo ?? ""} onChange={(v) => set("photo", v)} entityId={entityId} />
               <Field label="About you" htmlFor="p-about" hint={vastu ? "Your approach, kind of properties you check, remedies you suggest. 2–4 lines is enough." : "Your parampara, pujas you are known for, areas you serve. 2–4 lines is enough."}>
                 <textarea id="p-about" rows={4} maxLength={3000} className={textareaCls} value={form.about ?? ""} onChange={(e) => set("about", e.target.value)} />
               </Field>
             </>
           )}
 
-          <WizardPartHeading page={step} part="location" sections={sections} />
+          <PartHeading n={2} show={has("location") && step.parts[0] !== "location"} title={sections.find((x) => x.id === "location")?.title} sub={sections.find((x) => x.id === "location")?.sub} />
           {has("location") && (
             <>
               <div className="grid gap-4 sm:grid-cols-2">
@@ -382,8 +394,7 @@ export function PanditWizard({ data, onDone, onCreated, mode = "setup" }: { data
                   }}
                 />
               </Field>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Locality / area" htmlFor="p-loc">
+              <Field label="Locality / area" htmlFor="p-loc">
                   {form.city ? (
                     <PropertyListingLocalitySelector
                       countryCode={countryFromName((form as { country?: string }).country).code}
@@ -401,13 +412,6 @@ export function PanditWizard({ data, onDone, onCreated, mode = "setup" }: { data
                     <input id="p-loc" className={inputCls} disabled placeholder="Choose a city first" />
                   )}
                 </Field>
-                <Field label="Pincode" htmlFor="p-pin">
-                  <input id="p-pin" inputMode="numeric" maxLength={6} className={inputCls} value={form.pincode ?? ""} onChange={(e) => set("pincode", e.target.value.replace(/\D/g, ""))} />
-                </Field>
-              </div>
-              <Field label="Address" htmlFor="p-addr" hint="Not shown publicly. Helps us verify you.">
-                <input id="p-addr" className={inputCls} maxLength={300} value={form.address ?? ""} onChange={(e) => set("address", e.target.value)} />
-              </Field>
               <Field label="Other cities you serve" hint="People in these cities will also find you.">
                 <div className="space-y-2">
                   {(form.serviceCities ?? []).length > 0 && (
@@ -446,6 +450,7 @@ export function PanditWizard({ data, onDone, onCreated, mode = "setup" }: { data
             </>
           )}
 
+          <PartHeading n={3} show={has("services") && step.parts[0] !== "services"} title={vastu ? "Your consultations" : "Your pujas & languages"} sub={`Tap everything you do. ${(form.services ?? []).length ? `${(form.services ?? []).length} selected.` : ""}`} />
           {has("services") && (
             <>
               <Field label={vastu ? "Consultations" : "Pujas & services"} required error={errors.services}>
@@ -453,17 +458,17 @@ export function PanditWizard({ data, onDone, onCreated, mode = "setup" }: { data
                   {groups.map((g) => (
                     <div key={g.key}>
                       <p className="mb-1.5 text-xs font-bold uppercase tracking-wider text-slate-400">{g.label}</p>
-                      <div className="grid gap-2 sm:grid-cols-2">
+                      <div className="grid grid-cols-2 gap-2 lg:grid-cols-3">
                         {ALL_SERVICE_OPTIONS.filter((o) => o.group === g.key).map((o) => {
                           const on = (form.services ?? []).includes(o.value);
                           return (
-                            <button key={o.value} type="button" aria-pressed={on} onClick={() => toggleService(o.value)} className={cn("flex items-start gap-3 rounded-2xl border-2 p-3 text-left transition", on ? "border-emerald-600 bg-emerald-50 dark:bg-emerald-950/30" : "border-slate-200 hover:border-slate-300 dark:border-slate-700")}>
-                              <span className="text-xl" aria-hidden>{o.icon}</span>
-                              <span className="min-w-0">
-                                <span className="block text-sm font-bold text-slate-900 dark:text-white">{o.label}</span>
-                                <span className="block text-xs text-slate-500">{o.hint}</span>
+                            <button key={o.value} type="button" aria-pressed={on} onClick={() => toggleService(o.value)} title={o.hint} className={cn("relative flex items-center gap-2 rounded-xl border-2 p-2 text-left transition active:scale-[0.98] sm:items-start sm:gap-3 sm:rounded-2xl sm:p-3", on ? "border-emerald-600 bg-emerald-50 shadow-sm dark:bg-emerald-950/30" : "border-slate-200 bg-white hover:border-amber-300 hover:bg-amber-50/40 dark:border-slate-700 dark:bg-slate-900")}>
+                              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-base sm:h-9 sm:w-9 sm:rounded-xl sm:text-lg dark:bg-amber-950/30" aria-hidden>{o.icon}</span>
+                              <span className="min-w-0 pr-5">
+                                <span className="block text-[13px] font-bold leading-tight text-slate-900 sm:text-sm dark:text-white">{o.label}</span>
+                                <span className="mt-0.5 hidden text-xs leading-snug text-slate-500 sm:block">{o.hint}</span>
                               </span>
-                              {on && <CheckCircle2 className="ml-auto h-5 w-5 shrink-0 text-emerald-600" />}
+                              {on && <CheckCircle2 className="absolute right-1.5 top-1.5 h-4 w-4 text-emerald-600" />}
                             </button>
                           );
                         })}
@@ -501,16 +506,10 @@ export function PanditWizard({ data, onDone, onCreated, mode = "setup" }: { data
                   </label>
                 </>
               )}
-              <Field label="Known for" hint="Tap Enter after each, e.g. Vedic griha pravesh, Bengali wedding rituals.">
-                <TagInput value={form.specializations ?? []} max={20} placeholder="Type and press Enter" onChange={(v) => set("specializations", v)} />
-              </Field>
-              <Field label="Minimum notice (days)" htmlFor="p-notice" hint="How many days in advance people should book. Leave empty if you take same-day requests.">
-                <input id="p-notice" inputMode="numeric" className={cn(inputCls, "sm:max-w-[160px]")} placeholder="e.g. 2" value={form.noticeDays ?? ""} onChange={(e) => set("noticeDays", toInt(e.target.value))} />
-              </Field>
             </>
           )}
 
-          <WizardPartHeading page={step} part="pricing" sections={sections} />
+          <PartHeading n={4} show={has("pricing") && step.parts[0] !== "pricing"} title={sections.find((x) => x.id === "pricing")?.title} sub={sections.find((x) => x.id === "pricing")?.sub} />
           {has("pricing") && (
             <>
               {(form.services ?? []).length === 0 ? (
@@ -524,15 +523,12 @@ export function PanditWizard({ data, onDone, onCreated, mode = "setup" }: { data
                     return (
                       <li key={s} className="rounded-2xl border border-slate-200 p-3 dark:border-slate-700">
                         <p className="text-sm font-bold text-slate-900 dark:text-white">{serviceLabel(s)}</p>
-                        <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-[1fr_1fr_120px_auto] sm:items-end">
+                        <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
                           <Field label={`From (${cur.currencySymbol})`} htmlFor={`r-f-${s}`}>
                             <input id={`r-f-${s}`} inputMode="numeric" className={cn(inputCls, "font-semibold tabular-nums")} placeholder="e.g. 2,100" value={r?.priceFrom ? r.priceFrom.toLocaleString(cur.locale) : ""} onChange={(e) => setRate(s, { priceFrom: toInt(e.target.value) ?? 0 })} />
                           </Field>
                           <Field label={`Up to (${cur.currencySymbol}, optional)`} htmlFor={`r-t-${s}`}>
                             <input id={`r-t-${s}`} inputMode="numeric" className={cn(inputCls, "tabular-nums")} placeholder="e.g. 5,100" value={r?.priceTo ? r.priceTo.toLocaleString(cur.locale) : ""} onChange={(e) => setRate(s, { priceTo: toInt(e.target.value) })} />
-                          </Field>
-                          <Field label="Hours" htmlFor={`r-h-${s}`}>
-                            <input id={`r-h-${s}`} inputMode="decimal" className={inputCls} placeholder="e.g. 2" value={r?.durationHours ?? ""} onChange={(e) => setRate(s, { durationHours: e.target.value ? Number(e.target.value.replace(/[^\d.]/g, "")) || null : null })} />
                           </Field>
                           {!vastu && (
                             <label className="col-span-2 flex h-11 items-center gap-2 text-xs font-semibold text-slate-600 sm:col-span-1 dark:text-slate-300">
@@ -550,19 +546,16 @@ export function PanditWizard({ data, onDone, onCreated, mode = "setup" }: { data
             </>
           )}
 
-          <WizardPartHeading page={step} part="photos" sections={sections} />
+          <PartHeading n={5} show={has("photos") && step.parts[0] !== "photos"} title={sections.find((x) => x.id === "photos")?.title} sub={sections.find((x) => x.id === "photos")?.sub} />
           {has("photos") && (
             <>
               <Field label="Photos" hint="Up to 30. Pujas, havans, weddings, your mandir, or sites you've checked.">
                 <PhotoUploader value={form.gallery ?? []} onChange={(v) => set("gallery", v)} entityId={entityId} folder="gallery" max={30} />
               </Field>
-              <Field label="Video links" hint="YouTube or Instagram links. Paste and press Enter." error={errors.videos}>
-                <TagInput value={form.videos ?? []} max={10} placeholder="https://youtube.com/…" onChange={(v) => set("videos", v)} />
-              </Field>
             </>
           )}
 
-          <WizardPartHeading page={step} part="contact" sections={sections} />
+          <PartHeading n={6} show={has("contact") && step.parts[0] !== "contact"} title={sections.find((x) => x.id === "contact")?.title} sub={sections.find((x) => x.id === "contact")?.sub} />
           {has("contact") && (
             <>
               <div className="grid gap-4 sm:grid-cols-2">
@@ -606,10 +599,10 @@ export function PanditWizard({ data, onDone, onCreated, mode = "setup" }: { data
       />
       <div aria-hidden className="h-24 sm:hidden" />
       <div className={cn(endInView && "max-sm:pointer-events-none max-sm:translate-y-full", "fixed inset-x-0 bottom-0 z-40 flex items-center gap-2 border-t border-slate-200 bg-white/95 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 backdrop-blur dark:border-slate-800 dark:bg-slate-950/95 sm:static sm:z-auto sm:mt-4 sm:border-0 sm:bg-transparent sm:px-0 sm:pb-0 sm:pt-0 sm:backdrop-blur-none dark:sm:bg-transparent transition-transform duration-200")}>
-        <button type="button" className="hidden h-11 items-center justify-center gap-2 rounded-xl border sm:inline-flex border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200" onClick={() => go(Math.max(0, stepIdx - 1))} disabled={stepIdx === 0 || busy}>
+        {STEPS.length > 1 && <button type="button" className="hidden h-11 items-center justify-center gap-2 rounded-xl border sm:inline-flex border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200" onClick={() => go(Math.max(0, stepIdx - 1))} disabled={stepIdx === 0 || busy}>
           <ArrowLeft className="h-4 w-4" /> <span className="hidden sm:inline">Back</span>
-        </button>
-        <span className="ml-auto hidden text-xs text-slate-500 sm:inline">{saving ? "Saving…" : "Saved as you go"}</span>
+        </button>}
+        <span className="ml-auto hidden text-xs text-slate-500 sm:inline">{saving ? "Saving…" : ""}</span>
         {stepIdx < STEPS.length - 1 ? (
           <button type="button" className={cn(primaryBtn, "flex-1 sm:flex-none")} onClick={() => void next()} disabled={busy}>
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
@@ -627,3 +620,81 @@ export function PanditWizard({ data, onDone, onCreated, mode = "setup" }: { data
     </div>
   );
 }
+
+/** Round avatar picker: small on mobile, with a camera badge. Upload works like PhotoUploader. */
+function ProfilePhotoPicker({ value, onChange, entityId }: { value: string; onChange: (v: string) => void; entityId: string | number }) {
+  const upload = useConstructionUpload();
+  const ref = React.useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  const pick = async (files: FileList | null) => {
+    const f = files ? imagesOnly(files)[0] : undefined;
+    if (!f) return;
+    setError(null);
+    setBusy(true);
+    try {
+      onChange(await upload(f, entityId, "photo"));
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+      if (ref.current) ref.current.value = "";
+    }
+  };
+  return (
+    <div className="flex items-center gap-4 rounded-2xl border border-amber-100 bg-gradient-to-r from-amber-50 to-orange-50 p-3 dark:border-amber-900/40 dark:from-amber-950/20 dark:to-orange-950/20">
+      <button
+        type="button"
+        onClick={() => ref.current?.click()}
+        disabled={busy}
+        aria-label={value ? "Change profile photo" : "Add profile photo"}
+        className="relative h-20 w-20 shrink-0 rounded-full bg-white ring-2 ring-amber-300 ring-offset-2 transition hover:ring-amber-500 disabled:opacity-70 dark:bg-slate-800 dark:ring-offset-slate-900"
+      >
+        {value ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={value} alt="Profile photo" className="h-full w-full rounded-full object-cover" />
+        ) : (
+          <User className="mx-auto h-9 w-9 text-amber-400" />
+        )}
+        <span className="absolute -bottom-0.5 -right-0.5 flex h-7 w-7 items-center justify-center rounded-full bg-amber-600 text-white shadow ring-2 ring-white dark:ring-slate-900">
+          {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Camera className="h-3.5 w-3.5" />}
+        </span>
+      </button>
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-bold text-slate-900 dark:text-white">Profile photo</p>
+        <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">A clear face photo builds trust with families.</p>
+        <div className="mt-2 flex gap-3 text-xs font-semibold">
+          <button type="button" onClick={() => ref.current?.click()} disabled={busy} className="text-amber-700 hover:underline dark:text-amber-400">
+            {busy ? "Uploading…" : value ? "Change" : "Upload photo"}
+          </button>
+          {value && !busy && (
+            <button type="button" onClick={() => onChange("")} className="text-slate-500 hover:text-rose-600">Remove</button>
+          )}
+        </div>
+        {error && <p className="mt-1 text-xs font-medium text-rose-600" role="alert">{error}</p>}
+      </div>
+      <input ref={ref} type="file" accept={IMAGE_ACCEPT} hidden onChange={(e) => void pick(e.target.files)} />
+    </div>
+  );
+}
+
+function StepBadge({ n }: { n: number }) {
+  return (
+    <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-amber-500 to-orange-600 text-xs font-black text-white shadow-sm">{n}</span>
+  );
+}
+
+/** Section divider on the one-page form: numbered badge, title, short line. */
+function PartHeading({ n, show, title, sub }: { n: number; show: boolean; title?: string; sub?: string }) {
+  if (!show || !title) return null;
+  return (
+    <div className="flex items-start gap-3 border-t border-slate-100 pt-6 dark:border-slate-800">
+      <StepBadge n={n} />
+      <div>
+        <h3 className="text-lg font-bold tracking-tight text-slate-950 dark:text-white">{title}</h3>
+        {sub && <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">{sub}</p>}
+      </div>
+    </div>
+  );
+}
+

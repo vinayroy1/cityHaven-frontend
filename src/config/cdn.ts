@@ -11,6 +11,8 @@ export const CLOUDFLARE_CDN_URL = (process.env.NEXT_PUBLIC_CDN_URL || "https://i
 
 /** Shown when an interior listing has no photos yet (R2: defaults/interior-placeholder-v3.webp, 4:3). */
 /** Shown when a construction company has no photos yet (R2: defaults/construction-cover-v1.webp, 16:9). */
+/** Cover on pandit / vastu profile pages when they have no photos (R2: defaults/pandit-cover-v1.webp, 16:9). */
+export const DEFAULT_PANDIT_COVER = `${CLOUDFLARE_CDN_URL}/defaults/pandit-cover-v1.webp`;
 export const DEFAULT_CONSTRUCTION_IMAGE = `${CLOUDFLARE_CDN_URL}/defaults/construction-cover-v1.webp`;
 
 export const DEFAULT_INTERIOR_IMAGE = `${CLOUDFLARE_CDN_URL}/defaults/interior-placeholder-v3.webp`;
