@@ -341,6 +341,14 @@ function ShellInner<V extends FormValues>({
         return;
       }
     }
+    if (!readiness.canSubmit) {
+      const missing = readiness.items.filter((i) => i.level === "SUBMIT" && !i.done);
+      if (missing.length) {
+        toast.error(missing.length === 1 ? missing[0].label : `${missing.length} things to add: ${missing[0].label}…`);
+        goToStep(missing[0].stepId, missing[0].fieldPath);
+        return;
+      }
+    }
     setBusy(kind);
     try {
       // Held saves (logged out) go now: the first one asks for sign-up, then everything is saved.
@@ -386,6 +394,8 @@ function ShellInner<V extends FormValues>({
   );
 
   if (!hydrated) return <ShellSkeleton />;
+  // One-page forms: the end-of-form card is the action area on every screen size; no preview.
+  const onePage = layout === "steps" && visibleSteps.length === 1;
 
   const required = step ? getRequiredFieldsForStep(step, values, { predicates }) : [];
   const missing = step ? missingRequiredForStep(step, values, { predicates }) : [];
@@ -393,7 +403,9 @@ function ShellInner<V extends FormValues>({
   // Last step: name what is still missing, each a link to where it is filled in (no separate review step needed).
   const missingNote = (
     <>
-      <span className="block">Still to add before you go live:</span>
+      <span className="block">
+        {submitItemsMissing.length} required {submitItemsMissing.length === 1 ? "item" : "items"} left. Tap one to fill it in:
+      </span>
       <span className="mt-1.5 flex flex-wrap gap-1.5">
         {submitItemsMissing.map((i) => (
           <button
@@ -481,21 +493,24 @@ function ShellInner<V extends FormValues>({
   const endCard = (
     <StepEndCard
       innerRef={endRef}
-      className="lg:hidden"
+      className={onePage ? undefined : "lg:hidden"}
       step={idx + 1}
       total={visibleSteps.length}
       isLast={isLast}
       onBack={back}
-      hint={isLast && !readiness.canSubmit ? missingNote : undefined}
+      title={isLast ? "All set? Post your listing" : undefined}
+      hint={isLast ? (readiness.canSubmit ? "Review the details, then post." : missingNote) : undefined}
       primary={
         isLast
-          ? { label: submitLabel, onClick: () => void finish("submit"), busy: busy === "submit", disabled: !readiness.canSubmit || busy !== null }
+          ? { label: submitLabel, onClick: () => void finish("submit"), busy: busy === "submit", disabled: busy !== null }
           : { label: layout === "steps" ? "Save & continue" : "Next", onClick: next }
       }
       secondary={
-        isLast && readiness.canSubmit
+        isLast && readiness.canSubmit && publishLabel !== submitLabel
           ? { label: publishLabel, onClick: () => void finish("publish"), busy: busy === "publish", disabled: !readiness.canPublish || busy !== null }
-          : undefined
+          : onePage
+            ? { label: "Save draft", onClick: () => void autosave.flush().then(() => toast.success("Draft saved")) }
+            : undefined
       }
     />
   );
@@ -508,7 +523,7 @@ function ShellInner<V extends FormValues>({
       tone={layout === "steps" ? "brand" : "neutral"}
       extra={
         <>
-          {previewButton}
+          {!onePage && previewButton}
           {exitHref && (
             <Link href={exitHref} onClick={() => void autosave.flush()} className="hidden h-11 items-center rounded-xl px-3 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800 sm:inline-flex">
               Save &amp; exit
@@ -522,13 +537,13 @@ function ShellInner<V extends FormValues>({
               label: submitLabel,
               onClick: () => void finish("submit"),
               busy: busy === "submit",
-              disabled: !readiness.canSubmit || busy !== null,
+              disabled: busy !== null,
               icon: "none",
             }
           : { label: layout === "steps" ? "Save & continue" : "Next", onClick: next }
       }
       secondary={
-        isLast && readiness.canSubmit
+        isLast && readiness.canSubmit && publishLabel !== submitLabel
           ? { label: publishLabel, onClick: () => void finish("publish"), busy: busy === "publish", disabled: !readiness.canPublish || busy !== null }
           : undefined
       }
@@ -598,8 +613,8 @@ function ShellInner<V extends FormValues>({
               </section>
 
               {endCard}
-              {actionBar}
-              {isLast && !readiness.canSubmit && <div className="mt-2 hidden text-center text-xs text-slate-500 sm:block">{missingNote}</div>}
+              {onePage ? <div className="lg:hidden">{actionBar}</div> : actionBar}
+              {!onePage && isLast && !readiness.canSubmit && <div className="mt-2 hidden text-center text-xs text-slate-500 sm:block">{missingNote}</div>}
               {exitHref && (
                 <p className="mt-3 text-center text-xs text-slate-500 sm:hidden">
                   <Link href={exitHref} onClick={() => void autosave.flush()} className="font-semibold underline underline-offset-2">
@@ -610,7 +625,7 @@ function ShellInner<V extends FormValues>({
               )}
             </div>
           </div>
-          {previewSheet}
+          {!onePage && previewSheet}
         </ListingEngineProvider>
       </FormProvider>
     );
