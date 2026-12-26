@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { ChevronDown, ShieldCheck } from "lucide-react";
+import { AlertTriangle, ChevronDown, ShieldCheck } from "lucide-react";
+import { missingRing } from "@/components/propertyListing/showMissing";
 import { FormProvider, useFormContext, type UseFormReturn } from "react-hook-form";
 import { cn } from "@/components/ui/utils";
 import { evaluateCondition } from "@/lib/listingEngine/conditions";
@@ -88,6 +89,15 @@ function SectionBody({ section }: { section: SectionConfig }) {
   const hasError = customErrors.length > 0 || (collapsed && visibleFields.some((f) => form.getFieldState(f.id, form.formState).error));
 
   const anyError = customErrors.length > 0 || visibleFields.some((f) => form.getFieldState(f.id, form.formState).error);
+  // A custom section's Continue / Publish error goes as soon as what it asks for is filled in.
+  const filledWithError = isCustom
+    ? required.filter((r) => isFieldFilled(values, r.id, r.min) && form.getFieldState(r.id, form.formState).error?.type === "manual").map((r) => r.id)
+    : [];
+  const filledKey = filledWithError.join("|");
+  useEffect(() => {
+    if (filledKey) filledKey.split("|").forEach((id) => form.clearErrors(id));
+  }, [filledKey, form]);
+
   // open a collapsed section when validation flags something inside it
   useEffect(() => {
     if (anyError) setCollapsed(false);
@@ -132,6 +142,7 @@ function SectionBody({ section }: { section: SectionConfig }) {
         "scroll-mt-28 space-y-4",
         section.highlight && "border-2 border-rose-200 bg-gradient-to-br from-rose-50 via-white to-amber-50 shadow-md shadow-rose-100/60 dark:border-rose-900/60 dark:from-rose-950/30 dark:via-slate-900 dark:to-slate-900 dark:shadow-none",
         hasError && "border-rose-300 dark:border-rose-800",
+        customErrors.length > 0 && missingRing,
       )}
     >
       {section.collapsible ? (
@@ -172,8 +183,8 @@ function SectionBody({ section }: { section: SectionConfig }) {
           {customErrors.length > 0 && (
             <ul role="alert" className="space-y-0.5">
               {customErrors.map((m, i) => (
-                <li key={i} className="text-xs font-medium text-rose-600">
-                  {m}
+                <li key={i} className="flex items-center gap-1 text-sm font-semibold text-rose-600 dark:text-rose-400">
+                  <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden /> {m}
                 </li>
               ))}
             </ul>

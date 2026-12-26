@@ -7,9 +7,12 @@ import { flatmatePath } from "@/features/flatmates/paths";
 
 import { getAuthToken } from "@/lib/auth/assistedSession";
 import React, { useState } from "react";
+import { missingRing } from "@/components/propertyListing/showMissing";
+import { cn } from "@/components/ui/utils";
 import { useBrowserDraft } from "@/lib/hooks/useBrowserDraft";
 import { useRouter } from "next/navigation";
 import {
+  AlertTriangle,
   Home,
   Search,
   CheckCircle2,
@@ -103,7 +106,7 @@ function Segmented<T extends string | number>({ options, value, onChange, render
             aria-checked={on}
             onClick={() => onChange(o)}
             className={`flex min-h-10 min-w-0 items-center justify-center rounded-xl px-2 py-1.5 text-center text-sm font-semibold leading-tight transition ${
-              on ? "bg-white text-rose-600 shadow-sm ring-1 ring-slate-200 dark:bg-slate-950 dark:text-rose-400 dark:ring-slate-700" : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+              on ? "bg-white text-emerald-700 shadow-sm ring-1 ring-emerald-500 dark:bg-slate-950 dark:text-emerald-400 dark:ring-emerald-700" : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
             }`}
           >
             {render ? render(o) : o}
@@ -122,7 +125,7 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
       aria-pressed={on}
       onClick={onClick}
       className={`inline-flex h-10 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium transition ${
-        on ? "border-rose-500 bg-rose-50 text-rose-700 dark:border-rose-700 dark:bg-rose-950/40 dark:text-rose-300" : "border-slate-200 bg-white text-slate-700 hover:border-rose-300 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300"
+        on ? "border-emerald-600 bg-emerald-50 text-emerald-800 dark:border-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300" : "border-slate-200 bg-white text-slate-700 hover:border-emerald-300 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300"
       }`}
     >
       {on && <Check className="h-4 w-4" />}
@@ -134,7 +137,8 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
 const FLATMATE_DRAFT_KEY = "awasio.flatmateDraft.v1";
 
 /** Intent -> Location & budget -> Room & lifestyle -> Preview & publish. */
-const LAST_STEP = 2;
+// One page: listing type, location, price, room details and about you, then Publish.
+const LAST_STEP = 1;
 const FLATMATE_FUNNEL_STEPS = ["Listing & Location", "Details & Publish"];
 
 export function FlatmateListingWizard({
@@ -156,6 +160,8 @@ export function FlatmateListingWizard({
   const [getPresignedUploadUrl] = useGetPresignedUploadUrlMutation();
 
   const [step, setStep] = useState(1);
+  // Set when Next is pressed with gaps on step 1: missing fields stay marked until filled.
+  const [step1Tried, setStep1Tried] = useState(false);
   const [endRef, endInView] = useInView();
   // Funnel tracking (public posts only; staff-assisted posts pass onSaved).
   const askContact = !loggedIn && !onSaved;
@@ -288,6 +294,10 @@ export function FlatmateListingWizard({
     const userPhoto = flatmateProfile?.profilePhoto || meData?.profileImage || null;
     if (userPhoto && mode !== "HAVE_ROOM" && !hideProfilePhoto) {
       setPhotos((prev) => (prev.length === 0 ? [userPhoto] : prev));
+    }
+    // Room listings show room photos only: drop the profile picture a seeker listing put in.
+    if (userPhoto && mode === "HAVE_ROOM") {
+      setPhotos((prev) => (prev.includes(userPhoto) ? prev.filter((x) => x !== userPhoto) : prev));
     }
   }, [meData, flatmateProfile, mode, hideProfilePhoto, loggedIn]);
 
@@ -423,23 +433,34 @@ export function FlatmateListingWizard({
     return `Looking for ${roomType || "Room"} near ${loc} (Budget: ${sym}${budgetMax || "20k"})`;
   };
 
-  const handleNextStep = () => {
-    if (step === 1) {
-      if (!cityName) {
-        toast.error("Please select a city");
-        return;
-      }
-      if (preferredLocalities.length === 0 && !locality) {
-        toast.error("Please select at least one preferred locality");
-        return;
-      }
-      if (mode === "HAVE_ROOM" && !rent) {
-        toast.error("Please specify the monthly rent");
-        return;
-      }
-      if (mode !== "HAVE_ROOM" && !budgetMax) {
-        toast.error("Please specify your maximum budget");
-        return;
+  const step1Gaps = () => {
+    const g: Array<{ id: string; label: string; msg: string }> = [];
+    if (!cityName) g.push({ id: "city", label: "City", msg: "Please select a city" });
+    if (preferredLocalities.length === 0 && !locality) g.push({ id: "localities", label: "Localities", msg: "Please select at least one preferred locality" });
+    if (mode === "HAVE_ROOM" && !rent) g.push({ id: "rent", label: "Monthly rent", msg: "Please specify the monthly rent" });
+    if (mode !== "HAVE_ROOM" && !budgetMax) g.push({ id: "budgetMax", label: "Max budget", msg: "Please specify your maximum budget" });
+    return g;
+  };
+  const missing1 = new Set(step1Tried ? step1Gaps().map((g) => g.id) : []);
+  /** Wrapper classes + id for a step-1 field: red outline while it is missing after a Next press. */
+  const fieldBox = (id: string, base: string) => ({ id: `fm-field-${id}`, className: cn(base, "rounded-xl", missing1.has(id) && missingRing) });
+  const missingNote = (id: string) =>
+    missing1.has(id) ? (
+      <p className="flex items-center gap-1 px-1 text-sm font-semibold text-rose-600 dark:text-rose-400">
+        <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden /> Required
+      </p>
+    ) : null;
+
+  /** Required details (all on the one page now); false when something is missing. */
+  const checkRequired = (): boolean => {
+    {
+      // Every gap at once: each missing field is outlined in red until it is filled.
+      const gaps = step1Gaps();
+      if (gaps.length) {
+        setStep1Tried(true);
+        toast.error(gaps.length === 1 ? gaps[0].msg : `Please fill ${gaps.length} required fields: ${gaps.map((g) => g.label).join(", ")}`);
+        requestAnimationFrame(() => document.getElementById(`fm-field-${gaps[0].id}`)?.scrollIntoView({ behavior: "smooth", block: "center" }));
+        return false;
       }
       if (askContact) {
         const r = checkListingContact({ name: displayName, mobile: phone, email }, country.code as CountryCode);
@@ -447,7 +468,7 @@ export function FlatmateListingWizard({
           setContactErrors(r);
           document.getElementById("listing-contact")?.scrollIntoView({ behavior: "smooth", block: "center" });
           toast.error("Please add your name, mobile number and email.");
-          return;
+          return false;
         }
         const key = `${r.ok}|${email.trim().toLowerCase()}`;
         if (sentContactRef.current !== key) {
@@ -456,10 +477,15 @@ export function FlatmateListingWizard({
         }
       }
     }
+    return true;
+  };
+  const handleNextStep = () => {
+    if (!checkRequired()) return;
     setStep((s) => Math.min(s + 1, LAST_STEP));
   };
 
   const handleSubmit = async () => {
+    if (!checkRequired()) return;
     if (redirectToLoginIfNeeded("post your listing", () => void handleSubmit())) return;
     try {
       const cleanPhone = phone.replace(/\D/g, "").slice(-10);
@@ -523,7 +549,8 @@ export function FlatmateListingWizard({
         },
         profile: {
           displayName: displayName || undefined,
-          profilePhoto: hideProfilePhoto ? null : (finalPhotos[0] || null),
+          // A room listing's photos are of the room, never the poster's profile picture (profile left as is).
+          profilePhoto: mode === "HAVE_ROOM" ? undefined : hideProfilePhoto ? null : (finalPhotos[0] || null),
           birthYear: birthYear ? Number(birthYear) : undefined,
           gender: gender || undefined,
           occupation: occupation || undefined,
@@ -572,7 +599,7 @@ export function FlatmateListingWizard({
   return (
     <div data-listing-form className="mx-auto max-w-4xl py-1 sm:py-6">
       {/* Step Indicator: compact "Step x of 4" + bar on mobile, full stepper from sm */}
-      {(() => {
+      {LAST_STEP > 1 && (() => {
         const STEP_LABELS = ["Listing & Location", "Details & Publish"];
         return (
           <div className="mb-5 rounded-2xl sm:mb-8 border border-slate-200/80 bg-white/80 p-4 shadow-sm backdrop-blur dark:border-slate-800 dark:bg-slate-900/80">
@@ -631,32 +658,14 @@ export function FlatmateListingWizard({
         );
       })()}
 
-      {/* STEP 1: Listing Intent & Mode */}
+      {/* Listing intent: two compact choices, no descriptions. */}
       {step === 1 && (
-        <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
-          <div className="text-center space-y-2">
-            <h2 className="text-xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
-              What are you looking to do?
-            </h2>
-            <p className="text-sm text-slate-600 dark:text-slate-400 max-w-lg mx-auto">
-              Select your goal to customize your listing flow and connect with the best matched roommates.
-            </p>
-          </div>
-
-          <div className="mx-auto grid max-w-3xl grid-cols-1 gap-3 pt-2 md:grid-cols-2 md:gap-4">
+        <div className="mb-4 space-y-2.5">
+          <h2 className="text-lg font-bold text-slate-900 dark:text-white">What are you looking to do?</h2>
+          <div role="radiogroup" className="grid grid-cols-2 gap-2.5 sm:gap-3">
             {([
-              {
-                value: "HAVE_ROOM", icon: Home, title: "I have a room to share", badge: "Most popular",
-                text: "You rent or own a flat and have a spare bedroom for a new flatmate.",
-                points: ["Add room photos & rent", "Pick who fits your home"],
-                on: "border-emerald-500 bg-emerald-50/60 shadow-emerald-500/15 dark:bg-emerald-950/20", ic: "from-emerald-400 to-teal-500", tick: "fill-emerald-600",
-              },
-              {
-                value: "NEED_ROOM", icon: Search, title: "I need a room / flat", badge: null,
-                text: "Looking for a private or shared room with like-minded flatmates.",
-                points: ["Share budget & area", "Owners with rooms reach you"],
-                on: "border-rose-500 bg-rose-50/60 shadow-rose-500/15 dark:bg-rose-950/20", ic: "from-rose-500 to-pink-500", tick: "fill-rose-600",
-              },
+              { value: "HAVE_ROOM", icon: Home, title: "I have a room to share", ic: "from-emerald-400 to-teal-500" },
+              { value: "NEED_ROOM", icon: Search, title: "I need a room / flat", ic: "from-rose-500 to-pink-500" },
             ] as const).map((o) => {
               const selected = mode === o.value;
               const Icon = o.icon;
@@ -664,40 +673,24 @@ export function FlatmateListingWizard({
                 <button
                   key={o.value}
                   type="button"
+                  role="radio"
+                  aria-checked={selected}
                   onClick={() => setMode(o.value)}
-                  aria-pressed={selected}
-                  className={`group relative flex items-start gap-4 rounded-3xl border-2 p-4 text-left transition-all sm:p-5 md:flex-col md:gap-0 ${
+                  className={`flex min-w-0 items-center gap-2.5 rounded-2xl border-2 p-2.5 text-left transition sm:gap-3 sm:p-3 ${
                     selected
-                      ? `${o.on} shadow-lg md:-translate-y-1`
-                      : "border-slate-200 bg-white hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md dark:border-slate-800 dark:bg-slate-900"
+                      ? "border-emerald-600 bg-emerald-50/60 dark:bg-emerald-950/20"
+                      : "border-slate-200 bg-white hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900"
                   }`}
                 >
-                  {o.badge && (
-                    <span className="absolute -top-2.5 left-5 rounded-full bg-slate-900 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white dark:bg-white dark:text-slate-900">
-                      {o.badge}
-                    </span>
+                  <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${o.ic} text-white sm:h-10 sm:w-10`}>
+                    <Icon className="h-5 w-5" />
+                  </span>
+                  <span className="min-w-0 flex-1 text-sm font-semibold leading-tight text-slate-900 sm:text-base dark:text-white">{o.title}</span>
+                  {selected ? (
+                    <CheckCircle2 className="h-5 w-5 shrink-0 fill-emerald-600 text-white" />
+                  ) : (
+                    <span className="block h-5 w-5 shrink-0 rounded-full border-2 border-slate-300 dark:border-slate-600" />
                   )}
-                  <div className={`relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${o.ic} text-white shadow-md md:mb-4 md:h-14 md:w-14`}>
-                    <Icon className="h-6 w-6" />
-                  </div>
-                  <div className="min-w-0 flex-1 pr-6 md:pr-0">
-                    <h3 className="text-base font-bold text-slate-900 sm:text-lg dark:text-white">{o.title}</h3>
-                    <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400">{o.text}</p>
-                    <ul className="mt-3 hidden space-y-1.5 sm:block">
-                      {o.points.map((pt) => (
-                        <li key={pt} className="flex items-center gap-1.5 text-xs font-medium text-slate-700 dark:text-slate-300">
-                          <Check className="h-3.5 w-3.5 text-emerald-600" /> {pt}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                  <div className="absolute right-4 top-4">
-                    {selected ? (
-                      <CheckCircle2 className={`h-6 w-6 text-white ${o.tick}`} />
-                    ) : (
-                      <span className="block h-5 w-5 rounded-full border-2 border-slate-300 dark:border-slate-600" />
-                    )}
-                  </div>
                 </button>
               );
             })}
@@ -712,9 +705,6 @@ export function FlatmateListingWizard({
             <h2 className="text-xl font-bold text-slate-900 dark:text-white">
               {mode === "HAVE_ROOM" ? "Where is your property located?" : "Where do you want to live?"}
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Target location helps roomies searching in the same neighborhood find you.
-            </p>
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)_minmax(0,1.4fr)]">
@@ -735,7 +725,7 @@ export function FlatmateListingWizard({
               )}
             </div>
 
-            <div className="space-y-1.5">
+            <div {...fieldBox("city", "space-y-1.5")}>
               <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                 City <span className="text-rose-500">*</span>
               </label>
@@ -750,18 +740,15 @@ export function FlatmateListingWizard({
                   setPreferredLocalities([]);
                 }}
                 placeholder={getCountryProfile(country.code).address.cityData === "full" ? "Select city (e.g. Bengaluru, Mumbai, Delhi)" : `Select city (e.g. ${country.popularCities.slice(0, 3).join(", ")})`}
+                hasError={missing1.has("city")}
               />
+              {missingNote("city")}
             </div>
 
-            <div className="min-w-0 space-y-1.5 sm:col-span-2 lg:col-span-1">
-              <div className="flex items-center justify-between">
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  Preferred Localities / Areas <span className="text-rose-500">*</span>
-                </label>
-                <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                  {preferredLocalities.length}/5 selected
-                </span>
-              </div>
+            <div {...fieldBox("localities", "min-w-0 space-y-1.5 sm:col-span-2 lg:col-span-1")}>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                Preferred Localities / Areas <span className="text-rose-500">*</span>
+              </label>
               <PropertyListingLocalitySelector
                 cityName={cityName}
                 selectedState={stateName}
@@ -780,7 +767,9 @@ export function FlatmateListingWizard({
                     ? "Add another preferred locality..."
                     : "Search & select up to 5 preferred localities"
                 }
+                hasError={missing1.has("localities")}
               />
+              {missingNote("localities")}
             </div>
           </div>
 
@@ -793,7 +782,7 @@ export function FlatmateListingWizard({
 
             {mode === "HAVE_ROOM" ? (
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="space-y-1.5">
+                <div {...fieldBox("rent", "space-y-1.5")}>
                   <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Monthly Rent ({sym}) <span className="text-rose-500">*</span>
                   </label>
@@ -807,6 +796,7 @@ export function FlatmateListingWizard({
                       className="pl-9 rounded-2xl"
                     />
                   </div>
+                  {missingNote("rent")}
                 </div>
 
                 <div className="space-y-1.5">
@@ -859,7 +849,7 @@ export function FlatmateListingWizard({
                   </div>
                 </div>
 
-                <div className="space-y-1.5">
+                <div {...fieldBox("budgetMax", "space-y-1.5")}>
                   <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Max Budget ({sym}) <span className="text-rose-500">*</span>
                   </label>
@@ -873,40 +863,22 @@ export function FlatmateListingWizard({
                       className="pl-9 rounded-2xl"
                     />
                   </div>
+                  {missingNote("budgetMax")}
                 </div>
               </div>
             )}
           </div>
 
-          {askContact && (
-            <ListingContactCard
-              value={{ name: displayName, mobile: phone, email }}
-              onChange={(c) => {
-                setDisplayName(c.name);
-                setPhone(c.mobile);
-                setEmail(c.email);
-                saveListingContact(c);
-                setContactErrors({});
-              }}
-              country={country.code as CountryCode}
-              errors={contactErrors}
-            />
-          )}
         </div>
       )}
 
       {/* STEP 2: Room & Property Details */}
-      {step === 2 && (
+      {step === 1 && (
         <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300 rounded-3xl border border-slate-200/90 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
           <div className="space-y-1">
             <h2 className="text-xl font-bold text-slate-900 dark:text-white">
               {mode === "HAVE_ROOM" ? "Room & Property Details" : "Room Preferences & Timeline"}
             </h2>
-            <p className="text-sm text-slate-500 dark:text-slate-400">
-              {mode === "HAVE_ROOM"
-                ? "Specify the room type, flat size, and amenities available."
-                : "Specify your preferred room type, furnishing preference, and move-in timeline."}
-            </p>
           </div>
 
           {/* Room type selection */}
@@ -962,245 +934,28 @@ export function FlatmateListingWizard({
         </div>
       )}
 
-      {/* Lifestyle & roomie compatibility: on the same step as room details (2 steps in all). */}
-      {step === 2 && (
-        <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300 rounded-3xl border border-slate-200/90 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-          <div className="space-y-1">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 text-xs font-semibold w-fit">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Lifestyle Matching Engine</span>
-            </div>
-            <h2 className="text-xl font-bold text-slate-900 dark:text-white">
-              Roommate Preferences & Lifestyle
-            </h2>
-            <p className="text-sm text-slate-500 dark:text-slate-400">
-              Top roomie platforms match people based on lifestyle habits. Set your preferences for zero-friction living.
-            </p>
-          </div>
-
-          <div className="space-y-2">
-            <p className={fl}>Flatmate gender</p>
-            <Segmented options={GENDER_OPTIONS} value={preferredGenders[0] ?? ""} onChange={(v) => setPreferredGenders([v])} cols="grid-cols-3" />
-          </div>
-
-          <div className="space-y-2">
-            <p className={fl}>Flatmate occupation <span className="font-normal text-slate-400">(optional)</span></p>
-            <div className="flex flex-wrap gap-2">
-              {OCCUPATION_OPTIONS.map((option) => {
-                const selected = preferredOccupations.includes(option);
-                return (
-                  <Chip key={option} on={selected} onClick={() => setPreferredOccupations((current) => (selected ? current.filter((item) => item !== option) : [...current, option]))}>
-                    {option}
-                  </Chip>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <p className={fl}>Food preference</p>
-            <div className="flex flex-wrap gap-2">
-              {DIET_OPTIONS.map((opt) => (
-                <Chip key={opt} on={preferredDiet === opt} onClick={() => setPreferredDiet(opt)}>
-                  {opt}
-                </Chip>
-              ))}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <p className={`${fl} flex items-center gap-1.5`}><Laptop className="h-4 w-4 text-slate-500" /> Work mode</p>
-              <Segmented options={WORK_MODE_OPTIONS} value={workMode} onChange={setWorkMode} cols="grid-cols-3" />
-            </div>
-            <div className="space-y-2">
-              <p className={`${fl} flex items-center gap-1.5`}><Moon className="h-4 w-4 text-slate-500" /> Sleep schedule</p>
-              <Segmented options={SLEEP_SCHEDULE_OPTIONS} value={sleepSchedule} onChange={setSleepSchedule} cols="grid-cols-3" />
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <p className={fl}>House rules</p>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-              {(
-                [
-                  { label: "Smoking allowed", Icon: Cigarette, on: smokingAllowed, set: setSmokingAllowed },
-                  { label: "Drinking allowed", Icon: Wine, on: drinkingAllowed, set: setDrinkingAllowed },
-                  { label: "Pets allowed", Icon: PawPrint, on: petsAllowed, set: setPetsAllowed },
-                ] as const
-              ).map(({ label, Icon, on, set }) => (
-                <label key={label} className={`flex h-12 cursor-pointer items-center justify-between gap-3 rounded-xl border px-3.5 transition ${on ? "border-rose-300 bg-rose-50/60 dark:border-rose-900 dark:bg-rose-950/30" : "border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950"}`}>
-                  <span className="flex min-w-0 items-center gap-2 text-sm font-medium text-slate-800 dark:text-slate-200">
-                    <Icon className="h-4 w-4 shrink-0 text-slate-500" />
-                    <span className="truncate">{label}</span>
-                  </span>
-                  <Switch checked={on} onCheckedChange={(v) => set(v)} aria-label={label} />
-                </label>
-              ))}
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <p className={fl}>How tidy are you?</p>
-              <span className="text-xs font-medium text-slate-500">1 relaxed · 5 spotless</span>
-            </div>
-            <Segmented options={[1, 2, 3, 4, 5]} value={cleanlinessLevel} onChange={setCleanlinessLevel} cols="grid-cols-5" />
-          </div>
-        </div>
-      )}
-
-      {/* STEP 2 (cont.): Contact, about you, photos, then Publish */}
-      {step === 2 && (
-        <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
-          <div className="rounded-3xl border border-slate-200/90 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900 space-y-5">
-            <div className="space-y-1">
-              <h2 className="text-xl font-bold text-slate-900 dark:text-white">
-                {mode === "HAVE_ROOM" ? "About You & Room Photos" : "About You & Profile Photo"}
-              </h2>
-              <p className="text-sm text-slate-500 dark:text-slate-400">
-                {mode === "HAVE_ROOM"
-                  ? "A clear profile and recent room photos help prospective flatmates get an accurate view of your space."
-                  : "Tell potential flatmates a little about yourself. Since you are searching for a room or flat, flat photos are not needed — you can optionally add a profile picture."}
-              </p>
-            </div>
-
-            {/* Contact Details (Phone & Email); logged-out posters gave these on step 1 */}
-            {!askContact && (
-            <div className="rounded-2xl border border-rose-100 bg-rose-50/40 p-4 dark:border-rose-950/60 dark:bg-rose-950/20 space-y-3">
-              <div className="flex items-center justify-between flex-wrap gap-2">
-                <div className="flex items-center gap-2">
-                  <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-rose-600 text-white shadow-xs">
-                    <Phone className="h-3.5 w-3.5" />
-                  </div>
-                  <div>
-                    <h3 className="text-xs font-bold text-slate-900 dark:text-white">
-                      Contact Details (Phone &amp; Email)
-                    </h3>
-                    <p className="text-[13px] text-slate-500 dark:text-slate-400">
-                      Pre-filled from your profile. Kept secure and only shared when a verified room seeker unlocks contact.
-                    </p>
-                  </div>
-                </div>
-                <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 px-2 py-0.5 rounded-full">
-                  <ShieldCheck className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
-                  Verified &amp; Private
-                </span>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
-                <div className="space-y-1.5">
-                  <label className="text-sm font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-                    <Phone className="h-3.5 w-3.5 text-rose-500" />
-                    <span>Phone Number</span>
-                    <span className="text-rose-500 font-bold">*</span>
-                  </label>
-                  <div className="relative">
-                    <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
-                      <span className="text-xs font-bold text-slate-400 dark:text-slate-500">{country.phoneCode}</span>
-                    </div>
-                    <Input
-                      type="tel"
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))}
-                      placeholder="9876543210"
-                      className="rounded-2xl pl-12 text-sm font-medium"
-                      maxLength={10}
-                    />
-                  </div>
-                  <p className="text-xs text-slate-500">Room seekers will call or WhatsApp on this number once unlocked.</p>
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="text-sm font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-                    <Mail className="h-3.5 w-3.5 text-rose-500" />
-                    <span>Email Address</span>
-                  </label>
-                  <Input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="e.g. yourname@example.com"
-                    className="rounded-2xl text-sm font-medium"
-                  />
-                  <p className="text-xs text-slate-500">Used for email inquiries and direct notification alerts.</p>
-                </div>
-              </div>
-            </div>
+      {/* Photos, then the listing title and notes: right after the room details. */}
+      {step === 1 && (
+        <div
+          className={`space-y-5 animate-in fade-in slide-in-from-bottom-2 duration-300 rounded-3xl p-6 ${
+            mode === "HAVE_ROOM"
+              ? "border-2 border-rose-200 bg-linear-to-br from-rose-50 via-white to-amber-50 shadow-md shadow-rose-100 dark:border-rose-900/60 dark:from-rose-950/30 dark:via-slate-900 dark:to-slate-900 dark:shadow-none"
+              : "border border-slate-200/90 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900"
+          }`}
+        >
+          <div>
+            {mode === "HAVE_ROOM" && (
+              <span className="mb-1.5 inline-flex items-center rounded-full bg-rose-600 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white">
+                Most important · {photos.length}/8 added
+              </span>
             )}
-
-            {/* Profile fields */}
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              <div className="space-y-1.5">
-                <label className="text-sm font-semibold text-slate-800 dark:text-slate-200">
-                  Your name
-                </label>
-                <Input
-                  value={displayName}
-                  onChange={(e) => setDisplayName(e.target.value)}
-                  placeholder="e.g. Rahul S."
-                  className="rounded-2xl"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-sm font-semibold text-slate-800 dark:text-slate-200">Your Gender</label>
-                <SearchableSelect
-                  value={gender}
-                  onChange={setGender}
-                  placeholder="Prefer not to say"
-                  options={[
-                    { value: "Female", label: "Female" },
-                    { value: "Male", label: "Male" },
-                    { value: "Non-binary", label: "Non-binary" },
-                    { value: "Other", label: "Self-described / Other" },
-                  ]}
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-sm font-semibold text-slate-800 dark:text-slate-200">Birth Year</label>
-                <Input type="number" inputMode="numeric" min="1940" max={new Date().getFullYear() - 18} value={birthYear} onChange={(e) => setBirthYear(e.target.value)} placeholder="e.g. 1998" className="rounded-2xl" />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-sm font-semibold text-slate-800 dark:text-slate-200">
-                  Occupation
-                </label>
-                <Input
-                  value={occupation}
-                  onChange={(e) => setOccupation(e.target.value)}
-                  placeholder="e.g. Product Designer"
-                  className="rounded-2xl"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-sm font-semibold text-slate-800 dark:text-slate-200">
-                  Company / College
-                </label>
-                <Input
-                  value={companyOrCollege}
-                  onChange={(e) => setCompanyOrCollege(e.target.value)}
-                  placeholder="e.g. TechCorp / IIT"
-                  className="rounded-2xl"
-                />
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-sm font-semibold text-slate-800 dark:text-slate-200">
-                A bit about you (Bio / Roommate pitch)
-              </label>
-              <Textarea
-                value={bio}
-                onChange={(e) => setBio(e.target.value)}
-                placeholder="I work in tech, respect private spaces, love an occasional movie night on weekends..."
-                rows={2}
-                className="rounded-2xl resize-none text-sm"
-              />
-            </div>
-
+            <h2 className="text-xl font-bold text-slate-900 dark:text-white">
+              {mode === "HAVE_ROOM" ? "Room photos & listing title" : "Profile photo & listing title"}
+            </h2>
+            {mode === "HAVE_ROOM" && (
+              <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">Rooms with clear photos get far more enquiries.</p>
+            )}
+          </div>
             {/* Photos */}
             <div className="space-y-3 pt-2">
               <div className="flex items-center justify-between">
@@ -1370,7 +1125,7 @@ export function FlatmateListingWizard({
                 /* HAVE_ROOM PROPERTY PHOTOS FLOW                           */
                 /* ======================================================== */
                 <div className="space-y-3">
-                  <label className={`flex min-h-28 cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-4 py-5 text-center transition hover:border-rose-400 hover:bg-rose-50/40 dark:border-slate-700 dark:bg-slate-800/50 ${isUploadingPhotos ? "pointer-events-none opacity-70" : ""}`}>
+                  <label className={`flex min-h-28 cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-rose-300 bg-white/80 px-4 py-5 text-center transition hover:border-rose-400 hover:bg-rose-50/60 dark:border-rose-800 dark:bg-slate-900/60 ${isUploadingPhotos ? "pointer-events-none opacity-70" : ""}`}>
                     {isUploadingPhotos ? (
                       <Loader2 className="mb-2 h-6 w-6 animate-spin text-rose-500" />
                     ) : (
@@ -1460,7 +1215,256 @@ export function FlatmateListingWizard({
                 />
               </div>
             </div>
+        </div>
+      )}
+
+      {/* Lifestyle & roomie compatibility: on the same step as room details (2 steps in all). */}
+      {step === 1 && (
+        <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300 rounded-3xl border border-slate-200/90 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <div className="space-y-1">
+            <h2 className="text-xl font-bold text-slate-900 dark:text-white">
+              Flatmate preferences & lifestyle
+            </h2>
           </div>
+
+          <div className="space-y-2">
+            <p className={fl}>Flatmate gender</p>
+            <Segmented options={GENDER_OPTIONS} value={preferredGenders[0] ?? ""} onChange={(v) => setPreferredGenders([v])} cols="grid-cols-3" />
+          </div>
+
+          <div className="space-y-2">
+            <p className={fl}>Flatmate occupation <span className="font-normal text-slate-400">(optional)</span></p>
+            <div className="flex flex-wrap gap-2">
+              {OCCUPATION_OPTIONS.map((option) => {
+                const selected = preferredOccupations.includes(option);
+                return (
+                  <Chip key={option} on={selected} onClick={() => setPreferredOccupations((current) => (selected ? current.filter((item) => item !== option) : [...current, option]))}>
+                    {option}
+                  </Chip>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <p className={fl}>Food preference</p>
+            <div className="flex flex-wrap gap-2">
+              {DIET_OPTIONS.map((opt) => (
+                <Chip key={opt} on={preferredDiet === opt} onClick={() => setPreferredDiet(opt)}>
+                  {opt}
+                </Chip>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="space-y-2">
+              <p className={`${fl} flex items-center gap-1.5`}><Laptop className="h-4 w-4 text-slate-500" /> Work mode</p>
+              <Segmented options={WORK_MODE_OPTIONS} value={workMode} onChange={setWorkMode} cols="grid-cols-3" />
+            </div>
+            <div className="space-y-2">
+              <p className={`${fl} flex items-center gap-1.5`}><Moon className="h-4 w-4 text-slate-500" /> Sleep schedule</p>
+              <Segmented options={SLEEP_SCHEDULE_OPTIONS} value={sleepSchedule} onChange={setSleepSchedule} cols="grid-cols-3" />
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <p className={fl}>House rules</p>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+              {(
+                [
+                  { label: "Smoking allowed", Icon: Cigarette, on: smokingAllowed, set: setSmokingAllowed },
+                  { label: "Drinking allowed", Icon: Wine, on: drinkingAllowed, set: setDrinkingAllowed },
+                  { label: "Pets allowed", Icon: PawPrint, on: petsAllowed, set: setPetsAllowed },
+                ] as const
+              ).map(({ label, Icon, on, set }) => (
+                <label key={label} className={`flex h-12 cursor-pointer items-center justify-between gap-3 rounded-xl border px-3.5 transition ${on ? "border-emerald-300 bg-emerald-50/60 dark:border-emerald-900 dark:bg-emerald-950/30" : "border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950"}`}>
+                  <span className="flex min-w-0 items-center gap-2 text-sm font-medium text-slate-800 dark:text-slate-200">
+                    <Icon className="h-4 w-4 shrink-0 text-slate-500" />
+                    <span className="truncate">{label}</span>
+                  </span>
+                  <Switch checked={on} onCheckedChange={(v) => set(v)} aria-label={label} />
+                </label>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <p className={fl}>How tidy are you?</p>
+              <span className="text-xs font-medium text-slate-500">1 relaxed · 5 spotless</span>
+            </div>
+            <Segmented options={[1, 2, 3, 4, 5]} value={cleanlinessLevel} onChange={setCleanlinessLevel} cols="grid-cols-5" />
+          </div>
+        </div>
+      )}
+
+      {/* Contact last, just above Publish; the rest about you is optional and folded away. */}
+      {step === 1 && (
+        <div className="space-y-5 animate-in fade-in slide-in-from-bottom-2 duration-300 rounded-3xl border border-slate-200/90 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          {/* The sign-up contact card carries its own "Your contact details" heading. */}
+          {!askContact && <h2 className="text-xl font-bold text-slate-900 dark:text-white">Your contact details</h2>}
+            {/* Contact: logged-out posters give name, mobile and email here (one card, no repeats). */}
+            {askContact ? (
+              <div id="fm-field-contact">
+            <ListingContactCard
+              value={{ name: displayName, mobile: phone, email }}
+              onChange={(c) => {
+                setDisplayName(c.name);
+                setPhone(c.mobile);
+                setEmail(c.email);
+                saveListingContact(c);
+                setContactErrors({});
+              }}
+              country={country.code as CountryCode}
+              errors={contactErrors}
+            />
+              </div>
+            ) : (
+            <div className="rounded-2xl border border-rose-100 bg-rose-50/40 p-4 dark:border-rose-950/60 dark:bg-rose-950/20 space-y-3">
+              <div className="flex items-center justify-between flex-wrap gap-2">
+                <div className="flex items-center gap-2">
+                  <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-rose-600 text-white shadow-xs">
+                    <Phone className="h-3.5 w-3.5" />
+                  </div>
+                  <div>
+                    <h3 className="text-xs font-bold text-slate-900 dark:text-white">
+                      Contact Details (Phone &amp; Email)
+                    </h3>
+                    <p className="text-[13px] text-slate-500 dark:text-slate-400">
+                      Pre-filled from your profile. Kept secure and only shared when a verified room seeker unlocks contact.
+                    </p>
+                  </div>
+                </div>
+                <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 px-2 py-0.5 rounded-full">
+                  <ShieldCheck className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
+                  Verified &amp; Private
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
+                <div className="space-y-1.5">
+                  <label className="text-sm font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+                    <Phone className="h-3.5 w-3.5 text-rose-500" />
+                    <span>Phone Number</span>
+                    <span className="text-rose-500 font-bold">*</span>
+                  </label>
+                  <div className="relative">
+                    <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+                      <span className="text-xs font-bold text-slate-400 dark:text-slate-500">{country.phoneCode}</span>
+                    </div>
+                    <Input
+                      type="tel"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))}
+                      placeholder="9876543210"
+                      className="rounded-2xl pl-12 text-sm font-medium"
+                      maxLength={10}
+                    />
+                  </div>
+                  <p className="text-xs text-slate-500">Room seekers will call or WhatsApp on this number once unlocked.</p>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-sm font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+                    <Mail className="h-3.5 w-3.5 text-rose-500" />
+                    <span>Email Address</span>
+                  </label>
+                  <Input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="e.g. yourname@example.com"
+                    className="rounded-2xl text-sm font-medium"
+                  />
+                  <p className="text-xs text-slate-500">Used for email inquiries and direct notification alerts.</p>
+                </div>
+              </div>
+            </div>
+            )}
+
+            <details className="group rounded-2xl border border-slate-200 p-4 dark:border-slate-800">
+              <summary className="cursor-pointer list-none text-sm font-semibold text-slate-800 dark:text-slate-200">
+                <span className="group-open:hidden">+ Add more about you (optional)</span>
+                <span className="hidden group-open:inline">More about you (optional)</span>
+              </summary>
+              <div className="mt-4 space-y-4">
+            {/* Profile fields */}
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {!askContact && (
+              <div className="space-y-1.5">
+                <label className="text-sm font-semibold text-slate-800 dark:text-slate-200">
+                  Your name
+                </label>
+                <Input
+                  value={displayName}
+                  onChange={(e) => setDisplayName(e.target.value)}
+                  placeholder="e.g. Rahul S."
+                  className="rounded-2xl"
+                />
+              </div>
+              )}
+
+              <div className="space-y-1.5">
+                <label className="text-sm font-semibold text-slate-800 dark:text-slate-200">Your Gender</label>
+                <SearchableSelect
+                  value={gender}
+                  onChange={setGender}
+                  placeholder="Prefer not to say"
+                  options={[
+                    { value: "Female", label: "Female" },
+                    { value: "Male", label: "Male" },
+                    { value: "Non-binary", label: "Non-binary" },
+                    { value: "Other", label: "Self-described / Other" },
+                  ]}
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-sm font-semibold text-slate-800 dark:text-slate-200">Birth Year</label>
+                <Input type="number" inputMode="numeric" min="1940" max={new Date().getFullYear() - 18} value={birthYear} onChange={(e) => setBirthYear(e.target.value)} placeholder="e.g. 1998" className="rounded-2xl" />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-sm font-semibold text-slate-800 dark:text-slate-200">
+                  Occupation
+                </label>
+                <Input
+                  value={occupation}
+                  onChange={(e) => setOccupation(e.target.value)}
+                  placeholder="e.g. Product Designer"
+                  className="rounded-2xl"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-sm font-semibold text-slate-800 dark:text-slate-200">
+                  Company / College
+                </label>
+                <Input
+                  value={companyOrCollege}
+                  onChange={(e) => setCompanyOrCollege(e.target.value)}
+                  placeholder="e.g. TechCorp / IIT"
+                  className="rounded-2xl"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-sm font-semibold text-slate-800 dark:text-slate-200">
+                A bit about you (Bio / Roommate pitch)
+              </label>
+              <Textarea
+                value={bio}
+                onChange={(e) => setBio(e.target.value)}
+                placeholder="I work in tech, respect private spaces, love an occasional movie night on weekends..."
+                rows={2}
+                className="rounded-2xl resize-none text-sm"
+              />
+            </div>
+
+              </div>
+            </details>
         </div>
       )}
 

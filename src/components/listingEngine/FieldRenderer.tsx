@@ -4,7 +4,8 @@ import { currencySymbol } from "@/lib/money";
 import { DEFAULT_COUNTRY, getCountry, type CountryCode } from "@/config/countries";
 import React, { useEffect, useRef, useState } from "react";
 import { Minus, Phone, Plus, X } from "lucide-react";
-import { useController, useFormContext } from "react-hook-form";
+import { get, useController, useFormContext, useFormState, useWatch } from "react-hook-form";
+import { missingRing } from "@/components/propertyListing/showMissing";
 import { cn } from "@/components/ui/utils";
 import { evaluateCondition, getValue } from "@/lib/listingEngine/conditions";
 import type { FieldConfig, FormValues, Option } from "@/lib/listingEngine/types";
@@ -88,6 +89,18 @@ export function FieldRenderer({ field, name: nameProp, scope }: RendererProps) {
   const required =
     Boolean(field.required) || (field.requiredWhen ? evaluateCondition(condValues, field.requiredWhen, engine.predicates) : false);
 
+  // Red outline round the field while it has an error (set by Continue / Publish, cleared when it is filled).
+  const { errors } = useFormState({ name });
+  const hasError = Boolean(get(errors, name));
+  // A Continue / Publish error goes as soon as the field gets a value (the next press checks it again).
+  const value = useWatch({ name });
+  const valueRef = useRef(value);
+  useEffect(() => {
+    if (valueRef.current === value) return;
+    valueRef.current = value;
+    if (get(form.formState.errors, name)?.type === "manual") form.clearErrors(name);
+  }, [value, form, name]);
+
   // Clear a value when its field is hidden (visible -> hidden transition only).
   const wasVisible = useRef(visible);
   useEffect(() => {
@@ -100,7 +113,10 @@ export function FieldRenderer({ field, name: nameProp, scope }: RendererProps) {
 
   if (!visible) return null;
   return (
-    <div data-field-path={name} className={cn("min-w-0 scroll-mt-28", FULL_WIDTH_TYPES.has(field.type) && "sm:col-span-2")}>
+    <div
+      data-field-path={name}
+      className={cn("min-w-0 scroll-mt-28 rounded-xl", FULL_WIDTH_TYPES.has(field.type) && "sm:col-span-2", hasError && missingRing)}
+    >
       <FieldBody field={field} name={name} required={required} disabled={disabled} scope={condValues} />
     </div>
   );

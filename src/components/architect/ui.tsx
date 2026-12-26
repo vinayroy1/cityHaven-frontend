@@ -3,7 +3,8 @@
 import { stageUpload } from "@/lib/deferredUpload";
 import { IMAGE_ACCEPT, imagesOnly } from "@/lib/media/imageOnly";
 import React from "react";
-import { ImagePlus, Loader2, X } from "lucide-react";
+import { AlertTriangle, ImagePlus, Loader2, X } from "lucide-react";
+import { missingRing } from "@/components/propertyListing/showMissing";
 import { useGetPresignedUploadUrlMutation } from "@/features/propertyListing/api";
 import { gateImageForUpload } from "@/lib/utils/imageCompression";
 import { cn } from "@/components/ui/utils";
@@ -32,7 +33,7 @@ export function Field({
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-w-0">
+    <div className={cn("min-w-0 rounded-xl", error && missingRing)} data-field-error={error ? "true" : undefined}>
       <label
         htmlFor={htmlFor}
         className="mb-1.5 flex items-center gap-1 text-sm font-semibold text-slate-800 dark:text-slate-200"
@@ -46,8 +47,8 @@ export function Field({
       </label>
       {children}
       {error ? (
-        <p className="mt-1 text-xs font-medium text-rose-600" role="alert">
-          {error}
+        <p className="mt-1.5 flex items-center gap-1 text-sm font-semibold text-rose-600 dark:text-rose-400" role="alert">
+          <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden /> {error}
         </p>
       ) : hint ? (
         <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">

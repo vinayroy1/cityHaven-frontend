@@ -44,7 +44,7 @@ export default function DesignStyleTiles({ values, form, props }: CustomStepProp
               onClick={() => setPath(form, path, on ? selected.filter((s) => s !== o.value) : [...selected, o.value])}
               className={cn(
                 "group relative overflow-hidden rounded-2xl border-2 text-left transition disabled:cursor-not-allowed disabled:opacity-40",
-                on ? "border-slate-900 shadow-md dark:border-white" : "border-transparent hover:border-slate-300",
+                on ? "border-emerald-600 shadow-md" : "border-transparent hover:border-slate-300",
               )}
             >
               <span className="flex aspect-[4/3] w-full" aria-hidden>
@@ -56,7 +56,7 @@ export default function DesignStyleTiles({ values, form, props }: CustomStepProp
               </span>
               <span className="block bg-white px-3 py-2 text-sm font-semibold text-slate-900 dark:bg-slate-900 dark:text-white">{o.label}</span>
               {on && (
-                <span className="absolute right-2 top-2 flex size-6 items-center justify-center rounded-full bg-slate-900 text-white shadow dark:bg-white dark:text-slate-900">
+                <span className="absolute right-2 top-2 flex size-6 items-center justify-center rounded-full bg-emerald-600 text-white shadow">
                   <Check className="size-3.5" />
                 </span>
               )}

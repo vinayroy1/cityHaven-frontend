@@ -187,10 +187,17 @@ export function PanditWizard({ data, onDone, onCreated, mode = "setup" }: { data
     top.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
+  const showErrors = (e: Record<string, string>) => {
+    setErrors(e);
+    const msgs = Object.values(e);
+    toast.error(msgs.length === 1 ? msgs[0] : `${msgs.length} things to fix: ${msgs[0]}…`);
+    setTimeout(() => document.querySelector('[data-field-error="true"]')?.scrollIntoView({ behavior: "smooth", block: "center" }), 80);
+  };
+
   const next = async () => {
     const e = Object.assign({}, ...step.parts.map((p) => stepErrors(p, form)));
     if (Object.keys(e).length) {
-      setErrors(e);
+      showErrors(e);
       return;
     }
     if (!(await persist())) return;
@@ -203,7 +210,7 @@ export function PanditWizard({ data, onDone, onCreated, mode = "setup" }: { data
       const e = Object.assign({}, ...STEPS[i].parts.map((p) => stepErrors(p, form)));
       if (Object.keys(e).length) {
         go(i);
-        setErrors(e);
+        showErrors(e);
         return;
       }
     }
@@ -279,9 +286,9 @@ export function PanditWizard({ data, onDone, onCreated, mode = "setup" }: { data
                         // Keep only services that fit the new kind (vastu shanti puja stays for both).
                         set("services", (form.services ?? []).filter((s) => (v === "VASTU" ? s.startsWith("VASTU") || ["MUHURAT", "KUNDALI"].includes(s) : !s.startsWith("VASTU_") || s === "VASTU_SHANTI")));
                       }}
-                      className={cn("flex items-start gap-3 rounded-2xl border-2 p-3 text-left transition sm:p-4", form.segment === v ? "border-rose-500 bg-rose-50/60 dark:bg-rose-950/30" : "border-slate-200 hover:border-slate-300 dark:border-slate-700")}
+                      className={cn("flex items-start gap-3 rounded-2xl border-2 p-3 text-left transition sm:p-4", form.segment === v ? "border-emerald-600 bg-emerald-50 dark:bg-emerald-950/30" : "border-slate-200 hover:border-slate-300 dark:border-slate-700")}
                     >
-                      <Icon className={cn("mt-0.5 h-5 w-5 shrink-0", form.segment === v ? "text-rose-600" : "text-slate-400")} />
+                      <Icon className={cn("mt-0.5 h-5 w-5 shrink-0", form.segment === v ? "text-emerald-600" : "text-slate-400")} />
                       <span>
                         <span className="block text-sm font-bold text-slate-900 dark:text-white">{l}</span>
                         <span className="block text-xs text-slate-500">{h}</span>
@@ -296,8 +303,8 @@ export function PanditWizard({ data, onDone, onCreated, mode = "setup" }: { data
                   ["INDIVIDUAL", "Individual", "Just me", User],
                   ["TEAM", vastu ? "Firm / team" : "Pandit mandali / team", vastu ? "Several consultants" : "Several pandits & assistants", Users],
                 ] as const).map(([v, l, h, Icon]) => (
-                  <button key={v} type="button" role="radio" aria-checked={form.providerType === v} onClick={() => set("providerType", v)} className={cn("flex flex-col gap-1 rounded-2xl border-2 p-3 text-left transition sm:p-4", form.providerType === v ? "border-rose-500 bg-rose-50/60 dark:bg-rose-950/30" : "border-slate-200 hover:border-slate-300 dark:border-slate-700")}>
-                    <Icon className={cn("h-5 w-5", form.providerType === v ? "text-rose-600" : "text-slate-400")} />
+                  <button key={v} type="button" role="radio" aria-checked={form.providerType === v} onClick={() => set("providerType", v)} className={cn("flex flex-col gap-1 rounded-2xl border-2 p-3 text-left transition sm:p-4", form.providerType === v ? "border-emerald-600 bg-emerald-50 dark:bg-emerald-950/30" : "border-slate-200 hover:border-slate-300 dark:border-slate-700")}>
+                    <Icon className={cn("h-5 w-5", form.providerType === v ? "text-emerald-600" : "text-slate-400")} />
                     <span className="text-sm font-bold text-slate-900 dark:text-white">{l}</span>
                     <span className="text-xs text-slate-500">{h}</span>
                   </button>
@@ -406,9 +413,9 @@ export function PanditWizard({ data, onDone, onCreated, mode = "setup" }: { data
                   {(form.serviceCities ?? []).length > 0 && (
                     <div className="flex flex-wrap gap-1.5">
                       {(form.serviceCities ?? []).map((c) => (
-                        <span key={c} className="inline-flex items-center gap-1 rounded-full bg-rose-50 py-1 pl-3 pr-1.5 text-sm font-medium text-rose-700 dark:bg-rose-950/50 dark:text-rose-200">
+                        <span key={c} className="inline-flex items-center gap-1 rounded-full bg-emerald-50 py-1 pl-3 pr-1.5 text-sm font-medium text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200">
                           {c}
-                          <button type="button" aria-label={`Remove ${c}`} onClick={() => set("serviceCities", (form.serviceCities ?? []).filter((x) => x !== c))} className="rounded-full p-0.5 hover:bg-rose-100 dark:hover:bg-rose-900">
+                          <button type="button" aria-label={`Remove ${c}`} onClick={() => set("serviceCities", (form.serviceCities ?? []).filter((x) => x !== c))} className="rounded-full p-0.5 hover:bg-emerald-100 dark:hover:bg-emerald-900">
                             <X className="h-3.5 w-3.5" />
                           </button>
                         </span>
@@ -430,7 +437,7 @@ export function PanditWizard({ data, onDone, onCreated, mode = "setup" }: { data
                 </div>
               </Field>
               <label className="flex items-start gap-3 rounded-2xl border border-slate-200 p-3 dark:border-slate-700">
-                <input type="checkbox" className="mt-1 h-4 w-4 accent-rose-600" checked={!!form.travelsOutstation} onChange={(e) => set("travelsOutstation", e.target.checked)} />
+                <input type="checkbox" className="mt-1 h-4 w-4 accent-emerald-600" checked={!!form.travelsOutstation} onChange={(e) => set("travelsOutstation", e.target.checked)} />
                 <span>
                   <span className="block text-sm font-bold text-slate-900 dark:text-white">I travel outstation</span>
                   <span className="block text-xs text-slate-500">For weddings, kathas or site visits in other cities (travel charged extra).</span>
@@ -450,13 +457,13 @@ export function PanditWizard({ data, onDone, onCreated, mode = "setup" }: { data
                         {ALL_SERVICE_OPTIONS.filter((o) => o.group === g.key).map((o) => {
                           const on = (form.services ?? []).includes(o.value);
                           return (
-                            <button key={o.value} type="button" aria-pressed={on} onClick={() => toggleService(o.value)} className={cn("flex items-start gap-3 rounded-2xl border-2 p-3 text-left transition", on ? "border-rose-500 bg-rose-50/60 dark:bg-rose-950/30" : "border-slate-200 hover:border-slate-300 dark:border-slate-700")}>
+                            <button key={o.value} type="button" aria-pressed={on} onClick={() => toggleService(o.value)} className={cn("flex items-start gap-3 rounded-2xl border-2 p-3 text-left transition", on ? "border-emerald-600 bg-emerald-50 dark:bg-emerald-950/30" : "border-slate-200 hover:border-slate-300 dark:border-slate-700")}>
                               <span className="text-xl" aria-hidden>{o.icon}</span>
                               <span className="min-w-0">
                                 <span className="block text-sm font-bold text-slate-900 dark:text-white">{o.label}</span>
                                 <span className="block text-xs text-slate-500">{o.hint}</span>
                               </span>
-                              {on && <CheckCircle2 className="ml-auto h-5 w-5 shrink-0 text-rose-600" />}
+                              {on && <CheckCircle2 className="ml-auto h-5 w-5 shrink-0 text-emerald-600" />}
                             </button>
                           );
                         })}
@@ -486,7 +493,7 @@ export function PanditWizard({ data, onDone, onCreated, mode = "setup" }: { data
                     <ChipMulti options={CONSULT_MODE_OPTIONS.filter((o) => o.value !== "PLAN_REVIEW")} value={(form.consultModes ?? []) as ConsultMode[]} onChange={(v) => set("consultModes", v)} />
                   </Field>
                   <label className="flex items-start gap-3 rounded-2xl border border-slate-200 p-3 dark:border-slate-700">
-                    <input type="checkbox" className="mt-1 h-4 w-4 accent-rose-600" checked={!!form.samagriArranged} onChange={(e) => set("samagriArranged", e.target.checked)} />
+                    <input type="checkbox" className="mt-1 h-4 w-4 accent-emerald-600" checked={!!form.samagriArranged} onChange={(e) => set("samagriArranged", e.target.checked)} />
                     <span>
                       <span className="block text-sm font-bold text-slate-900 dark:text-white">I can arrange the samagri</span>
                       <span className="block text-xs text-slate-500">Puja material brought by you, charged separately or included in dakshina.</span>
@@ -529,7 +536,7 @@ export function PanditWizard({ data, onDone, onCreated, mode = "setup" }: { data
                           </Field>
                           {!vastu && (
                             <label className="col-span-2 flex h-11 items-center gap-2 text-xs font-semibold text-slate-600 sm:col-span-1 dark:text-slate-300">
-                              <input type="checkbox" className="h-4 w-4 accent-rose-600" checked={!!r?.samagriIncluded} onChange={(e) => setRate(s, { samagriIncluded: e.target.checked })} /> Samagri included
+                              <input type="checkbox" className="h-4 w-4 accent-emerald-600" checked={!!r?.samagriIncluded} onChange={(e) => setRate(s, { samagriIncluded: e.target.checked })} /> Samagri included
                             </label>
                           )}
                         </div>
@@ -538,7 +545,7 @@ export function PanditWizard({ data, onDone, onCreated, mode = "setup" }: { data
                   })}
                 </ul>
               )}
-              {errors.rateCard && <p className="text-xs font-medium text-rose-600" role="alert">{errors.rateCard}</p>}
+              {errors.rateCard && <p className="text-sm font-semibold text-rose-600" role="alert">{errors.rateCard}</p>}
               <p className="text-xs text-slate-500">Services without a fee show as &quot;on request&quot;. Your lowest fee is shown on your card.</p>
             </>
           )}
@@ -573,7 +580,7 @@ export function PanditWizard({ data, onDone, onCreated, mode = "setup" }: { data
                 </Field>
               </div>
               <label className="flex items-start gap-3">
-                <input type="checkbox" className="mt-1 h-4 w-4 accent-rose-600" checked={!!form.showPhone} onChange={(e) => set("showPhone", e.target.checked)} />
+                <input type="checkbox" className="mt-1 h-4 w-4 accent-emerald-600" checked={!!form.showPhone} onChange={(e) => set("showPhone", e.target.checked)} />
                 <span className="text-sm text-slate-700 dark:text-slate-300">
                   Let signed-in visitors see my number
                   <span className="block text-xs text-slate-500">Off: people reach you only through enquiries.</span>

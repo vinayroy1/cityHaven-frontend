@@ -7,6 +7,7 @@ import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
+  AlertTriangle,
   ArrowRight,
   Building2,
   Camera,
@@ -25,6 +26,8 @@ import {
   X,
   Zap,
 } from "lucide-react";
+import { cn } from "@/components/ui/utils";
+import { missingRing } from "@/components/propertyListing/showMissing";
 import { HeaderNav } from "@/app/homePage/components/HeaderNav";
 import { BackButton } from "@/components/common/BackButton";
 import { PageBreadcrumbs } from "@/components/common/PageBreadcrumbs";
@@ -143,6 +146,7 @@ export function AdvisorProfileEditor({
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hydratedAdvisorIdRef = useRef<string | null>(null);
   const [profile, setProfile] = useState<AgentProfileData>(BLANK_PROFILE);
+  const [triedSave, setTriedSave] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<"profile" | "boost">("profile");
   const [isProcessingPhoto, setIsProcessingPhoto] = useState(false);
@@ -302,17 +306,39 @@ export function AdvisorProfileEditor({
   };
 
   // Persist the profile to the backend (create on first save, update afterwards).
+  /** Every missing field at once, so the user fixes them in one pass. */
+  const profileGaps = (): { id: string; msg: string }[] => {
+    const g: { id: string; msg: string }[] = [];
+    if (!profile.name?.trim()) g.push({ id: "name", msg: "Enter your full name" });
+    if (!profile.role?.trim()) g.push({ id: "role", msg: "Enter your designation" });
+    if (!profile.agency?.trim()) g.push({ id: "agency", msg: "Enter your agency or firm" });
+    if (!profile.phone?.trim()) g.push({ id: "phone", msg: "Enter your phone number" });
+    if (profile.reraRegistered && !profile.reraId?.trim()) g.push({ id: "rera", msg: "Enter your RERA number, or choose No" });
+    if (!profile.city?.trim()) g.push({ id: "city", msg: "Choose your primary city" });
+    if (!serverAdvisor?.id && (profile.area?.trim().length ?? 0) < 2) g.push({ id: "area", msg: "Add at least one locality you cover" });
+    if (!profile.experienceYears) g.push({ id: "experience", msg: "Enter your years of experience" });
+    if (!profile.bio?.trim()) g.push({ id: "bio", msg: "Write a short introduction" });
+    return g;
+  };
+  const gapMsg = triedSave ? new Map(profileGaps().map((x) => [x.id, x.msg] as [string, string])) : new Map<string, string>();
+  const gapBox = (id: string, base: string) => ({
+    className: cn(base, "rounded-xl", gapMsg.has(id) && missingRing),
+    "data-field-error": gapMsg.has(id) ? "true" : undefined,
+  });
+  const gapNote = (id: string) =>
+    gapMsg.has(id) ? (
+      <span className="flex items-center gap-1 text-sm font-semibold text-rose-600 dark:text-rose-400" role="alert">
+        <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden /> {gapMsg.get(id)}
+      </span>
+    ) : null;
+
   const persistRemote = async (): Promise<boolean> => {
-    if (!profile.city?.trim()) {
-      showToast("Please choose your primary city.");
-      return false;
-    }
-    if (!serverAdvisor?.id && (profile.area?.trim().length ?? 0) < 2) {
-      showToast("Please add at least one locality you cover.");
-      return false;
-    }
-    if (profile.reraRegistered && !profile.reraId?.trim()) {
-      showToast("Please enter your RERA registration number, or choose No.");
+    const gaps = profileGaps();
+    setTriedSave(true);
+    if (gaps.length) {
+      funnel.error({ fields: gaps.map((x) => x.id), message: gaps[0].msg });
+      showToast(gaps.length === 1 ? gaps[0].msg : `${gaps.length} things to fix: ${gaps[0].msg}…`);
+      setTimeout(() => document.querySelector('[data-field-error="true"]')?.scrollIntoView({ behavior: "smooth", block: "center" }), 80);
       return false;
     }
     const isHttpUrl = (v?: string) => !!v && /^https?:\/\//i.test(v);
@@ -364,11 +390,6 @@ export function AdvisorProfileEditor({
 
   const handleSubmitVerification = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!profile.name?.trim()) {
-      funnel.error({ fields: ["name"], message: "Please enter your Full Name." });
-      showToast("Please enter your Full Name.");
-      return;
-    }
     // Save pending edits first so they are not lost on submit.
     saveAgentProfile(profile);
     if (!(await persistRemote())) return;
@@ -556,7 +577,7 @@ export function AdvisorProfileEditor({
 
         {activeTab === "profile" && (
           <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
-            <form id="advisor-profile-form" onSubmit={handleSubmitVerification} className="order-2 min-w-0 space-y-5 lg:order-1">
+            <form id="advisor-profile-form" onSubmit={handleSubmitVerification} noValidate className="order-2 min-w-0 space-y-5 lg:order-1">
               {/* Section 1 */}
               <section className={sectionCard + " space-y-5"}>
                 <SectionHeader
@@ -621,7 +642,7 @@ export function AdvisorProfileEditor({
                             handleFieldChange("avatar", s.url);
                             showToast(`Selected sample photo #${idx + 1}`);
                           }}
-                          className={`h-9 w-9 overflow-hidden rounded-full ring-2 transition ${profile.avatar === s.url ? "ring-rose-500" : "ring-transparent hover:ring-rose-300"}`}
+                          className={`h-9 w-9 overflow-hidden rounded-full ring-2 transition ${profile.avatar === s.url ? "ring-emerald-500" : "ring-transparent hover:ring-rose-300"}`}
                         >
                           <img src={s.url.replace("w=600", "w=80")} alt={s.label} className="h-full w-full object-cover" />
                         </button>
@@ -631,27 +652,31 @@ export function AdvisorProfileEditor({
                 </div>
 
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <label className="block space-y-1.5">
+                  <label {...gapBox("name", "block space-y-1.5")}>
                     <span className={fieldLabel}>Full name *</span>
                     <input type="text" required value={profile.name} onChange={(e) => handleFieldChange("name", e.target.value)} className={inputBase} placeholder="e.g. Aarav Kapoor" />
+                  {gapNote("name")}
                   </label>
-                  <label className="block space-y-1.5">
+                  <label {...gapBox("role", "block space-y-1.5")}>
                     <span className={fieldLabel}>Designation / role *</span>
                     <input type="text" required value={profile.role} onChange={(e) => handleFieldChange("role", e.target.value)} className={inputBase} placeholder="e.g. Senior Property Advisor" />
+                  {gapNote("role")}
                   </label>
-                  <label className="block space-y-1.5">
+                  <label {...gapBox("agency", "block space-y-1.5")}>
                     <span className={fieldLabel}>Agency / brokerage firm *</span>
                     <span className="relative block">
                       <Building2 className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                       <input type="text" required value={profile.agency} onChange={(e) => handleFieldChange("agency", e.target.value)} className={inputBase + " pl-10"} placeholder="e.g. Urban Nest Realty" />
                     </span>
+                  {gapNote("agency")}
                   </label>
-                  <label className="block space-y-1.5">
+                  <label {...gapBox("phone", "block space-y-1.5")}>
                     <span className={fieldLabel}>Phone (WhatsApp for site visits) *</span>
                     <span className="relative block">
                       <Phone className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                       <input type="tel" required value={profile.phone} onChange={(e) => handleFieldChange("phone", e.target.value)} className={inputBase + " pl-10"} placeholder={phoneExample} />
                     </span>
+                  {gapNote("phone")}
                   </label>
                   <div className="space-y-2 sm:col-span-2">
                     <p className={fieldLabel}>Are you RERA registered? *</p>
@@ -674,9 +699,10 @@ export function AdvisorProfileEditor({
                     </div>
                     <p className={helpText}>Buyers see a &quot;RERA registered&quot; tag on your profile only if you choose yes.</p>
                     {profile.reraRegistered && (
-                      <label className="block space-y-1.5 pt-1">
+                      <label {...gapBox("rera", "block space-y-1.5 pt-1")}>
                         <span className={fieldLabel}>RERA registration number *</span>
                         <input type="text" required value={profile.reraId} onChange={(e) => handleFieldChange("reraId", e.target.value)} className={inputBase} placeholder="e.g. HRERA-PKL-REA-123-2024" />
+                      {gapNote("rera")}
                       </label>
                     )}
                   </div>
@@ -692,7 +718,7 @@ export function AdvisorProfileEditor({
                   title="Where you work"
                   desc="Your city and the localities where you take buyers on site visits."
                 />
-                <div className="space-y-1.5">
+                <div {...gapBox("city", "space-y-1.5")}>
                   <p className={fieldLabel}>Primary city *</p>
                   <CitySelectorDropdown
                     selectedCityName={profile.city}
@@ -702,8 +728,9 @@ export function AdvisorProfileEditor({
                     }}
                     className="w-full [&>button]:h-11 [&>button]:w-full [&>button]:justify-between [&>button]:rounded-xl [&>button]:bg-white [&>button]:text-sm dark:[&>button]:border-slate-700 dark:[&>button]:bg-slate-950 [&_span]:max-w-none"
                   />
+                  {gapNote("city")}
                 </div>
-                <div className="space-y-1.5">
+                <div {...gapBox("area", "space-y-1.5")}>
                   <p className={fieldLabel}>Localities you cover *</p>
                   <AdvisorLocalitySelector
                     cityName={profile.city}
@@ -712,9 +739,10 @@ export function AdvisorProfileEditor({
                     onRemoveLocality={handleRemoveArea}
                     onClearAll={handleClearAllAreas}
                   />
+                  {gapNote("area")}
                 </div>
                 <div className="grid gap-5 border-t border-slate-100 pt-5 sm:grid-cols-[200px_minmax(0,1fr)] dark:border-slate-800">
-                  <label className="block space-y-1.5">
+                  <label {...gapBox("experience", "block space-y-1.5")}>
                     <span className={fieldLabel}>Experience *</span>
                     <span className="relative block">
                       <input
@@ -732,6 +760,7 @@ export function AdvisorProfileEditor({
                       />
                       <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-400">years</span>
                     </span>
+                  {gapNote("experience")}
                   </label>
                   <div className="space-y-1.5">
                     <p className={fieldLabel}>Languages you speak</p>
@@ -772,11 +801,11 @@ export function AdvisorProfileEditor({
                           onClick={() => toggleService(srv)}
                           className={`flex min-h-12 items-center gap-3 rounded-xl border px-3.5 py-3 text-left text-sm font-medium transition ${
                             on
-                              ? "border-rose-400 bg-rose-50/70 text-rose-950 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-100"
+                              ? "border-emerald-600 bg-emerald-50 text-emerald-950 dark:border-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-100"
                               : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
                           }`}
                         >
-                          <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${on ? "border-rose-600 bg-rose-600 text-white" : "border-slate-300 dark:border-slate-600"}`}>
+                          <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${on ? "border-emerald-600 bg-emerald-600 text-white" : "border-slate-300 dark:border-slate-600"}`}>
                             {on && <CheckCircle2 className="h-4 w-4" />}
                           </span>
                           <span>{srv}</span>
@@ -785,7 +814,7 @@ export function AdvisorProfileEditor({
                     })}
                   </div>
                 </div>
-                <label className="block space-y-1.5">
+                <label {...gapBox("bio", "block space-y-1.5")}>
                   <span className="flex items-baseline justify-between gap-2">
                     <span className={fieldLabel}>About you *</span>
                     <span className={helpText}>{profile.bio?.length ?? 0} characters</span>
@@ -799,6 +828,7 @@ export function AdvisorProfileEditor({
                     placeholder="Your background, the deals you've handled, and how you help on site visits…"
                   />
                   <span className={helpText}>Aim for 2–4 sentences. Mention localities and the kind of buyers you help.</span>
+                {gapNote("bio")}
                 </label>
               </section>
 

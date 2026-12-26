@@ -229,10 +229,18 @@ export function ConstructionWizard({ data, onDone, onCreated, mode = "setup" }: 
     top.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
+  /** Marks every problem on the page (red outline + note per field), says how many, and scrolls to the first. */
+  const showErrors = (e: Record<string, string>) => {
+    setErrors(e);
+    const n = Object.keys(e).length;
+    toast.error(n === 1 ? Object.values(e)[0] : `${n} things to fix: ${Object.values(e)[0]}…`);
+    setTimeout(() => document.querySelector('[data-field-error="true"]')?.scrollIntoView({ behavior: "smooth", block: "center" }), 80);
+  };
+
   const next = async () => {
     const e = Object.assign({}, ...step.parts.map((p) => stepErrors(p, form)));
     if (Object.keys(e).length) {
-      setErrors(e);
+      showErrors(e);
       return;
     }
     // Logged out: keep going without saving; everything is saved at publish, after sign-up.
@@ -252,7 +260,7 @@ export function ConstructionWizard({ data, onDone, onCreated, mode = "setup" }: 
       const e = Object.assign({}, ...steps[i].parts.map((p) => stepErrors(p, form)));
       if (Object.keys(e).length) {
         go(i);
-        setErrors(e);
+        showErrors(e);
         return;
       }
     }
@@ -324,10 +332,10 @@ export function ConstructionWizard({ data, onDone, onCreated, mode = "setup" }: 
                       }}
                       className={cn(
                         "flex items-start gap-3 rounded-2xl border-2 p-3 text-left transition sm:p-4",
-                        form.segment === v ? "border-rose-500 bg-rose-50/60 dark:bg-rose-950/30" : "border-slate-200 hover:border-slate-300 dark:border-slate-700",
+                        form.segment === v ? "border-emerald-600 bg-emerald-50/60 dark:bg-emerald-950/30" : "border-slate-200 hover:border-slate-300 dark:border-slate-700",
                       )}
                     >
-                      <Icon className={cn("mt-0.5 h-5 w-5 shrink-0", form.segment === v ? "text-rose-600" : "text-slate-400")} />
+                      <Icon className={cn("mt-0.5 h-5 w-5 shrink-0", form.segment === v ? "text-emerald-600" : "text-slate-400")} />
                       <span>
                         <span className="block text-sm font-bold text-slate-900 dark:text-white">{l}</span>
                         <span className="block text-xs text-slate-500">{h}</span>
@@ -349,10 +357,10 @@ export function ConstructionWizard({ data, onDone, onCreated, mode = "setup" }: 
                     onClick={() => set("providerType", v)}
                     className={cn(
                       "flex flex-col gap-1 rounded-2xl border-2 p-3 text-left transition sm:p-4",
-                      form.providerType === v ? "border-rose-500 bg-rose-50/60 dark:bg-rose-950/30" : "border-slate-200 hover:border-slate-300 dark:border-slate-700",
+                      form.providerType === v ? "border-emerald-600 bg-emerald-50/60 dark:bg-emerald-950/30" : "border-slate-200 hover:border-slate-300 dark:border-slate-700",
                     )}
                   >
-                    <Icon className={cn("h-5 w-5", form.providerType === v ? "text-rose-600" : "text-slate-400")} />
+                    <Icon className={cn("h-5 w-5", form.providerType === v ? "text-emerald-600" : "text-slate-400")} />
                     <span className="text-sm font-bold text-slate-900 dark:text-white">{l}</span>
                     <span className="text-xs text-slate-500">{h}</span>
                   </button>
@@ -447,9 +455,9 @@ export function ConstructionWizard({ data, onDone, onCreated, mode = "setup" }: 
                   {(form.serviceCities ?? []).length > 0 && (
                     <div className="flex flex-wrap gap-1.5">
                       {(form.serviceCities ?? []).map((c) => (
-                        <span key={c} className="inline-flex items-center gap-1 rounded-full bg-rose-50 py-1 pl-3 pr-1.5 text-sm font-medium text-rose-700 dark:bg-rose-950/50 dark:text-rose-200">
+                        <span key={c} className="inline-flex items-center gap-1 rounded-full bg-emerald-50 py-1 pl-3 pr-1.5 text-sm font-medium text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200">
                           {c}
-                          <button type="button" aria-label={`Remove ${c}`} onClick={() => set("serviceCities", (form.serviceCities ?? []).filter((x) => x !== c))} className="rounded-full p-0.5 hover:bg-rose-100 dark:hover:bg-rose-900">
+                          <button type="button" aria-label={`Remove ${c}`} onClick={() => set("serviceCities", (form.serviceCities ?? []).filter((x) => x !== c))} className="rounded-full p-0.5 hover:bg-emerald-100 dark:hover:bg-emerald-900">
                             <X className="h-3.5 w-3.5" />
                           </button>
                         </span>
@@ -487,7 +495,7 @@ export function ConstructionWizard({ data, onDone, onCreated, mode = "setup" }: 
                         onClick={() => set("sectors", on ? (form.sectors ?? []).filter((x) => x !== o.value) : [...(form.sectors ?? []), o.value])}
                         className={cn(
                           "flex items-start gap-3 rounded-2xl border-2 p-3 text-left transition",
-                          on ? "border-rose-500 bg-rose-50/60 dark:bg-rose-950/30" : "border-slate-200 hover:border-slate-300 dark:border-slate-700",
+                          on ? "border-emerald-600 bg-emerald-50/60 dark:bg-emerald-950/30" : "border-slate-200 hover:border-slate-300 dark:border-slate-700",
                         )}
                       >
                         <span className="text-xl" aria-hidden>{o.icon}</span>
@@ -495,7 +503,7 @@ export function ConstructionWizard({ data, onDone, onCreated, mode = "setup" }: 
                           <span className="block text-sm font-bold text-slate-900 dark:text-white">{o.label}</span>
                           <span className="block text-xs text-slate-500">{o.hint}</span>
                         </span>
-                        {on && <CheckCircle2 className="ml-auto h-5 w-5 shrink-0 text-rose-600" />}
+                        {on && <CheckCircle2 className="ml-auto h-5 w-5 shrink-0 text-emerald-600" />}
                       </button>
                     );
                   })}
@@ -527,7 +535,7 @@ export function ConstructionWizard({ data, onDone, onCreated, mode = "setup" }: 
                         onClick={() => set("services", on ? (form.services ?? []).filter((x) => x !== o.value) : [...(form.services ?? []), o.value])}
                         className={cn(
                           "flex items-start gap-3 rounded-2xl border-2 p-3 text-left transition",
-                          on ? "border-rose-500 bg-rose-50/60 dark:bg-rose-950/30" : "border-slate-200 hover:border-slate-300 dark:border-slate-700",
+                          on ? "border-emerald-600 bg-emerald-50/60 dark:bg-emerald-950/30" : "border-slate-200 hover:border-slate-300 dark:border-slate-700",
                         )}
                       >
                         <span className="text-xl" aria-hidden>{o.icon}</span>
@@ -535,7 +543,7 @@ export function ConstructionWizard({ data, onDone, onCreated, mode = "setup" }: 
                           <span className="block text-sm font-bold text-slate-900 dark:text-white">{o.label}</span>
                           <span className="block text-xs text-slate-500">{o.hint}</span>
                         </span>
-                        {on && <CheckCircle2 className="ml-auto h-5 w-5 shrink-0 text-rose-600" />}
+                        {on && <CheckCircle2 className="ml-auto h-5 w-5 shrink-0 text-emerald-600" />}
                       </button>
                     );
                   })}
@@ -610,7 +618,7 @@ export function ConstructionWizard({ data, onDone, onCreated, mode = "setup" }: 
           {has("pricing") && !infra && (
             <>
               <label className="flex items-start gap-3 rounded-2xl border border-slate-200 p-3 dark:border-slate-700">
-                <input type="checkbox" className="mt-1 h-4 w-4 accent-rose-600" checked={!!form.quoteOnly} onChange={(e) => set("quoteOnly", e.target.checked)} />
+                <input type="checkbox" className="mt-1 h-4 w-4 accent-emerald-600" checked={!!form.quoteOnly} onChange={(e) => set("quoteOnly", e.target.checked)} />
                 <span>
                   <span className="block text-sm font-bold text-slate-900 dark:text-white">Price on request</span>
                   <span className="block text-xs text-slate-500">Don&apos;t show rates; customers ask for a quote. Listings with rates usually get more enquiries.</span>
@@ -657,7 +665,7 @@ export function ConstructionWizard({ data, onDone, onCreated, mode = "setup" }: 
                       <Plus className="h-4 w-4" /> Add package
                     </button>
                   )}
-                  {errors.packages && <p className="text-xs font-medium text-rose-600" role="alert">{errors.packages}</p>}
+                  {errors.packages && <p className="text-sm font-semibold text-rose-600" role="alert">{errors.packages}</p>}
                   <p className="text-xs text-slate-500">
                     Packages without a rate are not shown.
                     {/* Market guidance is for India only. */}
@@ -727,7 +735,7 @@ export function ConstructionWizard({ data, onDone, onCreated, mode = "setup" }: 
                 </Field>
               </div>
               <label className="flex items-start gap-3">
-                <input type="checkbox" className="mt-1 h-4 w-4 accent-rose-600" checked={!!form.showPhone} onChange={(e) => set("showPhone", e.target.checked)} />
+                <input type="checkbox" className="mt-1 h-4 w-4 accent-emerald-600" checked={!!form.showPhone} onChange={(e) => set("showPhone", e.target.checked)} />
                 <span className="text-sm text-slate-700 dark:text-slate-300">
                   {infra ? "Let signed-in visitors see my number" : "Let signed-in customers see my number"}
                   <span className="block text-xs text-slate-500">Off: customers reach you only through quote requests.</span>

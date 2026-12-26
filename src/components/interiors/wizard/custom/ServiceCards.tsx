@@ -76,7 +76,7 @@ export default function ServiceCards({ values, form, props }: CustomStepProps<In
               className={cn(
                 "relative flex min-h-28 flex-col items-start gap-2 rounded-2xl border-2 p-3.5 text-left transition sm:p-4",
                 on
-                  ? "border-slate-900 bg-slate-50 shadow-sm dark:border-white dark:bg-slate-800"
+                  ? "border-emerald-600 bg-emerald-50/60 shadow-sm dark:bg-emerald-950/20"
                   : "border-slate-200 bg-white hover:border-slate-400 dark:border-slate-700 dark:bg-slate-900",
                 focus === o.value && "ring-4 ring-slate-900/10",
               )}
@@ -84,7 +84,7 @@ export default function ServiceCards({ values, form, props }: CustomStepProps<In
               <Icon className="size-6 text-slate-700 dark:text-slate-200" aria-hidden />
               <span className="text-sm font-semibold leading-snug text-slate-900 dark:text-white">{o.label}</span>
               {on && (
-                <span className="absolute right-3 top-3 flex size-5 items-center justify-center rounded-full bg-slate-900 text-white dark:bg-white dark:text-slate-900">
+                <span className="absolute right-3 top-3 flex size-5 items-center justify-center rounded-full bg-emerald-600 text-white">
                   <Check className="size-3" />
                 </span>
               )}
@@ -92,7 +92,7 @@ export default function ServiceCards({ values, form, props }: CustomStepProps<In
           );
         })}
       </div>
-      {err("services.servicesOffered") && <p className="text-xs font-medium text-rose-600">{err("services.servicesOffered")}</p>}
+      {err("services.servicesOffered") && <p className="text-sm font-semibold text-rose-600">{err("services.servicesOffered")}</p>}
 
       {selected.length > 0 && (
         <div className="space-y-5 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 dark:border-slate-700 dark:bg-slate-900" aria-live="polite">

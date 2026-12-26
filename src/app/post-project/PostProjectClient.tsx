@@ -26,6 +26,9 @@ import {
   Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
+import { AlertTriangle } from "lucide-react";
+import { cn } from "@/components/ui/utils";
+import { missingRing } from "@/components/propertyListing/showMissing";
 import { HeaderNav } from "@/app/homePage/components/HeaderNav";
 import indiaCitiesData from "@/data/india-cities-by-state.json";
 import { COUNTRY_LIST, getCountry, getCountryProfile } from "@/config/countries";
@@ -50,6 +53,24 @@ import { prefillCountryCode, type ListingPlacePrefill } from "@/lib/listingPlace
 
 
 const PROJECT_DRAFT_KEY = "awasio.projectDraft.v1";
+
+type Gap = { id: string; msg: string };
+const GapsCtx = React.createContext<Map<string, string>>(new Map());
+
+/** A field box: red outline and a note under it while it is a shown gap. */
+function Box({ id, className, children }: { id: string; className?: string; children: React.ReactNode }) {
+  const msg = React.useContext(GapsCtx).get(id);
+  return (
+    <div className={cn(className, "rounded-xl", msg && missingRing)} data-field-error={msg ? "true" : undefined}>
+      {children}
+      {msg && (
+        <p className="mt-1.5 flex items-center gap-1 text-sm font-semibold text-rose-600 dark:text-rose-400" role="alert">
+          <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden /> {msg}
+        </p>
+      )}
+    </div>
+  );
+}
 
 const POPULAR_CITY_LOCALITIES: Record<string, string[]> = {
   noida: [
@@ -189,6 +210,7 @@ export default function PostProjectClient({ prefill }: { prefill?: ListingPlaceP
   const [createProject, { isLoading: isPublishing }] = useCreateProjectMutation();
   // 2 pages: 1 = identity & location + sales contact, 2 = configurations & price + amenities & media (publish).
   const [currentStep, setCurrentStep] = useState<1 | 2>(1);
+  const [triedPages, setTriedPages] = useState<(1 | 2)[]>([]);
   const funnel = useListingFunnel("project", { steps: PROJECT_FUNNEL_STEPS, stepIndex: currentStep - 1 });
   /** Which form sections (the old 4 steps) the current page shows. */
   const showSection = (n: 1 | 2 | 3 | 4) => (currentStep === 1 ? n === 1 || n === 4 : n === 2 || n === 3);
@@ -447,47 +469,56 @@ export default function PostProjectClient({ prefill }: { prefill?: ListingPlaceP
     return formatMoneyShort(Number(num) || 0, country.code);
   }
 
+  /** Every gap on a page at once, so the user sees them all instead of one toast per Continue. */
+  function pageGaps(page: 1 | 2): Gap[] {
+    const g: Gap[] = [];
+    if (page === 1) {
+      if (!name.trim()) g.push({ id: "name", msg: "Enter the project name" });
+      if (!developerName.trim()) g.push({ id: "developer", msg: "Enter the developer / builder name" });
+      if (country.hasRera && !reraId.trim()) g.push({ id: "rera", msg: "Enter the RERA registration number" });
+      if (!possessionDate.trim()) g.push({ id: "possession", msg: "Enter possession (e.g. December 2026 or Ready)" });
+      if (!city.trim()) g.push({ id: "city", msg: "Select a city" });
+      if (!locality.trim()) g.push({ id: "locality", msg: "Enter the locality or sector" });
+      if (place.postalRequired && !pincode.trim()) g.push({ id: "pincode", msg: `Enter the project ${place.postalLabel.toLowerCase()}` });
+      if (!salesPhone.trim()) g.push({ id: "phone", msg: "Enter the sales desk phone number" });
+      if (extraSalesPhones.some((p) => p.trim() && p.replace(/\D/g, "").length < 8)) g.push({ id: "extra", msg: "Each extra sales number needs at least 8 digits" });
+    } else {
+      if (configurations.length === 0) g.push({ id: "configs", msg: "Add at least one configuration" });
+      else if (configurations.some((item) => item.carpetArea <= 0 || item.bathrooms <= 0 || item.priceMin <= 0))
+        g.push({ id: "configs", msg: "Enter carpet area, bathrooms and price for every configuration" });
+      if (images.length === 0) g.push({ id: "photos", msg: "Upload at least one project photo or render" });
+      else if (images.some((url) => !url.startsWith("http") && !isStagedUrl(url))) g.push({ id: "photos", msg: "Wait for all project photos to finish uploading" });
+      else if (brochureFile && !brochureFile.uploadedToR2) g.push({ id: "photos", msg: "Retry the brochure upload before publishing" });
+    }
+    return g;
+  }
+
+  /** Mark the gaps, toast the count and scroll to the first. Returns true when the page is complete. */
+  function checkPage(page: 1 | 2) {
+    const g = pageGaps(page);
+    setTriedPages((t) => (t.includes(page) ? t : [...t, page]));
+    if (!g.length) return true;
+    toast.error(g.length === 1 ? g[0].msg : `${g.length} things to fix: ${g[0].msg}…`);
+    setTimeout(() => document.querySelector('[data-field-error="true"]')?.scrollIntoView({ behavior: "smooth", block: "center" }), 80);
+    return false;
+  }
+
   function handleNext() {
     if (currentStep === 1) {
-      if (!name.trim()) return toast.error("Please enter project name");
-      if (!developerName.trim()) return toast.error("Please enter developer / builder name");
-      if (country.hasRera && !reraId.trim()) return toast.error("Please enter RERA registration number");
-      if (!possessionDate.trim()) return toast.error("Please enter possession timeline (e.g. December 2026 or Ready)");
-      if (!city.trim()) return toast.error("Please select a city");
-      if (!locality.trim()) return toast.error("Please enter locality or sector");
-      if (place.postalRequired && !pincode.trim()) return toast.error(`Please enter the project ${place.postalLabel.toLowerCase()}`);
-      if (!pageOneContactOk()) return;
+      if (!checkPage(1)) return;
       setCurrentStep(2);
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
   }
 
-  /** Sales contact (on page 1). Shows the problem and returns false when it isn't valid. */
-  function pageOneContactOk() {
-    if (!salesPhone.trim()) {
-      toast.error("Sales desk phone number is required");
-      return false;
-    }
-    if (extraSalesPhones.some((p) => p.trim() && p.replace(/\D/g, "").length < 8)) {
-      toast.error("Each extra sales number needs at least 8 digits");
-      return false;
-    }
-    return true;
-  }
-
   async function handleSubmit() {
-    // Page 1 was checked on "continue"; re-check its contact (e.g. a restored draft), then page 2.
-    if (!pageOneContactOk()) {
+    // Re-check page 1 (e.g. a restored draft), then page 2; every gap is marked at once.
+    if (pageGaps(1).length) {
       setCurrentStep(1);
+      checkPage(1);
       return;
     }
-    if (configurations.length === 0) return toast.error("Add at least one configuration");
-    if (configurations.some((item) => item.carpetArea <= 0 || item.bathrooms <= 0 || item.priceMin <= 0)) {
-      return toast.error("Enter valid carpet area, bathrooms and price for every configuration");
-    }
-    if (images.length === 0) return toast.error("Please upload at least one project photo or render");
-    if (images.some((url) => !url.startsWith("http") && !isStagedUrl(url))) return toast.error("Please wait for all project photos to finish uploading");
-    if (brochureFile && !brochureFile.uploadedToR2) return toast.error("Please retry the brochure upload before publishing");
+    if (!checkPage(2)) return;
     if (!getAuthToken()) {
       saveDraft();
       funnel.loginWall();
@@ -545,7 +576,10 @@ export default function PostProjectClient({ prefill }: { prefill?: ListingPlaceP
     }
   }
 
+  const gapMap = new Map(triedPages.flatMap((pg) => pageGaps(pg)).map((g) => [g.id, g.msg] as [string, string]));
+
   return (
+    <GapsCtx.Provider value={gapMap}>
     <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 flex flex-col transition-colors duration-150">
       <HeaderNav />
 
@@ -638,7 +672,7 @@ export default function PostProjectClient({ prefill }: { prefill?: ListingPlaceP
                     <section className="space-y-4">
                       <h3 className="text-sm font-black text-slate-900 dark:text-white">Project details</h3>
                       <div className="grid gap-4 sm:grid-cols-2">
-                        <div>
+                        <Box id="name">
                           <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Project Name *</label>
                           <input
                             type="text"
@@ -647,8 +681,8 @@ export default function PostProjectClient({ prefill }: { prefill?: ListingPlaceP
                             placeholder="e.g. Godrej Woods"
                             className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:border-rose-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                           />
-                        </div>
-                        <div>
+                        </Box>
+                        <Box id="developer">
                           <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Developer / Builder *</label>
                           <input
                             type="text"
@@ -657,8 +691,8 @@ export default function PostProjectClient({ prefill }: { prefill?: ListingPlaceP
                             placeholder="e.g. Godrej Properties"
                             className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:border-rose-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                           />
-                        </div>
-                        <div>
+                        </Box>
+                        <Box id="rera">
                           <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
                             {country.hasRera ? "RERA Registration Number *" : "Registration / Permit Number (optional)"}
                           </label>
@@ -672,7 +706,7 @@ export default function PostProjectClient({ prefill }: { prefill?: ListingPlaceP
                             />
                             <FileCheck2 className="absolute right-3 top-3 h-4 w-4 text-emerald-600" />
                           </div>
-                        </div>
+                        </Box>
                         <div>
                           <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Construction Status *</label>
                           <SearchableSelect
@@ -689,7 +723,7 @@ export default function PostProjectClient({ prefill }: { prefill?: ListingPlaceP
                         </div>
                       </div>
 
-                      <div>
+                      <Box id="possession">
                         <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Possession *</label>
                         <input
                           type="text"
@@ -706,7 +740,7 @@ export default function PostProjectClient({ prefill }: { prefill?: ListingPlaceP
                               onClick={() => setPossessionDate(preset)}
                               className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
                                 possessionDate === preset
-                                  ? "bg-rose-600 text-white shadow-sm"
+                                  ? "bg-emerald-600 text-white shadow-sm"
                                   : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300"
                               }`}
                             >
@@ -714,7 +748,7 @@ export default function PostProjectClient({ prefill }: { prefill?: ListingPlaceP
                             </button>
                           ))}
                         </div>
-                      </div>
+                      </Box>
 
                       <div className="grid gap-4 grid-cols-3">
                         <div>
@@ -777,7 +811,7 @@ export default function PostProjectClient({ prefill }: { prefill?: ListingPlaceP
                             searchPlaceholder={`Search ${country.regionLabel}...`}
                           />
                         </div>
-                        <div>
+                        <Box id="city">
                           <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">City *</label>
                           <SearchableSelect
                             value={city}
@@ -789,11 +823,11 @@ export default function PostProjectClient({ prefill }: { prefill?: ListingPlaceP
                             placeholder="Select city..."
                             searchPlaceholder="Search City..."
                           />
-                        </div>
+                        </Box>
                       </div>
 
                       <div className="grid gap-4 sm:grid-cols-3">
-                        <div className="sm:col-span-2">
+                        <Box id="locality" className="sm:col-span-2">
                           <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Locality / Sector *</label>
                           <LocalitySearchDropdown
                             value={locality}
@@ -802,9 +836,9 @@ export default function PostProjectClient({ prefill }: { prefill?: ListingPlaceP
                             popularLocalities={localityOptions}
                             placeholder="e.g. Sector 43, Whitefield"
                           />
-                        </div>
-                        <div>
-                          <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">{country.postalLabel}</label>
+                        </Box>
+                        <Box id="pincode">
+                          <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">{country.postalLabel}{place.postalRequired ? " *" : ""}</label>
                           <input
                             type="text"
                             inputMode={place.postalNumeric ? "numeric" : undefined}
@@ -814,7 +848,7 @@ export default function PostProjectClient({ prefill }: { prefill?: ListingPlaceP
                             placeholder={place.postalExample ? `e.g. ${place.postalExample}` : place.postalRequired ? "" : "optional"}
                             className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:border-rose-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                           />
-                        </div>
+                        </Box>
                       </div>
 
                       <div className="grid gap-4 sm:grid-cols-3">
@@ -922,7 +956,7 @@ export default function PostProjectClient({ prefill }: { prefill?: ListingPlaceP
                         </button>
                       </div>
 
-                      <div className="space-y-3">
+                      <Box id="configs" className="space-y-3">
                         {configurations.map((cfg, idx) => (
                           <div
                             key={cfg.id}
@@ -1006,7 +1040,7 @@ export default function PostProjectClient({ prefill }: { prefill?: ListingPlaceP
                             </div>
                           </div>
                         ))}
-                      </div>
+                      </Box>
                     </div>
                   </div>
                 )}
@@ -1041,14 +1075,14 @@ export default function PostProjectClient({ prefill }: { prefill?: ListingPlaceP
                               onClick={() => toggleAmenity(amenity)}
                               className={`flex items-center gap-2 rounded-xl p-2.5 text-left text-xs font-semibold transition border ${
                                 checked
-                                  ? "border-rose-600 bg-rose-50/70 text-rose-800 dark:border-rose-500 dark:bg-rose-950/40 dark:text-rose-300"
+                                  ? "border-emerald-600 bg-emerald-50 text-emerald-800 dark:border-emerald-500 dark:bg-emerald-950/40 dark:text-emerald-300"
                                   : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 dark:border-slate-800 dark:bg-slate-800 dark:text-slate-300"
                               }`}
                             >
                               <div
                                 className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
                                   checked
-                                    ? "border-rose-600 bg-rose-600 text-white"
+                                    ? "border-emerald-600 bg-emerald-600 text-white"
                                     : "border-slate-300 bg-white dark:border-slate-700 dark:bg-slate-900"
                                 }`}
                               >
@@ -1061,6 +1095,7 @@ export default function PostProjectClient({ prefill }: { prefill?: ListingPlaceP
                       </div>
                     </div>
 
+                    <Box id="photos">
                     <ProjectMediaUpload
                       images={images}
                       onImagesChange={setImages}
@@ -1070,6 +1105,7 @@ export default function PostProjectClient({ prefill }: { prefill?: ListingPlaceP
                         setBrochureUrl(b?.url || "");
                       }}
                     />
+                    </Box>
                   </div>
                 )}
 
@@ -1084,7 +1120,7 @@ export default function PostProjectClient({ prefill }: { prefill?: ListingPlaceP
                     </div>
 
                     <div className="grid gap-4 sm:grid-cols-2">
-                      <div>
+                      <Box id="phone">
                         <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
                           Official Sales Helpline / WhatsApp *
                         </label>
@@ -1095,7 +1131,7 @@ export default function PostProjectClient({ prefill }: { prefill?: ListingPlaceP
                           placeholder={`${country.phoneCode}-${"X".repeat(country.phoneDigits)}`}
                           className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:border-rose-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                         />
-                      </div>
+                      </Box>
 
                       <div>
                         <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
@@ -1112,7 +1148,7 @@ export default function PostProjectClient({ prefill }: { prefill?: ListingPlaceP
                     </div>
 
                     {/* Extra sales numbers (site office, NRI desk, channel partner ...): up to 5 */}
-                    <div>
+                    <Box id="extra">
                       <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
                         More Sales Numbers <span className="font-medium text-slate-400">(optional, up to 5)</span>
                       </label>
@@ -1147,7 +1183,7 @@ export default function PostProjectClient({ prefill }: { prefill?: ListingPlaceP
                           </button>
                         )}
                       </div>
-                    </div>
+                    </Box>
 
                     <div>
                       <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
@@ -1275,5 +1311,6 @@ export default function PostProjectClient({ prefill }: { prefill?: ListingPlaceP
       </main>
 
     </div>
+    </GapsCtx.Provider>
   );
 }

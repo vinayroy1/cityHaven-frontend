@@ -28,7 +28,7 @@ function ChoiceCard({ active, onClick, children }: { active: boolean; onClick: (
       className={cn(
         "flex min-h-14 flex-1 items-center justify-center gap-2 rounded-2xl border-2 px-4 text-sm font-semibold transition",
         active
-          ? "border-rose-500 bg-rose-50 text-rose-700 dark:border-rose-400 dark:bg-rose-950/40 dark:text-rose-300"
+          ? "border-emerald-600 bg-emerald-50 text-emerald-800 dark:border-emerald-500 dark:bg-emerald-950/40 dark:text-emerald-300"
           : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200",
       )}
     >
@@ -91,11 +91,11 @@ export default function ConsultationPicker({ values, form, props }: CustomStepPr
                   className={cn(
                     "flex items-start gap-3 rounded-2xl border-2 p-3 text-left transition",
                     on
-                      ? "border-rose-500 bg-rose-50/60 dark:border-rose-400 dark:bg-rose-950/30"
+                      ? "border-emerald-600 bg-emerald-50/60 dark:border-emerald-500 dark:bg-emerald-950/30"
                       : "border-slate-200 bg-white hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900",
                   )}
                 >
-                  <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-xl", on ? "bg-rose-600 text-white" : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300")}>
+                  <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-xl", on ? "bg-emerald-600 text-white" : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300")}>
                     <Icon className="size-4" aria-hidden />
                   </span>
                   <span className="min-w-0">

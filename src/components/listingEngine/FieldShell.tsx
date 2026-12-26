@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { AlertTriangle } from "lucide-react";
 import { cn } from "@/components/ui/utils";
 import { errorText, fieldLabel, helpText } from "./theme";
 
@@ -63,8 +64,8 @@ export function FieldShell({
         </div>
       )}
       {error && (
-        <p id={errId} role="alert" className={errorText}>
-          {error}
+        <p id={errId} role="alert" className={cn(errorText, "flex items-center gap-1 text-sm font-semibold")}>
+          <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden /> {error}
         </p>
       )}
     </>

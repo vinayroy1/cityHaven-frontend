@@ -368,7 +368,7 @@ function ProjectEditor({
               onClick={() => switchSegment(v)}
               className={`rounded-xl px-3 py-2 text-left transition ${segment === v ? "bg-white shadow-sm dark:bg-slate-900" : "hover:bg-white/60 dark:hover:bg-slate-900/50"}`}
             >
-              <span className={`block text-sm font-bold ${segment === v ? "text-rose-600" : "text-slate-700 dark:text-slate-200"}`}>{label}</span>
+              <span className={`block text-sm font-bold ${segment === v ? "text-emerald-700" : "text-slate-700 dark:text-slate-200"}`}>{label}</span>
               <span className="block text-[11px] text-slate-500">{sub}</span>
             </button>
           ))}

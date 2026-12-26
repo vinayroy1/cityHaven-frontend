@@ -57,21 +57,21 @@ export function ProviderTypeCards({ form, values, mode }: CustomStepProps<Interi
               className={cn(
                 "relative flex min-w-0 items-center gap-2.5 rounded-2xl border-2 bg-white p-2.5 text-left sm:gap-3 sm:p-3 sm:pr-10 transition dark:bg-slate-900",
                 active
-                  ? "border-slate-900 shadow-lg ring-4 ring-slate-900/5 dark:border-white"
+                  ? "border-emerald-600 bg-emerald-50/50 shadow-lg ring-4 ring-emerald-600/10 dark:bg-emerald-950/20"
                   : "border-slate-200 hover:border-slate-400 hover:shadow-md dark:border-slate-800",
               )}
             >
               <span
                 className={cn(
                   "flex size-9 shrink-0 items-center justify-center rounded-xl sm:size-10",
-                  active ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900" : "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200",
+                  active ? "bg-emerald-600 text-white" : "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200",
                 )}
               >
                 <Icon className="size-5" />
               </span>
               <span className="min-w-0 text-sm font-semibold leading-tight sm:text-base text-slate-900 dark:text-white">{o.label}</span>
               {active && (
-                <span className="absolute right-3 top-1/2 hidden size-6 -translate-y-1/2 sm:flex items-center justify-center rounded-full bg-slate-900 text-white dark:bg-white dark:text-slate-900">
+                <span className="absolute right-3 top-1/2 hidden size-6 -translate-y-1/2 sm:flex items-center justify-center rounded-full bg-emerald-600 text-white">
                   <Check className="size-4" />
                 </span>
               )}

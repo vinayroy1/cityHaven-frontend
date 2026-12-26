@@ -4,11 +4,11 @@ import { useListingFunnel } from "@/lib/listingFunnel";
 import { NumberInput } from "@/components/ui/number-input";
 import { stageUpload } from "@/lib/deferredUpload";
 import { IMAGE_ACCEPT, imagesOnly } from "@/lib/media/imageOnly";
-import React, { useMemo, useRef, useState } from "react";
+import React, { createContext, useContext, useMemo, useRef, useState } from "react";
 import { TimePicker } from "@/components/common/TimePicker";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Bath, BedDouble, Copy, ExternalLink, HeartHandshake, ImagePlus, IndianRupee, PhoneCall, Link2, Loader2, Plus, ShieldCheck, Snowflake, Sparkles, Star, Trash2, Wind, X } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Bath, BedDouble, Copy, ExternalLink, HeartHandshake, ImagePlus, IndianRupee, PhoneCall, Link2, Loader2, Plus, ShieldCheck, Snowflake, Sparkles, Star, Trash2, Wind, X } from "lucide-react";
 import { toast } from "sonner";
 import { PropertyListingCitySelector } from "@/components/propertyListing/PropertyListingCitySelector";
 import { PropertyListingLocalitySelector } from "@/components/propertyListing/PropertyListingLocalitySelector";
@@ -23,6 +23,8 @@ import { gateImageForUpload } from "@/lib/utils/imageCompression";
 import { prefillCountryCode, type ListingPlacePrefill } from "@/lib/listingPlacePrefill";
 import { isCreditGateError } from "@/lib/quickSignup";
 import { StepEndCard, useInView } from "@/components/listingEngine/StepEndCard";
+import { missingRing } from "@/components/propertyListing/showMissing";
+import { cn } from "@/components/ui/utils";
 
 const emptyRoom = (): StayRoom => ({
   name: "",
@@ -106,6 +108,31 @@ const input =
   "h-11 w-full min-w-0 rounded-xl border border-slate-200 bg-white px-3 text-sm font-normal text-slate-900 outline-none transition text-ellipsis placeholder:font-normal placeholder:text-slate-400 focus:border-rose-500 focus:ring-4 focus:ring-rose-500/10 dark:border-slate-700 dark:bg-slate-950 dark:text-white";
 const label = "text-sm font-bold text-slate-700 dark:text-slate-300";
 
+/** Red * after a required field's name (same as the property listing form). */
+const Req = () => (
+  <span className="ml-0.5 text-rose-500" aria-label="required">
+    *
+  </span>
+);
+
+/** After Publish is pressed with gaps: the ids of the fields still missing (red outline + note until fixed). */
+const MissingCtx = createContext<Record<string, string>>({});
+
+/** Wraps one field: red outline and its message while it is missing, after a Publish attempt. */
+function Missing({ id, className, children }: { id: string; className?: string; children: React.ReactNode }) {
+  const msg = useContext(MissingCtx)[id];
+  return (
+    <div id={`stay-field-${id}`} className={cn("rounded-xl", msg && missingRing, className)}>
+      {children}
+      {msg && (
+        <p className="mt-1.5 flex items-center gap-1 px-1 text-sm font-semibold text-rose-600 dark:text-rose-400">
+          <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden /> {msg}
+        </p>
+      )}
+    </div>
+  );
+}
+
 function Card({ n, title, hint, children, highlight, badge }: { n: number; title: string; hint?: string; children: React.ReactNode; highlight?: boolean; badge?: React.ReactNode }) {
   return (
     <section className={highlight ? "rounded-3xl border-2 border-rose-200 bg-linear-to-br from-rose-50 via-white to-amber-50 p-4 shadow-md shadow-rose-100 sm:p-5 dark:border-rose-900/60 dark:from-rose-950/30 dark:via-slate-900 dark:to-slate-900 dark:shadow-none" : "rounded-3xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5 dark:border-slate-800 dark:bg-slate-900"}>
@@ -128,7 +155,7 @@ function Toggle({ on, onChange, children }: { on: boolean; onChange: (v: boolean
       type="button"
       onClick={() => onChange(!on)}
       className={`rounded-full border px-3.5 py-2 text-sm font-semibold transition ${
-        on ? "border-rose-600 bg-rose-600 text-white" : "border-slate-200 bg-white text-slate-700 hover:border-rose-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+        on ? "border-emerald-600 bg-emerald-600 text-white" : "border-slate-200 bg-white text-slate-700 hover:border-emerald-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
       }`}
     >
       {children}
@@ -229,10 +256,12 @@ function RoomEditor({ room, index, cc, onChange, onRemove, onDuplicate }: { room
         </div>
       </div>
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
-        <label className={`${label} sm:col-span-2`}>
-          Room name *
-          <input className={`${input} mt-1`} value={room.name} onChange={(e) => set("name", e.target.value)} placeholder="e.g. Deluxe AC Double" />
-        </label>
+        <Missing id={`room-${index}-name`} className="sm:col-span-2">
+          <label className={`${label} block`}>
+            Room name<Req />
+            <input className={`${input} mt-1`} value={room.name} onChange={(e) => set("name", e.target.value)} placeholder="e.g. Deluxe AC Double" />
+          </label>
+        </Missing>
         <div className={label}>
           Bed
           <SearchableSelect
@@ -266,7 +295,7 @@ function RoomEditor({ room, index, cc, onChange, onRemove, onDuplicate }: { room
               {room.ac ? "AC Room" : "Non-AC (Fan / Cooler)"}
             </Toggle>
             <Toggle on={room.attachedBath} onChange={(v) => set("attachedBath", v)}>
-              <Bath className="mr-1.5 inline h-3.5 w-3.5 text-rose-500" />
+              <Bath className="mr-1.5 inline h-3.5 w-3.5" />
               {room.attachedBath ? "Attached Bathroom" : "Shared / Common Bath"}
             </Toggle>
             <Toggle on={room.isAvailable} onChange={(v) => set("isAvailable", v)}>
@@ -306,8 +335,9 @@ function RoomEditor({ room, index, cc, onChange, onRemove, onDuplicate }: { room
           {/* Pricing input fields if not 100% free */}
           {!room.isFree && (
             <div className="mt-2 grid grid-cols-2 gap-2 pt-1 sm:grid-cols-3">
-              <label className={`${label} col-span-2 sm:col-span-1`}>
-                {room.donationBased ? `Suggested donation (${sym})` : room.priceOnRequest ? `Starting from (${sym})` : `Per night rate (${sym}) *`}
+              <Missing id={`room-${index}-price`} className="col-span-2 sm:col-span-1">
+              <label className={`${label} block`}>
+                {room.donationBased ? `Suggested donation (${sym})` : room.priceOnRequest ? `Starting from (${sym})` : <>Per night rate ({sym})<Req /></>}
                 <input
                   type="number"
                   min={0}
@@ -319,6 +349,7 @@ function RoomEditor({ room, index, cc, onChange, onRemove, onDuplicate }: { room
                 />
                 {room.priceOnRequest && <span className="mt-1 block text-[13px] font-normal text-slate-500">Optional. Shows as &quot;From {sym}X&quot; and keeps you in price filters.</span>}
               </label>
+              </Missing>
               <label className={label}>
                 Weekend rate ({sym})
                 <input
@@ -407,28 +438,41 @@ export function StayEditor({
   const set = <K extends keyof StayInput>(k: K, val: StayInput[K]) => setV((x) => ({ ...x, [k]: val }));
   const country = getCountry(v.countryCode);
 
-  const problems = useMemo(() => {
-    const p: string[] = [];
-    if (v.name.trim().length < 3) p.push("Add the property name");
-    if (!v.cityName) p.push("Pick the city");
-    if (!v.rooms.length) p.push("Add at least one room type");
+  // Each problem names the field it belongs to, so a failed Publish can mark every one on the page.
+  const issues = useMemo(() => {
+    const p: Array<{ id: string; msg: string; note?: string }> = [];
+    if (v.name.trim().length < 3) p.push({ id: "name", msg: "Add the property name", note: "Required (at least 3 letters)" });
+    if (!v.cityName) p.push({ id: "city", msg: "Pick the city", note: "Required" });
+    if (!v.rooms.length) p.push({ id: "rooms", msg: "Add at least one room type" });
     v.rooms.forEach((r, i) => {
-      if (r.name.trim().length < 2) p.push(`Name room type ${i + 1}`);
-      if (!r.isFree && !r.donationBased && !r.priceOnRequest && r.pricePerNight == null) p.push(`Set a nightly price for "${r.name || `room ${i + 1}`}"`);
-      if (r.bookUrl && bookingUrlError("WEBSITE", r.bookUrl)) p.push(`Fix the booking link of "${r.name || `room ${i + 1}`}"`);
+      if (r.name.trim().length < 2) p.push({ id: `room-${i}-name`, msg: `Name room type ${i + 1}`, note: "Required" });
+      if (!r.isFree && !r.donationBased && !r.priceOnRequest && r.pricePerNight == null)
+        p.push({ id: `room-${i}-price`, msg: `Set a nightly price for "${r.name || `room ${i + 1}`}"`, note: "Required" });
+      if (r.bookUrl && bookingUrlError("WEBSITE", r.bookUrl)) p.push({ id: `room-${i}-url`, msg: `Fix the booking link of "${r.name || `room ${i + 1}`}"` });
     });
-    if (!v.phone && !v.whatsapp) p.push("Add a phone or WhatsApp number");
-    v.bookingLinks.forEach((l) => {
+    if (!v.phone && !v.whatsapp) p.push({ id: "phone", msg: "Add a phone or WhatsApp number", note: "Required (or add WhatsApp)" });
+    v.bookingLinks.forEach((l, i) => {
       const e = bookingUrlError(l.platform, l.url);
-      if (e) p.push(e);
+      if (e) p.push({ id: `link-${i}`, msg: e });
     });
     return p;
   }, [v]);
+  const problems = useMemo(() => issues.map((x) => x.msg), [issues]);
+  // Set by a Publish with gaps; from then on every missing field stays marked until it is fixed.
+  const [tried, setTried] = useState(false);
+  const missing = useMemo(
+    () => (tried ? Object.fromEntries(issues.filter((x) => x.note || x.id === "rooms").map((x) => [x.id, x.note ?? x.msg])) : {}),
+    [tried, issues],
+  );
 
   const createdId = useRef<number | null>(null);
   const submit = async (publish: boolean) => {
-    if (publish && problems.length) {
-      toast.error(problems[0]);
+    if (publish && issues.length) {
+      setTried(true);
+      toast.error(issues.length === 1 ? issues[0].msg : `${issues.length} things to fix before publishing: ${issues[0].msg}…`);
+      requestAnimationFrame(() =>
+        document.getElementById(`stay-field-${issues[0].id}`)?.scrollIntoView({ behavior: "smooth", block: "center" }),
+      );
       return;
     }
     try {
@@ -449,6 +493,7 @@ export function StayEditor({
   const typeInfo = STAY_TYPES.find((t) => t.value === v.type)!;
 
   return (
+    <MissingCtx.Provider value={missing}>
     <div data-listing-form className="mx-auto max-w-3xl space-y-4 overflow-x-clip px-3 pb-40 pt-4 sm:px-4">
       <Link href="/dashboard/stays" className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-rose-600 dark:text-slate-300">
         <ArrowLeft className="h-4 w-4" /> My stays
@@ -467,20 +512,22 @@ export function StayEditor({
               type="button"
               onClick={() => set("type", t.value)}
               className={`flex flex-col items-start gap-1 rounded-2xl border p-3 text-left transition ${
-                v.type === t.value ? "border-rose-600 bg-rose-50 ring-2 ring-rose-600/20 dark:bg-rose-950/40" : "border-slate-200 hover:border-rose-300 dark:border-slate-700"
+                v.type === t.value ? "border-emerald-600 bg-emerald-50 ring-2 ring-emerald-600/20 dark:bg-emerald-950/40" : "border-slate-200 hover:border-emerald-300 dark:border-slate-700"
               }`}
             >
-              <t.icon className={`h-5 w-5 ${v.type === t.value ? "text-rose-600" : "text-slate-500"}`} />
+              <t.icon className={`h-5 w-5 ${v.type === t.value ? "text-emerald-600" : "text-slate-500"}`} />
               <span className="text-sm font-bold text-slate-900 dark:text-white">{t.label}</span>
               <span className="text-[13px] leading-tight text-slate-500">{t.blurb}</span>
             </button>
           ))}
         </div>
         <div className="mt-4 grid gap-3">
-          <label className={label}>
-            {typeInfo.label} name *
-            <input className={`${input} mt-1`} value={v.name} onChange={(e) => set("name", e.target.value)} placeholder={v.type === "DHARAMSHALA" ? "e.g. Shri Ram Dharamshala" : "e.g. Hotel Ganga View"} />
-          </label>
+          <Missing id="name">
+            <label className={`${label} block`}>
+              {typeInfo.label} name<Req />
+              <input className={`${input} mt-1`} value={v.name} onChange={(e) => set("name", e.target.value)} placeholder={v.type === "DHARAMSHALA" ? "e.g. Shri Ram Dharamshala" : "e.g. Hotel Ganga View"} />
+            </label>
+          </Missing>
           <label className={label}>
             One-line highlight
             <input className={`${input} mt-1`} value={v.tagline ?? ""} onChange={(e) => set("tagline", e.target.value)} maxLength={140} placeholder="e.g. Near the ghat, river view" />
@@ -517,16 +564,17 @@ export function StayEditor({
               />
             </div>
           </div>
-          <div>
-            <p className={label}>City *</p>
+          <Missing id="city">
+            <p className={label}>City<Req /></p>
             <div className="mt-1">
               <PropertyListingCitySelector
                 value={v.cityName}
                 countryCode={v.countryCode}
+                hasError={Boolean(missing.city)}
                 onChange={(c) => setV((x) => ({ ...x, cityName: c.name, stateName: c.state ?? "", locality: "", latitude: c.lat ?? null, longitude: c.lng ?? null }))}
               />
             </div>
-          </div>
+          </Missing>
           <div>
             <p className={label}>Area / locality</p>
             <div className="mt-1">
@@ -546,7 +594,7 @@ export function StayEditor({
       </Card>
 
       <Card n={3} title="Rooms & nightly prices" hint="Add each room type once — set how many rooms of that type you have.">
-        <div className="space-y-3">
+        <Missing id="rooms" className="space-y-3">
           {v.rooms.map((r, i) => (
             <RoomEditor
               key={i}
@@ -565,7 +613,7 @@ export function StayEditor({
           >
             <Plus className="h-4 w-4" /> Add another room type
           </button>
-        </div>
+        </Missing>
       </Card>
 
       <Card
@@ -626,10 +674,12 @@ export function StayEditor({
 
       <Card n={6} title="Contact & booking links" hint="Guests reach you directly. Add your Booking.com, Agoda or website links so they can book there.">
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className={label}>
-            Phone *
-            <input type="tel" className={`${input} mt-1`} value={v.phone ?? ""} onChange={(e) => set("phone", e.target.value)} placeholder={`${country.phoneCode} ${country.phoneExample}`} />
-          </label>
+          <Missing id="phone">
+            <label className={`${label} block`}>
+              Phone<Req />
+              <input type="tel" className={`${input} mt-1`} value={v.phone ?? ""} onChange={(e) => set("phone", e.target.value)} placeholder={`${country.phoneCode} ${country.phoneExample}`} />
+            </label>
+          </Missing>
           <label className={label}>
             WhatsApp
             <input type="tel" className={`${input} mt-1`} value={v.whatsapp ?? ""} onChange={(e) => set("whatsapp", e.target.value)} placeholder="Same as phone" />
@@ -713,5 +763,6 @@ export function StayEditor({
         </div>
       </div>
     </div>
+    </MissingCtx.Provider>
   );
 }
