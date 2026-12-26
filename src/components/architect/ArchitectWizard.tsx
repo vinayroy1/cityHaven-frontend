@@ -18,21 +18,22 @@ import { groupWizardSections, WizardPartHeading } from "@/components/common/wiza
  * 2 pages: about you + location + contact (everything needed to reach you), then services + pricing
  * + portfolio photos with the publish button. No separate review page.
  */
-const ARCHITECT_PAGE_GROUPS = [["basics", "location", "contact"], ["services", "pricing", "photos"]] as const;
+const ARCHITECT_PAGE_GROUPS = [["basics", "location", "services", "pricing", "photos", "contact"]] as const;
 import { cn } from "@/components/ui/utils";
-import { useSaveMyArchitectMutation, useSubmitMyArchitectMutation } from "@/features/architect/api";
+import { useArchitectReviewPolicyQuery, useSaveMyArchitectMutation, useSubmitMyArchitectMutation } from "@/features/architect/api";
 import {
   BUILDING_TYPE_OPTIONS,
   LANGUAGE_SUGGESTIONS,
   PACKAGE_PRESETS,
   PROVIDER_OPTIONS,
-  QUALIFICATION_SUGGESTIONS,
   SERVICE_OPTIONS,
   UNIT_OPTIONS,
 } from "@/features/architect/options";
 import type { ArchitectPackage, ArchitectSave, MyArchitect } from "@/features/architect/types";
 import { ChipMulti, Field, PhotoUploader, TagInput, inputCls, primaryBtn, secondaryBtn, textareaCls, toInt } from "./ui";
-import { isCreditGateError } from "@/lib/quickSignup";
+import { isCreditGateError, requestListingSignup } from "@/lib/quickSignup";
+import { getAuthToken } from "@/lib/auth/assistedSession";
+import { loginUrlForCurrentPage } from "@/lib/auth/loginRedirect";
 import { isValidAnyPhone } from "@/lib/money";
 import { isDefaultCountry } from "@/config/countries";
 
@@ -129,9 +130,11 @@ export function ArchitectWizard({ data, onDone, onCreated, mode = "setup" }: { d
   const [save, { isLoading: saving }] = useSaveMyArchitectMutation();
   const [endRef, endInView] = useInView();
   const [submit, { isLoading: submitting }] = useSubmitMyArchitectMutation();
-  // 6 sections on 4 pages: About you + Location, Services + Pricing, Photos, Contact.
-  const sections = STEPS;
-  const steps = groupWizardSections(sections, ARCHITECT_PAGE_GROUPS, { basics: `${sections[0].label} & contact`, services: "Services, pricing & portfolio" });
+  // One page. Contact shows only when editing from the dashboard, or when the account has no mobile to use.
+  const [needPhone, setNeedPhone] = React.useState(false);
+  const showContact = mode === "edit" || needPhone;
+  const sections = STEPS.filter((s) => s.id !== "contact" || showContact);
+  const steps = groupWizardSections(sections, ARCHITECT_PAGE_GROUPS);
   const isArchitect = form.providerType === "ARCHITECT";
   const step = steps[stepIdx];
   // Funnel tracking for first-time setup (not edits); inline field errors are recorded as blockers.
@@ -156,19 +159,19 @@ export function ArchitectWizard({ data, onDone, onCreated, mode = "setup" }: { d
   const createdId = React.useRef<number | null>(null);
   const top = React.useRef<HTMLDivElement>(null);
 
-  const payload = (): ArchitectSave => ({
-    ...form,
-    phone: form.phone ? cleanPhone(form.phone) : form.phone,
-    whatsapp: form.whatsapp ? cleanPhone(form.whatsapp) : "",
-    packages: savablePackages(form.packages),
-    coaNumber: form.providerType === "ARCHITECT" ? form.coaNumber?.trim() || "" : form.coaNumber || undefined,
-    businessName: form.businessName?.trim() || undefined,
-    city: form.city?.trim() || undefined,
+  const payload = (f: ArchitectSave = form): ArchitectSave => ({
+    ...f,
+    phone: f.phone ? cleanPhone(f.phone) : f.phone,
+    whatsapp: f.whatsapp ? cleanPhone(f.whatsapp) : "",
+    packages: savablePackages(f.packages),
+    coaNumber: f.providerType === "ARCHITECT" ? f.coaNumber?.trim() || "" : f.coaNumber || undefined,
+    businessName: f.businessName?.trim() || undefined,
+    city: f.city?.trim() || undefined,
   });
 
-  const persist = async () => {
+  const persist = async (f: ArchitectSave = form) => {
     try {
-      const res = await save({ profileId: createdId.current ?? data?.profile?.id ?? "new", body: payload() }).unwrap();
+      const res = await save({ profileId: createdId.current ?? data?.profile?.id ?? "new", body: payload(f) }).unwrap();
       if (res.profile && !createdId.current && !data?.profile?.id) {
         createdId.current = res.profile.id;
         onCreated?.(res.profile.id);
@@ -227,7 +230,25 @@ export function ArchitectWizard({ data, onDone, onCreated, mode = "setup" }: { d
         return;
       }
     }
-    const saved = await persist();
+    let f = form;
+    if (mode === "setup") {
+      if (!getAuthToken()) {
+        const ok = await requestListingSignup("your listing", loginUrlForCurrentPage(), { name: form.ownerName?.trim() || undefined });
+        if (!ok) return;
+      }
+      // People reach you on your account's name, number and email unless you typed others.
+      const me = getStoredUserContact();
+      const country = form as { country?: string };
+      const phone = form.phone && phoneOk(cleanPhone(form.phone), country) ? form.phone : me?.mobileNumber ?? "";
+      f = { ...form, phone, ownerName: form.ownerName?.trim() || me?.name || "", email: form.email?.trim() || me?.email || "" };
+      setForm(f);
+      if (!phoneOk(cleanPhone(phone), country)) {
+        setNeedPhone(true);
+        showErrors({ phone: "Add the mobile number people should call" });
+        return;
+      }
+    }
+    const saved = await persist(f);
     if (!saved) return;
     if (mode === "edit") {
       toast.success("Changes saved");
@@ -251,18 +272,19 @@ export function ArchitectWizard({ data, onDone, onCreated, mode = "setup" }: { d
     }
   };
 
-  const copy = submitCopy(data?.reviewRequired);
+  // Signed out there is no profile yet: COA architects are always reviewed, others follow the admin setting.
+  const { data: policy } = useArchitectReviewPolicyQuery(undefined, { skip: data?.reviewRequired !== undefined });
+  const copy = submitCopy(data?.reviewRequired ?? (isArchitect ? true : policy?.reviewRequired));
   const busy = saving || submitting;
 
   return (
     <div ref={top} data-listing-form className="scroll-mt-24">
-      {/* Progress */}
-      <div className="mb-5 rounded-2xl border border-slate-200 bg-white p-2 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+      {steps.length > 1 && <div className="mb-5 rounded-2xl border border-slate-200 bg-white p-2 shadow-xs dark:border-slate-800 dark:bg-slate-900">
         <StepTrack steps={steps} current={stepIdx} maxVisited={stepIdx} onNavigate={(i) => i < stepIdx && go(i)} />
-      </div>
+      </div>}
 
       <section className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-7 dark:border-slate-800 dark:bg-slate-900">
-        <p className="text-xs font-semibold uppercase tracking-wider text-rose-600">Step {stepIdx + 1} of {steps.length}</p>
+        {steps.length > 1 && <p className="text-xs font-semibold uppercase tracking-wider text-rose-600">Step {stepIdx + 1} of {steps.length}</p>}
         <h2 className="mt-1 text-xl font-black tracking-tight text-slate-950 sm:text-2xl dark:text-white">{step.title}</h2>
         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{step.sub}</p>
 
@@ -340,12 +362,6 @@ export function ArchitectWizard({ data, onDone, onCreated, mode = "setup" }: { d
                 <Field label={form.isFirm ? "Contact person" : "Full name"} htmlFor="a-owner">
                   <input id="a-owner" className={inputCls} maxLength={120} value={form.ownerName ?? ""} onChange={(e) => set("ownerName", e.target.value)} />
                 </Field>
-                <Field label="Qualification" htmlFor="a-qual">
-                  <input id="a-qual" list="a-qual-list" className={inputCls} maxLength={80} placeholder="e.g. B.Arch" value={form.qualification ?? ""} onChange={(e) => set("qualification", e.target.value)} />
-                  <datalist id="a-qual-list">
-                    {QUALIFICATION_SUGGESTIONS.map((q) => <option key={q} value={q} />)}
-                  </datalist>
-                </Field>
                 <Field label="Practising since (year)" htmlFor="a-year">
                   <input id="a-year" inputMode="numeric" className={inputCls} placeholder="e.g. 2014" maxLength={4} value={form.yearEstablished ?? ""} onChange={(e) => set("yearEstablished", toInt(e.target.value))} />
                 </Field>
@@ -417,8 +433,7 @@ export function ArchitectWizard({ data, onDone, onCreated, mode = "setup" }: { d
                   }}
                 />
               </Field>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Locality / area" htmlFor="a-loc">
+              <Field label="Locality / area" htmlFor="a-loc">
                   {form.city ? (
                     <PropertyListingLocalitySelector
                       countryCode={countryFromName((form as { country?: string }).country).code}
@@ -436,13 +451,6 @@ export function ArchitectWizard({ data, onDone, onCreated, mode = "setup" }: { d
                     <input id="a-loc" className={inputCls} disabled placeholder="Choose a city first" />
                   )}
                 </Field>
-                <Field label="Pincode" htmlFor="a-pin">
-                  <input id="a-pin" inputMode="numeric" maxLength={6} className={inputCls} value={form.pincode ?? ""} onChange={(e) => set("pincode", e.target.value.replace(/\D/g, ""))} />
-                </Field>
-              </div>
-              <Field label="Office address" htmlFor="a-addr" hint="Not shown publicly in full. Helps us verify your business.">
-                <input id="a-addr" className={inputCls} maxLength={300} value={form.address ?? ""} onChange={(e) => set("address", e.target.value)} />
-              </Field>
               <label className="flex items-start gap-3 rounded-2xl border border-slate-200 p-3 dark:border-slate-700">
                 <input type="checkbox" className="mt-1 h-4 w-4 accent-emerald-600" checked={!!form.worksOnline} onChange={(e) => set("worksOnline", e.target.checked)} />
                 <span>
@@ -481,6 +489,7 @@ export function ArchitectWizard({ data, onDone, onCreated, mode = "setup" }: { d
             </>
           )}
 
+          <WizardPartHeading page={step} part="services" sections={sections} />
           {has("services") && (
             <>
               <Field label="Services" required error={errors.services}>
@@ -512,14 +521,6 @@ export function ArchitectWizard({ data, onDone, onCreated, mode = "setup" }: { d
               <Field label="Buildings you design">
                 <ChipMulti options={BUILDING_TYPE_OPTIONS} value={form.buildingTypes ?? []} onChange={(v) => set("buildingTypes", v)} />
               </Field>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Days to deliver a naksha" htmlFor="a-days" hint="Typical time for a 2D plan.">
-                  <input id="a-days" inputMode="numeric" className={inputCls} placeholder="e.g. 5" value={form.turnaroundDays ?? ""} onChange={(e) => set("turnaroundDays", toInt(e.target.value))} />
-                </Field>
-                <Field label="Revisions included" htmlFor="a-rev">
-                  <input id="a-rev" inputMode="numeric" className={inputCls} placeholder="e.g. 3" value={form.revisionsIncluded ?? ""} onChange={(e) => set("revisionsIncluded", toInt(e.target.value))} />
-                </Field>
-              </div>
               <label className="flex items-start gap-3">
                 <input type="checkbox" className="mt-1 h-4 w-4 accent-emerald-600" checked={!!form.siteVisit} onChange={(e) => set("siteVisit", e.target.checked)} />
                 <span className="text-sm text-slate-700 dark:text-slate-300">
@@ -667,10 +668,12 @@ export function ArchitectWizard({ data, onDone, onCreated, mode = "setup" }: { d
       />
       <div aria-hidden className="h-24 sm:hidden" />
       <div className={cn(endInView && "max-sm:pointer-events-none max-sm:translate-y-full", "fixed inset-x-0 bottom-0 z-40 flex items-center gap-2 border-t border-slate-200 bg-white/95 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 backdrop-blur dark:border-slate-800 dark:bg-slate-950/95 sm:static sm:z-auto sm:mt-4 sm:border-0 sm:bg-transparent sm:px-0 sm:pb-0 sm:pt-0 sm:backdrop-blur-none dark:sm:bg-transparent transition-transform duration-200")}>
-        <button type="button" className={cn(secondaryBtn, "hidden sm:inline-flex")} onClick={() => go(Math.max(0, stepIdx - 1))} disabled={stepIdx === 0 || busy}>
-          <ArrowLeft className="h-4 w-4" /> <span className="hidden sm:inline">Back</span>
-        </button>
-        <span className="ml-auto hidden text-xs text-slate-500 sm:inline">{saving ? "Saving…" : "Saved as you go"}</span>
+        {steps.length > 1 && (
+          <button type="button" className={cn(secondaryBtn, "hidden sm:inline-flex")} onClick={() => go(Math.max(0, stepIdx - 1))} disabled={stepIdx === 0 || busy}>
+            <ArrowLeft className="h-4 w-4" /> <span className="hidden sm:inline">Back</span>
+          </button>
+        )}
+        <span className="ml-auto hidden text-xs text-slate-500 sm:inline">{saving ? "Saving…" : ""}</span>
         {stepIdx < steps.length - 1 ? (
           <button type="button" className={cn(primaryBtn, "flex-1 sm:flex-none")} onClick={() => void next()} disabled={busy}>
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}

@@ -330,6 +330,7 @@ export const API_ENDPOINTS = {
   },
   architect: {
     search: `${BASE}/architects`,
+    reviewPolicy: `${BASE}/architects/review-policy`,
     cities: `${BASE}/architects/cities`,
     detail: (slug: string) => `${BASE}/architects/detail/${encodeURIComponent(slug)}`,
     inquiry: (id: number) => `${BASE}/architects/${id}/inquiries`,
