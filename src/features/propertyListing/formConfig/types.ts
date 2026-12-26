@@ -127,6 +127,8 @@ export type SectionConfig = {
   /** "more": optional extras, shown collapsed under a "More details (optional)" heading; nothing in it is required. */
   group?: "more";
   /** Rendered after the location block (questions pulled into Basics from later steps). */
+  /** Two-step flow: keep this whole section (optional fields too) on step 1 instead of "Photos & more". */
+  firstStep?: boolean;
   afterLocation?: boolean;
   fields: FieldConfig[];
 };

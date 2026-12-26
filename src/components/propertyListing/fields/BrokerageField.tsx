@@ -215,7 +215,7 @@ export function BrokerageField({ disabled }: BrokerageFieldProps) {
                   className={cn(
                     "flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full border transition",
                     isSelected
-                      ? "border-rose-600 bg-rose-600 text-white dark:border-rose-500 dark:bg-rose-500"
+                      ? "border-emerald-600 bg-emerald-600 text-white dark:border-emerald-500 dark:bg-emerald-500"
                       : "border-slate-300 bg-white dark:border-slate-700 dark:bg-slate-800"
                   )}
                 >

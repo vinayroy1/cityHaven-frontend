@@ -292,7 +292,7 @@ export function SearchableSelect({
         className={cn(
           "flex h-10 w-full items-center justify-between rounded-xl border bg-white px-3 text-left text-sm text-slate-800 transition outline-none dark:bg-slate-900 dark:text-slate-100",
           hasError
-            ? "border-rose-400 focus:border-rose-500 focus:ring-2 focus:ring-rose-200 dark:border-rose-700"
+            ? "border-rose-500 bg-rose-50/60 focus:border-rose-500 focus:ring-2 focus:ring-rose-200 dark:border-rose-600 dark:bg-rose-950/20"
             : "border-slate-200 hover:border-slate-300 focus:border-slate-400 focus:ring-2 focus:ring-slate-200 dark:border-slate-700 dark:hover:border-slate-600 dark:focus:ring-slate-800",
           disabled && "cursor-not-allowed opacity-50 bg-slate-50 dark:bg-slate-800",
           isOpen && "border-slate-400 ring-2 ring-slate-200 dark:border-slate-600 dark:ring-slate-800",

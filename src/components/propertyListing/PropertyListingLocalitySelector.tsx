@@ -393,7 +393,7 @@ export function PropertyListingLocalitySelector({
           !isCitySelected
             ? "cursor-not-allowed opacity-60 border-slate-200 dark:border-slate-800"
             : hasError
-            ? "border-rose-500 ring-1 ring-rose-500/20"
+            ? "border-rose-500 bg-rose-50/60 ring-2 ring-rose-500/20 dark:bg-rose-950/20"
             : isOpen
             ? "border-rose-500 ring-2 ring-rose-500/20 dark:border-rose-400"
             : "border-slate-200 hover:border-slate-300 dark:border-slate-700 dark:hover:border-slate-600"

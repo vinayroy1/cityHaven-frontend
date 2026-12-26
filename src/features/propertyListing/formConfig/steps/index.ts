@@ -37,7 +37,7 @@ function splitSection(sec: SectionConfig): { req: SectionConfig | null; opt: Sec
   if (sec.fields.some((f) => f.type === "media")) return { req: null, opt: { ...sec, group: undefined } };
   // "Fill any one of these" (e.g. area) is mandatory as a whole; the price block keeps its small
   // options (negotiable, all-inclusive, tax excluded) right under the price.
-  if (sec.requireAny || sec.fields.some((f) => f.type === "price")) return { req: { ...sec, afterLocation: true }, opt: null };
+  if (sec.firstStep || sec.requireAny || sec.fields.some((f) => f.type === "price")) return { req: { ...sec, afterLocation: true }, opt: null };
   const req: FieldConfig[] = [];
   const opt: FieldConfig[] = [];
   for (const f of sec.fields) {

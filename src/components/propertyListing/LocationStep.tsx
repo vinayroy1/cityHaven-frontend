@@ -11,6 +11,7 @@ import {
 import type { PropertyListingFormValues } from "@/types/propertyListing.types";
 import { COUNTRY_LIST, getCountry, getCountryProfile, isDefaultCountry } from "@/config/countries";
 import { errorText, fieldLabel } from "./theme";
+import { useShowMissing } from "./showMissing";
 import { SearchableSelect } from "./SearchableSelect";
 import { PropertyListingCitySelector, type CitySelection } from "./PropertyListingCitySelector";
 import { PropertyListingLocalitySelector, type LocalitySelection } from "./PropertyListingLocalitySelector";
@@ -145,6 +146,9 @@ export function LocationStep() {
     return shownDetails.includes(key) || filledDetailKeys.split(",").includes(key);
   };
   const errors = form.formState.errors.location ?? {};
+  const showMissing = useShowMissing();
+  const cityError = (errors.cityName?.message as string | undefined) ?? (showMissing && !form.watch("location.cityName") ? "Required" : undefined);
+  const localityError = (errors.locality?.message as string | undefined) ?? (showMissing && !form.watch("location.locality") ? "Required" : undefined);
 
   const countryCode = (form.watch("location.countryCode") || "IN").toUpperCase();
   const country = getCountry(countryCode);
@@ -765,25 +769,25 @@ export function LocationStep() {
           </Field>
 
           {/* 2. City Dropdown */}
-          <Field label="City" required error={errors.cityName?.message as string | undefined}>
+          <Field label="City" required error={cityError}>
             <PropertyListingCitySelector
               value={selectedCity}
               selectedState={selectedState}
               countryCode={country.code}
               onChange={handleCitySelect}
-              hasError={Boolean(errors.cityName)}
+              hasError={Boolean(cityError)}
             />
           </Field>
 
           {/* 3. Locality Dropdown / Input */}
-          <Field label="Locality / Area" required error={errors.locality?.message as string | undefined}>
+          <Field label="Locality / Area" required error={localityError}>
             <PropertyListingLocalitySelector
               value={selectedLocality}
               cityName={selectedCity}
               selectedState={selectedState}
               countryCode={country.code}
               onChange={handleLocalitySelect}
-              hasError={Boolean(errors.locality)}
+              hasError={Boolean(localityError)}
               menuAlignEnd
             />
           </Field>

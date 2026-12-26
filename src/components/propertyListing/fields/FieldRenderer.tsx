@@ -3,7 +3,7 @@
 import { NumberInput } from "@/components/ui/number-input";
 import { SearchableSelect } from "@/components/propertyListing/SearchableSelect";
 import React from "react";
-import { Check, Sparkles } from "lucide-react";
+import { AlertTriangle, Check, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { Controller, get, useFormContext, useWatch } from "react-hook-form";
 import { Input } from "@/components/ui/input";
@@ -77,9 +77,7 @@ const Labelled = ({
       <label htmlFor={htmlFor} className={fieldLabel}>
         {label}
         {required ? (
-          <span className="ml-1.5 inline-flex items-center rounded-md border border-rose-200/90 bg-rose-50 px-1.5 py-0.5 text-xs font-bold tracking-tight text-rose-600 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-400">
-            Mandatory
-          </span>
+          <span className="ml-0.5 text-rose-500" aria-label="required">*</span>
         ) : hideOptionalTag ? null : (
           <span className="ml-1.5 text-xs font-normal text-slate-400 dark:text-slate-500">
             (Optional)
@@ -90,7 +88,7 @@ const Labelled = ({
     {children}
     {error ? (
       <p className="flex items-center gap-1 text-sm font-semibold text-rose-600 dark:text-rose-400">
-        <span className="inline-block h-1.5 w-1.5 rounded-full bg-rose-500" />
+        <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden />
         {error}
       </p>
     ) : helpText ? (
@@ -123,7 +121,7 @@ const Chip = ({
       aria-hidden
       className={cn(
         "flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition",
-        active ? "border-rose-600 bg-rose-600 text-white" : "border-slate-300 dark:border-slate-600",
+        active ? "border-emerald-600 bg-emerald-600 text-white" : "border-slate-300 dark:border-slate-600",
       )}
     >
       {active && <Check className="h-3 w-3" strokeWidth={3} />}
@@ -225,9 +223,7 @@ export function FieldRenderer({ field: rawField, values }: Props) {
                 <label className={fieldLabel}>
                   {field.label}
                   {required ? (
-                    <span className="ml-1.5 inline-flex items-center rounded-md border border-rose-200/90 bg-rose-50 px-1.5 py-0.5 text-xs font-bold tracking-tight text-rose-600 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-400">
-                      Mandatory
-                    </span>
+                    <span className="ml-0.5 text-rose-500" aria-label="required">*</span>
                   ) : (
                     <span className="ml-1.5 text-xs font-normal text-slate-400 dark:text-slate-500">
                       (Optional)
@@ -301,7 +297,7 @@ export function FieldRenderer({ field: rawField, values }: Props) {
                 <SelectTrigger
                   className={cn(
                     "h-11 w-full min-w-0 rounded-xl border-slate-200 bg-white px-3 text-sm font-normal shadow-2xs transition hover:border-slate-300 focus-visible:border-rose-500 focus-visible:ring-rose-100 data-[size=default]:h-11 dark:border-slate-700 dark:bg-slate-900",
-                    rhf.value ? "border-rose-200 text-slate-900 dark:border-rose-900/60 dark:text-slate-100" : "text-slate-500",
+                    rhf.value ? "border-emerald-300 text-slate-900 dark:border-emerald-900/60 dark:text-slate-100" : "text-slate-500",
                   )}
                 >
                   <SelectValue placeholder={field.placeholder ?? `Choose ${field.label.toLowerCase()}`}>
@@ -337,9 +333,7 @@ export function FieldRenderer({ field: rawField, values }: Props) {
               <div className="flex min-w-0 items-center gap-1.5">
                 <p className={cn(fieldLabel, "min-w-0 text-sm leading-tight")}>{field.label}</p>
                 {required && (
-                  <span className="shrink-0 rounded-md border border-rose-200/90 bg-rose-50 px-1.5 py-0.5 text-xs font-bold leading-none text-rose-600 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-400">
-                    Required
-                  </span>
+                  <span className="shrink-0 text-rose-500" aria-label="required">*</span>
                 )}
               </div>
               <div className={chipGrid(options)}>
@@ -609,7 +603,7 @@ export function FieldRenderer({ field: rawField, values }: Props) {
                   className={cn(
                     "flex h-12 items-center justify-between gap-1 rounded-xl border pl-3 pr-0.5 transition sm:gap-1.5 sm:pl-3.5 sm:pr-1",
                     val > 0
-                      ? "border-rose-300 bg-rose-50/60 dark:border-rose-800 dark:bg-rose-950/30"
+                      ? "border-emerald-300 bg-emerald-50/60 dark:border-emerald-800 dark:bg-emerald-950/30"
                       : "border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900",
                   )}
                 >

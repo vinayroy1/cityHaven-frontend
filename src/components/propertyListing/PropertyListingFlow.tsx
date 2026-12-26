@@ -55,6 +55,7 @@ import { PROPERTY_SUBTYPES } from "@/constants/backend-schema";
 import { MobileStepBar } from "./MobileStepBar";
 import { PropertyScore } from "./PropertyScore";
 import { SectionRenderer } from "./SectionRenderer";
+import { ShowMissingContext } from "./showMissing";
 import { MandatoryFieldsTracker } from "./MandatoryFieldsTracker";
 import type { PublishedListing } from "./PublishSuccess";
 
@@ -145,6 +146,7 @@ export function PropertyListingFlow({
   preset,
   cityContext,
   localityPrefill,
+  askContactOnStart = true,
 }: {
   propertyId?: string;
   adminMode?: boolean;
@@ -158,6 +160,8 @@ export function PropertyListingFlow({
   cityContext?: ListingCity;
   /** Locality landing pages (/rent-out-flat/pune/baner): also pre-fill the locality, pincode and map point. */
   localityPrefill?: { name: string; pincode?: string; lat?: number; lng?: number };
+  /** Ask logged-out posters for name, mobile and email on step 1. Off on /post-property-free (people left on seeing it). */
+  askContactOnStart?: boolean;
 }) {
   const isAssisted = Boolean(assistedOwner);
   const router = useRouter();
@@ -207,6 +211,8 @@ export function PropertyListingFlow({
   const { data: myOrganizations = [] } = useMyOrganizationsQuery(undefined, { skip: !hasToken });
 
   const [stepIndex, setStepIndex] = useState(0);
+  // Set when Continue / Publish finds gaps: missing fields stay outlined in red until filled.
+  const [showMissing, setShowMissing] = useState(false);
   const [maxVisited, setMaxVisited] = useState(adminMode ? listingSteps.length - 1 : 0);
   const [published, setPublished] = useState<PublishedListing | null>(null);
   const [resume, setResume] = useState<{ form: PropertyListingFormValues; step?: number } | null>(null);
@@ -598,7 +604,7 @@ export function PropertyListingFlow({
 
   // Logged-out posters give their name, mobile + email on step 1: pre-fills the signup popup at publish (only a
   // password left) and lets the funnel show who stopped. Not saved on the listing.
-  const askContactAllowed = !adminMode && !isAssisted && !propertyId;
+  const askContactAllowed = askContactOnStart && !adminMode && !isAssisted && !propertyId;
   const [loggedIn, setLoggedIn] = useState(true);
   useEffect(() => {
     const sync = () => setLoggedIn(isLoggedIn());
@@ -636,6 +642,14 @@ export function PropertyListingFlow({
     return requiredFieldsMeta.filter((f) => !isFieldFilled(values ?? {}, f.id));
   }, [requiredFieldsMeta, values]);
 
+  // Keyed on the missing ids as text, so typing in a field doesn't give the context a new value (and
+  // redraw every field that reads it) unless the set of missing fields actually changed.
+  const missingKey = showMissing ? missingRequiredFields.map((f) => f.id).join("|") : "";
+  const missingCtx = useMemo(
+    () => ({ show: showMissing, ids: new Set(missingKey ? missingKey.split("|") : []) as ReadonlySet<string> }),
+    [showMissing, missingKey],
+  );
+
   const scrollToField = (fieldId: string) => {
     const el = document.getElementById(`field-container-${fieldId}`);
     if (el) {
@@ -664,6 +678,7 @@ export function PropertyListingFlow({
   };
 
   const goToStep = (i: number) => {
+    setShowMissing(false);
     // Photos are kept in the browser until publish (lib/deferredUpload), so no account is needed to reach them.
     dispatch(saveDraft(form.getValues()));
     setStepIndex(i);
@@ -693,6 +708,7 @@ export function PropertyListingFlow({
     const unfilled = paths.filter((p) => !isFieldFilled(form.getValues(), p));
     const ok = triggered && unfilled.length === 0;
     if (!ok) {
+      setShowMissing(true);
       const currentValues = form.getValues();
       if (unfilled.length > 0 && unfilled.every((p) => p.startsWith("location."))) {
         scrollToField("location.cityName");
@@ -713,11 +729,13 @@ export function PropertyListingFlow({
     }
     const anyMissing = unmetAnySections(step, form.getValues());
     if (anyMissing.length > 0) {
+      setShowMissing(true);
       scrollToField(anyMissing[0].id);
       toast.error(anyMissing[0].label);
       return;
     }
     if (stepHasPhotos(step) && !hasPhoto(form.getValues())) {
+      setShowMissing(true);
       scrollToField(PHOTO_FIELD);
       toast.error(PHOTO_ERROR);
       return;
@@ -767,12 +785,14 @@ export function PropertyListingFlow({
     if (!triggered || unfilledStepIndex !== -1) {
       toast.error("Some required details are missing.");
       if (unfilledStepIndex !== -1 && unfilledStepIndex !== stepIndex) goToStep(unfilledStepIndex);
+      setShowMissing(true);
       return;
     }
     const anyStepIndex = listingSteps.findIndex((s) => unmetAnySections(s, form.getValues()).length > 0);
     if (anyStepIndex !== -1) {
       toast.error(unmetAnySections(listingSteps[anyStepIndex], form.getValues())[0].label);
       if (anyStepIndex !== stepIndex) goToStep(anyStepIndex);
+      setShowMissing(true);
       return;
     }
     if (!hasPhoto(form.getValues())) {
@@ -780,6 +800,7 @@ export function PropertyListingFlow({
       toast.error(PHOTO_ERROR);
       if (photoStep !== -1 && photoStep !== stepIndex) goToStep(photoStep);
       else scrollToField(PHOTO_FIELD);
+      setShowMissing(true);
       return;
     }
     const payload = form.getValues();
@@ -1072,6 +1093,7 @@ export function PropertyListingFlow({
 
   return (
     <FormProvider {...form}>
+    <ShowMissingContext.Provider value={missingCtx}>
       <MobileStepBar
         steps={displaySteps}
         current={stepIndex}
@@ -1262,6 +1284,7 @@ export function PropertyListingFlow({
           {renderActions()}
         </div>
       </div>
+    </ShowMissingContext.Provider>
     </FormProvider>
   );
 }

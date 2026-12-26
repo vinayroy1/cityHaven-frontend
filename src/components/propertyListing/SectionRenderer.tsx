@@ -1,8 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
-import { ChevronDown } from "lucide-react";
-import { get } from "react-hook-form";
+import { AlertTriangle, ChevronDown } from "lucide-react";
+import { get, useFormContext } from "react-hook-form";
 import { cn } from "@/components/ui/utils";
 import { evaluateCondition } from "@/features/propertyListing/formConfig/conditions";
 import type { FormValues, SectionConfig } from "@/features/propertyListing/formConfig/types";
@@ -10,7 +10,8 @@ import { isFieldFilled } from "@/features/propertyListing/formConfig/validation"
 import { isFieldShown, isSectionShown, localText } from "@/features/propertyListing/formConfig/terms";
 import { FieldRenderer } from "./fields/FieldRenderer";
 import { AREA_TYPE_IDS, AreaPicker } from "./AreaPicker";
-import { sectionCard } from "./theme";
+import { errorText, sectionCard } from "./theme";
+import { missingRing, useMissingIds, useShowMissing } from "./showMissing";
 
 const FULL_WIDTH_TYPES = new Set(["textarea", "chip-radio", "chip-multi", "chip-add", "chip-flags", "media", "price", "brokerage", "coworking-plans"]);
 
@@ -25,6 +26,8 @@ export function SectionRenderer({
 }) {
   const [collapsed, setCollapsed] = useState(Boolean(section.defaultCollapsed));
   const [tab, setTab] = useState(0);
+  const showMissing = useShowMissing();
+  const stepMissing = useMissingIds();
 
   if (!isSectionShown(section, values)) return null;
   const countryCode = (values as { location?: { countryCode?: string } }).location?.countryCode;
@@ -46,8 +49,13 @@ export function SectionRenderer({
   const photoAdded = ((values as { meta?: { draftState?: { mediaUploads?: Array<{ type?: string; error?: string }> } } }).meta?.draftState?.mediaUploads ?? [])
     .some((m) => !m.error && !String(m.type || "").startsWith("video"));
 
+  const photoMissing = showMissing && isPhotoSection && !photoAdded;
+  const anyMissing = showMissing && !isPhotoSection && requireAnyOn && !anyFilled;
+  const missingIds = new Set([...missingInThisSection.map((f) => f.id), ...visibleFields.map((f) => f.id)].filter((id) => stepMissing.has(id) || (showMissing && missingInThisSection.some((f) => f.id === id))));
+  const sectionNote = photoMissing ? "Required: add at least 1 photo" : anyMissing ? "Required: fill at least one of these" : null;
+
   return (
-    <section className={sectionCard}>
+    <section className={cn(sectionCard, (photoMissing || anyMissing) && missingRing)}>
       {(section.title || section.collapsible) && (
         <button
           type="button"
@@ -104,6 +112,11 @@ export function SectionRenderer({
                 (typeof section.requireAny !== "object" || evaluateCondition(values, section.requireAny)) && (
                 <p className="mt-0.5 text-sm font-medium text-rose-500">{section.requiredHint}</p>
               )}
+              {sectionNote && (
+                <p className={cn(errorText, "mt-1 flex items-center gap-1 text-sm")}>
+                  <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden /> {sectionNote}
+                </p>
+              )}
               {section.description && (
                 <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">{localText(section.description, countryCode)}</p>
               )}
@@ -153,8 +166,9 @@ export function SectionRenderer({
                   </p>
                   <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
                     {run.map((f) => (
-                      <div key={f.id} id={`field-container-${f.id}`} className="min-w-0">
+                      <div key={f.id} id={`field-container-${f.id}`} className={cn("min-w-0 rounded-xl", missingIds.has(f.id) && missingRing)}>
                         <FieldRenderer field={f} values={values} />
+                        {missingIds.has(f.id) && <RequiredNote id={f.id} />}
                       </div>
                     ))}
                   </div>
@@ -177,15 +191,28 @@ export function SectionRenderer({
                 // A checkbox right after a half-width price sits beside it on desktop, centred on the input.
                 field.type === "checkbox" && visibleFields[i - 1]?.halfWidth && "sm:self-center",
                 "min-w-0 transition-all duration-300 rounded-xl",
+                missingIds.has(field.id) && missingRing,
               )}
             >
               <FieldRenderer field={field} values={values} />
+              {missingIds.has(field.id) && <RequiredNote id={field.id} />}
             </div>
             );
           })}
         </div>
       )}
     </section>
+  );
+}
+
+/** "Required" under a missing field, unless the field already shows its own error message. */
+function RequiredNote({ id }: { id: string }) {
+  const { formState } = useFormContext();
+  if (get(formState.errors, id)?.message) return null;
+  return (
+    <p className={cn(errorText, "mt-1.5 flex items-center gap-1 px-1 text-sm")}>
+      <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden /> Required
+    </p>
   );
 }
 

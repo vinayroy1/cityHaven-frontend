@@ -242,7 +242,8 @@ export const mapFormToApiPayload = (form: PropertyListingFormValues) => {
     priceInWords: pricing.priceInWords || undefined,
     deposit: pricing.deposit ?? undefined,
     maintenance: pricing.maintenance ?? undefined,
-    maintenancePaymentPeriod: pricing.maintenancePaymentPeriod || undefined,
+    // The form shows Monthly until another frequency is picked, so an amount without one is monthly.
+    maintenancePaymentPeriod: pricing.maintenancePaymentPeriod || (pricing.maintenance ? "MONTHLY" : undefined),
     allInclusivePrice: typeof pricing.allInclusivePrice === "boolean" ? pricing.allInclusivePrice : undefined,
     taxAndGovtExcluded: typeof pricing.taxAndGovtExcluded === "boolean" ? pricing.taxAndGovtExcluded : undefined,
     inclusive: typeof pricing.inclusive === "boolean" ? pricing.inclusive : undefined,

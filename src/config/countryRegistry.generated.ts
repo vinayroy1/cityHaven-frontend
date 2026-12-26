@@ -1,6 +1,6 @@
 // GENERATED from awasio-backend/src/config/countryRegistry.ts. Do not edit by hand:
 // change the backend file, then run `npm run countries:sync` in awasio-backend.
-// registry-sha256: 3e0beb000cac55a5898773c3a5b4b515e27b47314bf5e2ffeabba23d274b7d09
+// registry-sha256: 9bd77a0259ea0f3e6ba6145049879224ee621bf150b732d6b0336f5e5366f942
 
 /**
  * Country registry: the MASTER copy. Everything that differs by country (money, phone,
@@ -263,7 +263,6 @@ export const LISTING_PACKS: Record<ListingPack, Omit<ListingWording, "preset">> 
       "label=Furnished / Serviced Flat": "Furnished rental",
       // Questions
       "Maintenance ({currency})": "HOA fee ({currency})",
-      "Maintenance frequency": "HOA billing",
       "Built-up area": "Living area",
       "Plot area": "Lot size",
       "Brokerage details": "Agent commission",

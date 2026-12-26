@@ -2,6 +2,12 @@ import { amenityOptions } from "../../constants";
 import { preset } from "../conditions";
 import { hideForCoworking } from "../coworkingScope";
 import { paymentFrequencyOptions } from "../options";
+
+/** Monthly first: it is the default shown (and saved) for maintenance. */
+const maintenanceFrequencyOptions = [
+  ...paymentFrequencyOptions.filter((o) => o.value !== "ONE_TIME"),
+  ...paymentFrequencyOptions.filter((o) => o.value === "ONE_TIME"),
+];
 import type { FieldConfig, Option, StepConfig } from "../types";
 
 const money = (id: string, label: string, extra?: Partial<FieldConfig>): FieldConfig => {
@@ -182,8 +188,8 @@ const pricingAmenitiesBase: StepConfig = {
     {
       id: "deposit",
       title: "Deposit & charges",
-      collapsible: true,
-      defaultCollapsed: false,
+      // Asked right under the price on step 1 (still optional).
+      firstStep: true,
       visibleWhen: {
         or: [
           preset("showDeposit"),
@@ -195,14 +201,13 @@ const pricingAmenitiesBase: StepConfig = {
       },
       fields: [
         money("pricing.deposit", "Security deposit ({currency})", { visibleWhen: preset("showDeposit") }),
-        money("pricing.maintenance", "Maintenance ({currency})", { visibleWhen: preset("showMaintenance") }),
-        {
-          id: "pricing.maintenancePaymentPeriod",
-          label: "Maintenance frequency",
-          type: "select",
-          options: paymentFrequencyOptions,
+        // One box: amount, with how often it's paid in a dropdown on the right (Monthly unless changed).
+        money("pricing.maintenance", "Maintenance ({currency})", {
+          type: "measure",
+          unitField: "pricing.maintenancePaymentPeriod",
+          unitOptions: maintenanceFrequencyOptions,
           visibleWhen: preset("showMaintenance"),
-        },
+        }),
         money("pricing.bookingAmount", "Booking amount ({currency})", { visibleWhen: preset("showBookingAmount") }),
         money("pricing.membershipCharge", "Membership charge ({currency})", { visibleWhen: preset("showSocietyCharges") }),
         money("pricing.annualDuesPayable", "Annual dues payable ({currency})", { visibleWhen: preset("showSocietyCharges") }),
