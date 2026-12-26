@@ -636,18 +636,19 @@ export function StayEditor({
           ))}
         </div>
         <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
-          <label className={label}>
-            Check-in
-            <TimePicker className="mt-1" value={v.checkInTime ?? ""} onChange={(t) => set("checkInTime", t)} />
-          </label>
-          <label className={label}>
-            Check-out
-            <TimePicker className="mt-1" value={v.checkOutTime ?? ""} onChange={(t) => set("checkOutTime", t)} />
-          </label>
-          <label className={`${label} col-span-2 sm:col-span-1`}>
-            Gate closes
-            <TimePicker className="mt-1" value={v.curfewTime ?? ""} onChange={(t) => set("curfewTime", t)} />
-          </label>
+          {/* div, not label: a label re-clicks the picker's button on every click inside it, so the picker never closed. */}
+          <div className={label}>
+            <span id="stay-checkin">Check-in</span>
+            <TimePicker className="mt-1" aria-describedby="stay-checkin" value={v.checkInTime ?? ""} onChange={(t) => set("checkInTime", t)} />
+          </div>
+          <div className={label}>
+            <span id="stay-checkout">Check-out</span>
+            <TimePicker className="mt-1" aria-describedby="stay-checkout" value={v.checkOutTime ?? ""} onChange={(t) => set("checkOutTime", t)} />
+          </div>
+          <div className={`${label} col-span-2 sm:col-span-1`}>
+            <span id="stay-curfew">Gate closes</span>
+            <TimePicker className="mt-1" aria-describedby="stay-curfew" value={v.curfewTime ?? ""} onChange={(t) => set("curfewTime", t)} />
+          </div>
         </div>
         <div className="mt-3 flex flex-wrap gap-1.5">
           <Toggle on={v.idRequired} onChange={(x) => set("idRequired", x)}>
