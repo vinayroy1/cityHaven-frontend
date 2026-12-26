@@ -53,7 +53,8 @@ describe.each(PROFILE_LIST.map((p) => [p.code, p] as const))("%s", (code, p) => 
   });
 
   test("listing form: every price label shows this country's symbol", () => {
-    expect(currencyLabels.length).toBeGreaterThan(10);
+    // Sanity floor: the form has several price fields (9 after the sale-form trim on 2026-12-26).
+    expect(currencyLabels.length).toBeGreaterThan(5);
     for (const l of currencyLabels) {
       const shown = currencyLabel(l, code);
       expect(shown).not.toContain(CURRENCY_TOKEN);
