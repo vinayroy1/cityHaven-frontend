@@ -568,10 +568,10 @@ function ArchitectWizardInner({ data, onDone, onCreated, mode = "setup" }: Wizar
                     const upd = (patch: Partial<ArchitectPackage>) => set("packages", (form.packages ?? []).map((x, j) => (j === i ? { ...x, ...patch } : x)));
                     return (
                       <div key={i} className="rounded-2xl border border-slate-200 p-3 sm:p-4 dark:border-slate-700">
-                        <div className="grid grid-cols-[1fr_auto] items-end gap-3 sm:grid-cols-[1fr_180px_150px_auto]">
-                          <Field label="Package name" htmlFor={`pk-n-${i}`}>
+                        <div className="grid grid-cols-[1fr_1fr_auto] items-end gap-3 sm:grid-cols-[1fr_180px_150px_auto]">
+                          <div className="max-sm:col-span-2"><Field label="Package name" htmlFor={`pk-n-${i}`}>
                             <input id={`pk-n-${i}`} className={inputCls} maxLength={40} value={pk.name} onChange={(e) => upd({ name: e.target.value })} />
-                          </Field>
+                          </Field></div>
                           <button
                             type="button"
                             aria-label={`Remove ${pk.name || "package"}`}
@@ -593,7 +593,7 @@ function ArchitectWizardInner({ data, onDone, onCreated, mode = "setup" }: Wizar
                               />
                             </div>
                           </Field>
-                          <Field label="Charged" htmlFor={`pk-u-${i}`}>
+                          <div className="max-sm:col-span-2"><Field label="Charged" htmlFor={`pk-u-${i}`}>
                             <div className="grid h-11 grid-cols-2 rounded-xl border border-slate-200 p-1 dark:border-slate-700" role="radiogroup" id={`pk-u-${i}`}>
                               {UNIT_OPTIONS.map((u) => (
                                 <button
@@ -602,13 +602,13 @@ function ArchitectWizardInner({ data, onDone, onCreated, mode = "setup" }: Wizar
                                   role="radio"
                                   aria-checked={pk.unit === u.value}
                                   onClick={() => upd({ unit: u.value })}
-                                  className={cn("rounded-lg text-xs font-semibold transition", pk.unit === u.value ? "bg-emerald-600 text-white" : "text-slate-600 dark:text-slate-300")}
+                                  className={cn("whitespace-nowrap rounded-lg px-2 text-sm font-semibold transition sm:text-xs", pk.unit === u.value ? "bg-emerald-600 text-white shadow-sm" : "text-slate-600 dark:text-slate-300")}
                                 >
                                   {u.value === "PER_SQFT" ? "/ sq.ft" : "Fixed"}
                                 </button>
                               ))}
                             </div>
-                          </Field>
+                          </Field></div>
                         </div>
                         <div className="mt-3">
                           <p className="mb-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300">What&apos;s included</p>
