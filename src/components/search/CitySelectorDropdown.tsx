@@ -276,7 +276,7 @@ export function CitySelectorDropdown({ selectedCityName, onSelectCity, className
                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" />
                 <input
                   type="text"
-                  placeholder="Search Indian city..."
+                  placeholder={`Search city in ${country.name}...`}
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   className="w-full rounded-xl border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-3 text-base text-slate-800 placeholder-slate-400 outline-none focus:border-rose-500 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 sm:text-xs"
@@ -288,7 +288,7 @@ export function CitySelectorDropdown({ selectedCityName, onSelectCity, className
                 <div className="space-y-1">
                   <p className="px-1 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Search Results</p>
                   {searchResults.length === 0 ? (
-                    <p className="py-3 text-center text-xs text-slate-500">No cities found matching &quot;{search}&quot;</p>
+                    <p className="py-3 text-center text-xs text-slate-500">No cities in {country.name} match &quot;{search}&quot;. Change the country at the top to search elsewhere.</p>
                   ) : (
                     searchResults.map((c) => (
                       <button
