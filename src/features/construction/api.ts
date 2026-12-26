@@ -35,6 +35,10 @@ export const constructionApi = createApi({
   keepUnusedDataFor: 300,
   tagTypes: ["Mine", "Leads", "List"],
   endpoints: (b) => ({
+    constructionReviewPolicy: b.query<{ reviewRequired: boolean }, void>({
+      query: () => ({ url: API_ENDPOINTS.construction.reviewPolicy }),
+      transformResponse: unwrap<{ reviewRequired: boolean }>,
+    }),
     searchConstruction: b.query<ConstructionSearchResponse, ConstructionSearchParams | void>({
       query: (p) => ({ url: `${API_ENDPOINTS.construction.search}${qs(p || {})}` }),
       transformResponse: unwrap<ConstructionSearchResponse>,
@@ -133,6 +137,7 @@ export const {
   useRevealConstructionContactMutation,
   useMyConstructionListQuery,
   useMyConstructionQuery,
+  useConstructionReviewPolicyQuery,
   useSaveMyConstructionMutation,
   useSubmitMyConstructionMutation,
   useSetMyConstructionStatusMutation,

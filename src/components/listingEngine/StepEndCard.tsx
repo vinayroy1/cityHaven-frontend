@@ -53,7 +53,7 @@ export function StepEndCard({
     <div
       ref={innerRef}
       className={cn(
-        "mt-6 rounded-2xl border-2 border-rose-200 bg-gradient-to-br from-rose-50 via-white to-amber-50 p-4 sm:p-5 dark:border-rose-900/60 dark:from-rose-950/30 dark:via-slate-900 dark:to-slate-900",
+        "mt-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 dark:border-slate-800 dark:bg-slate-900",
         className,
       )}
     >

@@ -14,6 +14,7 @@ import { PageBreadcrumbs } from "@/components/common/PageBreadcrumbs";
 import { BackButton } from "@/components/common/BackButton";
 
 import type { ListingPlacePrefill } from "@/lib/listingPlacePrefill";
+import { useInteriorReviewPolicyQuery } from "@/features/interiors/api";
 
 const UNDER_REVIEW = new Set<InteriorListingStatus | undefined>([InteriorListingStatus.SUBMITTED, InteriorListingStatus.IN_REVIEW]);
 
@@ -39,6 +40,9 @@ export function InteriorWizard({
     customComponents: interiorCustomComponents,
     prefill,
   });
+  // Signed out there is no profile yet: ask the server whether new listings need approval.
+  const { data: policy } = useInteriorReviewPolicyQuery(undefined, { skip: profile?.reviewRequired !== undefined });
+  const reviewOff = (profile?.reviewRequired ?? policy?.reviewRequired) === false;
   const [done, setDone] = useState<"submitted" | "published" | null>(null);
   const config = useMemo(() => ({ ...vertical, renderPreview: renderInteriorPreview }), [vertical]);
 
@@ -101,8 +105,8 @@ export function InteriorWizard({
       heading={profile?.id ? `Set up ${listingName}` : "List your interior studio on Awasio"}
       subheading="About 3 minutes. Saved as you go — add more details later from your dashboard."
       exitHref={exitHref}
-      submitLabel={profile?.reviewRequired === false ? "Publish listing" : "Submit for review"}
-      publishLabel={profile?.reviewRequired === false ? "Publish listing" : "Submit & publish"}
+      submitLabel={reviewOff ? "Publish listing" : "Submit for review"}
+      publishLabel={reviewOff ? "Publish listing" : "Submit & publish"}
       onSubmitted={() => setDone("submitted")}
       onPublished={() => setDone("published")}
     />

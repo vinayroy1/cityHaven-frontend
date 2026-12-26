@@ -393,15 +393,19 @@ function ShellInner<V extends FormValues>({
   // Last step: name what is still missing, each a link to where it is filled in (no separate review step needed).
   const missingNote = (
     <>
-      Before you can go live:{" "}
-      {submitItemsMissing.map((i, n) => (
-        <span key={i.id}>
-          {n > 0 && " · "}
-          <button type="button" onClick={() => goToStep(i.stepId, i.fieldPath)} className="font-semibold text-rose-600 underline underline-offset-2 dark:text-rose-400">
-            {i.label}
+      <span className="block">Still to add before you go live:</span>
+      <span className="mt-1.5 flex flex-wrap gap-1.5">
+        {submitItemsMissing.map((i) => (
+          <button
+            key={i.id}
+            type="button"
+            onClick={() => goToStep(i.stepId, i.fieldPath)}
+            className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:border-emerald-400 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+          >
+            <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-slate-300" /> {i.label}
           </button>
-        </span>
-      ))}
+        ))}
+      </span>
     </>
   );
   const statusPill = <SaveStatusPill status={autosave.status} lastSavedAt={autosave.lastSavedAt} onRetry={() => void autosave.flush()} held={vertical.deferSaves?.() ?? false} />;
@@ -569,18 +573,22 @@ function ShellInner<V extends FormValues>({
               )}
 
               {/* Numbered steps with names (mobile + desktop); visited steps are tappable. */}
-              <div className="mb-5 rounded-2xl border border-slate-200 bg-white p-2 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-                <StepTrack steps={visibleSteps} current={idx} maxVisited={maxVisited} onNavigate={goToIndex} errorStepId={errorStepId} />
-              </div>
+              {visibleSteps.length > 1 && (
+                <div className="mb-5 rounded-2xl border border-slate-200 bg-white p-2 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+                  <StepTrack steps={visibleSteps} current={idx} maxVisited={maxVisited} onNavigate={goToIndex} errorStepId={errorStepId} />
+                </div>
+              )}
 
               {resumeBanner}
 
               <section className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-7 dark:border-slate-800 dark:bg-slate-900">
                 {step && (
                   <header className="mb-6">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-rose-600">
-                      Step {idx + 1} of {visibleSteps.length}
-                    </p>
+                    {visibleSteps.length > 1 && (
+                      <p className="text-xs font-semibold uppercase tracking-wider text-rose-600">
+                        Step {idx + 1} of {visibleSteps.length}
+                      </p>
+                    )}
                     <h1 className="mt-1 text-xl font-black tracking-tight text-slate-950 sm:text-2xl dark:text-white">{step.title ?? step.label}</h1>
                     {step.description && <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{step.description}</p>}
                   </header>
@@ -591,7 +599,7 @@ function ShellInner<V extends FormValues>({
 
               {endCard}
               {actionBar}
-              {isLast && !readiness.canSubmit && <p className="mt-2 text-center text-xs text-slate-500">{missingNote}</p>}
+              {isLast && !readiness.canSubmit && <div className="mt-2 hidden text-center text-xs text-slate-500 sm:block">{missingNote}</div>}
               {exitHref && (
                 <p className="mt-3 text-center text-xs text-slate-500 sm:hidden">
                   <Link href={exitHref} onClick={() => void autosave.flush()} className="font-semibold underline underline-offset-2">

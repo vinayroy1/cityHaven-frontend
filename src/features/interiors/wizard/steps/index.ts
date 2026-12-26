@@ -134,9 +134,7 @@ function mergeSteps(a: StepConfig, b: StepConfig, label: string): StepConfig {
 }
 
 /**
- * First-time setup in 2 steps: About you, location, work photos & contact -> Services & pricing (publish).
- * Photos and contact sit on step 1, so photos are picked once and a poster who stops still leaves a way
- * to reach them. Section ids are unchanged (each edit still saves to its own section; readiness links use aliases).
+ * First-time setup on one page: about you, location, work photos, contact, services and pricing (publish). Section ids are unchanged (each edit still saves to its own section; readiness links use aliases).
  */
 export const interiorSetupSteps: StepConfig[] = (() => {
   const byId = new Map(setupStepsSeparate.map((st) => [st.id, st]));
@@ -160,14 +158,7 @@ export const interiorSetupSteps: StepConfig[] = (() => {
           : sec,
       ),
   };
-  return [
-    about,
-    {
-      ...mergeSteps(get("services"), get("pricing"), "Services & pricing"),
-      // Always listed, so the form reads "Step 1 of 2" before the type is picked (step 1 still has to pass first).
-      visibleWhen: undefined,
-      title: "Services & pricing",
-      description: "Pick what you offer and a starting price, then go live.",
-    },
-  ];
+  // Everything on one page: about you, location, photos, contact, then services & pricing (publish).
+  const one = mergeSteps(mergeSteps(about, get("services"), ""), get("pricing"), "Your listing");
+  return [{ ...one, visibleWhen: undefined }];
 })();

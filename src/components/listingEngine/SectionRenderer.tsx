@@ -21,7 +21,7 @@ export function ReadinessBadge({ level }: { level: ReadinessLevel }) {
       </span>
     );
   return level === "SUBMIT" ? (
-    <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-rose-600 dark:bg-rose-950/50 dark:text-rose-300">
+    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-600 dark:bg-slate-800 dark:text-slate-300">
       Required
     </span>
   ) : (
@@ -140,7 +140,7 @@ function SectionBody({ section }: { section: SectionConfig }) {
       className={cn(
         sectionCard,
         "scroll-mt-28 space-y-4",
-        section.highlight && "border-2 border-rose-200 bg-gradient-to-br from-rose-50 via-white to-amber-50 shadow-md shadow-rose-100/60 dark:border-rose-900/60 dark:from-rose-950/30 dark:via-slate-900 dark:to-slate-900 dark:shadow-none",
+        section.highlight && "border-2 border-amber-200 bg-gradient-to-br from-amber-50/70 via-white to-white shadow-sm dark:border-amber-900/50 dark:from-amber-950/20 dark:via-slate-900 dark:to-slate-900",
         hasError && "border-rose-300 dark:border-rose-800",
         customErrors.length > 0 && missingRing,
       )}

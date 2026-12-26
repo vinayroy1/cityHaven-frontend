@@ -1,5 +1,6 @@
 "use client";
 
+import { getAuthToken } from "@/lib/auth/assistedSession";
 import { useState } from "react";
 import { Building, Loader2, MapPin, Pencil, Phone, Trash2, User } from "lucide-react";
 import { toast } from "sonner";
@@ -104,6 +105,14 @@ export default function BranchManager({ values, form, props }: CustomStepProps<I
   const save = async () => {
     if (!editing || !validate(editing)) return;
     let saved = { ...editing };
+    // Signed out: keep it on this device. It is sent to the server after sign-up, when the listing is saved.
+    // (Calling the API here would open the sign-up popup on top of this one, where it can't be closed.)
+    if (!getAuthToken()) {
+      const exists = branches.some((b) => b.id === saved.id);
+      write(exists ? branches.map((b) => (b.id === saved.id ? saved : b)) : [...branches, saved]);
+      setEditing(null);
+      return;
+    }
     try {
       if (editing.serverId) {
         await updateBranch({ id: editing.serverId, data: toPayload(editing) }).unwrap();
@@ -136,7 +145,7 @@ export default function BranchManager({ values, form, props }: CustomStepProps<I
   const toggleActive = async (b: InteriorBranchDraft) => {
     const next = { ...b, isActive: !b.isActive };
     write(branches.map((x) => (x.id === b.id ? next : x)));
-    if (b.serverId) {
+    if (b.serverId && getAuthToken()) {
       try {
         await updateBranch({ id: b.serverId, data: toPayload(next) }).unwrap();
       } catch (err) {

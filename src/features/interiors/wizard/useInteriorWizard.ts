@@ -20,8 +20,9 @@ import {
   setActiveInteriorProfileId,
   usePublishMyInteriorProfileMutation,
   useSubmitMyInteriorProfileMutation,
+  useAddCompanyBranchMutation,
 } from "../api";
-import { formToProfilePayload, profileToForm, sectionToWizardStep } from "./mapper";
+import { branchDraftToPayload, formToProfilePayload, profileToForm, sectionToWizardStep } from "./mapper";
 import { interiorReadinessRules } from "./readiness";
 import { interiorStepSchemas, validateInteriorAll } from "./schema";
 import { createInteriorVertical, interiorStorageKey } from "./vertical";
@@ -98,6 +99,8 @@ export function useInteriorWizard(opts: UseInteriorWizardOptions = {}): UseInter
   const { data: serverReadiness } = useGetMyInteriorReadinessQuery(undefined, { skip: !profile });
   const [patchSection, { isLoading: isSaving }] = usePatchMyInteriorSectionMutation();
   const [submitProfile, { isLoading: isSubmitting }] = useSubmitMyInteriorProfileMutation();
+  const [addBranch] = useAddCompanyBranchMutation();
+  const [syncedBranches] = useState(() => new Set<string>());
   const [publishProfile, { isLoading: isPublishing }] = usePublishMyInteriorProfileMutation();
 
   const values = useMemo(() => profileToForm(profile), [profile]);
@@ -139,11 +142,21 @@ export function useInteriorWizard(opts: UseInteriorWizardOptions = {}): UseInter
         }
         if (notCreatedYet && creation.id) setActiveInteriorProfileId(creation.id);
         await patchSection({ section, data: formToProfilePayload(section, v), wizardStep }).unwrap();
+        // Locations added while signed out exist only on this device: send them once (tracked by draft id).
+        for (const b of v.location?.branches ?? []) {
+          if (b.serverId || syncedBranches.has(b.id)) continue;
+          syncedBranches.add(b.id);
+          try {
+            await addBranch(branchDraftToPayload(b)).unwrap();
+          } catch {
+            syncedBranches.delete(b.id);
+          }
+        }
       } catch (err) {
         throw toSaveError(err);
       }
     },
-    [patchSection, serverStep, notCreatedYet, createListing],
+    [patchSection, serverStep, notCreatedYet, createListing, addBranch, syncedBranches],
   );
 
   const submit = useCallback(

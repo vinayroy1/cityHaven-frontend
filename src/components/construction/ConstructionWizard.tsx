@@ -24,16 +24,14 @@ import { groupWizardSections, WizardPartHeading } from "@/components/common/wiza
  * Logged out: nothing is saved until publish, where the signup popup opens pre-filled with the
  * name, mobile and email from page 1.
  */
-const CONSTRUCTION_PAGE_GROUPS = [["basics", "location", "contact"], ["services", "pricing", "photos"]] as const;
+const CONSTRUCTION_PAGE_GROUPS = [["basics", "location", "services", "pricing", "photos", "contact"]] as const;
 import { cn } from "@/components/ui/utils";
-import { useSaveMyConstructionMutation, useSubmitMyConstructionMutation } from "@/features/construction/api";
+import { useConstructionReviewPolicyQuery, useSaveMyConstructionMutation, useSubmitMyConstructionMutation } from "@/features/construction/api";
 import {
   BUILDING_TYPE_OPTIONS,
   CERTIFICATION_OPTIONS,
   CLIENT_SUGGESTIONS,
   EQUIPMENT_SUGGESTIONS,
-  IN_HOUSE_OPTIONS,
-  MATERIAL_GROUPS,
   PACKAGE_PRESETS,
   SECTOR_OPTIONS,
   SERVICE_OPTIONS,
@@ -160,9 +158,11 @@ export function ConstructionWizard({ data, onDone, onCreated, mode = "setup" }: 
   const [endRef, endInView] = useInView();
   const [submit, { isLoading: submitting }] = useSubmitMyConstructionMutation();
   const infra = form.segment === "INFRA";
-  // 6 sections on 2 pages: Company + Location + Contact, Services + Pricing + Photos & publish.
-  const sections = infra ? INFRA_STEPS : STEPS;
-  const steps = groupWizardSections(sections, CONSTRUCTION_PAGE_GROUPS, { basics: `${sections[0].label} & contact`, services: infra ? "Projects & photos" : "Services, pricing & photos" });
+  // One page. Contact shows only when editing from the dashboard, or when the account has no mobile to use.
+  const [needPhone, setNeedPhone] = React.useState(false);
+  const showContact = mode === "edit" || needPhone;
+  const sections = (infra ? INFRA_STEPS : STEPS).filter((s) => s.id !== "contact" || showContact);
+  const steps = groupWizardSections(sections, CONSTRUCTION_PAGE_GROUPS);
   const step = steps[stepIdx];
   // Funnel tracking for first-time setup (not edits); inline field errors are recorded as blockers.
   const funnelSteps = steps.map((s) => s.label);
@@ -186,19 +186,19 @@ export function ConstructionWizard({ data, onDone, onCreated, mode = "setup" }: 
   const createdId = React.useRef<number | null>(null);
   const top = React.useRef<HTMLDivElement>(null);
 
-  const payload = (): ConstructionSave => ({
-    ...form,
-    phone: form.phone ? cleanPhone(form.phone) : form.phone,
-    whatsapp: form.whatsapp ? cleanPhone(form.whatsapp) : "",
-    packages: savablePackages(form.packages),
-    registrations: (form.registrations ?? []).filter((r) => r.authority.trim()),
-    businessName: form.businessName?.trim() || undefined,
-    city: form.city?.trim() || undefined,
+  const payload = (f: ConstructionSave = form): ConstructionSave => ({
+    ...f,
+    phone: f.phone ? cleanPhone(f.phone) : f.phone,
+    whatsapp: f.whatsapp ? cleanPhone(f.whatsapp) : "",
+    packages: savablePackages(f.packages),
+    registrations: (f.registrations ?? []).filter((r) => r.authority.trim()),
+    businessName: f.businessName?.trim() || undefined,
+    city: f.city?.trim() || undefined,
   });
 
-  const persist = async () => {
+  const persist = async (f: ConstructionSave = form) => {
     try {
-      const res = await save({ profileId: createdId.current ?? data?.profile?.id ?? "new", body: payload() }).unwrap();
+      const res = await save({ profileId: createdId.current ?? data?.profile?.id ?? "new", body: payload(f) }).unwrap();
       if (res.profile && !createdId.current && !data?.profile?.id) {
         createdId.current = res.profile.id;
         onCreated?.(res.profile.id);
@@ -264,15 +264,26 @@ export function ConstructionWizard({ data, onDone, onCreated, mode = "setup" }: 
         return;
       }
     }
-    if (!getAuthToken()) {
-      const ok = await requestListingSignup("your listing", loginUrlForCurrentPage(), {
-        name: form.ownerName?.trim() || undefined,
-        mobile: cleanPhone(form.phone ?? "") || undefined,
-        email: form.email?.trim() || undefined,
-      });
-      if (!ok) return;
+    let f = form;
+    if (mode === "setup") {
+      if (!getAuthToken()) {
+        const ok = await requestListingSignup("your listing", loginUrlForCurrentPage(), { name: form.ownerName?.trim() || undefined });
+        if (!ok) return;
+      }
+      // Customers reach you on your account's name, number and email unless you typed others.
+      const me = getStoredUserContact();
+      const country = form as { country?: string };
+      const phone = form.phone && phoneOk(cleanPhone(form.phone), country) ? form.phone : me?.mobileNumber ?? "";
+      const ownerName = (form.ownerName ?? "").trim().length >= 2 ? form.ownerName : me?.name || form.businessName || "";
+      f = { ...form, phone, ownerName, email: form.email?.trim() || me?.email || "" };
+      setForm(f);
+      if (!phoneOk(cleanPhone(phone), country)) {
+        setNeedPhone(true);
+        showErrors({ phone: "Add the mobile number customers should call" });
+        return;
+      }
     }
-    const saved = await persist();
+    const saved = await persist(f);
     if (!saved) return;
     if (mode === "edit") {
       toast.success("Changes saved");
@@ -296,18 +307,18 @@ export function ConstructionWizard({ data, onDone, onCreated, mode = "setup" }: 
     }
   };
 
-  const copy = submitCopy(data?.reviewRequired);
+  const { data: policy } = useConstructionReviewPolicyQuery(undefined, { skip: data?.reviewRequired !== undefined });
+  const copy = submitCopy(data?.reviewRequired ?? policy?.reviewRequired);
   const busy = saving || submitting;
 
   return (
     <div ref={top} data-listing-form className="scroll-mt-24">
-      {/* Progress */}
-      <div className="mb-5 rounded-2xl border border-slate-200 bg-white p-2 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+      {steps.length > 1 && <div className="mb-5 rounded-2xl border border-slate-200 bg-white p-2 shadow-xs dark:border-slate-800 dark:bg-slate-900">
         <StepTrack steps={steps} current={stepIdx} maxVisited={stepIdx} onNavigate={(i) => i < stepIdx && go(i)} />
-      </div>
+      </div>}
 
       <section className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-7 dark:border-slate-800 dark:bg-slate-900">
-        <p className="text-xs font-semibold uppercase tracking-wider text-rose-600">Step {stepIdx + 1} of {steps.length}</p>
+        {steps.length > 1 && <p className="text-xs font-semibold uppercase tracking-wider text-rose-600">Step {stepIdx + 1} of {steps.length}</p>}
         <h2 className="mt-1 text-xl font-black tracking-tight text-slate-950 sm:text-2xl dark:text-white">{step.title}</h2>
         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{step.sub}</p>
 
@@ -373,9 +384,6 @@ export function ConstructionWizard({ data, onDone, onCreated, mode = "setup" }: 
                 <Field label="Working since (year)" htmlFor="c-year">
                   <input id="c-year" inputMode="numeric" className={inputCls} placeholder="e.g. 2012" maxLength={4} value={form.yearEstablished ?? ""} onChange={(e) => set("yearEstablished", toInt(e.target.value))} />
                 </Field>
-                <Field label="Team size" htmlFor="c-team">
-                  <input id="c-team" inputMode="numeric" className={inputCls} placeholder="e.g. 25" value={form.teamSize ?? ""} onChange={(e) => set("teamSize", toInt(e.target.value))} />
-                </Field>
               </div>
               <Field label="Logo or your photo" hint="Square image works best.">
                 <PhotoUploader single value={form.logo ? [form.logo] : []} onChange={(v) => set("logo", v[0] ?? "")} entityId={entityId} folder="logo" label="Upload logo" />
@@ -424,8 +432,7 @@ export function ConstructionWizard({ data, onDone, onCreated, mode = "setup" }: 
                   }}
                 />
               </Field>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Locality / area" htmlFor="c-loc">
+              <Field label="Locality / area" htmlFor="c-loc">
                   {form.city ? (
                     <PropertyListingLocalitySelector
                       countryCode={countryFromName((form as { country?: string }).country).code}
@@ -443,13 +450,6 @@ export function ConstructionWizard({ data, onDone, onCreated, mode = "setup" }: 
                     <input id="c-loc" className={inputCls} disabled placeholder="Choose a city first" />
                   )}
                 </Field>
-                <Field label="Pincode" htmlFor="c-pin">
-                  <input id="c-pin" inputMode="numeric" maxLength={6} className={inputCls} value={form.pincode ?? ""} onChange={(e) => set("pincode", e.target.value.replace(/\D/g, ""))} />
-                </Field>
-              </div>
-              <Field label="Office address" htmlFor="c-addr" hint="Not shown publicly in full. Helps us verify your business.">
-                <input id="c-addr" className={inputCls} maxLength={300} value={form.address ?? ""} onChange={(e) => set("address", e.target.value)} />
-              </Field>
               <Field label={infra ? "Other cities / districts you take work in" : "Other cities you work in"} hint={infra ? "You will also appear in these cities." : "Customers in these cities will also find you."}>
                 <div className="space-y-2">
                   {(form.serviceCities ?? []).length > 0 && (
@@ -481,6 +481,7 @@ export function ConstructionWizard({ data, onDone, onCreated, mode = "setup" }: 
             </>
           )}
 
+          <WizardPartHeading page={step} part="services" sections={sections} />
           {has("services") && infra && (
             <>
               <Field label="Sectors" required error={errors.sectors}>
@@ -509,14 +510,8 @@ export function ConstructionWizard({ data, onDone, onCreated, mode = "setup" }: 
                   })}
                 </div>
               </Field>
-              <Field label="In-house team & support">
-                <ChipMulti options={IN_HOUSE_OPTIONS.filter((o) => o.value !== "3D_ELEVATION")} value={form.inHouse ?? []} onChange={(v) => set("inHouse", v)} />
-              </Field>
               <Field label="Machinery & plants you own" hint="Tap a suggestion or type your own.">
                 <TagInput value={form.equipment ?? []} max={30} suggestions={EQUIPMENT_SUGGESTIONS} placeholder="e.g. Hot mix plant" onChange={(v) => set("equipment", v)} />
-              </Field>
-              <Field label="Projects you can run at once" htmlFor="c-conc">
-                <input id="c-conc" inputMode="numeric" className={inputCls} placeholder="e.g. 4" value={form.maxConcurrentProjects ?? ""} onChange={(e) => set("maxConcurrentProjects", toInt(e.target.value))} />
               </Field>
             </>
           )}
@@ -552,17 +547,6 @@ export function ConstructionWizard({ data, onDone, onCreated, mode = "setup" }: 
               <Field label="Buildings you construct">
                 <ChipMulti options={BUILDING_TYPE_OPTIONS} value={form.buildingTypes ?? []} onChange={(v) => set("buildingTypes", v)} />
               </Field>
-              <Field label="In-house team & support">
-                <ChipMulti options={IN_HOUSE_OPTIONS} value={form.inHouse ?? []} onChange={(v) => set("inHouse", v)} />
-              </Field>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Typical time to build a G+1 house (months)" htmlFor="c-dur">
-                  <input id="c-dur" inputMode="numeric" className={inputCls} placeholder="e.g. 8" value={form.typicalDurationMonths ?? ""} onChange={(e) => set("typicalDurationMonths", toInt(e.target.value))} />
-                </Field>
-                <Field label="Projects you can run at once" htmlFor="c-conc">
-                  <input id="c-conc" inputMode="numeric" className={inputCls} placeholder="e.g. 5" value={form.maxConcurrentProjects ?? ""} onChange={(e) => set("maxConcurrentProjects", toInt(e.target.value))} />
-                </Field>
-              </div>
             </>
           )}
 
@@ -676,38 +660,12 @@ export function ConstructionWizard({ data, onDone, onCreated, mode = "setup" }: 
             </>
           )}
 
+          <WizardPartHeading page={step} part="photos" sections={sections} />
           {has("photos") && (
             <>
               <Field label={infra ? "Site & project photos" : "Photos of homes you've built"} hint={infra ? "Up to 20. Completed works, ongoing sites, plants and machinery." : "Up to 20. Site progress and finished houses both work."}>
                 <PhotoUploader value={form.workGallery ?? []} onChange={(v) => set("workGallery", v)} entityId={entityId} folder="gallery" max={20} />
               </Field>
-              {!infra && (
-              <>
-              <div className="rounded-2xl border border-slate-200 p-4 dark:border-slate-700">
-                <p className="text-sm font-bold text-slate-900 dark:text-white">Materials & brands you use</p>
-                <p className="mb-3 text-xs text-slate-500">Optional. Tap a suggestion or type your own.</p>
-                <div className="space-y-4">
-                  {MATERIAL_GROUPS.slice(0, 3).map((g) => (
-                    <Field key={g.key} label={g.label}>
-                      <TagInput
-                        value={(form.materials ?? {})[g.key] ?? []}
-                        suggestions={g.suggestions}
-                        onChange={(v) => set("materials", { ...(form.materials ?? {}), [g.key]: v })}
-                      />
-                    </Field>
-                  ))}
-                </div>
-              </div>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Structural warranty (years)" htmlFor="c-sw">
-                  <input id="c-sw" inputMode="numeric" className={inputCls} placeholder="e.g. 10" value={form.structuralWarrantyYears ?? ""} onChange={(e) => set("structuralWarrantyYears", toInt(e.target.value))} />
-                </Field>
-                <Field label="Waterproofing warranty (years)" htmlFor="c-ww">
-                  <input id="c-ww" inputMode="numeric" className={inputCls} placeholder="e.g. 5" value={form.waterproofingWarrantyYears ?? ""} onChange={(e) => set("waterproofingWarrantyYears", toInt(e.target.value))} />
-                </Field>
-              </div>
-              </>
-              )}
             </>
           )}
 
@@ -763,10 +721,12 @@ export function ConstructionWizard({ data, onDone, onCreated, mode = "setup" }: 
       />
       <div aria-hidden className="h-24 sm:hidden" />
       <div className={cn(endInView && "max-sm:pointer-events-none max-sm:translate-y-full", "fixed inset-x-0 bottom-0 z-40 flex items-center gap-2 border-t border-slate-200 bg-white/95 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 backdrop-blur dark:border-slate-800 dark:bg-slate-950/95 sm:static sm:z-auto sm:mt-4 sm:border-0 sm:bg-transparent sm:px-0 sm:pb-0 sm:pt-0 sm:backdrop-blur-none dark:sm:bg-transparent transition-transform duration-200")}>
-        <button type="button" className={cn(secondaryBtn, "hidden sm:inline-flex")} onClick={() => go(Math.max(0, stepIdx - 1))} disabled={stepIdx === 0 || busy}>
-          <ArrowLeft className="h-4 w-4" /> <span className="hidden sm:inline">Back</span>
-        </button>
-        <span className="ml-auto hidden text-xs text-slate-500 sm:inline">{saving ? "Saving…" : "Saved as you go"}</span>
+        {steps.length > 1 && (
+          <button type="button" className={cn(secondaryBtn, "hidden sm:inline-flex")} onClick={() => go(Math.max(0, stepIdx - 1))} disabled={stepIdx === 0 || busy}>
+            <ArrowLeft className="h-4 w-4" /> <span className="hidden sm:inline">Back</span>
+          </button>
+        )}
+        <span className="ml-auto hidden text-xs text-slate-500 sm:inline">{saving ? "Saving…" : ""}</span>
         {stepIdx < steps.length - 1 ? (
           <button type="button" className={cn(primaryBtn, "flex-1 sm:flex-none")} onClick={() => void next()} disabled={busy}>
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}

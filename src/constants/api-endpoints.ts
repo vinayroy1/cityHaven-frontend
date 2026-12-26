@@ -314,6 +314,7 @@ export const API_ENDPOINTS = {
   construction: {
     search: `${BASE}/construction`,
     cities: `${BASE}/construction/cities`,
+    reviewPolicy: `${BASE}/construction/review-policy`,
     detail: (slug: string) => `${BASE}/construction/detail/${encodeURIComponent(slug)}`,
     inquiry: (id: number) => `${BASE}/construction/${id}/inquiries`,
     contact: (id: number) => `${BASE}/construction/${id}/contact`,
@@ -364,6 +365,7 @@ export const API_ENDPOINTS = {
   },
   interiors: {
     search: `${BASE}/interiors`,
+    reviewPolicy: `${BASE}/interiors/review-policy`,
     detail: (slugOrId: string | number) => `${BASE}/interiors/detail/${slugOrId}`,
     submitInquiry: (profileId: string | number) => `${BASE}/interiors/${profileId}/inquiries`,
     revealContact: (profileId: string | number) => `${BASE}/interiors/${profileId}/contact`,

@@ -60,7 +60,7 @@ export function UploadField({
   const frame = cn(
     "relative flex w-full items-center justify-center overflow-hidden rounded-2xl border-2 border-dashed transition",
     // inside a highlighted section: rose tile so the upload stands out
-    "in-data-highlight:border-rose-300 in-data-highlight:bg-rose-50/70 in-data-highlight:text-rose-600 in-data-highlight:[&_svg]:text-rose-500",
+    "in-data-highlight:border-amber-300 in-data-highlight:bg-white in-data-highlight:text-amber-700 in-data-highlight:[&_svg]:text-amber-500 hover:border-emerald-400",
     aspect === "square" ? "aspect-square max-w-[180px]" : "aspect-[16/9]",
     err ? "border-rose-300 bg-rose-50/40" : "border-slate-200 bg-slate-50/60 dark:border-slate-700 dark:bg-slate-900",
   );
@@ -110,7 +110,7 @@ export function UploadField({
               type="button"
               disabled={disabled || busy}
               onClick={() => f.onChange("")}
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-slate-200 px-3 text-xs font-medium text-rose-600 hover:bg-rose-50 dark:border-slate-700"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-slate-200 px-3 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200"
             >
               <Trash2 className="h-3.5 w-3.5" /> Remove
             </button>
