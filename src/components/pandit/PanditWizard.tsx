@@ -22,7 +22,7 @@ import { groupWizardSections } from "@/components/common/wizardPages";
 const PANDIT_PAGE_GROUPS = [["basics", "location", "services", "pricing", "photos", "contact"]] as const;
 import { cn } from "@/components/ui/utils";
 import { getStoredUserContact } from "@/lib/auth/storedUser";
-import { useSaveMyPanditMutation, useSubmitMyPanditMutation } from "@/features/pandit/api";
+import { usePanditReviewPolicyQuery, useSaveMyPanditMutation, useSubmitMyPanditMutation } from "@/features/pandit/api";
 import {
   ALL_SERVICE_OPTIONS,
   CONSULT_MODE_OPTIONS,
@@ -273,7 +273,8 @@ export function PanditWizard({ data, onDone, onCreated, mode = "setup" }: { data
   };
 
   const groups = SERVICE_GROUPS.filter((g) => (vastu ? g.key === "vastu" || g.key === "other" : g.key !== "vastu"));
-  const copy = submitCopy(data?.reviewRequired);
+  const { data: policy } = usePanditReviewPolicyQuery(undefined, { skip: data?.reviewRequired !== undefined });
+  const copy = submitCopy(data?.reviewRequired ?? policy?.reviewRequired);
   const busy = saving || submitting;
 
   return (

@@ -41,6 +41,10 @@ export const panditApi = createApi({
       transformResponse: unwrap<{ phone: string; whatsapp: string }>,
       invalidatesTags: ["MyReview"],
     }),
+    panditReviewPolicy: b.query<{ reviewRequired: boolean }, void>({
+      query: () => ({ url: API_ENDPOINTS.pandits.reviewPolicy }),
+      transformResponse: unwrap<{ reviewRequired: boolean }>,
+    }),
     myPanditReview: b.query<{ canReview: boolean; isOwner: boolean; review: PanditReview | null }, number>({
       query: (id) => ({ url: API_ENDPOINTS.pandits.myReview(id) }),
       transformResponse: unwrap<{ canReview: boolean; isOwner: boolean; review: PanditReview | null }>,
@@ -130,6 +134,7 @@ export const {
   useSendPanditInquiryMutation,
   useRevealPanditContactMutation,
   useMyPanditReviewQuery,
+  usePanditReviewPolicyQuery,
   useSavePanditReviewMutation,
   useDeletePanditReviewMutation,
   useMyPanditListQuery,

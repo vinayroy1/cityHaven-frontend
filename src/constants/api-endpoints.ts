@@ -346,6 +346,7 @@ export const API_ENDPOINTS = {
   pandits: {
     search: `${BASE}/pandits`,
     cities: `${BASE}/pandits/cities`,
+    reviewPolicy: `${BASE}/pandits/review-policy`,
     detail: (slug: string) => `${BASE}/pandits/detail/${encodeURIComponent(slug)}`,
     inquiry: (id: number) => `${BASE}/pandits/${id}/inquiries`,
     contact: (id: number) => `${BASE}/pandits/${id}/contact`,
