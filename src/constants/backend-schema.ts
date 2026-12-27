@@ -7,7 +7,7 @@ export const BACKEND_ENUMS = {
   FurnishingType: ["UNFURNISHED", "SEMI_FURNISHED", "FULLY_FURNISHED"] as const,
   Facing: ["NORTH", "SOUTH", "EAST", "WEST", "NORTH_EAST", "NORTH_WEST", "SOUTH_EAST", "SOUTH_WEST"] as const,
   PossessionStatus: ["READY_TO_MOVE", "UNDER_CONSTRUCTION", "LAUNCH"] as const,
-  OwnershipType: ["FREEHOLD", "LEASEHOLD", "CO_OPERATIVE"] as const,
+  OwnershipType: ["FREEHOLD", "LEASEHOLD", "CO_OPERATIVE", "POWER_OF_ATTORNEY"] as const,
   AvailabilityStatus: ["READY_TO_MOVE", "UNDER_CONSTRUCTION", "POSSESSION_SOON", "NEW_LAUNCH"] as const,
   AgeOfProperty: ["ZERO_TO_ONE", "ONE_TO_FIVE", "FIVE_TO_TEN", "TEN_PLUS"] as const,
   PaymentFrequency: ["ONE_TIME", "MONTHLY", "QUARTERLY", "HALF_YEARLY", "ANNUALLY"] as const,

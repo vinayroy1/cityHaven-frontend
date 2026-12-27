@@ -40,13 +40,7 @@ export function hideForCoworking(sections: SectionConfig[]): SectionConfig[] {
   }));
 }
 
-// ---- Wording: shared step / section / field text is written for homes; co-working gets its own. ----
-
-const STEP_TEXT: Record<string, { title?: string; caption?: string }> = {
-  profile: { title: "Tell us about your centre", caption: "Seats, hours & what's included" },
-  features: { title: "Building details", caption: "Building, safety & lift" },
-  pricing: { title: "Plans, pricing & photos", caption: "Plans, prices & photos" },
-};
+// ---- Wording: shared section / field text is written for homes; co-working gets its own. ----
 
 const SECTION_TITLE: Record<string, string> = {
   society: "Building",
@@ -64,10 +58,10 @@ const FIELD_LABEL: Record<string, string> = {
 export function withCoworkingText(steps: StepConfig[]): StepConfig[] {
   return steps.map((step) => ({
     ...step,
-    ...(STEP_TEXT[step.id] ?? {}),
     sections: step.sections?.map((section) => ({
       ...section,
-      title: SECTION_TITLE[section.id] ?? section.title,
+      // Optional parts of a split section carry a "-more" suffix.
+      title: SECTION_TITLE[section.id.replace(/-more$/, "")] ?? section.title,
       fields: section.fields.map((field) => (FIELD_LABEL[field.id] ? { ...field, label: FIELD_LABEL[field.id] } : field)),
     })),
   }));

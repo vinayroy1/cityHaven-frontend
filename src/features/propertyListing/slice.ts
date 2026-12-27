@@ -224,7 +224,8 @@ export const initialPropertyListingFormValues: PropertyListingFormValues = {
     publicParking: false,
     noOfParkings: 1,
     reservedParking: {},
-    ownershipType: "FREEHOLD",
+    // Empty on purpose: a pre-picked "Freehold" went live as fact when the seller skipped it.
+    ownershipType: "",
     authorityIds: [],
     approvedBy: {},
     boundaryWall: false,

@@ -25,7 +25,7 @@ import type { FieldConfig, FormValues, Option } from "@/features/propertyListing
 import { suggestDescription, suggestTitle } from "@/features/propertyListing/formConfig/derive";
 import type { PropertyListingFormValues } from "@/types/propertyListing.types";
 import type { FieldPath } from "react-hook-form";
-import { chip as chipCls, fieldLabel } from "../theme";
+import { chip as chipCls, fieldLabel, inputBase } from "../theme";
 
 // Property form: help and error text one step larger than the shared theme (12px read too small here).
 const helpCls = "text-[13px] leading-snug text-slate-500 dark:text-slate-400";
@@ -45,9 +45,8 @@ const CoworkingPlansField = dynamic(() => import("./CoworkingPlansField").then((
 
 type Props = { field: FieldConfig; values: FormValues };
 
-/** Same look as ui/Input, for NumberInput boxes that sit beside it. */
-const numberBoxCls =
-  "border-input flex h-9 w-full min-w-0 rounded-md border px-3 py-1 text-base bg-input-background dark:bg-input/30 placeholder:text-muted-foreground outline-none transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] disabled:opacity-50 md:text-sm";
+/** Number, text and date boxes: same height and look as the dropdowns beside them. */
+const numberBoxCls = cn(inputBase, "min-w-0 text-base shadow-2xs md:text-sm");
 
 
 /** Mobile: two compact chips per row with readable 13px text; long labels wrap to two lines. */
@@ -179,7 +178,7 @@ export function FieldRenderer({ field: rawField, values }: Props) {
           control={form.control}
           rules={rules}
           render={({ field: rhf }) => (
-            <Labelled label={field.label} required={required} error={error} helpText={field.helpText}>
+            <Labelled label={field.label} required={required} error={error} helpText={field.helpText} hideOptionalTag={field.hideOptionalTag}>
               {field.type === "number" ? (
                 <NumberInput
                   integer={false}
@@ -195,6 +194,8 @@ export function FieldRenderer({ field: rawField, values }: Props) {
               ) : (
               <Input
                 type={field.type === "date" ? "date" : "text"}
+                // Dates also sit two in a row on phones: keep the calendar icon inside the box.
+                className={cn(numberBoxCls, field.type === "date" && "relative px-2.5 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:right-2")}
                 placeholder={field.placeholder}
                 disabled={disabled}
                 min={field.min}
@@ -287,7 +288,7 @@ export function FieldRenderer({ field: rawField, values }: Props) {
           control={form.control}
           rules={rules}
           render={({ field: rhf }) => (
-            <Labelled label={field.label} required={required} error={error} helpText={field.helpText}>
+            <Labelled label={field.label} required={required} error={error} helpText={field.helpText} hideOptionalTag={field.hideOptionalTag}>
               <Select
                 value={rhf.value ? String(rhf.value) : ""}
                 onValueChange={rhf.onChange}
@@ -359,7 +360,7 @@ export function FieldRenderer({ field: rawField, values }: Props) {
           control={form.control}
           rules={rules}
           render={({ field: rhf }) => (
-            <Labelled label={field.label} required={required} error={error} helpText={field.helpText}>
+            <Labelled label={field.label} required={required} error={error} helpText={field.helpText} hideOptionalTag={field.hideOptionalTag}>
               {(options.some((o) => o.group) ? groupOptions(options) : [{ group: "", items: options }]).map(({ group, items }, gi) => (
               <div key={group || "all"} className={cn(group && gi > 0 && "mt-5 border-t border-slate-100 pt-4 dark:border-slate-800")}>
               {group && <p className="mb-2 text-[13px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">{group}</p>}
@@ -472,7 +473,7 @@ export function FieldRenderer({ field: rawField, values }: Props) {
             const rec: Record<string, boolean> =
               rhf.value && typeof rhf.value === "object" ? rhf.value : {};
             return (
-              <Labelled label={field.label} required={required} error={error} helpText={field.helpText}>
+              <Labelled label={field.label} required={required} error={error} helpText={field.helpText} hideOptionalTag={field.hideOptionalTag}>
                 <div className={chipGrid(options)}>
                   {options.map((o) => {
                     const key = String(o.value);
@@ -552,7 +553,14 @@ export function FieldRenderer({ field: rawField, values }: Props) {
           render={({ field: rhf }) => (
             <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm font-medium text-slate-800 transition hover:border-slate-300">
               <Checkbox checked={!!rhf.value} onCheckedChange={rhf.onChange} disabled={disabled} />
-              {field.label}
+              {field.shortLabel ? (
+                <>
+                  <span className="sm:hidden">{field.shortLabel}</span>
+                  <span className="hidden sm:inline">{field.label}</span>
+                </>
+              ) : (
+                field.label
+              )}
             </label>
           )}
         />
@@ -574,7 +582,7 @@ export function FieldRenderer({ field: rawField, values }: Props) {
               const last = pills[pills.length - 1];
               const has = rhf.value !== undefined && rhf.value !== null && rhf.value !== "";
               return (
-                <Labelled label={field.label} required={required} error={error} helpText={field.helpText}>
+                <Labelled label={field.label} required={required} error={error} helpText={field.helpText} hideOptionalTag={field.hideOptionalTag}>
                   <div className="flex flex-wrap gap-1.5 sm:gap-2">
                     {pills.map((n) => {
                       // An older listing may hold more than the last chip: it lights the "+" chip.
@@ -587,7 +595,7 @@ export function FieldRenderer({ field: rawField, values }: Props) {
                           onClick={() => rhf.onChange(active && !required ? null : n)}
                           className="min-w-11 justify-center px-3 sm:min-w-12"
                         >
-                          {n === last ? `${n}+` : n}
+                          {n === last && last < max ? `${n}+` : n}
                         </Chip>
                       );
                     })}
@@ -623,7 +631,7 @@ export function FieldRenderer({ field: rawField, values }: Props) {
               );
             }
             return (
-              <Labelled label={field.label} required={required} error={error} helpText={field.helpText}>
+              <Labelled label={field.label} required={required} error={error} helpText={field.helpText} hideOptionalTag={field.hideOptionalTag}>
                 <div className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white p-1">
                   <button
                     type="button"
@@ -653,7 +661,7 @@ export function FieldRenderer({ field: rawField, values }: Props) {
       const unitField = field.unitField!;
       const unitOptions = field.unitOptions ?? areaUnitOptions;
       return (
-        <Labelled label={field.label} required={required} error={error} helpText={field.helpText}>
+        <Labelled label={field.label} required={required} error={error} helpText={field.helpText} hideOptionalTag={field.hideOptionalTag}>
           <div className="flex h-11 rounded-xl border border-slate-200 transition focus-within:border-slate-400 focus-within:ring-2 focus-within:ring-slate-200 dark:border-slate-700">
             <Controller
               name={field.id}
@@ -702,7 +710,7 @@ export function FieldRenderer({ field: rawField, values }: Props) {
             const v: { length?: number | null; breadth?: number | null } =
               rhf.value && typeof rhf.value === "object" ? rhf.value : {};
             return (
-              <Labelled label={field.label} required={required} error={error} helpText={field.helpText}>
+              <Labelled label={field.label} required={required} error={error} helpText={field.helpText} hideOptionalTag={field.hideOptionalTag}>
                 <div className="flex items-center gap-2">
                   <NumberInput
                     integer={false}
@@ -823,7 +831,7 @@ function PriceField({
 
   return (
     <div className="space-y-2">
-      <div className={cn("grid gap-3", field.perUnitField && "sm:grid-cols-2")}>
+      <div className={cn("grid grid-cols-1 gap-3", field.perUnitField && "sm:grid-cols-2")}>
         <Controller
           name={field.id}
           control={form.control}

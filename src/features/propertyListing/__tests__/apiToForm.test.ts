@@ -1,3 +1,4 @@
+import { mapFormToApiPayload } from "../mapper";
 import { mapApiToForm } from "../apiToForm";
 
 describe("mapApiToForm hydration & prefill tests", () => {
@@ -195,5 +196,27 @@ describe("mapApiToForm hydration & prefill tests", () => {
     });
     expect(formValues.amenities.amenityIds).toEqual(["fitness-centre-gym", "swimming-pool"]);
     expect(formValues.availability.constructionType).toBe("RCC");
+  });
+
+  it("keeps every commercial, plot and parking answer when a listing is edited and saved", () => {
+    const details = {
+      minNoOfSeats: 10, maxNoOfSeats: 40, meetingRooms: 2, cabins: 3, washRoomAvailable: true, washrooms: 2,
+      shopFacadeSize: 5, shopFacadeSizeUnit: "METER", entranceWidth: 3, entranceWidthUnit: "METER",
+      widthOfFacingRoad: 30, widthUnit: "METER", openSides: 2, staircases: 1, multiFloorSelect: true, multiFloorNum: 2,
+      passengerLifts: 2, serviceLifts: 1, plotLength: 50, plotBreadth: 30,
+      workstations: 30, ceilingHeight: 4.5, ceilingHeightUnit: "METER", kitchenType: "MODULAR",
+    };
+    const project = { totalTowers: 6, totalUnits: 480 };
+    const amenities = {
+      conferenceRoom: true, receptionArea: true, pantryType: "PRIVATE", fireNoc: true, boundaryWall: true,
+      privateParkingBasement: true, privateParkingOutside: true, publicParking: true, ownershipType: "POWER_OF_ATTORNEY",
+    };
+    expect(mapApiToForm({ listingType: "RENT", availableFrom: "2027-05-05T00:00:00.000Z" }).availability.availableFrom).toBe("2027-05-05");
+    const saved = { listingType: "SELL", resCom: "COMMERCIAL", ...details, ...amenities, ...project };
+    const form = mapApiToForm(saved);
+    expect(form.details).toMatchObject(details);
+    expect(form.amenities).toMatchObject(amenities);
+    expect(form.location).toMatchObject(project);
+    expect(mapFormToApiPayload(form)).toMatchObject({ ...details, ...amenities, ...project });
   });
 });

@@ -57,6 +57,7 @@ export const ownershipOptions: Option[] = enumOptions("OwnershipType", {
   FREEHOLD: "Freehold",
   LEASEHOLD: "Leasehold",
   CO_OPERATIVE: "Co-operative society",
+  POWER_OF_ATTORNEY: "Power of attorney",
 });
 
 export const paymentFrequencyOptions: Option[] = enumOptions("PaymentFrequency", {
@@ -151,12 +152,6 @@ export const sharingTypeOptions: Option[] = [
   { value: "QUAD", label: "4+ sharing / Dorm" },
 ];
 
-export const washroomTypeOptions: Option[] = [
-  { value: "PRIVATE", label: "Private" },
-  { value: "PUBLIC", label: "Public / shared" },
-  { value: "NONE", label: "Not available" },
-];
-
 export const pantryTypeOptions: Option[] = [
   { value: "PRIVATE", label: "Private" },
   { value: "SHARED", label: "Shared" },
@@ -171,7 +166,8 @@ export const officeTypeOptions: Option[] = [
 
 export const qualityRatingOptions: Option[] = [
   { value: "NO_RATING", label: "No rating" },
-  ...Array.from({ length: 7 }, (_, i) => ({ value: `${i + 1}_STAR`, label: `${i + 1} star` })),
+  // The words the backend accepts; "1_STAR" made it refuse the whole listing.
+  ...["ONE", "TWO", "THREE", "FOUR", "FIVE", "SIX", "SEVEN"].map((n, i) => ({ value: `${n}_STAR`, label: `${i + 1} star` })),
 ];
 
 // Furnishing items with per-mode visibility (from the old propertyDetails config).

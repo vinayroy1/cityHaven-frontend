@@ -147,6 +147,7 @@ const pricingAmenitiesBase: StepConfig = {
           required: true,
           // No price-per-sq.ft. box: the property page and search cards work it out from price ÷ area.
           visibleWhen: preset("priceIsSell"),
+          halfWidth: true,
         },
         {
           id: "pricing.price",
@@ -175,21 +176,21 @@ const pricingAmenitiesBase: StepConfig = {
           visibleWhen: preset("priceIsPgRoom"),
           halfWidth: true,
         },
-        { id: "pricing.priceNegotiable", label: "Price negotiable", type: "checkbox" },
-        { id: "pricing.allInclusivePrice", label: "All-inclusive price", type: "checkbox", visibleWhen: preset("isSell") },
+        { id: "pricing.priceNegotiable", label: "Price negotiable", shortLabel: "Negotiable", type: "checkbox" },
         {
           id: "pricing.taxAndGovtExcluded",
           label: "Tax & govt charges excluded (e.g. GST added on top)",
           type: "checkbox",
-          visibleWhen: { or: [preset("isSell"), preset("isCoworking")] },
+          later: true,
+          // Plans are often quoted before GST. Not asked for a normal sale (nor "all-inclusive price"): sellers
+          // ticked both, and buyers learned nothing from it. Old listings keep their saved answers.
+          visibleWhen: preset("isCoworking"),
         },
       ],
     },
     {
       id: "deposit",
       title: "Deposit & charges",
-      // Asked right under the price on step 1 (still optional).
-      firstStep: true,
       visibleWhen: {
         // Booking amount, membership charge, annual dues and expected rental were removed (2026-12-26):
         // buyers never saw them. Old listings keep any saved values.

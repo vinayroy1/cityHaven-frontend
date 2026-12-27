@@ -75,6 +75,10 @@ export type FieldConfig = {
   options?: Option[];
   /** chip-multi: pick at most one of this field's options (others in the shared array are kept). */
   exclusive?: boolean;
+  /** Optional, but shown beside the required fields of its section (e.g. balconies next to bathrooms). */
+  upFront?: boolean;
+  /** Optional field of an otherwise required section (e.g. plot length under area): asked with the optional details. */
+  later?: boolean;
   /** Don't print "(Optional)" next to the label (the section already says it is optional). */
   hideOptionalTag?: boolean;
   /** Counter shown as a small tile in a dense grid (furnishing items); consecutive ones share one block. */
@@ -105,6 +109,10 @@ export type FieldConfig = {
   numericFlags?: boolean;
   /** Take half the row on desktop even if the type is normally full width (e.g. price + "negotiable" side by side). */
   halfWidth?: boolean;
+  /** Always take the whole row, so the pair after it (floor + total floors) stays together. */
+  fullRow?: boolean;
+  /** Shorter label on phones, for a checkbox that shares its row with a price. */
+  shortLabel?: string;
   /** chip-add: label shown on the add pill ("Pooja Room" -> "+ Pooja Room"). */
   meta?: Record<string, unknown>;
 };
@@ -124,11 +132,9 @@ export type SectionConfig = {
   visibleWhen?: Condition;
   collapsible?: boolean;
   defaultCollapsed?: boolean;
-  /** "more": optional extras, shown collapsed under a "More details (optional)" heading; nothing in it is required. */
+  /** "more": optional, nothing in it is required. ./layout.ts decides where each of its fields is shown. */
   group?: "more";
-  /** Rendered after the location block (questions pulled into Basics from later steps). */
-  /** Two-step flow: keep this whole section (optional fields too) on step 1 instead of "Photos & more". */
-  firstStep?: boolean;
+  /** Required questions, rendered after the location block. */
   afterLocation?: boolean;
   fields: FieldConfig[];
 };

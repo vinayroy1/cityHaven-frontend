@@ -18,11 +18,12 @@ const FULL_WIDTH_TYPES = new Set(["textarea", "chip-radio", "chip-multi", "chip-
 export function SectionRenderer({
   section,
   values,
-  index,
+  bare = false,
 }: {
   section: SectionConfig;
   values: FormValues;
-  index?: number;
+  /** Fields only, without the card around them (inside another card). */
+  bare?: boolean;
 }) {
   const [collapsed, setCollapsed] = useState(Boolean(section.defaultCollapsed));
   const [tab, setTab] = useState(0);
@@ -44,6 +45,9 @@ export function SectionRenderer({
   const anyFilled = visibleFields.some((f) => isFieldFilled(values, f.id));
   // Building areas: one "Property area" box with a type picker instead of three optional boxes.
   const areaFields = visibleFields.filter((f) => AREA_TYPE_IDS.includes(f.id));
+  // Price with its "negotiable" checkbox: one row on phones too (not the very narrowest), the checkbox only as wide as its text.
+  const besidePrice = (i: number) => visibleFields[i]?.type === "checkbox" && Boolean(visibleFields[i - 1]?.halfWidth);
+  const priceRow = visibleFields.some((_, i) => besidePrice(i));
   // Photos live in meta.draftState (not the field value): at least one is required to publish.
   const isPhotoSection = visibleFields.some((f) => f.type === "media");
   const photoAdded = ((values as { meta?: { draftState?: { mediaUploads?: Array<{ type?: string; error?: string }> } } }).meta?.draftState?.mediaUploads ?? [])
@@ -55,7 +59,7 @@ export function SectionRenderer({
   const sectionNote = photoMissing ? "Required: add at least 1 photo" : anyMissing ? "Required: fill at least one of these" : null;
 
   return (
-    <section className={cn(sectionCard, (photoMissing || anyMissing) && missingRing)}>
+    <section className={cn(!bare && sectionCard, (photoMissing || anyMissing) && missingRing)}>
       {(section.title || section.collapsible) && (
         <button
           type="button"
@@ -64,11 +68,6 @@ export function SectionRenderer({
           className="flex w-full items-start justify-between gap-3 text-left"
         >
           <div className="flex items-start gap-3">
-            {typeof index === "number" && (
-              <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-900 text-xs font-semibold text-white">
-                {index}
-              </span>
-            )}
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 {section.title && (
@@ -96,7 +95,7 @@ export function SectionRenderer({
                   )
                 ) : requiredFields.length === 0 ? (
                   <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-500 dark:bg-slate-800 dark:text-slate-400">
-                    Optional section
+                    Optional
                   </span>
                 ) : missingInThisSection.length > 0 ? (
                   <span className="rounded-full border border-amber-200/90 bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">
@@ -108,7 +107,8 @@ export function SectionRenderer({
                   </span>
                 )}
               </div>
-              {section.requiredHint && areaFields.length === 0 &&
+              {/* With a single box its own * says it. */}
+              {section.requiredHint && areaFields.length === 0 && (visibleFields.length > 1 || visibleFields[0].type === "coworking-plans") && (missingInThisSection.length > 0 || !anyFilled) &&
                 (typeof section.requireAny !== "object" || evaluateCondition(values, section.requireAny)) && (
                 <p className="mt-0.5 text-sm font-medium text-rose-500">{section.requiredHint}</p>
               )}
@@ -141,7 +141,11 @@ export function SectionRenderer({
         <div
           className={cn(
             "grid sm:grid-cols-2",
-            section.mobileColumns === 2 ? "grid-cols-2 gap-2.5 sm:gap-4" : "gap-4",
+            priceRow
+              ? "gap-2.5 max-sm:min-[350px]:grid-cols-[minmax(0,1fr)_auto] sm:gap-4"
+              : section.mobileColumns === 2
+                ? "grid-cols-2 gap-2.5 sm:gap-4"
+                : "gap-4",
             section.title && "mt-4",
           )}
         >
@@ -180,21 +184,26 @@ export function SectionRenderer({
               key={`${field.id}:${i}`}
               id={`field-container-${field.id}`}
               className={cn(
-                FULL_WIDTH_TYPES.has(field.type) && !field.halfWidth
+                (field.fullRow || FULL_WIDTH_TYPES.has(field.type)) && !field.halfWidth
                   ? section.mobileColumns === 2
                     ? "col-span-2"
                     : "sm:col-span-2"
-                  : // A switch row (label + switch) is too cramped at half width on a phone.
-                    field.type === "toggle" && section.mobileColumns === 2
+                  : // A switch row (label + switch) or a box with a unit dropdown is too cramped at half width on a phone.
+                    (field.type === "toggle" || field.type === "measure") && section.mobileColumns === 2
                     ? "col-span-2 sm:col-span-1"
                     : undefined,
-                // A checkbox right after a half-width price sits beside it on desktop, centred on the input.
-                field.type === "checkbox" && visibleFields[i - 1]?.halfWidth && "sm:self-center",
+                // A checkbox right after a half-width price sits beside it, level with the input
+                // (below the label), and stays put when the amount in words appears.
+                besidePrice(i) && "min-[350px]:mt-[25px] min-[350px]:self-start",
+                // A long price label runs on above the checkbox instead of wrapping and pushing the input down.
+                priceRow && field.halfWidth && "[&_label]:whitespace-nowrap",
+                priceRow && !field.halfWidth && !besidePrice(i) && "max-sm:min-[350px]:col-span-2",
                 "min-w-0 transition-all duration-300 rounded-xl",
                 missingIds.has(field.id) && missingRing,
               )}
             >
-              <FieldRenderer field={field} values={values} />
+              {/* "Any one of these" with one box to fill: that box is the required one. */}
+              <FieldRenderer field={requireAnyOn && visibleFields.length === 1 ? { ...field, required: true } : field} values={values} />
               {missingIds.has(field.id) && <RequiredNote id={field.id} />}
             </div>
             );

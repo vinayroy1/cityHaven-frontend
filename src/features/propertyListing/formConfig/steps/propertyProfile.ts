@@ -33,7 +33,6 @@ import {
   pricingBasisOptions,
   qualityRatingOptions,
   sharingTypeOptions,
-  washroomTypeOptions,
 } from "../options";
 import type { FieldConfig, Option, SectionConfig, StepConfig } from "../types";
 
@@ -116,7 +115,7 @@ const allProfileSections: StepConfig["sections"] = [
           max: 10,
           pills: [1, 2, 3, 4, 5],
         }),
-        counter("details.balconies", "Balconies", { visibleWhen: preset("showBalconies"), max: 10, pills: [0, 1, 2, 3, 4] }),
+        counter("details.balconies", "Balconies", { upFront: true, visibleWhen: preset("showBalconies"), max: 10, pills: [0, 1, 2, 3, 4] }),
       ],
     },
 
@@ -134,11 +133,12 @@ const allProfileSections: StepConfig["sections"] = [
           visibleWhen: preset("showSuperBuiltUpArea"),
         }),
         measure("details.plotArea", "Plot area", {
+          placeholder: "e.g. 1200",
           visibleWhen: preset("showPlotArea"),
           requiredWhen: preset("isPlot"),
         }),
-        num("details.plotLength", "Plot length (ft.)", { visibleWhen: preset("isPlot") }),
-        num("details.plotBreadth", "Plot breadth (ft.)", { visibleWhen: preset("isPlot") }),
+        num("details.plotLength", "Plot length (ft.)", { placeholder: "e.g. 50", later: true, visibleWhen: preset("isPlot") }),
+        num("details.plotBreadth", "Plot breadth (ft.)", { placeholder: "e.g. 30", later: true, visibleWhen: preset("isPlot") }),
       ],
     },
 
@@ -168,10 +168,12 @@ const allProfileSections: StepConfig["sections"] = [
           label: "Property on floor",
           type: "select",
           options: floorOptions,
+          placeholder: "Choose floor",
           visibleWhen: preset("showFloorNumber"),
           requiredWhen: preset("isApartmentOrBuilder"),
         },
         num("details.totalFloors", "Total floors", {
+          placeholder: "e.g. 12",
           visibleWhen: preset("showTotalFloors"),
           requiredWhen: preset("isApartmentOrBuilder"),
         }),
@@ -187,11 +189,12 @@ const allProfileSections: StepConfig["sections"] = [
         num("details.multiFloorNum", "Number of floors in this unit", {
           visibleWhen: { field: "details.multiFloorSelect", equals: true },
         }),
-        counter("details.openSides", "Open sides", { visibleWhen: preset("showOpenSides"), max: 4 }),
+        counter("details.openSides", "Open sides", { visibleWhen: preset("showOpenSides"), max: 4, pills: [1, 2, 3, 4] }),
         num("details.staircases", "Staircases", { visibleWhen: preset("showStaircases") }),
         {
           id: "details.propertyFacing",
           label: "Property facing",
+          placeholder: "Choose",
           type: "select",
           options: facingOptions,
           visibleWhen: preset("showPropertyFacing"),
@@ -199,6 +202,7 @@ const allProfileSections: StepConfig["sections"] = [
         {
           id: "details.widthOfFacingRoad",
           label: "Width of facing road",
+          placeholder: "e.g. 30",
           type: "measure",
           unitField: "details.widthUnit",
           unitOptions: lengthUnitOptions,
@@ -210,7 +214,6 @@ const allProfileSections: StepConfig["sections"] = [
     {
       id: "otherRooms",
       title: "Other rooms",
-      description: "Optional",
       visibleWhen: preset("showOtherRooms"),
       fields: [
         { id: "details.otherRooms", label: "Additional rooms", type: "chip-add", options: otherRoomsOptions },
@@ -410,16 +413,25 @@ const allProfileSections: StepConfig["sections"] = [
       fields: [
         // Co-working centres get their own seat / hours fields in the "workspaceCentre" section below.
         { id: "details.officeType", label: "Office type", type: "select", options: officeTypeOptions, visibleWhen: preset("isOfficeNotCoworking") },
-        num("details.minNoOfSeats", "Min. seats", { visibleWhen: preset("isOfficeNotCoworking"), resetOnHide: false }),
-        num("details.maxNoOfSeats", "Max. seats", { visibleWhen: preset("isOfficeNotCoworking"), resetOnHide: false }),
+        num("details.minNoOfSeats", "Min. seats", { placeholder: "e.g. 10", visibleWhen: preset("isOfficeNotCoworking"), resetOnHide: false }),
+        num("details.maxNoOfSeats", "Max. seats", { placeholder: "e.g. 40", visibleWhen: preset("isOfficeNotCoworking"), resetOnHide: false }),
         counter("details.meetingRooms", "Meeting rooms", { visibleWhen: preset("isOffice") }),
         counter("details.cabins", "Cabins", { visibleWhen: preset("isOffice") }),
-        num("details.workstations", "Workstations", { visibleWhen: preset("isOffice") }),
-        { id: "details.washRoomAvailable", label: "Washrooms available", type: "toggle", visibleWhen: preset("isOffice") },
-        { id: "amenities.conferenceRoom", label: "Conference room", type: "toggle", visibleWhen: preset("isOffice") },
-        { id: "amenities.receptionArea", label: "Reception area", type: "toggle", visibleWhen: preset("isOffice") },
-        { id: "amenities.pantryType", label: "Pantry", type: "select", options: pantryTypeOptions, visibleWhen: preset("isOffice") },
+        num("details.workstations", "Workstations", { placeholder: "e.g. 30", fullRow: true, visibleWhen: preset("isOffice") }),
+        {
+          id: "ui.officeFacilities",
+          label: "Facilities",
+          type: "chip-flags",
+          visibleWhen: preset("isOffice"),
+          options: [
+            { value: "details.washRoomAvailable", label: "Washroom" },
+            { value: "amenities.conferenceRoom", label: "Conference room" },
+            { value: "amenities.receptionArea", label: "Reception" },
+          ],
+        },
+        { id: "amenities.pantryType", label: "Pantry", type: "select", fullRow: true, options: pantryTypeOptions, visibleWhen: preset("isOffice") },
         measure("details.shopFacadeSize", "Shop frontage", {
+          placeholder: "e.g. 20",
           unitOptions: lengthUnitOptions,
           unitField: "details.shopFacadeSizeUnit",
           visibleWhen: preset("isShopCategory"),
@@ -427,18 +439,14 @@ const allProfileSections: StepConfig["sections"] = [
         {
           id: "details.entranceWidth",
           label: "Entrance width",
+          placeholder: "e.g. 10",
           type: "measure",
           unitField: "details.entranceWidthUnit",
           unitOptions: lengthUnitOptions,
           visibleWhen: preset("isRetail"),
         },
-        {
-          id: "details.washroomType",
-          label: "Washroom",
-          type: "select",
-          options: washroomTypeOptions,
-          visibleWhen: preset("isRetail"),
-        },
+        // Yes / no: the old private / shared choice had nowhere to be saved.
+        { id: "details.washRoomAvailable", label: "Washroom available", type: "toggle", visibleWhen: preset("isRetail") },
         {
           id: "details.locatedNear",
           label: "Located near",
@@ -454,7 +462,7 @@ const allProfileSections: StepConfig["sections"] = [
           visibleWhen: preset("isShopCategory"),
         },
         counter("details.washrooms", "Washrooms", { visibleWhen: preset("isWarehouse") }),
-        num("details.totalRooms", "Total rooms", { visibleWhen: preset("isHospitality") }),
+        num("details.totalRooms", "Total rooms", { placeholder: "e.g. 20", visibleWhen: preset("isHospitality") }),
         {
           id: "details.qualityRating",
           label: "Quality / star rating",
@@ -468,7 +476,8 @@ const allProfileSections: StepConfig["sections"] = [
           type: "measure",
           unitField: "details.ceilingHeightUnit",
           unitOptions: lengthUnitOptions,
-          visibleWhen: { not: preset("isWarehouse") },
+          placeholder: "e.g. 12",
+          visibleWhen: { not: preset("isPlot") },
         },
       ],
     },
@@ -480,7 +489,8 @@ const allProfileSections: StepConfig["sections"] = [
       fields: [
         {
           id: "availability.availabilityStatus",
-          label: "Availability status",
+          // The one status that is saved, shown on the property page and searched on.
+          label: "Construction status",
           type: "chip-radio",
           required: true,
           visibleWhen: preset("showAvailabilityStatus"),
@@ -499,6 +509,7 @@ const allProfileSections: StepConfig["sections"] = [
           id: "availability.possessionBy",
           label: "Possession by",
           type: "select",
+          fullRow: true,
           options: possessionByOptions,
           visibleWhen: { field: "availability.availabilityStatus", equals: "UNDER_CONSTRUCTION" },
         },
@@ -521,7 +532,7 @@ const allProfileSections: StepConfig["sections"] = [
           label: "Ownership",
           type: "chip-radio",
           requiredWhen: preset("isSell"),
-          options: ownershipOptions.concat({ value: "POWER_OF_ATTORNEY", label: "Power of attorney" }),
+          options: ownershipOptions,
           visibleWhen: preset("showOwnership"),
         },
         {
@@ -554,23 +565,11 @@ const allProfileSections: StepConfig["sections"] = [
       title: "Project details",
       visibleWhen: preset("showSociety"),
       fields: [
-        // Society name is asked on step 1 (Location). Towers / units only help a buyer judge a project,
+        // Society name is asked with the location. Towers / units only help a buyer judge a project,
         // so they are shown for sale listings only; for rent the whole section disappears.
-        num("location.totalTowers", "Total towers", { visibleWhen: { and: [preset("isApartmentOrBuilder"), preset("isSell")] } }),
-        num("location.totalUnits", "Total units", { visibleWhen: { and: [preset("isApartmentOrBuilder"), preset("isSell")] } }),
-        {
-          id: "location.constructionStatus",
-          label: "Construction status",
-          type: "chip-radio",
-          options: constructionStatusOptions,
-          visibleWhen: preset("isSell"),
-        },
-        {
-          id: "location.possessionDate",
-          label: "Possession date",
-          type: "date",
-          visibleWhen: { field: "location.constructionStatus", equals: "UNDER_CONSTRUCTION" },
-        },
+        num("location.totalTowers", "Total towers", { placeholder: "e.g. 6", visibleWhen: { and: [preset("isApartmentOrBuilder"), preset("isSell")] } }),
+        num("location.totalUnits", "Total units", { placeholder: "e.g. 480", visibleWhen: { and: [preset("isApartmentOrBuilder"), preset("isSell")] } }),
+        // No second construction status / possession date here: those were never saved. See "legal" above.
       ],
     },
 

@@ -111,15 +111,15 @@ describe("step validation paths", () => {
     expect(paths).not.toContain("details.floorNumber");
   });
 
-  test("2 steps; every required question is on step 1, nothing on 'More details' is required", () => {
-    expect(listingSteps.map((s) => s.id)).toEqual(["basic", "more"]);
+  test("one page; everything required is up front, nothing marked optional is required", () => {
+    expect(listingSteps).toHaveLength(1);
     const v = ctx({ listingType: "RENT", resCom: "RESIDENTIAL", propertySubTypeSlug: "apartment" });
-    const first = requiredPathsForStep(listingSteps[0], v);
-    expect(first).toEqual(expect.arrayContaining(["location.cityName", "location.locality", "pricing.price", "details.bedrooms"]));
-    expect(requiredPathsForStep(listingSteps[1], v)).toEqual([]);
-    const second = listingSteps[1].sections ?? [];
-    expect(second.length).toBeGreaterThan(0);
-    expect(second.every((s) => s.fields.every((f) => !f.required && !f.requiredWhen) && !s.requireAny)).toBe(true);
+    expect(requiredPathsForStep(listingSteps[0], v)).toEqual(
+      expect.arrayContaining(["location.cityName", "location.locality", "pricing.price", "details.bedrooms", "meta.title"]),
+    );
+    const optional = (listingSteps[0].sections ?? []).filter((s) => s.group === "more");
+    expect(optional.length).toBeGreaterThan(0);
+    expect(optional.every((s) => s.fields.every((f) => !f.required && !f.requiredWhen) && !s.requireAny)).toBe(true);
   });
 
   test("plot requires only plot area (+ title)", () => {
@@ -251,16 +251,5 @@ describe("scoring + mapper", () => {
       }
     }
     for (const name of seen) expect(predicates[name]).toBeInstanceOf(Function);
-  });
-});
-
-describe("old 6-step drafts", () => {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const { migrateStepIndex } = require("../steps");
-  test("map onto the 2 steps", () => {
-    expect([0, 1, 2, 3, 4, 5].map((i) => migrateStepIndex(i))).toEqual([0, 0, 0, 1, 0, 0]);
-    expect([0, 1, 2, 3].map((i) => migrateStepIndex(i, 4))).toEqual([0, 0, 0, 0]);
-    expect([0, 1, 2].map((i) => migrateStepIndex(i, 3))).toEqual([0, 0, 0]);
-    expect(migrateStepIndex(1, 2)).toBe(1);
   });
 });

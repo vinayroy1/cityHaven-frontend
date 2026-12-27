@@ -22,6 +22,7 @@ import { QuickFactsGrid, type QuickFact } from "./components/QuickFactsGrid";
 import { TransactionCard } from "./components/TransactionCard";
 import { PropertyEmiCard } from "./components/PropertyEmiCard";
 import { getBrokerageDisplay } from "@/lib/propertyListing/formatBrokerage";
+import { buildingRows, commercialRows, type PlaceDetails } from "@/lib/propertyListing/placeDetails";
 import { BackButton } from "@/components/common/BackButton";
 import { PageBreadcrumbs } from "@/components/common/PageBreadcrumbs";
 import { toSearchSlug } from "@/components/search/searchQuery";
@@ -33,14 +34,13 @@ type AmenityGroup = {
   categoryName?: string | null;
   amenities?: Array<{ id?: number; name?: string | null; slug?: string | null; value?: unknown }>;
 };
-type PropertyDetails = {
+type PropertyDetails = PlaceDetails & {
   id: number;
   // Co-working centre: price is the cheapest plan in `priceUnit`; plans carry their own prices.
   priceUnit?: string | null;
   coworkingPlans?: CoworkingPlan[] | null;
   workspaceOperator?: string | null;
   seatsAvailable?: number | null;
-  maxNoOfSeats?: number | null;
   open24x7?: boolean | null;
   openingTime?: string | null;
   closingTime?: string | null;
@@ -631,6 +631,7 @@ function buildDetailGroups(property: PropertyDetails): DetailGroup[] {
         { label: "Facing road width", value: formatArea(property.widthOfFacingRoad, property.widthUnit, areaLocale(property)) },
       ],
     },
+    { title: "Building & plot", items: buildingRows(property) },
     {
       title: "Pricing",
       items: [
@@ -676,6 +677,7 @@ function buildDetailGroups(property: PropertyDetails): DetailGroup[] {
     {
       title: "Commercial details",
       items: [
+        ...commercialRows(property),
         { label: "Room type", value: formatEnum(property.roomType) },
         { label: "Sharing capacity", value: property.sharingCapacity },
         { label: "Available beds", value: property.availableBeds },

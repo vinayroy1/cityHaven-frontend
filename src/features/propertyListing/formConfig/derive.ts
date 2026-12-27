@@ -5,6 +5,7 @@ import { PROPERTY_SUBTYPES } from "@/constants/backend-schema";
 import { COWORKING_SUBCATEGORY_SLUG, hoursLine, inclusionLabel, monthlySeatPrice, summarizePlans } from "@/features/coworking/model";
 import type { PropertyListingFormValues } from "@/types/propertyListing.types";
 import { getCountry } from "@/config/countries";
+import { predicates } from "./conditions";
 import { localTypeName, term } from "./terms";
 import { formatMoney, formatMoneyShort, moneyPrefix } from "@/lib/money";
 import { pgLegacyFlags } from "../pgRoomFeatures";
@@ -221,8 +222,12 @@ export function suggestDescription(v: PropertyListingFormValues): string {
     }
 
     if (v.details?.totalFloors) {
-      const floorNo = v.details.floorNumber ? `floor ${v.details.floorNumber}` : "a designated floor";
-      specSentence += ` Situated on ${floorNo} of a ${v.details.totalFloors}-storey building.`;
+      const floor = String(v.details.floorNumber ?? "").toLowerCase().replace(/_/g, " ");
+      const storeys = `a ${v.details.totalFloors}-storey building`;
+      if (/^floor \d+$/.test(floor)) specSentence += ` Situated on ${floor} of ${storeys}.`;
+      else if (floor) specSentence += ` Situated on the ${/basement|terrace/.test(floor) ? floor : `${floor} floor`} of ${storeys}.`;
+      else if (predicates.showFloorNumber(v)) specSentence += ` It is in ${storeys}.`;
+      else specSentence += ` It has ${v.details.totalFloors} ${Number(v.details.totalFloors) === 1 ? "floor" : "floors"}.`;
     }
 
     if (v.details?.propertyFacing) {

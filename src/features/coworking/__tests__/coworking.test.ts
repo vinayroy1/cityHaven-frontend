@@ -195,20 +195,21 @@ describe("co-working listing flow is short", () => {
 });
 
 describe("co-working wording", () => {
-  it("renames home-oriented steps, sections and labels, leaving ids alone", async () => {
+  it("renames home-oriented sections and labels, leaving ids alone", async () => {
     const { listingSteps } = await import("@/features/propertyListing/formConfig/steps");
     const { withCoworkingText } = await import("@/features/propertyListing/formConfig/coworkingScope");
     const steps = withCoworkingText(listingSteps);
     expect(steps.map((s) => s.id)).toEqual(listingSteps.map((s) => s.id));
-    expect(steps.find((s) => s.id === "profile")?.title).toBe("Tell us about your centre");
+    const titleOf = (list: typeof steps, id: string) => list.flatMap((s) => s.sections ?? []).find((sec) => sec.id === id)?.title;
+    expect(titleOf(steps, "price")).toBe("Price terms");
+    expect(titleOf(steps, "liftsParking-more")).toBe("Lift");
     const fields = steps.flatMap((s) => s.sections ?? []).flatMap((sec) => sec.fields);
-    expect(fields.find((f) => f.id === "location.societyOrProjectName")?.label).toBe("Building / tech park name");
     const postedAs = fields.find((f) => f.id === "context.postedAs");
     expect(postedAs?.label).toBe("Who are you listing for?");
     const v = coworkingForm();
     expect(postedAs?.options?.filter((o) => evaluateCondition(v, o.visibleWhen)).map((o) => o.value)).toContain("OPERATOR");
     // other listing types keep the original text
-    expect(listingSteps.find((s) => s.id === "profile")?.title).toBe("Tell us about your property");
+    expect(titleOf(listingSteps, "price")).toBe("Price details");
   });
 });
 

@@ -5,6 +5,7 @@ import { API_ENDPOINTS } from "@/constants/api-endpoints";
 import type { PropertyListingFormValues } from "@/types/propertyListing.types";
 import type { PropertySearchParams, PropertySearchResponse } from "@/types/propertySearch.types";
 import { mapFormToApiPayload } from "./mapper";
+import { updatePayload, withoutHiddenAnswers } from "./cleanAnswers";
 import { baseQueryWithReauth } from "@/lib/api/baseQueryWithReauth";
 
 type PaginatedResponse<T> = {
@@ -22,15 +23,15 @@ export const propertyListingApi = createApi({
       query: (formValues) => ({
         url: API_ENDPOINTS.propertyListing.create,
         method: "POST",
-        body: mapFormToApiPayload(formValues),
+        body: mapFormToApiPayload(withoutHiddenAnswers(formValues)),
       }),
       invalidatesTags: ["Property"],
     }),
-    updateProperty: builder.mutation<{ id?: number }, { id: number | string; formValues: PropertyListingFormValues }>({
-      query: ({ id, formValues }) => ({
+    updateProperty: builder.mutation<{ id?: number }, { id: number | string; formValues: PropertyListingFormValues; original?: PropertyListingFormValues }>({
+      query: ({ id, formValues, original }) => ({
         url: API_ENDPOINTS.propertyListing.update(id),
         method: "PUT",
-        body: mapFormToApiPayload(formValues),
+        body: updatePayload(formValues, original),
       }),
       invalidatesTags: (_result, _err, args) => [{ type: "Property", id: args.id }, "Property"],
     }),

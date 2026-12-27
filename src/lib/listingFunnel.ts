@@ -212,7 +212,8 @@ function patchToast() {
 export type ListingFunnel = {
   /** A step was blocked (missing fields or a message). */
   error: (data: { message?: string; fields?: string[] }) => void;
-  published: (listingId?: string | number) => void;
+  /** `extra`: e.g. which optional questions were answered or skipped. */
+  published: (listingId?: string | number, extra?: Record<string, unknown>) => void;
   /** Saving / publishing failed. (Signup, photos and crashes are recorded by the shared code: report* above.) */
   publishError: (message: string) => void;
   draftResumed: () => void;
@@ -306,9 +307,10 @@ export function useListingFunnel(
   return React.useMemo<ListingFunnel>(
     () => ({
       error: (data) => send("step_error", { data }),
-      published: (listingId) => {
+      published: (listingId, extra) => {
         state.current.published = true;
-        send("publish_success", { data: listingId !== undefined ? { listingId: String(listingId) } : undefined }, true);
+        const data = { ...(listingId !== undefined ? { listingId: String(listingId) } : {}), ...extra };
+        send("publish_success", { data: Object.keys(data).length ? data : undefined }, true);
         sessionFor(form, true); // the next listing is a new attempt
       },
       publishError: (message) => {

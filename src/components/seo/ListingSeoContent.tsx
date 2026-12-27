@@ -260,7 +260,7 @@ export function ListingSeoDetails({
       />
 
       <div id="how-it-works" className="scroll-mt-24">
-        <p className={eyebrow}>Simple {s.steps.length}-step process</p>
+        <p className={eyebrow}>How it works</p>
         <h2 className={`mt-1 ${h2}`}>{city ? `How to ${action} in ${city}` : (s.stepsHeading ?? "How it works")}</h2>
         <ol className={`relative mt-8 grid gap-4 sm:gap-6 ${s.steps.length === 2 ? "sm:grid-cols-2" : "sm:grid-cols-3"}`}>
           <div className={`pointer-events-none absolute ${s.steps.length === 2 ? "left-1/4 right-1/4" : "left-[16%] right-[16%]"} top-6 hidden border-t-2 border-dashed border-rose-200 sm:block dark:border-rose-900/50`} aria-hidden />

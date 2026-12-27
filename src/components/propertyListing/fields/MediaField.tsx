@@ -3,7 +3,7 @@
 import { reportPhotoError } from "@/lib/listingFunnel";
 import { hasStagedUploads, isStagedUrl, stageUpload } from "@/lib/deferredUpload";
 import { IMAGE_ACCEPT, imagesOnly } from "@/lib/media/imageOnly";
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   UploadCloud,
   Trash2,
@@ -37,20 +37,27 @@ export type PendingMedia = {
   error?: string;
 };
 
+/** Photos a restored draft can no longer upload (picked before a reload) are dropped. */
+const usable = (m: PendingMedia) => !isStagedUrl(m.uploadedUrl) || hasStagedUploads(m.uploadedUrl);
+
 export function MediaField({ field }: { field: FieldConfig }) {
   const form = useFormContext();
   // Start from photos already on the form (edit / duplicate), so nothing is overwritten on mount.
   const [items, setItems] = useState<PendingMedia[]>(() => {
     const stored = (form.getValues("meta.draftState") as { mediaUploads?: PendingMedia[] } | null)?.mediaUploads;
-    // A restored draft after a reload: photos that were never uploaded are gone, drop them.
-    return Array.isArray(stored) ? stored.filter((m) => !isStagedUrl(m.uploadedUrl) || hasStagedUploads(m.uploadedUrl)) : [];
+    return Array.isArray(stored) ? stored.filter(usable) : [];
   });
   const [isCompressing, setIsCompressing] = useState(false);
   const [compressProgress, setCompressProgress] = useState<{ current: number; total: number } | null>(null);
 
   const [getPresignedUploadUrl] = useGetPresignedUploadUrlMutation();
 
+  // The start is only written when it dropped a dead photo. Writing an empty start could land after a listing's photos
+  // were loaded for editing, and the owner was told to add a photo the listing already had.
+  const startRef = useRef(items);
   useEffect(() => {
+    const stored = (form.getValues("meta.draftState") as { mediaUploads?: PendingMedia[] } | null)?.mediaUploads;
+    if (items === startRef.current && (stored ?? []).every(usable)) return;
     form.setValue("meta.draftState", {
       ...((form.getValues("meta.draftState") as Record<string, unknown>) ?? {}),
       mediaUploads: items,

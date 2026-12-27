@@ -156,6 +156,9 @@ export function LocationStep() {
   const geoCountry = `&country=${country.code.toLowerCase()}`;
   const watchedState = (form.watch("location") as { state?: string } | undefined)?.state;
   const [selectedState, setSelectedState] = useState<string>(watchedState || "");
+  // The city comes first and fills in its state. Only a state the person picked themselves narrows the city
+  // list: otherwise changing the city would only offer cities of the first one's state.
+  const [stateFilter, setStateFilter] = useState("");
   useEffect(() => {
     if (watchedState && !selectedState) setSelectedState(watchedState);
   }, [watchedState, selectedState]);
@@ -382,7 +385,7 @@ export function LocationStep() {
   }, [selectedCity, selectedState, countryCode]);
 
   // MULTI-TIER AUTO-PINCODE & GEOLOCATION (LAT/LNG) ENGINE
-  const fallbackToCityDefaults = async (cityName: string) => {
+  const fallbackToCityDefaults = async (cityName: string, stateName = selectedState) => {
     const currentSeq = ++localityReqSeqRef.current;
     const cityKey = (cityName || "").trim().toLowerCase();
     const cityMeta = CITY_DEFAULT_COORDINATES[cityKey];
@@ -402,7 +405,7 @@ export function LocationStep() {
     }
 
     // Dynamic geocode lookup for city via Google API
-    const cityTarget = [cityName, selectedState].filter(Boolean).join(", ").trim();
+    const cityTarget = [cityName, stateName].filter(Boolean).join(", ").trim();
     if (!cityTarget) return;
 
     try {
@@ -605,6 +608,7 @@ export function LocationStep() {
     localityReqSeqRef.current++;
     landmarkReqSeqRef.current++;
     setSelectedState(stateName);
+    setStateFilter(stateName);
     setSelectedCity("");
     setSelectedLocality("");
     setIsCustomLocalityMode(false);
@@ -642,16 +646,16 @@ export function LocationStep() {
     lastGeocodedAddressRef.current = "";
     form.trigger(["location.cityName"]);
 
+    const cityState = cityData.state || stateFilter;
+    setSelectedState(cityState);
+
     if (!newCityName) {
       form.setValue("location.latitude", null);
       form.setValue("location.longitude", null);
-      updateFormattedAddress("", "", selectedState);
+      updateFormattedAddress("", "", cityState);
       return;
     }
 
-    if (cityData.state && !selectedState) {
-      setSelectedState(cityData.state);
-    }
 
     if (cityData.lat && cityData.lng) {
       form.setValue("location.latitude", cityData.lat);
@@ -663,10 +667,10 @@ export function LocationStep() {
         pincode: form.getValues("location.pincode") || "",
       });
     } else {
-      fallbackToCityDefaults(newCityName);
+      fallbackToCityDefaults(newCityName, cityState);
     }
 
-    updateFormattedAddress(newCityName, "", cityData.state || selectedState);
+    updateFormattedAddress(newCityName, "", cityState);
   };
 
   /** Switching country clears everything address-related: cities, regions and pincodes differ. */
@@ -676,6 +680,7 @@ export function LocationStep() {
     landmarkReqSeqRef.current++;
     form.setValue("location.countryCode", code, { shouldDirty: true });
     setSelectedState("");
+    setStateFilter("");
     setSelectedCity("");
     setSelectedLocality("");
     setIsCustomLocalityMode(false);
@@ -742,22 +747,31 @@ export function LocationStep() {
 
       {/* One card with every location field: country, state, city, locality, pincode, address. */}
       <div className="rounded-2xl border border-slate-200/90 bg-slate-50/50 p-4 sm:p-5 space-y-4 dark:border-slate-800 dark:bg-slate-900/40">
-        {/* Two per row (not four): city / locality names and their placeholders need the width. */}
-        <div className="grid gap-4 sm:grid-cols-2">
-          {/* 0. Country — same dropdown as State; India by default, changing it resets the address */}
-          <Field label="Country" required>
-            <SearchableSelect
-              value={country.code}
-              onChange={(val) => handleCountryChange(val || "IN")}
-              options={countryOptions}
-              placeholder="Select Country"
-              searchPlaceholder="Search Country..."
-              emptyMessage="No matching country found"
+        {/* City first: it fills in the state. City and locality take a full row on phones (long names). */}
+        <div className="grid grid-cols-2 gap-x-3 gap-y-4 sm:gap-4">
+          <Field label="City" required error={cityError} className="col-span-2 sm:col-span-1">
+            <PropertyListingCitySelector
+              value={selectedCity}
+              selectedState={stateFilter}
+              countryCode={country.code}
+              onChange={handleCitySelect}
+              hasError={Boolean(cityError)}
             />
           </Field>
 
-          {/* 1. State Dropdown */}
-          <Field label={place.formRegionLabel}>
+          <Field label="Locality / Area" required error={localityError} className="col-span-2 sm:col-span-1">
+            <PropertyListingLocalitySelector
+              value={selectedLocality}
+              cityName={selectedCity}
+              selectedState={selectedState}
+              countryCode={country.code}
+              onChange={handleLocalitySelect}
+              hasError={Boolean(localityError)}
+              menuAlignEnd
+            />
+          </Field>
+
+          <Field label={place.formRegionShort}>
             <SearchableSelect
               value={selectedState}
               onChange={handleStateChange}
@@ -768,27 +782,15 @@ export function LocationStep() {
             />
           </Field>
 
-          {/* 2. City Dropdown */}
-          <Field label="City" required error={cityError}>
-            <PropertyListingCitySelector
-              value={selectedCity}
-              selectedState={selectedState}
-              countryCode={country.code}
-              onChange={handleCitySelect}
-              hasError={Boolean(cityError)}
-            />
-          </Field>
-
-          {/* 3. Locality Dropdown / Input */}
-          <Field label="Locality / Area" required error={localityError}>
-            <PropertyListingLocalitySelector
-              value={selectedLocality}
-              cityName={selectedCity}
-              selectedState={selectedState}
-              countryCode={country.code}
-              onChange={handleLocalitySelect}
-              hasError={Boolean(localityError)}
-              menuAlignEnd
+          {/* Follows the site's country; changing it resets the address. */}
+          <Field label="Country" required>
+            <SearchableSelect
+              value={country.code}
+              onChange={(val) => handleCountryChange(val || "IN")}
+              options={countryOptions}
+              placeholder="Select Country"
+              searchPlaceholder="Search Country..."
+              emptyMessage="No matching country found"
             />
           </Field>
         </div>

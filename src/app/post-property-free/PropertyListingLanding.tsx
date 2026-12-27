@@ -124,7 +124,7 @@ export async function PropertyListingLanding({
           </Suspense>
         </div>
         {/* Folds into one "Need help?" bar once the visitor starts the form (stays in the HTML for search). */}
-        <ListingInfoFold barClassName="lg:ml-[calc(264px+1.5rem)] lg:w-[calc(100%-264px-1.5rem)]">
+        <ListingInfoFold>
           {insights && <ListingCityInsights data={insights} />}
           {localityInsights && <ListingLocalityInsights data={localityInsights} />}
           {cityContext && (

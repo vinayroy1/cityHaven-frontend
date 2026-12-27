@@ -39,6 +39,17 @@ const floorEnumFromValue = (value?: string | number | null) => {
   return undefined;
 };
 
+/**
+ * possessionStatus and constructionDone have no question of their own (they start at "ready"), but the property page
+ * and search read them. They follow the construction status, so an unfinished property never shows as ready.
+ */
+const POSSESSION_FOR: Record<string, string> = {
+  READY_TO_MOVE: "READY_TO_MOVE",
+  UNDER_CONSTRUCTION: "UNDER_CONSTRUCTION",
+  POSSESSION_SOON: "UNDER_CONSTRUCTION",
+  NEW_LAUNCH: "LAUNCH",
+};
+
 export const mapFormToApiPayload = (form: PropertyListingFormValues) => {
   const { context, location, details, pricing, availability, amenities, meta, publishOptions } = form;
 
@@ -226,10 +237,17 @@ export const mapFormToApiPayload = (form: PropertyListingFormValues) => {
     zoneType: details.zoneType || undefined,
     suitableForBussinessType: details.suitableForBussinessType?.length ? details.suitableForBussinessType : undefined,
     shopFacadeSize: details.shopFacadeSize ?? undefined,
+    shopFacadeSizeUnit: details.shopFacadeSize ? details.shopFacadeSizeUnit || undefined : undefined,
     locatedNear: details.locatedNear?.length ? details.locatedNear : undefined,
     passengerLifts: details.passengerLifts ?? undefined,
     serviceLifts: details.serviceLifts ?? undefined,
     qualityRating: details.qualityRating || undefined,
+    workstations: details.workstations ?? undefined,
+    ceilingHeight: details.ceilingHeight ?? undefined,
+    ceilingHeightUnit: details.ceilingHeight ? details.ceilingHeightUnit || undefined : undefined,
+    kitchenType: details.kitchenType || undefined,
+    totalTowers: location.totalTowers ?? undefined,
+    totalUnits: location.totalUnits ?? undefined,
 
     // pricing
     price: pricing.price ?? undefined,
@@ -260,11 +278,13 @@ export const mapFormToApiPayload = (form: PropertyListingFormValues) => {
     // availability / legal
     availabilityStatus: availability.availabilityStatus || undefined,
     availableFrom: toIsoStringOrNull(availability.availableFrom),
-    possessionStatus: availability.possessionStatus || undefined,
+    possessionStatus: POSSESSION_FOR[availability.availabilityStatus ?? ""] ?? (availability.possessionStatus || undefined),
     possessionType: availability.possessionType || undefined,
     possessionBy: availability.possessionBy || undefined,
     possessionByMonth: availability.possessionByMonth ?? undefined,
-    constructionDone: availability.constructionDone ?? undefined,
+    constructionDone: availability.availabilityStatus
+      ? availability.availabilityStatus === "READY_TO_MOVE"
+      : availability.constructionDone ?? undefined,
     constructionType: safeConstructionType,
     ownershipType: amenities.ownershipType || undefined,
     approvedBy: safeApprovedBy,

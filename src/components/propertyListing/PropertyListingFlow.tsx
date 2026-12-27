@@ -12,6 +12,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FormProvider, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
+import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/utils";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
@@ -33,30 +34,30 @@ import {
   persistDraft,
 } from "@/features/propertyListing/storage";
 import { mapApiToForm } from "@/features/propertyListing/apiToForm";
-import { listingSteps, STEP_ALIASES } from "@/features/propertyListing/formConfig/steps";
+import { listingSteps } from "@/features/propertyListing/formConfig/steps";
 import { withCoworkingText } from "@/features/propertyListing/formConfig/coworkingScope";
 import { predicates } from "@/features/propertyListing/formConfig/conditions";
 import { computeListingScore } from "@/features/propertyListing/formConfig/scoring";
+import { listingLayout } from "@/features/propertyListing/formConfig/layout";
 import {
   requiredPathsForStep,
   unmetAnySections,
   getRequiredFieldsForStep,
   estimateMinutesLeft,
   isFieldFilled,
-  type RequiredFieldMeta,
 } from "@/features/propertyListing/formConfig/validation";
 import { suggestTitle, suggestDescription } from "@/features/propertyListing/formConfig/derive";
 import { APP_CONFIG } from "@/constants/app-config";
 import type { PropertyListingFormValues, PropertyLocationBlock } from "@/types/propertyListing.types";
 import type { FieldPath } from "react-hook-form";
 import dynamic from "next/dynamic";
-import { Stepper } from "./Stepper";
 import { PROPERTY_SUBTYPES } from "@/constants/backend-schema";
-import { MobileStepBar } from "./MobileStepBar";
-import { PropertyScore } from "./PropertyScore";
+import { ListingProgressBar } from "./ListingProgress";
+import { GuidedQuestions, type QuestionOutcomes } from "./GuidedQuestions";
+import { TitleDescCard } from "./TitleDescCard";
+import { MoreDetails } from "./MoreDetails";
 import { SectionRenderer } from "./SectionRenderer";
 import { ShowMissingContext } from "./showMissing";
-import { MandatoryFieldsTracker } from "./MandatoryFieldsTracker";
 import type { PublishedListing } from "./PublishSuccess";
 
 const LocationStep = dynamic(() => import("./LocationStep").then((m) => m.LocationStep), {
@@ -68,7 +69,6 @@ const PublishSuccess = dynamic(() => import("./PublishSuccess").then((m) => m.Pu
 });
 import { useMyOrganizationsQuery } from "@/features/organizations/api";
 import { panel } from "./theme";
-import { registerBackHandler } from "@/lib/navigation/backNavigation";
 import { getCountry } from "@/config/countries";
 import { isValidPhone } from "@/lib/money";
 
@@ -95,6 +95,13 @@ const subtypeFitsCategory = (subType: string | undefined, resCom: string | undef
 };
 /** Where the admin store keeps the signed-in staff profile. */
 const STAFF_KEY = "awasio_admin_current_staff";
+
+/**
+ * A separate copy of the answers for the store or a save. The store locks whatever it is given: handing it the form's
+ * own values left the form read-only after "Save draft" or a failed post, and the next edit crashed the page.
+ * (Same JSON the saved draft uses; structuredClone is missing on older iPhones.)
+ */
+const copyOf = (v: PropertyListingFormValues) => JSON.parse(JSON.stringify(v)) as PropertyListingFormValues;
 
 
 /**
@@ -133,9 +140,10 @@ function hasPhoto(values: PropertyListingFormValues): boolean {
   const uploads = (values.meta?.draftState as { mediaUploads?: Array<{ type?: string; error?: string }> } | undefined)?.mediaUploads;
   return Array.isArray(uploads) && uploads.some((m) => !m.error && !String(m.type || "").startsWith("video"));
 }
-const stepHasPhotos = (s: { sections?: Array<{ fields: Array<{ type: string }> }> }) =>
-  (s.sections ?? []).some((sec) => sec.fields.some((f) => f.type === "media"));
 const PHOTO_ERROR = "Please add at least 1 photo of the property.";
+const CONTACT_ERROR = "Please add your name, mobile number and email.";
+/** How far down the page people get, for the funnel (one page, so these stand in for steps). */
+const FUNNEL_PARTS = ["Type", "Location", "Size & price", "Photos", "Ready to post"];
 
 export function PropertyListingFlow({
   propertyId: propIdOverride,
@@ -160,7 +168,7 @@ export function PropertyListingFlow({
   cityContext?: ListingCity;
   /** Locality landing pages (/rent-out-flat/pune/baner): also pre-fill the locality, pincode and map point. */
   localityPrefill?: { name: string; pincode?: string; lat?: number; lng?: number };
-  /** Ask logged-out posters for name, mobile and email on step 1. Off on /post-property-free (people left on seeing it). */
+  /** Ask logged-out posters for name, mobile and email above the Post button. Off on /post-property-free (people left on seeing it). */
   askContactOnStart?: boolean;
 }) {
   const isAssisted = Boolean(assistedOwner);
@@ -199,7 +207,9 @@ export function PropertyListingFlow({
 
   const [submitProperty, submitState] = useSubmitPropertyMutation();
   const [updateProperty, updateState] = useUpdatePropertyMutation();
-  const { data: existing } = useGetPropertyQuery(propertyId as string, { skip: !propertyId });
+  const { data: existing, isError: existingFailed } = useGetPropertyQuery(propertyId as string, { skip: !propertyId });
+  // The listing as it was opened for editing, so an update can tell which answers were removed.
+  const originalRef = useRef<PropertyListingFormValues | undefined>(undefined);
   const { data: duplicateSource } = useGetPropertyQuery(duplicateOf as string, { skip: !duplicateOf });
   const [duplicateFrom, setDuplicateFrom] = useState<{ id: string; title: string; flatNumber?: string; houseNumber?: string; price?: number } | null>(null);
   const [hasToken, setHasToken] = useState(false);
@@ -210,14 +220,15 @@ export function PropertyListingFlow({
   }, []);
   const { data: myOrganizations = [] } = useMyOrganizationsQuery(undefined, { skip: !hasToken });
 
-  const [stepIndex, setStepIndex] = useState(0);
-  // Set when Continue / Publish finds gaps: missing fields stay outlined in red until filled.
+  // Set when Post finds gaps: missing fields stay outlined in red until filled.
   const [showMissing, setShowMissing] = useState(false);
-  const [maxVisited, setMaxVisited] = useState(adminMode ? listingSteps.length - 1 : 0);
   const [published, setPublished] = useState<PublishedListing | null>(null);
-  const [resume, setResume] = useState<{ form: PropertyListingFormValues; step?: number } | null>(null);
+  // Photos, location and area boxes read the form once, when they appear. Whenever a listing, copy or draft is
+  // loaded into the form they are redrawn, so they show it (and never save their empty start over it).
+  const [formKey, setFormKey] = useState(0);
+  const [resume, setResume] = useState<{ form: PropertyListingFormValues } | null>(null);
   // Category page + a saved draft of another category: the page's category is shown; the draft is only offered.
-  const [draftOffer, setDraftOffer] = useState<{ form: PropertyListingFormValues; step?: number } | null>(null);
+  const [draftOffer, setDraftOffer] = useState<{ form: PropertyListingFormValues } | null>(null);
   const hydratedRef = useRef(false);
   // Set after a successful submit/update so the autosave watcher can't write the finished listing back.
   const doneRef = useRef(false);
@@ -289,6 +300,7 @@ export function PropertyListingFlow({
     if (existing && !hydratedRef.current) {
       hydratedRef.current = true;
       const mapped = mapApiToForm(existing as Record<string, unknown>);
+      originalRef.current = mapped;
       prevClassificationRef.current = {
         listingType: mapped.context?.listingType,
         resCom: mapped.context?.resCom,
@@ -296,6 +308,7 @@ export function PropertyListingFlow({
       };
       pendingHydrationRef.current = prevClassificationRef.current;
       form.reset(mapped);
+      setFormKey((k) => k + 1);
       dispatch(hydrateDraft(mapped));
     }
   }, [existing, form, dispatch]);
@@ -336,8 +349,8 @@ export function PropertyListingFlow({
     isTitleCustomRef.current = false;
     isDescCustomRef.current = true; // keep the owner's description
     form.reset(copy);
+    setFormKey((k) => k + 1);
     dispatch(hydrateDraft(copy));
-    setMaxVisited(listingSteps.length - 1);
     setDuplicateFrom({
       id: duplicateOf,
       title: String((duplicateSource as { title?: string }).title || "your listing"),
@@ -353,14 +366,14 @@ export function PropertyListingFlow({
     if (hydratedRef.current) return;
     hydratedRef.current = true;
     const persisted = loadPersistedDraft(storageKey);
-    const crashed = takeFormCrash();
+    takeFormCrash(); // clears the mark; the draft below brings everything back
     const draftMatchesPreset =
       !preset ||
       (Object.keys(preset) as (keyof ListingPreset)[]).every(
         (k) => (persisted?.form?.context?.[k] ?? "") === (preset[k] ?? ""),
       );
     if (persisted?.form && !draftMatchesPreset) {
-      // Opened /list-pg-hostel with a "flat for rent" draft saved: start this page's category at step 1
+      // Opened /list-pg-hostel with a "flat for rent" draft saved: start with this page's category
       // and offer the old draft instead of jumping into it.
       setDraftOffer(persisted);
     }
@@ -384,12 +397,8 @@ export function PropertyListingFlow({
           }
         : persisted.form;
       form.reset(restoredForm);
+      setFormKey((k) => k + 1);
       dispatch(hydrateDraft(restoredForm));
-      const s = persisted.step && persisted.step > 0 ? persisted.step : 0;
-      // Category pages always open on step 1 (category shown, pre-selected); filled steps stay reachable.
-      // After a crash, "Try again" goes back to the step the person was on.
-      setStepIndex(preset && !crashed ? 0 : s);
-      setMaxVisited(adminMode ? listingSteps.length - 1 : s);
       setResume(persisted);
     } else if (preset || cityContext) {
       const current = form.getValues();
@@ -405,6 +414,7 @@ export function PropertyListingFlow({
       };
       pendingHydrationRef.current = prevClassificationRef.current;
       form.reset(next);
+      setFormKey((k) => k + 1);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [propertyId, duplicateOf, form, dispatch, storageKey, adminMode]);
@@ -422,10 +432,10 @@ export function PropertyListingFlow({
     if (!hydratedRef.current || propertyId) return;
     const sub = form.watch((v) => {
       if (doneRef.current) return;
-      persistDraft({ form: v as PropertyListingFormValues, step: stepIndex }, storageKey);
+      persistDraft({ form: v as PropertyListingFormValues }, storageKey);
     });
     return () => sub.unsubscribe();
-  }, [form, stepIndex, storageKey, propertyId]);
+  }, [form, storageKey, propertyId]);
 
   // Cross-field resets keyed on user changes to the classification fields.
   const listingType = values?.context?.listingType;
@@ -585,9 +595,11 @@ export function PropertyListingFlow({
   // Co-working listings get their own step / section wording (same steps and fields).
   const isCoworking = predicates.isCoworking(values ?? {});
   const displaySteps = useMemo(() => (isCoworking ? withCoworkingText(listingSteps) : listingSteps), [isCoworking]);
-  const step = displaySteps[stepIndex];
-  const isLast = stepIndex === listingSteps.length - 1;
-  // The sticky bar hides while the end-of-step block is on screen (one clear Continue at a time).
+  const page = displaySteps[0];
+  // One-by-one questions are for people posting something new; staff, edits and copies see every box.
+  const guided = !propertyId && !duplicateOf && !adminMode;
+  const layout = useMemo(() => listingLayout(page, values ?? {}, { guided }), [page, values, guided]);
+  // The sticky bar hides while the end-of-step block is on screen (one clear Post button at a time).
   const [endEl, setEndEl] = useState<HTMLDivElement | null>(null);
   const [endInView, setEndInView] = useState(false);
   useEffect(() => {
@@ -600,11 +612,7 @@ export function PropertyListingFlow({
       setEndInView(false);
     };
   }, [endEl]);
-  const stepLabels = useMemo(() => displaySteps.map((s) => s.label), [displaySteps]);
-  // Funnel tracking for new listings by the public (not edits, admin or staff-assisted listings).
-  const funnel = useListingFunnel("property", { steps: stepLabels, stepIndex, disabled: adminMode || isAssisted || Boolean(propertyId) });
-
-  // Logged-out posters give their name, mobile + email on step 1: pre-fills the signup popup at publish (only a
+  // Logged-out posters give their name, mobile + email: pre-fills the signup popup at publish (only a
   // password left) and lets the funnel show who stopped. Not saved on the listing.
   const askContactAllowed = askContactOnStart && !adminMode && !isAssisted && !propertyId;
   const [loggedIn, setLoggedIn] = useState(true);
@@ -634,129 +642,97 @@ export function PropertyListingFlow({
   const contactCountry = () => String(form.getValues("location.countryCode") || "IN").toUpperCase() as CountryCode;
   const busy = submitState.isLoading || updateState.isLoading;
 
-  const requiredFieldsMeta = useMemo(() => {
-    return getRequiredFieldsForStep(step, values ?? {});
-  }, [step, values]);
+  /** Everything required that is still empty, in page order. The title writes itself once there's a city. */
+  const gapsIn = (v: PropertyListingFormValues): { id: string; label: string; message?: string }[] => {
+    const typeIds = new Set(layout.first.flatMap((sec) => sec.fields.map((f) => f.id)));
+    const place = (id: string) => (typeIds.has(id) ? 0 : id.startsWith("location.") ? 1 : 2);
+    const empty = getRequiredFieldsForStep(page, v)
+      .filter((f) => !isFieldFilled(v, f.id))
+      .sort((a, b) => place(a.id) - place(b.id));
+    const titlePending = !v.location?.cityName;
+    return [
+      ...empty.filter((f) => !(f.id === "meta.title" && titlePending)),
+      ...unmetAnySections(page, v)
+        .filter((m) => !empty.some((f) => f.id === m.id))
+        .map((m) => ({ id: m.id, label: m.id.startsWith("details.") && /area/i.test(m.label) ? "Area" : m.label, message: m.label })),
+      ...(hasPhoto(v) ? [] : [{ id: PHOTO_FIELD, label: "1 photo", message: PHOTO_ERROR }]),
+    ];
+  };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- depends only on the page and its values
+  const gaps = useMemo(() => gapsIn(values ?? form.getValues()), [page, values]);
+  const contactMissing = askContact && !("ok" in checkListingContact(contact, contactCountry()));
+  const left = gaps.length + (contactMissing ? 1 : 0);
+  const totalRequired = useMemo(() => getRequiredFieldsForStep(page, values ?? {}).length + 1, [page, values]);
+  const minutesLeft = useMemo(() => estimateMinutesLeft(listingSteps, 0, values ?? {}), [values]);
+  const ready = left === 0;
+  // The quick questions appear once, when the listing is complete, and stay even if a required box is edited after.
+  const [unlocked, setUnlocked] = useState(false);
+  if (ready && guided && !unlocked) setUnlocked(true);
+  const [outcomes, setOutcomes] = useState<QuestionOutcomes>({});
+  const answeredCount = layout.questions.filter((q) => outcomes[q.id] === "answered").length;
+  const strength = answeredCount === 0 ? "Good" : answeredCount < layout.questions.length ? "Very good" : "Excellent";
+  // Rooms, area, price…: anything missing that isn't type, location, photo or title.
+  const partDone = (() => {
+    const inFirst = new Set(layout.first.flatMap((sec) => sec.fields.map((f) => f.id)));
+    const has = (test: (id: string) => boolean) => gaps.some((g) => test(g.id));
+    const type = !has((id) => inFirst.has(id));
+    return [
+      type,
+      !has((id) => id.startsWith("location.")),
+      type && !has((id) => !inFirst.has(id) && !id.startsWith("location.") && id !== PHOTO_FIELD && id !== "meta.title"),
+      !has((id) => id === PHOTO_FIELD),
+    ];
+  })();
+  // Everything else opens by itself after the last quick question (once: closing it again is respected).
+  const [detailsOpen, setDetailsOpen] = useState(!guided);
+  const [detailsShown, setDetailsShown] = useState(false);
+  const questionsDone = layout.questions.every((q) => outcomes[q.id]);
+  if (unlocked && questionsDone && !detailsShown) {
+    setDetailsShown(true);
+    setDetailsOpen(true);
+  }
 
-  const minutesLeft = useMemo(() => estimateMinutesLeft(listingSteps, stepIndex, values ?? {}), [stepIndex, values]);
-
-  const missingRequiredFields = useMemo(() => {
-    return requiredFieldsMeta.filter((f) => !isFieldFilled(values ?? {}, f.id));
-  }, [requiredFieldsMeta, values]);
+  // Funnel tracking for new listings by the public (not edits, admin or staff-assisted listings).
+  const reached = partDone.includes(false) ? partDone.indexOf(false) : partDone.length;
+  const [furthest, setFurthest] = useState(0);
+  if (reached > furthest) setFurthest(reached);
+  const funnel = useListingFunnel("property", { steps: FUNNEL_PARTS, stepIndex: furthest, disabled: adminMode || isAssisted || Boolean(propertyId) });
 
   // Keyed on the missing ids as text, so typing in a field doesn't give the context a new value (and
   // redraw every field that reads it) unless the set of missing fields actually changed.
-  const missingKey = showMissing ? missingRequiredFields.map((f) => f.id).join("|") : "";
+  // (The photo box says so itself.)
+  const missingKey = showMissing ? gaps.filter((f) => f.id !== PHOTO_FIELD).map((f) => f.id).join("|") : "";
   const missingCtx = useMemo(
     () => ({ show: showMissing, ids: new Set(missingKey ? missingKey.split("|") : []) as ReadonlySet<string> }),
     [showMissing, missingKey],
   );
 
+  const scrollToId = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  /** The box for a required field; the whole location block stands in for its parts. */
+  const fieldBox = (id: string) => document.getElementById(`field-container-${id}`) ?? (id.startsWith("location.") ? document.getElementById("field-container-location.cityName") : null);
   const scrollToField = (fieldId: string) => {
-    const el = document.getElementById(`field-container-${fieldId}`);
-    if (el) {
-      el.scrollIntoView({ behavior: "smooth", block: "center" });
-      el.classList.add("ring-2", "ring-rose-500", "ring-offset-2", "bg-rose-50/50");
-      setTimeout(() => {
-        el.classList.remove("ring-2", "ring-rose-500", "ring-offset-2", "bg-rose-50/50");
-      }, 2500);
-    }
+    const el = fieldBox(fieldId);
+    if (!el) return;
+    el.scrollIntoView({ behavior: "smooth", block: el.offsetHeight > window.innerHeight * 0.6 ? "start" : "center" });
+    el.classList.add("ring-2", "ring-rose-500", "ring-offset-2", "bg-rose-50/50");
+    setTimeout(() => {
+      el.classList.remove("ring-2", "ring-rose-500", "ring-offset-2", "bg-rose-50/50");
+    }, 2500);
   };
 
   /**
    * Photos upload and publishing need an account. Logged out: save the draft and open the signup popup
    * here; once signed in, `onSignedIn` carries on. Returns true when the caller should stop for now.
    */
-  const redirectToLoginIfNeeded = (resumeStep: number, onSignedIn?: () => void) => {
+  const redirectToLoginIfNeeded = (onSignedIn?: () => void) => {
     if (adminMode || typeof window === "undefined" || localStorage.getItem(APP_CONFIG.AUTH.TOKEN_KEY)) return false;
-    persistDraft({ form: form.getValues(), step: resumeStep }, storageKey);
+    persistDraft({ form: form.getValues() }, storageKey);
     // Login page (back to this page, where the saved draft restores) only if the popup can't open.
     const fallback = `/login?redirect=${encodeURIComponent(window.location.pathname || "/post-property-free")}`;
     void requestListingSignup("your property", fallback, { name: contact.name.trim(), mobile: contact.mobile, email: contact.email, country: contactCountry() }).then((ok) => {
       if (ok) onSignedIn?.();
     });
     return true;
-  };
-
-  const goToStep = (i: number) => {
-    setShowMissing(false);
-    // Photos are kept in the browser until publish (lib/deferredUpload), so no account is needed to reach them.
-    dispatch(saveDraft(form.getValues()));
-    setStepIndex(i);
-    setMaxVisited((m) => Math.max(m, i));
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
-
-  // Intercept back presses in Expo WebView or browser when in steps > 0
-  useEffect(() => {
-    if (stepIndex <= 0) return;
-    const unregister = registerBackHandler(() => {
-      goToStep(stepIndex - 1);
-      return true; // handled
-    });
-    return unregister;
-  }, [stepIndex]);
-
-  const handleNext = async () => {
-    if (isViewerInSelectedOrg) {
-      toast.error("Viewer role cannot publish listings under this organization. Please switch to My Account or update your role.");
-      return;
-    }
-    const paths = requiredPathsForStep(step, form.getValues()) as FieldPath<PropertyListingFormValues>[];
-    const triggered = paths.length === 0 || (await form.trigger(paths, { shouldFocus: true }));
-    // trigger() only validates fields with registered rules; custom steps
-    // (location) and some config fields have none, so check values directly.
-    const unfilled = paths.filter((p) => !isFieldFilled(form.getValues(), p));
-    const ok = triggered && unfilled.length === 0;
-    if (!ok) {
-      setShowMissing(true);
-      const currentValues = form.getValues();
-      if (unfilled.length > 0 && unfilled.every((p) => p.startsWith("location."))) {
-        scrollToField("location.cityName");
-        const labels: Record<string, string> = { "location.cityName": "City", "location.locality": "Locality" };
-        toast.error(`Please complete mandatory fields: ${unfilled.map((p) => labels[p] ?? p).join(", ")}`);
-        return;
-      }
-      const stillMissing = requiredFieldsMeta.filter((f) => !isFieldFilled(currentValues, f.id));
-      if (stillMissing.length > 0) {
-        scrollToField(stillMissing[0].id);
-        const labels = stillMissing.map((f) => f.label).slice(0, 3).join(", ");
-        const extraCount = stillMissing.length > 3 ? ` (+${stillMissing.length - 3} more)` : "";
-        toast.error(`Please complete mandatory fields: ${labels}${extraCount}`);
-      } else {
-        toast.error("Please complete the highlighted fields.");
-      }
-      return;
-    }
-    const anyMissing = unmetAnySections(step, form.getValues());
-    if (anyMissing.length > 0) {
-      setShowMissing(true);
-      scrollToField(anyMissing[0].id);
-      toast.error(anyMissing[0].label);
-      return;
-    }
-    if (stepHasPhotos(step) && !hasPhoto(form.getValues())) {
-      setShowMissing(true);
-      scrollToField(PHOTO_FIELD);
-      toast.error(PHOTO_ERROR);
-      return;
-    }
-    if (askContact && stepIndex === 0) {
-      const r = checkListingContact(contact, contactCountry());
-      if (!("ok" in r)) {
-        setContactErrors(r);
-        document.getElementById("listing-contact")?.scrollIntoView({ behavior: "smooth", block: "center" });
-        toast.error("Please add your name, mobile number and email.");
-        return;
-      }
-      const key = `${r.ok}|${contact.email.trim().toLowerCase()}`;
-      if (sentContactRef.current !== key) {
-        sentContactRef.current = key;
-        funnel.contact(r.ok, contact.email.trim(), contact.name.trim());
-      }
-    }
-    dispatch(saveDraft(form.getValues()));
-    goToStep(Math.min(listingSteps.length - 1, stepIndex + 1));
   };
 
   const handlePublish = async () => {
@@ -769,43 +745,44 @@ export function PropertyListingFlow({
       const ownerContact = form.getValues("context.ownerContact");
       const ownerCountry = getCountry(form.getValues("location.countryCode"));
       if (!isValidPhone(ownerContact, ownerCountry.code)) {
-        toast.error(`Please enter a valid ${ownerCountry.phoneDigits}-digit ${ownerCountry.name} mobile number for the owner in Step 1.`);
-        goToStep(0);
+        toast.error(`Please enter a valid ${ownerCountry.phoneDigits}-digit ${ownerCountry.name} mobile number for the owner at the top.`);
+        window.scrollTo({ top: 0, behavior: "smooth" });
         return;
       }
     }
 
-    const paths = listingSteps
-      .flatMap((s) => requiredPathsForStep(s, form.getValues()))
-      .filter((p, i, a) => a.indexOf(p) === i) as FieldPath<PropertyListingFormValues>[];
-    const triggered = await form.trigger(paths, { shouldFocus: true });
-    const unfilledStepIndex = listingSteps.findIndex((s) =>
-      requiredPathsForStep(s, form.getValues()).some((p) => !isFieldFilled(form.getValues(), p)),
-    );
-    if (!triggered || unfilledStepIndex !== -1) {
-      toast.error("Some required details are missing.");
-      if (unfilledStepIndex !== -1 && unfilledStepIndex !== stepIndex) goToStep(unfilledStepIndex);
+    // Everything missing is marked in one go (fields, photo and contact), and the page goes to the first one.
+    const paths = requiredPathsForStep(page, form.getValues()) as FieldPath<PropertyListingFormValues>[];
+    const valid = await form.trigger(paths);
+    const missing = gapsIn(form.getValues());
+    const contactCheck = askContactAllowed && !isLoggedIn() ? checkListingContact(contact, contactCountry()) : null;
+    const contactOk = !contactCheck || "ok" in contactCheck;
+    if (contactCheck && !("ok" in contactCheck)) setContactErrors(contactCheck);
+    if (missing.length || !contactOk || !valid) {
       setShowMissing(true);
+      const top = (id: string) => fieldBox(id)?.getBoundingClientRect().top ?? Infinity;
+      const inOrder = [...missing].sort((a, b) => top(a.id) - top(b.id));
+      if (inOrder.length) scrollToField(inOrder[0].id);
+      else if (!contactOk) document.getElementById("listing-contact")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      const count = missing.length + (contactOk ? 0 : 1);
+      if (count === 0) toast.error("Please check the highlighted details.");
+      else if (count === 1) toast.error(contactOk ? (inOrder[0].message ?? `Please fill in: ${inOrder[0].label}`) : CONTACT_ERROR);
+      else {
+        const labels = [...inOrder.map((g) => g.label), ...(contactOk ? [] : ["Your contact details"])];
+        toast.error(`${count} details are missing: ${labels.slice(0, 3).join(", ")}${count > 3 ? ` (+${count - 3} more)` : ""}`);
+      }
       return;
     }
-    const anyStepIndex = listingSteps.findIndex((s) => unmetAnySections(s, form.getValues()).length > 0);
-    if (anyStepIndex !== -1) {
-      toast.error(unmetAnySections(listingSteps[anyStepIndex], form.getValues())[0].label);
-      if (anyStepIndex !== stepIndex) goToStep(anyStepIndex);
-      setShowMissing(true);
-      return;
-    }
-    if (!hasPhoto(form.getValues())) {
-      const photoStep = listingSteps.findIndex(stepHasPhotos);
-      toast.error(PHOTO_ERROR);
-      if (photoStep !== -1 && photoStep !== stepIndex) goToStep(photoStep);
-      else scrollToField(PHOTO_FIELD);
-      setShowMissing(true);
-      return;
+    if (contactCheck && "ok" in contactCheck) {
+      const key = `${contactCheck.ok}|${contact.email.trim().toLowerCase()}`;
+      if (sentContactRef.current !== key) {
+        sentContactRef.current = key;
+        funnel.contact(contactCheck.ok, contact.email.trim(), contact.name.trim());
+      }
     }
     // Only once the listing is complete: nobody creates an account just to be told a photo is missing.
-    if (redirectToLoginIfNeeded(stepIndex, () => void handlePublish())) return;
-    const payload = form.getValues();
+    if (redirectToLoginIfNeeded(() => void handlePublish())) return;
+    const payload = copyOf(form.getValues());
 
     // Duplicate guard: same unit number and price as the original looks like a repost.
     if (duplicateFrom) {
@@ -818,7 +795,7 @@ export function PropertyListingFlow({
         samePrice &&
         !window.confirm(`This looks identical to "${duplicateFrom.title}" (same unit no. and price). Post it anyway?`)
       ) {
-        goToStep(Math.max(0, listingSteps.findIndex((s) => s.id === STEP_ALIASES.location)));
+        scrollToId("part-location");
         return;
       }
     }
@@ -867,13 +844,15 @@ export function PropertyListingFlow({
     dispatch(saveDraft(payload));
     try {
       if (propertyId) {
-        await updateProperty({ id: propertyId, formValues: payload }).unwrap();
+        // The link may hold the listing's slug; saving needs its number.
+        const listingId = (existing as { id?: number } | undefined)?.id ?? propertyId;
+        await updateProperty({ id: listingId, formValues: payload, original: originalRef.current }).unwrap();
         // Bust the ISR-cached public detail page (reachable by id or slug).
         const slug = (existing as { slug?: string } | undefined)?.slug;
         await fetch("/api/properties/revalidate", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ keys: [String(propertyId), slug].filter(Boolean) }),
+          body: JSON.stringify({ keys: [String(listingId), slug].filter(Boolean) }),
         }).catch(() => undefined);
         doneRef.current = true;
         dispatch(resetDraft());
@@ -900,7 +879,10 @@ export function PropertyListingFlow({
           );
         } else {
           clearPersistedDraft(storageKey);
-          funnel.published(Number(created?.id) || undefined);
+          funnel.published(Number(created?.id) || undefined, {
+            answered: Object.keys(outcomes).filter((q) => outcomes[q] === "answered"),
+            skipped: Object.keys(outcomes).filter((q) => outcomes[q] === "skipped"),
+          });
           if (!Number.isFinite(Number(created?.id))) {
             toast.success("Listing submitted.");
             router.push("/dashboard/properties");
@@ -938,31 +920,9 @@ export function PropertyListingFlow({
     };
     pendingHydrationRef.current = prevClassificationRef.current;
     form.reset(d.form);
+    setFormKey((k) => k + 1);
     dispatch(hydrateDraft(d.form));
-    const s = d.step && d.step > 0 ? d.step : 0;
-    setStepIndex(s);
-    setMaxVisited(adminMode ? listingSteps.length - 1 : s);
     setDraftOffer(null);
-  };
-
-  const applyResume = () => {
-    if (resume?.form) {
-      const resumed = cityContext
-        ? { ...resume.form, location: placeLocation(resume.form.location, cityContext, localityPrefill) }
-        : resume.form;
-      dispatch(hydrateDraft(resumed));
-      prevClassificationRef.current = {
-        listingType: resume.form.context?.listingType,
-        resCom: resume.form.context?.resCom,
-        subType: resume.form.context?.propertySubTypeSlug,
-      };
-      form.reset(resumed);
-      const s = resume.step && resume.step > 0 ? resume.step : 0;
-      funnel.draftResumed();
-      setStepIndex(s);
-      setMaxVisited(adminMode ? listingSteps.length - 1 : s);
-    }
-    setResume(null);
   };
 
   const startFresh = () => {
@@ -985,6 +945,7 @@ export function PropertyListingFlow({
         ? placeLocation(initialPropertyListingFormValues.location, cityContext, localityPrefill)
         : { ...initialPropertyListingFormValues.location, countryCode: getSelectedCountry() },
     };
+    doneRef.current = false; // "Post another": save this new draft as they type again
     form.reset(fresh);
     setLocationKey((k) => k + 1);
     dispatch(hydrateDraft(fresh));
@@ -994,8 +955,13 @@ export function PropertyListingFlow({
       resCom: preset?.resCom ?? initialPropertyListingFormValues.context?.resCom,
       subType: preset?.propertySubTypeSlug ?? initialPropertyListingFormValues.context?.propertySubTypeSlug,
     };
-    setStepIndex(0);
-    setMaxVisited(adminMode ? listingSteps.length - 1 : 0);
+    setShowMissing(false);
+    setUnlocked(false);
+    setOutcomes({});
+    setDetailsShown(false);
+    setDetailsOpen(!guided);
+    setFormKey((k) => k + 1);
+    window.scrollTo({ top: 0, behavior: "smooth" });
     setResume(null);
   };
 
@@ -1012,86 +978,91 @@ export function PropertyListingFlow({
     );
   }
 
+  if (propertyId && existingFailed && !existing) {
+    return (
+      <div className={cn(panel, "p-6 text-center sm:p-10")}>
+        <h2 className="text-lg font-bold text-slate-900 dark:text-white">We couldn&apos;t open this listing</h2>
+        <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">It may have been removed, or the connection dropped.</p>
+        <div className="mt-5 flex flex-wrap justify-center gap-3">
+          <Button type="button" variant="outline" onClick={() => window.location.reload()}>Try again</Button>
+          <Button type="button" onClick={() => router.push(adminMode ? "/admin/properties" : "/dashboard/properties")}>Go to my listings</Button>
+        </div>
+      </div>
+    );
+  }
+
   const saveDraftNow = () => {
-    const currentVals = form.getValues();
+    const currentVals = copyOf(form.getValues());
     dispatch(saveDraft(currentVals));
-    if (!propertyId) persistDraft({ form: currentVals, step: stepIndex }, storageKey);
+    if (!propertyId) persistDraft({ form: currentVals }, storageKey);
     toast.success("Draft saved.");
   };
-  const primaryLabel = isLast ? (busy ? "Saving…" : propertyId ? "Update listing" : "Post listing") : "Save & continue";
-  const primaryAction = isLast ? handlePublish : handleNext;
-  const primaryDisabled = isLast ? busy || isViewerInSelectedOrg : isViewerInSelectedOrg;
-  const remaining = step.kind !== "custom" && !isLast ? missingRequiredFields.length : 0;
+  const primaryLabel = busy ? "Saving…" : propertyId ? "Update listing" : "Post listing";
+  const primaryDisabled = busy || isViewerInSelectedOrg;
   const primaryClass =
     "bg-rose-600 font-bold text-white shadow-xs hover:bg-rose-700 dark:bg-rose-600 dark:text-white dark:hover:bg-rose-700";
-
-  /** Buttons in the sticky bar. */
-  const renderActions = () => (
-    <>
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        disabled={stepIndex === 0}
-        onClick={() => goToStep(Math.max(0, stepIndex - 1))}
-        className="hidden px-4 lg:inline-flex"
-      >
-        Back
-      </Button>
-      <div className="flex items-center gap-1.5 sm:gap-2">
-        {remaining > 0 && (
-          <span className="mr-1 hidden items-center gap-1.5 rounded-full border border-amber-200/90 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700 sm:inline-flex dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">
-            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-amber-500" />
-            {remaining} mandatory remaining
-          </span>
-        )}
-        <Button type="button" variant="outline" size="sm" className="px-2.5 text-xs sm:px-4 sm:text-sm" onClick={saveDraftNow}>
-          Save draft
-        </Button>
-        <Button type="button" size="sm" className={cn(primaryClass, "px-3.5 text-xs sm:px-6 sm:text-sm")} onClick={primaryAction} disabled={primaryDisabled}>
-          {primaryLabel}
-        </Button>
-      </div>
-    </>
-  );
-
-  /** Said before they get there, so the photo isn't a surprise at the end. */
-  const needsPhotoLater = !isLast && listingSteps.slice(stepIndex + 1).some(stepHasPhotos) && !hasPhoto(values ?? form.getValues());
-
-  /** End of the step, right under the last field: where users land when they scroll down. */
-  const endOfStep = (
+  const jumpTo = (g: { id: string }) => {
+    setShowMissing(true);
+    scrollToField(g.id);
+  };
+  /** End of the page: what's left, or that it can be posted. */
+  const finishCard = (
     <div
       ref={setEndEl}
-      className="mt-6 rounded-2xl border-2 border-rose-200 bg-gradient-to-br from-rose-50 via-white to-amber-50 p-4 sm:p-5 dark:border-rose-900/60 dark:from-rose-950/30 dark:via-slate-900 dark:to-slate-900"
+      id="listing-finish"
+      className={cn(
+        "rounded-2xl border-2 p-4 sm:p-5",
+        ready
+          ? "border-emerald-300 bg-emerald-50/70 dark:border-emerald-900/60 dark:bg-emerald-950/20"
+          : "border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-900",
+      )}
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-wider text-rose-600 dark:text-rose-400">
-            Step {stepIndex + 1} of {listingSteps.length}
+          <p className="text-base font-bold text-slate-900 dark:text-white">
+            {ready ? (propertyId ? "Ready to update" : "Your listing is ready") : `${left} ${left === 1 ? "detail" : "details"} left`}
           </p>
-          <p className="mt-0.5 text-base font-bold text-slate-900 dark:text-white">
-            {isLast ? "All set? Post your listing" : "End of this step"}
-          </p>
-          <p className="mt-0.5 text-sm text-slate-600 dark:text-slate-400">
-            {remaining > 0
-              ? `${remaining} required ${remaining === 1 ? "field" : "fields"} left above.`
-              : isLast
-                ? "Review the details, then post."
-                : needsPhotoLater
-                  ? "Next: add at least 1 photo, then post. Keep a photo ready."
-                  : "Continue to the next step."}
-          </p>
-        </div>
-        <div className="flex w-full gap-2 sm:w-auto">
-          {stepIndex > 0 && (
-            <Button type="button" variant="ghost" onClick={() => goToStep(stepIndex - 1)} className="hidden sm:inline-flex">
-              Back
-            </Button>
+          {ready ? (
+            <p className="mt-0.5 text-sm text-slate-600 dark:text-slate-400">
+              {guided && layout.questions.length > 0 ? (
+                <>
+                  Listing strength: <b className="text-emerald-700 dark:text-emerald-400">{strength}</b>.{" "}
+                  {questionsDone ? "Post it now." : "Post it now, or answer the quick questions above first."}
+                </>
+              ) : (
+                "Check the details, then post."
+              )}
+            </p>
+          ) : (
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {gaps.slice(0, 6).map((g) => (
+                <button
+                  key={g.id}
+                  type="button"
+                  onClick={() => jumpTo(g)}
+                  className="inline-flex min-h-9 items-center rounded-full border border-slate-300 bg-white px-3 text-sm font-medium text-slate-800 transition hover:border-rose-500 hover:text-rose-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                >
+                  {g.label}
+                </button>
+              ))}
+              {gaps.length > 6 && <span className="self-center text-sm text-slate-500">+{gaps.length - 6} more</span>}
+              {contactMissing && gaps.length <= 6 && (
+                <button
+                  type="button"
+                  onClick={() => document.getElementById("listing-contact")?.scrollIntoView({ behavior: "smooth", block: "center" })}
+                  className="inline-flex min-h-9 items-center rounded-full border border-slate-300 bg-white px-3 text-sm font-medium text-slate-800 transition hover:border-rose-500 hover:text-rose-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                >
+                  Your contact details
+                </button>
+              )}
+            </div>
           )}
-          <Button type="button" variant="outline" onClick={saveDraftNow} className="flex-1 sm:flex-none">
+        </div>
+        <div className="flex w-full shrink-0 gap-2 sm:w-auto">
+          <Button type="button" variant="outline" onClick={saveDraftNow} className="h-11 flex-1 sm:flex-none">
             Save draft
           </Button>
-          <Button type="button" onClick={primaryAction} disabled={primaryDisabled} className={cn(primaryClass, "flex-[2] sm:flex-none sm:px-8")}>
+          <Button type="button" onClick={handlePublish} disabled={primaryDisabled} className={cn(primaryClass, "h-11 flex-[2] sm:flex-none sm:px-8")}>
             {primaryLabel}
           </Button>
         </div>
@@ -1102,28 +1073,9 @@ export function PropertyListingFlow({
   return (
     <FormProvider {...form}>
     <ShowMissingContext.Provider value={missingCtx}>
-      <MobileStepBar
-        steps={displaySteps}
-        current={stepIndex}
-        maxVisited={maxVisited}
-        score={score.pct}
-        minutesLeft={minutesLeft}
-        onNavigate={goToStep}
-      />
+      <ListingProgressBar title={propertyId ? "Edit your listing" : "List your property"} total={totalRequired + (askContact ? 1 : 0)} left={left} minutes={minutesLeft} />
 
-      <div className="grid gap-6 pb-24 pt-4 lg:grid-cols-[264px_minmax(0,1fr)] lg:pb-6 lg:pt-0">
-        <aside className="hidden space-y-4 lg:block lg:sticky lg:top-6 lg:self-start">
-          <div className={cn(panel, "p-3")}>
-            <Stepper
-              steps={displaySteps}
-              current={stepIndex}
-              maxVisited={maxVisited}
-              onNavigate={goToStep}
-            />
-          </div>
-          <PropertyScore pct={score.pct} />
-        </aside>
-
+      <div className="pb-24 pt-4 lg:pb-6 lg:pt-0">
         <div className="min-w-0 space-y-5">
           {duplicateFrom && (
             <div className="rounded-2xl border border-sky-200 bg-sky-50/80 p-3.5 text-sm text-sky-900 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-200">
@@ -1166,45 +1118,21 @@ export function PropertyListingFlow({
           )}
 
           <div className={cn(panel, "space-y-4 p-4 sm:space-y-5 sm:p-6")}>
-            {/* Heading is shown in the compact bar on mobile; full here on lg+ */}
-            <div className="hidden lg:block">
-              <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-rose-500">
-                <span>Step {stepIndex + 1} of {listingSteps.length}</span>
-                <span className="text-slate-300 dark:text-slate-700">·</span>
-                <span className="text-slate-500 dark:text-slate-400 normal-case tracking-normal">{step.label}</span>
-                <span className="text-slate-300 dark:text-slate-700">·</span>
-                <span className="text-slate-500 dark:text-slate-400 normal-case tracking-normal">About {minutesLeft} min left</span>
-                <span className="ml-auto rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold normal-case tracking-normal text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">0% commission</span>
+            {/* On phones the heading is in the bar at the top. */}
+            <div className="hidden items-start justify-between gap-3 lg:flex">
+              <div>
+                <h2 className="text-2xl font-bold text-slate-900 dark:text-white">{propertyId ? "Edit your listing" : page.title}</h2>
+                <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                  {ready ? "Everything required is filled in." : `${left} ${left === 1 ? "detail" : "details"} left · About ${minutesLeft} min`}
+                </p>
               </div>
-              <h2 className="mt-3 text-2xl font-bold text-slate-900 dark:text-white">{step.title ?? step.label}</h2>
-              {step.description && <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{step.description}</p>}
+              <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">0% commission</span>
             </div>
 
-            <form data-listing-form onSubmit={(e) => e.preventDefault()} className="space-y-4">
-              {adminMode && !isAssisted && stepIndex === 0 && <AdminOwnerSourcingCard />}
+            <form key={formKey} data-listing-form onSubmit={(e) => e.preventDefault()} className="space-y-4">
+              {adminMode && !isAssisted && <AdminOwnerSourcingCard />}
 
-              {adminMode && stepIndex > 0 && (
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-indigo-200/90 bg-indigo-50/70 px-3.5 py-2 text-xs text-indigo-900 dark:border-indigo-800/80 dark:bg-indigo-950/40 dark:text-indigo-200">
-                  <div className="flex items-center gap-2">
-                    <span className="flex h-2 w-2 rounded-full bg-indigo-600 animate-pulse" />
-                    <span>
-                      Listing for: <strong>{values?.context?.ownerName || "Owner"}</strong>{" "}
-                      {values?.context?.ownerContact ? `(${getCountry(values?.location?.countryCode).phoneCode} ${values.context.ownerContact})` : "(No phone)"}
-                      {values?.context?.ownerPassword ? " · Password configured" : ""} ·
-                      Channel: <strong>{values?.context?.source || "GOOGLE_SOURCED"}</strong>
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => goToStep(0)}
-                    className="font-semibold text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 underline underline-offset-2"
-                  >
-                    Edit Owner Info
-                  </button>
-                </div>
-              )}
-
-              {stepIndex === 0 && !adminMode && (
+              {!adminMode && (
                 <WorkspacePicker
                   selectedOrgId={values?.context?.organizationId}
                   onSelectPersonal={() => {
@@ -1219,68 +1147,81 @@ export function PropertyListingFlow({
                 />
               )}
 
-              {step.kind !== "custom" && !isLast && (
-                <MandatoryFieldsTracker
-                  totalRequired={requiredFieldsMeta.length}
-                  missingFields={missingRequiredFields}
-                  onJumpToField={scrollToField}
-                />
-              )}
+              <div id="part-type" className="scroll-mt-24 space-y-4">
+                {layout.first.map((section) => (
+                  <SectionRenderer key={section.id} section={section} values={values ?? {}} />
+                ))}
+              </div>
 
-              {step.kind !== "custom" &&
-                (step.sections ?? []).filter((x) => !x.afterLocation).map((section, i, all) => {
-                  const firstMore = section.group === "more" && !all.slice(0, i).some((x) => x.group === "more");
-                  return (
-                    <React.Fragment key={section.id}>
-                      {firstMore && (
-                        <div className="flex items-center gap-3 pt-2">
-                          <span className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
-                          <span className="text-center text-xs font-semibold text-slate-500 dark:text-slate-400">
-                            More details · optional
-                            <span className="block font-normal text-slate-400 dark:text-slate-500">Add now or later. Complete listings get more enquiries.</span>
-                          </span>
-                          <span className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
-                        </div>
-                      )}
-                      <SectionRenderer section={section} values={values ?? {}} index={i + 1} />
-                    </React.Fragment>
-                  );
-                })}
-
-              {step.component === "location" && (
-                <div id="field-container-location.cityName" className="scroll-mt-24 space-y-4">
-                  {step.kind !== "custom" && (
-                    <h3 className="flex items-center gap-2 pt-1 text-[15px] font-semibold text-slate-900 dark:text-white">
-                      <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
-                      Where is the property?
-                    </h3>
-                  )}
+              <div id="part-location" className="scroll-mt-24">
+                <div id="field-container-location.cityName" className="scroll-mt-24 space-y-3 rounded-2xl">
+                  <h3 className="pt-1 text-base font-semibold text-slate-900 dark:text-white">Where is the property?</h3>
                   {adminMode && <AdminDeduplicationAlert />}
                   <LocationStep key={locationKey} />
                 </div>
-              )}
+              </div>
 
-              {/* Required questions pulled into Basics from the later steps (price, BHK, photos…), after the location. */}
-              {(step.sections ?? [])
-                .filter((x) => x.afterLocation)
-                .map((section, i, list) => (
-                  <SectionRenderer key={section.id} section={section} values={values ?? {}} index={(step.sections ?? []).length - list.length + i + 1} />
+              <div id="part-price" className="scroll-mt-24 space-y-4">
+                {layout.main.map((section) => (
+                  <SectionRenderer key={section.id} section={section} values={values ?? {}} />
                 ))}
+                {layout.about && <SectionRenderer key={layout.about.id} section={layout.about} values={values ?? {}} />}
+                {layout.key && <SectionRenderer key={layout.key.id} section={layout.key} values={values ?? {}} />}
+              </div>
 
-              {stepIndex === 0 && askContact && (
-                <ListingContactCard value={contact} onChange={setContact} country={contactCountry()} errors={contactErrors} />
+              <div id="part-photos" className="scroll-mt-24 space-y-4">
+                {layout.photos && <SectionRenderer section={layout.photos} values={values ?? {}} />}
+                {layout.titleDesc && (
+                  <TitleDescCard
+                    section={layout.titleDesc}
+                    values={values ?? {}}
+                    title={values?.meta?.title ?? ""}
+                    description={values?.meta?.description ?? ""}
+                    missing={showMissing && gaps.some((g) => g.id === "meta.title")}
+                    startOpen={!guided}
+                  />
+                )}
+              </div>
+
+              {askContact && <ListingContactCard value={contact} onChange={setContact} country={contactCountry()} errors={contactErrors} />}
+
+              {guided && unlocked && layout.questions.length > 0 && (
+                // A different kind of property has different questions: start them over.
+                <GuidedQuestions key={`${listingType}:${subType}`} questions={layout.questions} values={values ?? {}} onChange={setOutcomes} />
               )}
 
-              {endOfStep}
+              {guided && layout.rest.length > 0 && (
+                <MoreDetails sections={layout.rest} values={values ?? {}} open={detailsOpen} onOpenChange={setDetailsOpen} />
+              )}
+              {!guided && layout.rest.length > 0 && (
+                <div className="space-y-4">
+                  <button
+                    type="button"
+                    aria-expanded={detailsOpen}
+                    onClick={() => setDetailsOpen((o) => !o)}
+                    className="flex min-h-12 w-full items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-left transition hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900"
+                  >
+                    <span>
+                      <span className="block text-base font-semibold text-slate-900 dark:text-white">All other details</span>
+                      <span className="block text-sm text-slate-500 dark:text-slate-400">All optional.</span>
+                    </span>
+                    <ChevronDown className={cn("h-4 w-4 shrink-0 text-slate-500 transition", detailsOpen && "rotate-180")} aria-hidden />
+                  </button>
+                  {detailsOpen && layout.rest.map((section) => <SectionRenderer key={section.id} section={section} values={values ?? {}} />)}
+                </div>
+              )}
+
+              {/* Last, so the optional questions are seen on the way; the bar at the bottom has Post all along. */}
+              {finishCard}
             </form>
           </div>
         </div>
       </div>
 
-      {isLast && !propertyId && !adminMode && (
+      {!propertyId && !adminMode && (
         <CreditCostNote action="PROPERTY_POST" label="Posting this listing" what="post this listing" className="mt-4" />
       )}
-      {/* Sticky action bar: hidden while the in-page end-of-step block is on screen, so there is one clear Continue. */}
+      {/* Sticky action bar: hidden while the in-page end-of-step block is on screen, so there is one clear button. */}
       <div
         aria-hidden={endInView}
         className={cn(
@@ -1289,7 +1230,15 @@ export function PropertyListingFlow({
         )}
       >
         <div className="mx-auto flex max-w-6xl items-center justify-end lg:justify-between gap-2 px-3 py-2.5 sm:gap-3 sm:px-6 sm:py-3">
-          {renderActions()}
+          <span className={cn("mr-auto text-sm font-medium", ready ? "text-emerald-700 dark:text-emerald-400" : "text-slate-600 dark:text-slate-400")}>
+            {ready ? "Ready to post" : `${left} left`}
+          </span>
+          <Button type="button" variant="outline" size="sm" className="h-10 px-3 sm:px-4" onClick={saveDraftNow}>
+            Save draft
+          </Button>
+          <Button type="button" size="sm" className={cn(primaryClass, "h-10 px-5 sm:px-6")} onClick={handlePublish} disabled={primaryDisabled}>
+            {primaryLabel}
+          </Button>
         </div>
       </div>
     </ShowMissingContext.Provider>

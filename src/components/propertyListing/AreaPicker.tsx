@@ -1,21 +1,22 @@
 "use client";
 
 import React, { useState } from "react";
+import { Check } from "lucide-react";
 import { get, useFormContext } from "react-hook-form";
 import { cn } from "@/components/ui/utils";
 import type { FieldConfig, FormValues } from "@/features/propertyListing/formConfig/types";
 import { FieldRenderer } from "./fields/FieldRenderer";
 
-/** The three building areas; one box with a type picker replaces three "(Optional)" boxes. */
+/**
+ * The three building areas. Most people know one number, so it is one box and "which area is this?", with every choice
+ * explained. Someone who knows more than one gets a named box for each instead of the picker.
+ */
 export const AREA_TYPE_IDS = ["details.carpetArea", "details.builtUpArea", "details.superBuiltUpArea"];
 
-const TYPE_INFO: Record<string, { chip: string; tip: string }> = {
-  "details.carpetArea": { chip: "Carpet", tip: "Carpet area: the usable floor inside the walls." },
-  "details.builtUpArea": { chip: "Built-up", tip: "Built-up area: carpet area plus walls and balconies." },
-  "details.superBuiltUpArea": {
-    chip: "Super built-up",
-    tip: "Super built-up area: built-up plus a share of lobbies, lifts and stairs (the builder's figure).",
-  },
+const TYPE_INFO: Record<string, { name: string; tip: string }> = {
+  "details.carpetArea": { name: "Carpet area", tip: "Usable floor inside the walls" },
+  "details.builtUpArea": { name: "Built-up area", tip: "Carpet + walls and balconies" },
+  "details.superBuiltUpArea": { name: "Super built-up area", tip: "Built-up + share of lobby, lift, stairs" },
 };
 
 const filled = (v: unknown) => v !== undefined && v !== null && v !== "" && !(typeof v === "number" && Number.isNaN(v));
@@ -36,36 +37,72 @@ export function AreaPicker({
   // A listing saved with two or three areas opens with all of them showing.
   const [showAll, setShowAll] = useState(filledIds.length > 1);
 
-  const current = fields.find((f) => f.id === active) ?? fields[0];
-  const others = fields.filter((f) => f.id !== current.id);
+  // Two numbers can also meet later (property type changed and back): show both, never save one that isn't on screen.
+  if (filledIds.length > 1 && !showAll) setShowAll(true);
+
+  // Follow the area that holds the number, so the box is never empty while an area is saved.
+  const currentId = filledIds.length && !filledIds.includes(active) ? filledIds[0] : active;
+  const current = fields.find((f) => f.id === currentId) ?? fields[0];
+  const hasValue = filled(get(values, current.id));
 
   // Switching the type moves the typed number (and unit) to that field, so only one area is saved.
   const pick = (id: string) => {
     if (id === current.id) return;
-    if (!showAll) {
-      const v = form.getValues(current.id);
-      const unit = form.getValues(`${current.id}Unit`);
-      if (filled(v) && !filled(form.getValues(id))) {
-        form.setValue(id, v, { shouldDirty: true, shouldValidate: true });
-        if (unit) form.setValue(`${id}Unit`, unit, { shouldDirty: true });
-        form.setValue(current.id, undefined, { shouldDirty: true });
-      }
-      form.clearErrors(current.id);
+    const v = form.getValues(current.id);
+    const unit = form.getValues(`${current.id}Unit`);
+    if (unit) form.setValue(`${id}Unit`, unit, { shouldDirty: true });
+    if (filled(v) && !filled(form.getValues(id))) {
+      // Emptied first, so there are never two numbers at once.
+      form.setValue(current.id, undefined, { shouldDirty: true });
+      form.setValue(id, v, { shouldDirty: true, shouldValidate: true });
     }
+    form.clearErrors(current.id);
     setActive(id);
   };
 
+  if (showAll) {
+    return (
+      <div className="space-y-3">
+        <p className="text-sm text-slate-500 dark:text-slate-400">Fill the ones you know. One is enough.</p>
+        <div className="grid gap-4 sm:grid-cols-2">
+          {fields.map((f, i) => (
+            // The first field's container id is on the wrapper around this picker.
+            <div key={f.id} id={i > 0 ? `field-container-${f.id}` : undefined} className="min-w-0">
+              <FieldRenderer
+                field={{ ...f, helpText: TYPE_INFO[f.id]?.tip, hideOptionalTag: true, requiredWhen: undefined }}
+                values={values}
+              />
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <FieldRenderer
         key={current.id}
-        field={{ ...current, label: "Property area", placeholder: "e.g. 1200", required, requiredWhen: undefined }}
+        field={{
+          ...current,
+          // With a single kind of area there is nothing to pick, so the box says which one it is.
+          label: fields.length > 1 ? "Property area" : current.label,
+          placeholder: "e.g. 1200",
+          required,
+          requiredWhen: undefined,
+        }}
         values={values}
       />
       {fields.length > 1 && (
-        <div>
-          <p className="mb-1.5 text-[13px] font-medium text-slate-600 dark:text-slate-300">Area type</p>
-          <div className="flex flex-wrap gap-2">
+        <div role="group" aria-label="Which area is this?">
+          <p className="mb-1.5 text-sm font-medium text-slate-800 dark:text-slate-200">Which area is this?</p>
+          <div
+            className={cn(
+              "grid divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 dark:divide-slate-800 dark:border-slate-800",
+              "sm:divide-x sm:divide-y-0",
+              fields.length > 2 ? "sm:grid-cols-3" : "sm:grid-cols-2",
+            )}
+          >
             {fields.map((f) => {
               const on = f.id === current.id;
               return (
@@ -75,38 +112,40 @@ export function AreaPicker({
                   aria-pressed={on}
                   onClick={() => pick(f.id)}
                   className={cn(
-                    "rounded-full border px-3.5 py-1.5 text-sm font-medium transition",
-                    on
-                      ? "border-slate-900 bg-slate-900 text-white dark:border-white dark:bg-white dark:text-slate-900"
-                      : "border-slate-200 bg-white text-slate-700 hover:border-slate-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200",
+                    "flex items-start gap-2.5 px-3.5 py-2.5 text-left transition",
+                    on ? "bg-emerald-50 dark:bg-emerald-950/40" : "bg-white hover:bg-slate-50 dark:bg-slate-900 dark:hover:bg-slate-800",
                   )}
                 >
-                  {TYPE_INFO[f.id]?.chip ?? f.label}
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border",
+                      on ? "border-emerald-600 bg-emerald-600 text-white" : "border-slate-300 dark:border-slate-600",
+                    )}
+                  >
+                    {on && <Check className="h-3 w-3" strokeWidth={3} />}
+                  </span>
+                  <span className="min-w-0">
+                    <span className={cn("block text-sm font-semibold", on ? "text-emerald-800 dark:text-emerald-300" : "text-slate-800 dark:text-slate-200")}>
+                      {TYPE_INFO[f.id]?.name ?? f.label}
+                    </span>
+                    <span className="block text-[13px] text-slate-500 dark:text-slate-400">{TYPE_INFO[f.id]?.tip}</span>
+                  </span>
                 </button>
               );
             })}
           </div>
-          <p className="mt-1.5 text-[13px] text-slate-500 dark:text-slate-400">ⓘ {TYPE_INFO[current.id]?.tip}</p>
         </div>
       )}
-      {others.length > 0 &&
-        (showAll ? (
-          <div className="grid gap-4 border-t border-slate-100 pt-3 sm:grid-cols-2 dark:border-slate-800">
-            {others.map((f) => (
-              <div key={f.id} id={`field-container-${f.id}`} className="min-w-0">
-                <FieldRenderer field={{ ...f, requiredWhen: undefined }} values={values} />
-              </div>
-            ))}
-          </div>
-        ) : (
-          <button
-            type="button"
-            onClick={() => setShowAll(true)}
-            className="text-sm font-semibold text-sky-700 hover:underline dark:text-sky-400"
-          >
-            + Add another area type
-          </button>
-        ))}
+      {fields.length > 1 && hasValue && (
+        <button
+          type="button"
+          onClick={() => setShowAll(true)}
+          className="text-sm font-semibold text-sky-700 hover:underline dark:text-sky-400"
+        >
+          + I know the other {fields.length > 2 ? "areas" : "area"} too
+        </button>
+      )}
     </div>
   );
 }
