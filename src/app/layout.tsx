@@ -113,7 +113,7 @@ export default function RootLayout({
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
       </head>
       <body
-        className="antialiased bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-150"
+        className="antialiased bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-svh transition-colors duration-150"
         suppressHydrationWarning
       >
         <Providers>

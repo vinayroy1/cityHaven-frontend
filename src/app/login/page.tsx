@@ -633,19 +633,19 @@ function LoginContent() {
 
   if (redirectingSession) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 text-slate-500">
+      <div className="flex min-h-svh items-center justify-center bg-slate-50 text-slate-500">
         <Loader2 className="h-6 w-6 animate-spin text-rose-600" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-rose-50/50 via-white to-amber-50/40 text-slate-900 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 dark:text-slate-100 flex flex-col justify-between transition-colors duration-150">
+    <div className="min-h-svh bg-gradient-to-br from-rose-50/50 via-white to-amber-50/40 text-slate-900 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 dark:text-slate-100 flex flex-col justify-between transition-colors duration-150">
       {/* Main Container */}
       <main className="flex-1 lg:grid lg:grid-cols-[1.1fr_0.9fr]">
         {/* Left Column: Interactive Login/Auth Card */}
-        <section className="flex items-center justify-center p-4 sm:p-8 lg:p-12">
-          <div className="w-full max-w-md rounded-3xl border border-slate-200/80 bg-white/95 p-6 sm:p-8 shadow-[0_24px_70px_-20px_rgba(15,23,42,0.12)] backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/95 dark:shadow-black/60">
+        <section className="flex items-center justify-center p-3 sm:p-8 lg:p-12">
+          <div className="w-full max-w-md rounded-3xl border border-slate-200/80 bg-white/95 p-5 sm:p-8 shadow-[0_24px_70px_-20px_rgba(15,23,42,0.12)] backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/95 dark:shadow-black/60">
             {/* Top Navigation & Brand Header */}
             <div className="mb-4 flex items-center justify-between">
               <BackButton fallbackHref={redirectTo || "/"} label="Back" variant="ghost" size="sm" />
@@ -658,7 +658,7 @@ function LoginContent() {
               </div>
             </div>
 
-            <div className="mb-6">
+            <div className="mb-4 sm:mb-6">
               <BrandLogo size="md" showTagline taglineText="Verified Real Estate" />
             </div>
 
@@ -1455,9 +1455,9 @@ function LoginContent() {
       </main>
 
       {/* Simplified Footer */}
-      <footer className="border-t border-slate-200/60 bg-white/80 py-4 px-6 text-xs text-slate-500 dark:border-slate-800 dark:bg-slate-950/80 dark:text-slate-400">
+      <footer className="border-t border-slate-200/60 bg-white/80 py-3 px-6 text-xs sm:py-4 text-slate-500 dark:border-slate-800 dark:bg-slate-950/80 dark:text-slate-400">
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
-          <div>© {year} Awasio. All rights reserved.</div>
+          <div className="max-sm:hidden">© {year} Awasio. All rights reserved.</div>
           <nav className="flex items-center gap-4 text-slate-600 dark:text-slate-400 font-medium">
             <Link href="/" className="hover:text-slate-900 dark:hover:text-white transition">Home</Link>
             <Link href="/pricing" className="hover:text-slate-900 dark:hover:text-white transition">Pricing</Link>
@@ -1472,7 +1472,7 @@ function LoginContent() {
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-slate-50 p-8 text-center text-sm text-slate-500 dark:bg-slate-950 dark:text-slate-400">Loading sign in...</div>}>
+    <Suspense fallback={<div className="min-h-svh bg-slate-50 p-8 text-center text-sm text-slate-500 dark:bg-slate-950 dark:text-slate-400">Loading sign in...</div>}>
       <LoginContent />
     </Suspense>
   );
