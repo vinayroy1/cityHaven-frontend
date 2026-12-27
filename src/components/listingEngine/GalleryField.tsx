@@ -1,5 +1,6 @@
 "use client";
 
+import { reportPhotoError } from "@/lib/listingFunnel";
 import React, { useRef, useState } from "react";
 import { IMAGE_ACCEPT, imagesOnly } from "@/lib/media/imageOnly";
 import { ChevronLeft, ChevronRight, ImagePlus, Loader2, Star, X } from "lucide-react";
@@ -84,6 +85,7 @@ export function GalleryInput({
           setPending((p) => p.filter((x) => x.key !== key));
         } catch (e) {
           const msg = e instanceof Error ? e.message : "Upload failed";
+          reportPhotoError(msg);
           setPending((p) => p.map((x) => (x.key === key ? { ...x, error: msg } : x)));
         }
       }),

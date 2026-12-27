@@ -1,5 +1,6 @@
 "use client";
 
+import { reportPhotoError } from "@/lib/listingFunnel";
 import { hasStagedUploads, isStagedUrl, stageUpload } from "@/lib/deferredUpload";
 import { IMAGE_ACCEPT, imagesOnly } from "@/lib/media/imageOnly";
 import React, { useCallback, useEffect, useState } from "react";
@@ -14,6 +15,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { useFormContext } from "react-hook-form";
+import { toast } from "sonner";
 import { cn } from "@/components/ui/utils";
 import type { FieldConfig } from "@/features/propertyListing/formConfig/types";
 import { compressImageWithStats } from "@/lib/utils/imageCompression";
@@ -68,7 +70,8 @@ export function MediaField({ field }: { field: FieldConfig }) {
         return presigned.publicUrl;
       });
       setItems((prev) =>
-        prev.map((i) => (i.localId === localId ? { ...i, uploading: false, uploaded: true, uploadedUrl: previewUrl, error: undefined } : i)),
+        // Shown from the staged URL too: a restored draft drops any photo holding a blob: URL that isn't staged.
+        prev.map((i) => (i.localId === localId ? { ...i, preview: previewUrl, uploading: false, uploaded: true, uploadedUrl: previewUrl, error: undefined } : i)),
       );
     },
     [getPresignedUploadUrl],
@@ -131,6 +134,11 @@ export function MediaField({ field }: { field: FieldConfig }) {
         }
 
         setItems((prev) => [...prev, ...processed]);
+      } catch {
+        const msg = "Couldn't read these photos. Please try again, or pick a different photo.";
+        reportPhotoError(msg);
+        toast.error(msg);
+        return;
       } finally {
         setIsCompressing(false);
         setCompressProgress(null);
@@ -209,7 +217,10 @@ export function MediaField({ field }: { field: FieldConfig }) {
           multiple
           disabled={isCompressing}
           className="hidden"
-          onChange={(e) => handleFiles(e.target.files)}
+          onChange={(e) => {
+            void handleFiles(e.target.files);
+            e.target.value = ""; // so the same photo can be picked again after a failure or removal
+          }}
         />
       </label>
 

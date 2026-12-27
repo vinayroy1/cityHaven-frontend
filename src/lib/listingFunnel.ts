@@ -106,8 +106,83 @@ function sessionFor(form: ListingFormKind, fresh = false) {
   }
 }
 
-type Active = { report: (message: string) => void };
+type Active = { sessionId: () => string; send: (event: string, data?: Record<string, unknown>, now?: boolean) => void };
 const active: Active[] = [];
+/** The form that was on screen last: a crash is reported after React has already removed the form. */
+let lastClosed: { form: Active; at: number } | null = null;
+
+// The same failure can surface twice (shared request code, then the form's own toast): count it once.
+const SAME_MESSAGE_MS = 2000;
+let lastMessage = { text: "", at: 0 };
+const isRepeat = (text: string) => lastMessage.text === text && Date.now() - lastMessage.at < SAME_MESSAGE_MS;
+const remember = (text: string) => {
+  lastMessage = { text, at: Date.now() };
+};
+
+/** Record a failure under its real name, replacing the plain step_error its toast may have queued just before. */
+function sendFailure(form: Active | undefined, event: "publish_error" | "photo_error", message: string) {
+  if (!form) return;
+  const id = form.sessionId();
+  const dup = queue.findIndex((e) => e.sessionId === id && e.event === "step_error" && e.data?.message === message);
+  if (dup >= 0) queue.splice(dup, 1);
+  remember(message);
+  form.send(event, { message });
+}
+
+const topForm = () => active[active.length - 1];
+
+/** Signup was asked for while a listing form is open (called by the shared signup popup opener). */
+export const reportLoginWall = () => topForm()?.send("login_wall");
+
+/** A photo couldn't be read or uploaded. */
+export const reportPhotoError = (message: string) => sendFailure(topForm(), "photo_error", message);
+
+let photoCount = 0;
+/** Photos added to the open form; several picked together are one event. */
+export function reportPhotoAdded() {
+  const form = topForm();
+  if (!form) return;
+  photoCount += 1;
+  if (photoCount > 1) return;
+  setTimeout(() => {
+    form.send("photo_upload", { count: photoCount });
+    photoCount = 0;
+  }, 1000);
+}
+
+const CRASH_KEY = "awasio.lf.crashed";
+/** The error page replaced a listing form: record why, and let the form reopen where the person was. */
+export function reportFormCrash(error: unknown) {
+  const form = topForm() ?? (lastClosed && Date.now() - lastClosed.at < 5000 ? lastClosed.form : undefined);
+  if (!form) return;
+  const text = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+  form.send("step_error", { message: `Form crashed: ${text}`.slice(0, 200) }, true);
+  try {
+    sessionStorage.setItem(CRASH_KEY, String(Date.now()));
+  } catch {
+    // ignore
+  }
+}
+
+/** True once if this form is reopening after a crash (within 10 minutes). */
+export function takeFormCrash(): boolean {
+  try {
+    const at = Number(sessionStorage.getItem(CRASH_KEY));
+    sessionStorage.removeItem(CRASH_KEY);
+    return at > 0 && Date.now() - at < 10 * 60_000;
+  } catch {
+    return false;
+  }
+}
+
+/** The shared upload code has already told the person their photos failed: forms needn't say it again. */
+export const isPhotoUploadMessage = (message: string) => /photos couldn't upload/i.test(message);
+
+/** The message to show and record for a failed save / publish. */
+export function saveErrorMessage(err: unknown, fallback: string): string {
+  const e = err as { data?: { message?: string }; status?: unknown; error?: string; message?: string } | null;
+  return e?.data?.message || (e?.status === "CUSTOM_ERROR" ? e.error : "") || e?.message || fallback;
+}
 
 // Error toasts while a listing form is on screen are that form's blockers ("Please select a city").
 let toastPatched = false;
@@ -118,7 +193,10 @@ function patchToast() {
   const wrapped = ((message: unknown, data?: unknown) => {
     try {
       const text = typeof message === "string" ? message : typeof (data as { description?: unknown })?.description === "string" ? (data as { description: string }).description : null;
-      if (text) active[active.length - 1]?.report(text);
+      if (text && topForm() && !isRepeat(text)) {
+        remember(text);
+        topForm().send("step_error", { message: text });
+      }
     } catch {
       // ignore
     }
@@ -135,9 +213,8 @@ export type ListingFunnel = {
   /** A step was blocked (missing fields or a message). */
   error: (data: { message?: string; fields?: string[] }) => void;
   published: (listingId?: string | number) => void;
+  /** Saving / publishing failed. (Signup, photos and crashes are recorded by the shared code: report* above.) */
   publishError: (message: string) => void;
-  loginWall: () => void;
-  photo: (ok: boolean, data?: { count?: number; message?: string }) => void;
   draftResumed: () => void;
   draftSaved: () => void;
   /** Logged-out poster typed a mobile / email on the form (so a drop-off can be followed up). */
@@ -197,7 +274,7 @@ export function useListingFunnel(
     s.stepAt = Date.now();
     send("form_open");
     patchToast();
-    const me: Active = { report: (message) => send("step_error", { data: { message } }) };
+    const me: Active = { sessionId: () => state.current.id, send: (event, data, now) => send(event, { data }, now) };
     active.push(me);
     const leave = () => {
       if (!state.current.published) send("form_leave", { data: { seconds: Math.round((Date.now() - state.current.stepAt) / 1000) } }, true);
@@ -207,6 +284,7 @@ export function useListingFunnel(
       window.removeEventListener("pagehide", leave);
       const i = active.indexOf(me);
       if (i >= 0) active.splice(i, 1);
+      lastClosed = { form: me, at: Date.now() };
       leave();
     };
   }, [form, send, disabled]);
@@ -233,9 +311,12 @@ export function useListingFunnel(
         send("publish_success", { data: listingId !== undefined ? { listingId: String(listingId) } : undefined }, true);
         sessionFor(form, true); // the next listing is a new attempt
       },
-      publishError: (message) => send("publish_error", { data: { message } }),
-      loginWall: () => send("login_wall"),
-      photo: (ok, data) => send(ok ? "photo_upload" : "photo_error", { data }),
+      publishError: (message) => {
+        // Closing the signup popup is a login_wall and a failed photo a photo_error: both already recorded.
+        if (/^Sign up to /.test(message) || isPhotoUploadMessage(message)) return;
+        if (disabledRef.current) return;
+        sendFailure({ sessionId: () => state.current.id, send: (event, data) => send(event, { data }) }, "publish_error", message);
+      },
       draftResumed: () => send("draft_resume"),
       draftSaved: () => send("save_draft"),
       contact: (mobile, email, name) => send("contact_given", { data: { mobile, ...(email ? { email } : {}), ...(name ? { name } : {}) } }, true),

@@ -1,5 +1,6 @@
 "use client";
 
+import { reportPhotoError } from "@/lib/listingFunnel";
 import { stageUpload } from "@/lib/deferredUpload";
 import { IMAGE_ACCEPT, imagesOnly } from "@/lib/media/imageOnly";
 import React from "react";
@@ -279,6 +280,7 @@ export function PhotoUploader({
         latest.current = single ? [url] : [...latest.current, url];
         onChange(latest.current);
       } catch (e) {
+        reportPhotoError((e as Error).message);
         setError((e as Error).message);
       } finally {
         setBusy((n) => n - 1);

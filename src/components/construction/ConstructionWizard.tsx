@@ -2,7 +2,7 @@
 
 import { StepTrack } from "@/components/listingEngine/StepTrack";
 import { StepEndCard, useInView } from "@/components/listingEngine/StepEndCard";
-import { useListingFunnel } from "@/lib/listingFunnel";
+import { saveErrorMessage, useListingFunnel } from "@/lib/listingFunnel";
 import { submitCopy, toastSubmitOutcome } from "@/lib/listingReview";
 import { SearchableSelect } from "@/components/propertyListing/SearchableSelect";
 import React from "react";
@@ -205,6 +205,7 @@ export function ConstructionWizard({ data, onDone, onCreated, mode = "setup" }: 
       }
       return res;
     } catch (err) {
+      funnel.publishError(saveErrorMessage(err, "Couldn't save. Check your connection and try again."));
       if (isCreditGateError((err as { data?: unknown })?.data)) return null; // verify popup / buy-credits message already shown
       const msg = (err as { data?: { message?: string } })?.data?.message;
       toast.error(msg || "Couldn't save. Check your connection and try again.");
@@ -302,6 +303,7 @@ export function ConstructionWizard({ data, onDone, onCreated, mode = "setup" }: 
       funnel.published(saved.profile!.id);
       onDone?.();
     } catch (err) {
+      funnel.publishError(saveErrorMessage(err, "Couldn't submit. Please try again."));
       if (isCreditGateError((err as { data?: unknown })?.data)) return; // verify popup / buy-credits message already shown
       toast.error((err as { data?: { message?: string } })?.data?.message || "Couldn't submit. Please try again.");
     }

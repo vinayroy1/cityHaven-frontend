@@ -3,6 +3,7 @@
 // Shared building blocks for the interior wizard custom steps.
 // Kept local to the interiors wizard so it does not depend on in-flight engine UI.
 
+import { reportPhotoError } from "@/lib/listingFunnel";
 import React, { useId, useRef, useState } from "react";
 import { IMAGE_ACCEPT, imagesOnly } from "@/lib/media/imageOnly";
 import { Check, GripVertical, ImagePlus, Loader2, Minus, Plus, X } from "lucide-react";
@@ -298,7 +299,9 @@ export function useUploader(subFolder: string) {
     try {
       return await uploadFile(file, subFolder as InteriorUploadSubFolder);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Upload failed. Please try again.");
+      const msg = e instanceof Error ? e.message : "Upload failed. Please try again.";
+      reportPhotoError(msg);
+      toast.error(msg);
       return null;
     } finally {
       setBusy((b) => b - 1);

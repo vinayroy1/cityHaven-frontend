@@ -1,7 +1,7 @@
 "use client";
 
 import { countryCodeFromName } from "@/lib/listingPlacePrefill";
-import { useListingFunnel } from "@/lib/listingFunnel";
+import { isPhotoUploadMessage, saveErrorMessage, takeFormCrash, useListingFunnel } from "@/lib/listingFunnel";
 import { requestListingSignup, isCreditGateError, isLoggedIn } from "@/lib/quickSignup";
 import type { CountryCode } from "@/config/countries";
 import { ListingContactCard, checkListingContact, loadListingContact, saveListingContact, type ListingContact, type ListingContactErrors } from "./ListingContactCard";
@@ -353,6 +353,7 @@ export function PropertyListingFlow({
     if (hydratedRef.current) return;
     hydratedRef.current = true;
     const persisted = loadPersistedDraft(storageKey);
+    const crashed = takeFormCrash();
     const draftMatchesPreset =
       !preset ||
       (Object.keys(preset) as (keyof ListingPreset)[]).every(
@@ -386,7 +387,8 @@ export function PropertyListingFlow({
       dispatch(hydrateDraft(restoredForm));
       const s = persisted.step && persisted.step > 0 ? persisted.step : 0;
       // Category pages always open on step 1 (category shown, pre-selected); filled steps stay reachable.
-      setStepIndex(preset ? 0 : s);
+      // After a crash, "Try again" goes back to the step the person was on.
+      setStepIndex(preset && !crashed ? 0 : s);
       setMaxVisited(adminMode ? listingSteps.length - 1 : s);
       setResume(persisted);
     } else if (preset || cityContext) {
@@ -670,7 +672,6 @@ export function PropertyListingFlow({
     persistDraft({ form: form.getValues(), step: resumeStep }, storageKey);
     // Login page (back to this page, where the saved draft restores) only if the popup can't open.
     const fallback = `/login?redirect=${encodeURIComponent(window.location.pathname || "/post-property-free")}`;
-    funnel.loginWall();
     void requestListingSignup("your property", fallback, { name: contact.name.trim(), mobile: contact.mobile, email: contact.email, country: contactCountry() }).then((ok) => {
       if (ok) onSignedIn?.();
     });
@@ -759,7 +760,6 @@ export function PropertyListingFlow({
   };
 
   const handlePublish = async () => {
-    if (redirectToLoginIfNeeded(stepIndex, () => void handlePublish())) return;
     if (isViewerInSelectedOrg) {
       toast.error("Viewer role cannot publish listings under this organization. Please switch to My Account or update your role.");
       return;
@@ -803,6 +803,8 @@ export function PropertyListingFlow({
       setShowMissing(true);
       return;
     }
+    // Only once the listing is complete: nobody creates an account just to be told a photo is missing.
+    if (redirectToLoginIfNeeded(stepIndex, () => void handlePublish())) return;
     const payload = form.getValues();
 
     // Duplicate guard: same unit number and price as the original looks like a repost.
@@ -917,9 +919,10 @@ export function PropertyListingFlow({
       }
       router.push(adminMode ? (onSuccessRedirect || "/admin/properties") : "/dashboard/properties");
     } catch (err) {
+      const msg = saveErrorMessage(err, "Could not save the listing. Please try again.");
+      funnel.publishError(msg);
       if (isCreditGateError((err as { data?: unknown })?.data)) return; // verify popup / buy-credits message already shown
-      const msg = (err as { data?: { message?: string } })?.data?.message;
-      toast.error(msg || "Could not save the listing. Please try again.");
+      if (!isPhotoUploadMessage(msg)) toast.error(msg);
     }
   };
 
@@ -1052,6 +1055,9 @@ export function PropertyListingFlow({
     </>
   );
 
+  /** Said before they get there, so the photo isn't a surprise at the end. */
+  const needsPhotoLater = !isLast && listingSteps.slice(stepIndex + 1).some(stepHasPhotos) && !hasPhoto(values ?? form.getValues());
+
   /** End of the step, right under the last field: where users land when they scroll down. */
   const endOfStep = (
     <div
@@ -1071,7 +1077,9 @@ export function PropertyListingFlow({
               ? `${remaining} required ${remaining === 1 ? "field" : "fields"} left above.`
               : isLast
                 ? "Review the details, then post."
-                : "Continue to the next step."}
+                : needsPhotoLater
+                  ? "Next: add at least 1 photo, then post. Keep a photo ready."
+                  : "Continue to the next step."}
           </p>
         </div>
         <div className="flex w-full gap-2 sm:w-auto">

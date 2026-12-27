@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect } from "react";
+import { reportFormCrash } from "@/lib/listingFunnel";
 import Link from "next/link";
 import { AlertCircle, RotateCcw, Home } from "lucide-react";
 
@@ -14,6 +15,7 @@ export default function ErrorBoundary({
   useEffect(() => {
     // Log error cleanly for developers and debugging
     console.error("[App Root ErrorBoundary caught]:", error);
+    reportFormCrash(error);
     try {
       void import("@sentry/nextjs").then((Sentry) => Sentry.captureException(error));
     } catch {

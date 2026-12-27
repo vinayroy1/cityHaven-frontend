@@ -1,6 +1,6 @@
 "use client";
 
-import { useListingFunnel } from "@/lib/listingFunnel";
+import { reportPhotoError, useListingFunnel } from "@/lib/listingFunnel";
 import { NumberInput } from "@/components/ui/number-input";
 import { stageUpload } from "@/lib/deferredUpload";
 import { IMAGE_ACCEPT, imagesOnly } from "@/lib/media/imageOnly";
@@ -186,6 +186,7 @@ function usePhotoUpload() {
       }
       if (!out.length) toast.error("Couldn't upload photos. Try JPG or PNG.");
     } catch {
+      reportPhotoError("Photo upload failed. Check your connection and try again.");
       toast.error("Photo upload failed. Check your connection and try again.");
     } finally {
       setBusy(false);
@@ -485,6 +486,7 @@ export function StayEditor({
       if (onSaved) onSaved(saved, publish);
       else router.push(publish ? stayPath(saved) : `/dashboard/stays`);
     } catch (e) {
+      funnel.publishError(stayErrorMessage(e));
       if (isCreditGateError((e as { data?: unknown })?.data)) return; // verify popup / buy-credits message already shown
       toast.error(stayErrorMessage(e));
     }

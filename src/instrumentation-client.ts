@@ -1,3 +1,5 @@
+import { installTranslateSafeDom } from "@/lib/translateSafeDom";
+
 /**
  * Sentry is loaded after the page's `load` event, not in the critical path: the browser SDK is
  * ~130 KB gzipped and was the largest script on every page, costing mobile LCP / PageSpeed.
@@ -9,6 +11,13 @@ const DSN = process.env.NEXT_PUBLIC_SENTRY_DSN;
 const REPLAY_DELAY_MS = 3000;
 
 let sentry: SentryModule | null = null;
+
+// Before React starts: a translated page must not crash the form someone is filling in.
+try {
+  installTranslateSafeDom();
+} catch {
+  // The page works without it.
+}
 
 function initSentry() {
   import("@sentry/nextjs")

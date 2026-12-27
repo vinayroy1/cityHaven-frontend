@@ -6,6 +6,7 @@
 // leaves without saving leaves nothing behind in storage.
 
 import { toast } from "sonner";
+import { reportPhotoAdded, reportPhotoError } from "@/lib/listingFunnel";
 
 type StagedUpload = () => Promise<string>;
 const staged = new Map<string, StagedUpload>();
@@ -18,6 +19,7 @@ export const isStagedUrl = (v: unknown): v is string =>
 export function stageUpload(file: Blob, upload: StagedUpload): string {
   const url = URL.createObjectURL(file);
   staged.set(url, upload);
+  if (file.type.startsWith("image/")) reportPhotoAdded();
   return url;
 }
 
@@ -83,6 +85,7 @@ export async function uploadStagedInBody<T>(body: T): Promise<T> {
       }
       toast.dismiss(id);
     } catch (e) {
+      reportPhotoError("Some photos couldn't upload. Check your connection and try again.");
       toast.error(
         "Some photos couldn't upload. Check your connection and try again.",
         { id },

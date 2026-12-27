@@ -1,5 +1,5 @@
 "use client";
-import { useListingFunnel } from "@/lib/listingFunnel";
+import { isPhotoUploadMessage, reportPhotoError, saveErrorMessage, useListingFunnel } from "@/lib/listingFunnel";
 import { stageUpload } from "@/lib/deferredUpload";
 import { imagesOnly } from "@/lib/media/imageOnly";
 import { requestListingSignup, isCreditGateError } from "@/lib/quickSignup";
@@ -359,7 +359,6 @@ export function FlatmateListingWizard({
   const redirectToLoginIfNeeded = (_why: string, onSignedIn?: () => void) => {
     if (getAuthToken()) return false;
     saveDraft();
-    funnel.loginWall();
     void requestListingSignup("your listing", `/login?redirect=${encodeURIComponent("/flatmates/post")}`, {
       name: displayName.trim() || undefined,
       mobile: phone || undefined,
@@ -410,14 +409,15 @@ export function FlatmateListingWizard({
         }),
       );
       setPhotos((current) => [...current, ...uploaded].slice(0, maxAllowed));
-      funnel.photo(true, { count: uploaded.length });
       toast.success(
         mode === "HAVE_ROOM"
           ? `${uploaded.length} photo${uploaded.length === 1 ? "" : "s"} added`
           : "Profile photo added"
       );
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Photo upload failed");
+      const msg = error instanceof Error ? error.message : "Photo upload failed";
+      reportPhotoError(msg);
+      toast.error(msg);
     } finally {
       setIsUploadingPhotos(false);
     }
@@ -486,19 +486,17 @@ export function FlatmateListingWizard({
 
   const handleSubmit = async () => {
     if (!checkRequired()) return;
+    const cleanPhone = phone.replace(/\D/g, "").slice(-10);
+    if (phone && cleanPhone.length !== 10) {
+      toast.error("Please enter a valid 10-digit mobile number");
+      return;
+    }
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      toast.error("Please enter a valid email address");
+      return;
+    }
     if (redirectToLoginIfNeeded("post your listing", () => void handleSubmit())) return;
     try {
-      const cleanPhone = phone.replace(/\D/g, "").slice(-10);
-      if (phone && cleanPhone.length !== 10) {
-        toast.error("Please enter a valid 10-digit mobile number");
-        return;
-      }
-
-      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-        toast.error("Please enter a valid email address");
-        return;
-      }
-
       const finalPhotos = hideProfilePhoto
         ? []
         : mode !== "HAVE_ROOM"
@@ -590,9 +588,10 @@ export function FlatmateListingWizard({
       if (onSaved) onSaved(res as { id?: number; slug: string; title?: string });
       else router.push(flatmatePath(res));
     } catch (err: any) {
+      const msg = saveErrorMessage(err, "Failed to publish listing. Please check required fields.");
+      funnel.publishError(msg);
       if (isCreditGateError((err as { data?: unknown })?.data)) return; // verify popup / buy-credits message already shown
-      const msg = err?.data?.message || err?.message || "Failed to publish listing. Please check required fields.";
-      toast.error(msg);
+      if (!isPhotoUploadMessage(msg)) toast.error(msg);
     }
   };
 

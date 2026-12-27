@@ -3,6 +3,7 @@
 //   if (await requestQuickSignup({ what: "the owner's number" })) reveal();
 // Falls back to the full signup page if the popup isn't mounted.
 
+import { reportLoginWall } from "@/lib/listingFunnel";
 import { requestBuyCredits } from "@/lib/buyCredits";
 import { APP_CONFIG } from "@/constants/app-config";
 import { getCountry, type CountryCode, isDefaultCountry } from "@/config/countries";
@@ -20,6 +21,7 @@ export type QuickSignupRequest = {
 
 /** Signed out: open the signup popup for a posting flow. Resolves true once signed in. */
 export function requestListingSignup(what: string, fallbackHref: string, prefill?: QuickSignupRequest["prefill"]): Promise<boolean> {
+  if (!isLoggedIn()) reportLoginWall();
   return requestQuickSignup({ what, fallbackHref, purpose: "listing", prefill });
 }
 export type VerifyRequest = { reason?: "DAILY_LIMIT" | "CREDITS" | "ACTION" | "PROMPT"; message?: string };

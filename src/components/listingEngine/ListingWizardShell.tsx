@@ -367,7 +367,9 @@ function ShellInner<V extends FormValues>({
       }
       storage.clear();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : `Could not ${kind}. Please try again.`);
+      const msg = e instanceof Error ? e.message : `Could not ${kind}. Please try again.`;
+      funnel.publishError(msg);
+      toast.error(msg);
     } finally {
       setBusy(null);
     }

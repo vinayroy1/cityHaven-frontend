@@ -2,7 +2,7 @@
 
 import { StepTrack } from "@/components/listingEngine/StepTrack";
 import { StepEndCard, useInView } from "@/components/listingEngine/StepEndCard";
-import { useListingFunnel } from "@/lib/listingFunnel";
+import { reportPhotoError, saveErrorMessage, useListingFunnel } from "@/lib/listingFunnel";
 import { submitCopy, toastSubmitOutcome } from "@/lib/listingReview";
 import React from "react";
 import { registerBackHandler } from "@/lib/navigation/backNavigation";
@@ -168,6 +168,7 @@ export function PanditWizard({ data, onDone, onCreated, mode = "setup" }: { data
       }
       return res;
     } catch (err) {
+      funnel.publishError(saveErrorMessage(err, "Couldn't save. Check your connection and try again."));
       if (isCreditGateError((err as { data?: unknown })?.data)) return null; // verify popup / buy-credits message already shown
       toast.error((err as { data?: { message?: string } })?.data?.message || "Couldn't save. Check your connection and try again.");
       return null;
@@ -255,6 +256,7 @@ export function PanditWizard({ data, onDone, onCreated, mode = "setup" }: { data
       funnel.published(saved.profile!.id);
       onDone?.();
     } catch (err) {
+      funnel.publishError(saveErrorMessage(err, "Couldn't submit. Please try again."));
       if (isCreditGateError((err as { data?: unknown })?.data)) return; // verify popup / buy-credits message already shown
       toast.error((err as { data?: { message?: string } })?.data?.message || "Couldn't submit. Please try again.");
     }
@@ -636,6 +638,7 @@ function ProfilePhotoPicker({ value, onChange, entityId }: { value: string; onCh
     try {
       onChange(await upload(f, entityId, "photo"));
     } catch (e) {
+      reportPhotoError((e as Error).message);
       setError((e as Error).message);
     } finally {
       setBusy(false);

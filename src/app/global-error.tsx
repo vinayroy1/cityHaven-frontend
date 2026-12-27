@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect } from "react";
+import { reportFormCrash } from "@/lib/listingFunnel";
 
 export default function GlobalError({
   error,
@@ -11,6 +12,7 @@ export default function GlobalError({
 }) {
   useEffect(() => {
     console.error("[Next.js Global Root Error]:", error);
+    reportFormCrash(error);
     try {
       void import("@sentry/nextjs").then((Sentry) => Sentry.captureException(error));
     } catch {

@@ -1,5 +1,6 @@
 "use client";
 
+import { reportPhotoError } from "@/lib/listingFunnel";
 import React, { useRef, useState } from "react";
 import { imagesOnly } from "@/lib/media/imageOnly";
 import { FileText, ImagePlus, Loader2, RefreshCw, Trash2 } from "lucide-react";
@@ -50,7 +51,9 @@ export function UploadField({
       const publicUrl = await upload(file, { category: meta.category as string, subFolder: meta.subFolder as string });
       f.onChange(publicUrl);
     } catch (e) {
-      setLocalError(e instanceof Error ? e.message : "Upload failed. Please try again.");
+      const msg = e instanceof Error ? e.message : "Upload failed. Please try again.";
+      reportPhotoError(msg);
+      setLocalError(msg);
     } finally {
       setBusy(false);
       if (inputRef.current) inputRef.current.value = "";

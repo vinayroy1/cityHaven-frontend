@@ -1,5 +1,5 @@
 "use client";
-import { useListingFunnel } from "@/lib/listingFunnel";
+import { saveErrorMessage, useListingFunnel } from "@/lib/listingFunnel";
 import { requestListingSignup } from "@/lib/quickSignup";
 import { isStagedUrl } from "@/lib/deferredUpload";
 import { projectDetailPath } from "@/app/new-projects/lib/projectUrls";
@@ -521,7 +521,6 @@ export default function PostProjectClient({ prefill }: { prefill?: ListingPlaceP
     if (!checkPage(2)) return;
     if (!getAuthToken()) {
       saveDraft();
-      funnel.loginWall();
       // Sign up in the popup here, then publish (login page only if the popup can't open).
       if (await requestListingSignup("your project", `/login?redirect=${encodeURIComponent("/post-project")}`)) void handleSubmit();
       return;
@@ -571,8 +570,9 @@ export default function PostProjectClient({ prefill }: { prefill?: ListingPlaceP
       funnel.published(created.id);
       toast.success("Project submitted successfully.");
       router.push(created.slug ? projectDetailPath(created) : `/new-projects/${created.id}`);
-    } catch {
+    } catch (err) {
       // The shared API layer displays the backend validation/authentication error.
+      funnel.publishError(saveErrorMessage(err, "Could not submit the project."));
     }
   }
 
@@ -664,7 +664,7 @@ export default function PostProjectClient({ prefill }: { prefill?: ListingPlaceP
                         Project, location &amp; contact
                       </h2>
                       <p className="text-xs text-slate-500 dark:text-slate-400">
-                        The basics buyers see first. Prices, photos and brochure come on the next step.
+                        The basics buyers see first. Prices and brochure come on the next step. Keep at least 1 project photo ready: it is needed to publish.
                       </p>
                     </div>
 

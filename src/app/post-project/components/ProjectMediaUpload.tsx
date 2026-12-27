@@ -1,5 +1,6 @@
 "use client";
 
+import { reportPhotoError } from "@/lib/listingFunnel";
 import { isStagedUrl, stageUpload } from "@/lib/deferredUpload";
 import { imagesOnly } from "@/lib/media/imageOnly";
 import React, { useCallback, useRef, useState } from "react";
@@ -260,6 +261,7 @@ export function ProjectMediaUpload({
         `Optimized ${newItems.length} image(s) with Lanczos + WebP. Uploading to Cloudflare R2...`
       );
     } catch {
+      reportPhotoError("Could not process images. Please try again.");
       toast.error("Could not process images. Please try again.");
     } finally {
       setIsCompressing(false);

@@ -1,6 +1,6 @@
 "use client";
 import { usePhoneExample } from "@/lib/country/useCountry";
-import { useListingFunnel } from "@/lib/listingFunnel";
+import { reportPhotoError, useListingFunnel } from "@/lib/listingFunnel";
 import { agentPath } from "@/features/advisors/paths";
 
 import React, { useState, useEffect, useRef } from "react";
@@ -288,6 +288,7 @@ export function AdvisorProfileEditor({
       };
       img.onerror = () => {
         setIsProcessingPhoto(false);
+        reportPhotoError("Failed to process image. Please try another photo.");
         showToast("Failed to process image. Please try another photo.");
       };
       img.src = event.target?.result as string;
