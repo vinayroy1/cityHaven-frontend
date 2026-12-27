@@ -24,7 +24,8 @@ export const STATUS_OPTIONS = [
   { label: "New Launch", value: "NEW_LAUNCH" },
 ];
 
-export const BHK_OPTIONS = ["All", "1 BHK", "2 BHK", "3 BHK", "4 BHK", "5+ BHK"];
+export const BHK_OPTIONS = ["All", "1 BHK", "2 BHK", "3 BHK", "4 BHK", "5+ BHK", "Plot"];
+const bhkLabel = (value: string) => (value === "Plot" ? "Plots" : value);
 
 type BudgetPreset = { label: string; value: number | undefined };
 
@@ -76,7 +77,7 @@ export function ProjectFilterRail({
       </div>
       <div className="space-y-5 overflow-y-auto p-5">
         <FilterChoice label="Project Status" options={STATUS_OPTIONS} value={state.status} onChange={(status) => onChange({ ...state, status })} />
-        <FilterChoice label="Unit Configuration" options={BHK_OPTIONS.map((value) => ({ label: value, value }))} value={state.bhk} onChange={(bhk) => onChange({ ...state, bhk })} compact />
+        <FilterChoice label="Home or plot" options={BHK_OPTIONS.map((value) => ({ label: bhkLabel(value), value }))} value={state.bhk} onChange={(bhk) => onChange({ ...state, bhk })} compact />
         <div>
           <FilterLabel>Budget Range</FilterLabel>
           <div className="grid grid-cols-2 gap-2">
@@ -254,7 +255,7 @@ export function ProjectFilterSheet({
           {/* 2. BHK Configurations */}
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2.5">
-              Unit Configuration (BHK)
+              Home or plot
             </label>
             <div className="flex flex-wrap gap-2">
               {BHK_OPTIONS.map((bhk) => {
@@ -270,7 +271,7 @@ export function ProjectFilterSheet({
                         : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-800 dark:text-slate-300"
                     }`}
                   >
-                    {bhk}
+                    {bhkLabel(bhk)}
                   </button>
                 );
               })}

@@ -67,7 +67,7 @@ function initialForm(d: MyArchitect | undefined): ArchitectSave {
     licenceAuthority: p?.licenceAuthority ?? "",
     licenceNumber: p?.licenceNumber ?? "",
     canSignApprovals: p?.canSignApprovals ?? false,
-    languages: p?.languages?.length ? p.languages : isDefaultCountry(getSelectedCountry()) ? ["Hindi", "English"] : ["English"],
+    languages: p?.languages ?? [], // not asked any more; older profiles keep theirs
     // New listings start in the site's selected country (same as the property form).
     ...({ country: (p as { country?: string } | null)?.country ?? getCountry(getSelectedCountry()).name } as Record<string, unknown>),
     state: p?.state ?? "",
@@ -405,9 +405,6 @@ function ArchitectWizardInner({ data, onDone, onCreated, mode = "setup" }: Wizar
               </Field>
               <Field label="About you" htmlFor="a-about" hint="Experience, kind of homes you design, what makes your plans good. 2–4 lines is enough.">
                 <textarea id="a-about" rows={4} maxLength={3000} className={textareaCls} value={form.about ?? ""} onChange={(e) => set("about", e.target.value)} />
-              </Field>
-              <Field label="Languages you speak">
-                <TagInput value={form.languages ?? []} max={12} suggestions={tx.languages} placeholder={tx.languagePlaceholder} onChange={(v) => set("languages", v)} />
               </Field>
             </>
           )}

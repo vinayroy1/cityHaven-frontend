@@ -7,14 +7,12 @@ import React, { useCallback, useRef, useState } from "react";
 import {
   AlertCircle,
   CheckCircle2,
-  CloudCheck,
   FileCheck2,
   FileText,
   Image as ImageIcon,
   Loader2,
   Plus,
   RefreshCw,
-  Sparkles,
   Star,
   Trash2,
   UploadCloud,
@@ -257,9 +255,7 @@ export function ProjectMediaUpload({
       const updated = [...itemsRef.current, ...newItems];
       commitItems(updated);
       onImagesChange(updated.map((item) => item.url));
-      toast.success(
-        `Optimized ${newItems.length} image(s) with Lanczos + WebP. Uploading to Cloudflare R2...`
-      );
+      toast.success(newItems.length === 1 ? "Photo added" : `${newItems.length} photos added`);
     } catch {
       reportPhotoError("Could not process images. Please try again.");
       toast.error("Could not process images. Please try again.");
@@ -347,21 +343,12 @@ export function ProjectMediaUpload({
       <div>
         <div className="flex items-center justify-between mb-2">
           <div>
-            <div className="flex items-center gap-2">
-              <label className="block text-xs font-bold text-slate-800 dark:text-slate-200">
-                Project Photos, Renders &amp; Elevation *
-              </label>
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 border border-emerald-200/60">
-                <Sparkles className="h-3 w-3 text-emerald-600" />
-                <span>Cloudflare R2 + WebP Compression</span>
-              </span>
-            </div>
-            <p className="text-[11px] text-slate-400 mt-0.5">
-              High-resolution elevations, master layouts &amp; clubhouse renders. Photos are compressed client-side and saved to Cloudflare R2 CDN.
+            <p className="text-sm font-medium text-slate-800 dark:text-slate-200">
+              Photos and renders<span className="text-rose-600"> *</span>
             </p>
           </div>
           <span className="text-xs font-semibold text-rose-600 dark:text-rose-400">
-            {imageItems.length} Image{imageItems.length !== 1 ? "s" : ""}
+            {imageItems.length > 0 && `${imageItems.length} added`}
           </span>
         </div>
 
@@ -407,16 +394,15 @@ export function ProjectMediaUpload({
             )}
           </div>
 
-          <div className="mt-3 text-xs">
+          <div className="mt-3 text-sm">
             <span className="font-bold text-slate-800 dark:text-slate-200">
               {isCompressing
-                ? `Optimizing photo ${compressProgress?.current} of ${compressProgress?.total}...`
-                : "Click to upload project photos"}
-            </span>{" "}
-            <span className="text-slate-400">or drag and drop</span>
+                ? `Preparing photo ${compressProgress?.current} of ${compressProgress?.total}…`
+                : "Tap to add project photos"}
+            </span>
           </div>
-          <p className="mt-1 text-[11px] text-slate-400">
-            Hardware-accelerated Lanczos downsampling + WebP compression uploaded directly to Cloudflare R2
+          <p className="mt-1 text-sm text-slate-500">
+            JPG, PNG or WEBP. Site photos, building views and the layout plan work well.
           </p>
         </div>
 
@@ -441,7 +427,7 @@ export function ProjectMediaUpload({
                     {isCover ? (
                       <div className="inline-flex items-center gap-1 rounded-md bg-rose-600 px-1.5 py-0.5 text-[9px] font-bold text-white shadow-sm">
                         <Star className="h-2.5 w-2.5 fill-current" />
-                        <span>Primary Cover</span>
+                        <span>Cover</span>
                       </div>
                     ) : (
                       <button
@@ -450,7 +436,7 @@ export function ProjectMediaUpload({
                           e.stopPropagation();
                           makeCoverImage(idx);
                         }}
-                        className="hidden group-hover:inline-flex items-center gap-1 rounded-md bg-slate-900/85 px-1.5 py-0.5 text-[9px] font-bold text-white shadow-sm hover:bg-rose-600 transition"
+                        className="inline-flex items-center gap-1 rounded-md bg-slate-900/85 px-1.5 py-0.5 text-[9px] font-bold text-white shadow-sm hover:bg-rose-600 transition"
                       >
                         <span>Set as Cover</span>
                       </button>
@@ -459,12 +445,7 @@ export function ProjectMediaUpload({
                     {item.uploading ? (
                       <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/90 backdrop-blur-xs px-1.5 py-0.5 text-[9px] font-bold text-white shadow-sm">
                         <Loader2 className="h-2.5 w-2.5 animate-spin" />
-                        <span>R2 Uploading</span>
-                      </span>
-                    ) : item.uploadedToR2 ? (
-                      <span className="inline-flex items-center gap-1 rounded-md bg-emerald-600/90 backdrop-blur-xs px-1.5 py-0.5 text-[9px] font-bold text-white shadow-sm">
-                        <CloudCheck className="h-2.5 w-2.5" />
-                        <span>Cloudflare R2</span>
+                        <span>Adding…</span>
                       </span>
                     ) : null}
                   </div>
@@ -482,13 +463,6 @@ export function ProjectMediaUpload({
                     <Trash2 className="h-3 w-3" />
                   </button>
 
-                  {/* Bottom Stats Badge */}
-                  <div className="absolute bottom-1 left-1.5 right-1.5 flex items-center justify-between text-[9px] font-semibold text-white/95 drop-shadow-md">
-                    <span>
-                      {item.savedPercentage ? `Saved ${item.savedPercentage}%` : formatFileSize(item.size)}
-                    </span>
-                    <span>#{idx + 1}</span>
-                  </div>
                 </div>
               );
             })}
@@ -500,21 +474,23 @@ export function ProjectMediaUpload({
       <div>
         <div className="flex items-center justify-between mb-2">
           <div>
-            <div className="flex items-center gap-2">
-              <label className="block text-xs font-bold text-slate-800 dark:text-slate-200">
-                Project Digital Brochure (PDF / Document)
-              </label>
-              <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-                <CloudCheck className="h-3 w-3 text-slate-600 dark:text-slate-400" />
-                <span>Cloudflare R2 Stored</span>
-              </span>
-            </div>
-            <p className="text-[11px] text-slate-400 mt-0.5">
-              Official sales brochure, master layout plans, and configurations. Uploads securely to Cloudflare R2 bucket.
+            <p className="text-sm font-medium text-slate-800 dark:text-slate-200">
+              Brochure<span className="font-normal text-slate-400"> (optional)</span>
             </p>
           </div>
         </div>
 
+        {/* Outside both views below, so "Replace" works too. */}
+        <input
+          ref={brochureInputRef}
+          type="file"
+          accept=".pdf,.doc,.docx,application/pdf"
+          className="hidden"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) processBrochureFile(file);
+          }}
+        />
         {brochureFile ? (
           /* Uploaded Brochure File Card */
           <div className="flex items-center justify-between rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4 dark:border-emerald-900/60 dark:bg-emerald-950/20">
@@ -533,15 +509,15 @@ export function ProjectMediaUpload({
                   </h4>
                   {isUploadingBrochure ? (
                     <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:bg-amber-900/70 dark:text-amber-200">
-                      Uploading to R2...
+                      Adding…
                     </span>
                   ) : brochureFile.uploadedToR2 ? (
                     <span className="shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800 dark:bg-emerald-900/70 dark:text-emerald-200 flex items-center gap-1">
-                      <CloudCheck className="h-3 w-3" /> Cloudflare R2 Active
+                      Added
                     </span>
                   ) : (
                     <span className="shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800 dark:bg-emerald-900/70 dark:text-emerald-200">
-                      PDF Attached
+                      Added
                     </span>
                   )}
                 </div>
@@ -554,7 +530,7 @@ export function ProjectMediaUpload({
                       rel="noopener noreferrer"
                       className="font-semibold text-rose-600 hover:underline dark:text-rose-400"
                     >
-                      Preview Brochure ↗
+                      Preview ↗
                     </a>
                   )}
                 </div>
@@ -601,29 +577,17 @@ export function ProjectMediaUpload({
                 : "border-slate-300 bg-slate-50/80 hover:border-rose-400 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800/40 dark:hover:border-rose-500"
             }`}
           >
-            <input
-              ref={brochureInputRef}
-              type="file"
-              accept=".pdf,.doc,.docx,application/pdf"
-              className="hidden"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) processBrochureFile(file);
-              }}
-            />
-
             <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white shadow-sm ring-1 ring-slate-200/80 group-hover:scale-105 transition-transform dark:bg-slate-800 dark:ring-slate-700">
               <FileText className="h-5 w-5 text-rose-600 dark:text-rose-400" />
             </div>
 
             <div className="mt-2.5 text-xs">
               <span className="font-bold text-slate-800 dark:text-slate-200">
-                Click to upload PDF brochure
-              </span>{" "}
-              <span className="text-slate-400">or drag and drop</span>
+                Tap to add a brochure
+              </span>
             </div>
             <p className="mt-0.5 text-[11px] text-slate-400">
-              PDF or DOC file up to 25MB (Transferred directly to Cloudflare R2)
+              PDF or Word file
             </p>
           </div>
         )}

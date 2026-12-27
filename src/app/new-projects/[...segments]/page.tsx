@@ -1,3 +1,4 @@
+import { projectKind } from "@/lib/projects/plots";
 import { formatPossession } from "@/lib/projects/possession";
 import { fitProjectDescription, fitProjectTitle } from "@/lib/seo/fitMeta";
 import { cdnImageUrl } from "@/config/cdn";
@@ -181,9 +182,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       const locLabel = [locality, cityName].filter(Boolean).join(", ") || getCountry(project.countryCode).name;
       const devLabel = project.developerName || "Premier Developer";
       const place = cityName || locLabel;
+      const plots = projectKind(project.configurations) === "PLOTS";
+      const what = plots ? "Plot Sizes & Price" : "Price & Floor Plans";
       const title = fitProjectTitle([
-        `${project.name}, ${locLabel}: Price & Floor Plans`,
-        `${project.name}, ${place}: Price & Floor Plans`,
+        `${project.name}, ${locLabel}: ${what}`,
+        `${project.name}, ${place}: ${what}`,
         `${project.name}, ${place}: Price & Plans`,
         `${project.name}, ${place}`,
         project.name,
@@ -192,7 +195,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       const description = fitProjectDescription([
         `${project.name} by ${devLabel} in ${locLabel}.`,
         price && !/request/i.test(price) ? `Prices from ${price}.` : null,
-        "See configurations, floor plans and possession date.",
+        plots ? "See plot sizes, prices and possession date." : "See configurations, floor plans and possession date.",
         project.reraId ? `RERA: ${project.reraId}.` : null,
       ]);
       const canonical = buildCanonical(projectDetailPath(project));

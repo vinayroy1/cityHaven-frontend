@@ -115,7 +115,6 @@ export function architectFormCopy(india: boolean) {
       services: SERVICE_OPTIONS,
       buildings: BUILDING_TYPE_OPTIONS,
       packages: PACKAGE_PRESETS,
-      languages: LANGUAGE_SUGGESTIONS,
       lawNote: "By law only COA-registered architects can be called \u201cArchitect\u201d. Engineers and naksha designers are shown with their own badge.",
       regLabel: "COA registration number",
       regHint: "We check it on the Council of Architecture register before your profile goes live.",
@@ -126,7 +125,6 @@ export function architectFormCopy(india: boolean) {
       approvalHint: "Licensed or empanelled with a municipal corporation or development authority.",
       licensedWithHint: "e.g. Lucknow Development Authority, BBMP, Surat Municipal Corporation",
       namePlaceholder: { ARCHITECT: "e.g. Sharma Architects", ENGINEER: "e.g. Er. Rakesh Sharma", DESIGNER: "e.g. Sharma Home Planners" },
-      languagePlaceholder: "e.g. Hindi",
       photosSub: "Optional, but naksha and 3D images get far more enquiries.",
       gst: true,
     };
@@ -150,7 +148,6 @@ export function architectFormCopy(india: boolean) {
       { name: "Plan + 3D", unit: "PER_SQFT" as PackageUnit, price: 0, includes: ["2D floor plan", "3D front elevation", "3 revisions"] },
       { name: "Complete set", unit: "PER_SQFT" as PackageUnit, price: 0, includes: ["2D plan & 3D elevation", "Structural drawings", "Electrical & plumbing layout", "Working drawings"] },
     ],
-    languages: ["English", "French", "Spanish", "Hindi", "Punjabi", "Arabic", "Mandarin", "Tagalog", "Urdu"],
     lawNote: "Only licensed architects are shown with the \u201cArchitect\u201d badge. Engineers and home designers get their own badge.",
     regLabel: "Architect registration / licence number",
     regHint: "We check it before your profile goes live.",
@@ -161,13 +158,11 @@ export function architectFormCopy(india: boolean) {
     approvalHint: "Licensed to stamp or submit drawings to the local authority.",
     licensedWithHint: "e.g. your city or provincial / state licensing body",
     namePlaceholder: { ARCHITECT: "e.g. Northline Architects", ENGINEER: "e.g. Peak Structural Design", DESIGNER: "e.g. Maple Home Plans" },
-    languagePlaceholder: "e.g. English",
     photosSub: "Optional, but plans and 3D images get far more enquiries.",
     gst: false,
   };
 }
 
-export const LANGUAGE_SUGGESTIONS = ["Hindi", "English", "Marathi", "Gujarati", "Bengali", "Tamil", "Telugu", "Kannada", "Malayalam", "Punjabi", "Odia"];
 export const QUALIFICATION_SUGGESTIONS = ["B.Arch", "M.Arch", "B.E. / B.Tech Civil", "M.E. / M.Tech Structural", "Diploma in Civil Engineering", "Draftsman (ITI)"];
 
 export const label = <T extends string>(list: { value: T; label: string }[], v: T | null | undefined) =>

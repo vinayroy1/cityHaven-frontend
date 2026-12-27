@@ -17,6 +17,7 @@ import { Building2, Calendar, Check, CheckCircle2, Copy, Download, Eye, FileChec
 import { toast } from "sonner";
 import { CDN_ASSETS, cdnImageUrl } from "@/config/cdn";
 import type { ProjectConfiguration, ProjectListing } from "@/types/project.types";
+import { isPlotType, plotAreaText, projectKind } from "@/lib/projects/plots";
 import { useCreateProjectInquiryMutation } from "@/features/projects/api";
 import { getStoredUserContact } from "@/lib/auth/storedUser";
 import ClaimProjectCard from "./ClaimProjectCard";
@@ -90,6 +91,7 @@ export function ProjectDetailInteractive({ project }: { project: ProjectListing 
   }, [inquiryModalOpen]);
 
   const cityName = typeof project.city === "string" ? project.city : (project.cityName || (project.city as any)?.name || "");
+  const plotsOnly = projectKind(project.configurations) === "PLOTS";
   const availableBhkTypes = Array.from(new Set((project.configurations || []).map((c) => c.bhkType)));
 
   const filteredConfigs = selectedBhkTab === "ALL"
@@ -110,7 +112,7 @@ export function ProjectDetailInteractive({ project }: { project: ProjectListing 
 
   function handleOpenInquiry(cfg?: ProjectConfiguration) {
     setSelectedConfigForInquiry(cfg || null);
-    setInquiryMessage(cfg ? `Inquiring about ${cfg.bhkType} (${cfg.carpetArea} sq.ft) in ${project.name}` : `Inquiring about ${project.name}`);
+    setInquiryMessage(cfg ? `Inquiring about ${cfg.bhkType}${cfg.carpetArea ? ` (${cfg.carpetArea} sq.ft)` : ""} in ${project.name}` : `Inquiring about ${project.name}`);
     setInquiryModalOpen(true);
   }
 
@@ -159,7 +161,7 @@ export function ProjectDetailInteractive({ project }: { project: ProjectListing 
                 </span>
               )}
               <span className="rounded-full bg-slate-900 px-3 py-1 text-xs font-bold uppercase tracking-wider text-white dark:bg-slate-700">
-                {project.status?.replace(/_/g, " ") || "NEW LAUNCH"}
+                {plotsOnly && project.status === "READY_TO_MOVE" ? "READY FOR POSSESSION" : plotsOnly && project.status === "UNDER_CONSTRUCTION" ? "UNDER DEVELOPMENT" : project.status?.replace(/_/g, " ") || "NEW LAUNCH"}
               </span>
             </div>
             <div className="text-xs font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400">
@@ -259,16 +261,18 @@ export function ProjectDetailInteractive({ project }: { project: ProjectListing 
             Total Land Area
           </div>
           <div className="mt-1 text-base font-black text-slate-900 dark:text-white">
-            {project.totalLandArea || "Residential Community"}
+            {project.totalLandArea || (plotsOnly ? "Ask the builder" : "Residential Community")}
           </div>
         </div>
 
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
           <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-            Total Towers & Units
+            {plotsOnly ? "Total Plots" : "Total Towers & Units"}
           </div>
           <div className="mt-1 text-base font-black text-slate-900 dark:text-white">
-            {project.totalTowers ? `${project.totalTowers} Towers` : "Gated Society"} • {project.totalUnits ? `${project.totalUnits} Units` : "Multiple Floors"}
+            {plotsOnly
+              ? project.totalUnits ? `${project.totalUnits} Plots` : "Ask the builder"
+              : `${project.totalTowers ? `${project.totalTowers} Towers` : "Gated Society"} • ${project.totalUnits ? `${project.totalUnits} Units` : "Multiple Floors"}`}
           </div>
         </div>
 
@@ -297,13 +301,13 @@ export function ProjectDetailInteractive({ project }: { project: ProjectListing 
           <div>
             <div className="flex items-center gap-2 text-rose-600 dark:text-rose-400 font-bold text-xs uppercase tracking-wider">
               <Layers className="h-4 w-4" />
-              <span>Unit Floor Plans</span>
+              <span>{plotsOnly ? "Plot Sizes" : "Unit Floor Plans"}</span>
             </div>
             <h2 className="mt-1 text-2xl font-black text-slate-950 dark:text-white">
-              {project.name} Price & Floor Plans
+              {project.name} {plotsOnly ? "Plot Sizes & Prices" : "Price & Floor Plans"}
             </h2>
             <p className="text-xs text-slate-500">
-              Browse available unit layouts, carpet area specifications, and price brackets.
+              {plotsOnly ? "Compare the available plot sizes and prices." : "Browse available unit layouts, carpet area specifications, and price brackets."}
             </p>
             {project.brochureUrl && (
               <a
@@ -365,14 +369,16 @@ export function ProjectDetailInteractive({ project }: { project: ProjectListing 
                 </div>
 
                 <div className="mt-4 space-y-1.5">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-slate-500">Carpet Area:</span>
-                    <span className="font-bold text-slate-900 dark:text-white">
-                      {cfg.carpetArea} sq.ft
-                    </span>
-                  </div>
+                  {!!cfg.carpetArea && (
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="text-slate-500">{isPlotType(cfg.bhkType) ? "Plot Size:" : "Carpet Area:"}</span>
+                      <span className="font-bold text-slate-900 dark:text-white">
+                        {isPlotType(cfg.bhkType) ? plotAreaText(cfg.carpetArea, project.countryCode) : `${cfg.carpetArea} sq.ft`}
+                      </span>
+                    </div>
+                  )}
 
-                  {cfg.superBuiltUpArea && (
+                  {!!cfg.superBuiltUpArea && !isPlotType(cfg.bhkType) && (
                     <div className="flex items-center justify-between text-xs">
                       <span className="text-slate-500">Super Built-up:</span>
                       <span className="font-bold text-slate-900 dark:text-white">
@@ -381,12 +387,14 @@ export function ProjectDetailInteractive({ project }: { project: ProjectListing 
                     </div>
                   )}
 
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-slate-500">Baths / Balconies:</span>
-                    <span className="font-bold text-slate-900 dark:text-white">
-                      {cfg.bathrooms} Baths • {cfg.balconies || 1} Balconies
-                    </span>
-                  </div>
+                  {!!cfg.bathrooms && !isPlotType(cfg.bhkType) && (
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="text-slate-500">{cfg.balconies ? "Baths / Balconies:" : "Baths:"}</span>
+                      <span className="font-bold text-slate-900 dark:text-white">
+                        {cfg.bathrooms} {cfg.balconies ? `Baths • ${cfg.balconies} Balconies` : ""}
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 <div className="mt-5 border-t border-slate-200/80 pt-3 dark:border-slate-700">
@@ -455,9 +463,9 @@ export function ProjectDetailInteractive({ project }: { project: ProjectListing 
                 Landmark: {project.landmark}
               </div>
             )}
-            <div className="mt-1 text-xs text-slate-500">
-              Site Office Timings: {project.siteVisitTimings || "10:00 AM – 6:30 PM (Daily)"}
-            </div>
+            {project.siteVisitTimings && (
+              <div className="mt-1 text-xs text-slate-500">Site Office Timings: {project.siteVisitTimings}</div>
+            )}
           </div>
 
           <a

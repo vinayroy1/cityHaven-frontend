@@ -3,10 +3,10 @@ export type ProjectStatus = "NEW_LAUNCH" | "UNDER_CONSTRUCTION" | "READY_TO_MOVE
 export interface ProjectConfiguration {
   id: string | number;
   projectId?: string | number;
-  bhkType: string; // "1 BHK" | "2 BHK" | "3 BHK" | "4 BHK" | "Penthouse" | "Villa"
-  carpetArea: number; // in sq.ft
+  bhkType: string; // "2 BHK" | "Penthouse" | "Villa" | "Residential Plot" (see lib/projects/plots)
+  carpetArea: number; // in sq.ft; the plot size for a plot
   superBuiltUpArea?: number; // in sq.ft
-  bathrooms: number;
+  bathrooms?: number; // none for a plot
   balconies?: number;
   priceMin: number; // in INR
   priceMax?: number; // in INR

@@ -192,7 +192,7 @@ export function LocalitySearchDropdown({
           onFocus={() => setIsOpen(true)}
           onKeyDown={handleKeyDown}
           placeholder={placeholder}
-          className={`w-full rounded-xl border bg-slate-50 pl-10 pr-9 py-2.5 text-sm font-semibold text-slate-900 placeholder:text-slate-400 transition focus:bg-white focus:outline-none dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500 ${
+          className={`h-11 w-full rounded-xl border bg-white pl-10 pr-9 text-sm text-slate-900 placeholder:text-slate-400 transition focus:outline-none dark:bg-slate-950 dark:text-white dark:placeholder:text-slate-500 ${
             error
               ? "border-rose-400 focus:border-rose-500 ring-1 ring-rose-200"
               : "border-slate-200 focus:border-rose-500 dark:border-slate-700 dark:focus:border-rose-400"

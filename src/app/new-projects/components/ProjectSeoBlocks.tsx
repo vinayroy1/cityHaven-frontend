@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ProjectListing } from "@/types/project.types";
 import { formatMoneyShort } from "@/lib/money";
+import { projectKind } from "@/lib/projects/plots";
 import { formatPossession } from "@/lib/projects/possession";
 import { SITE_URL } from "@/constants/seo";
 import { PROJECT_STATUS_LABEL, PROJECT_STATUS_SLUGS, projectSearchPath, projectStatusPath, type ProjectStatusValue } from "../lib/projectUrls";
@@ -52,26 +53,31 @@ export function ProjectDetailSeo({ project, cityName, canonicalPath }: { project
   const high = money(project.priceMax, cc);
   const priceText = low ? (high && high !== low ? `${low} to ${high}` : `from ${low}`) : "";
   const possession = formatPossession(project.possessionDate);
-  const status = STATUS_TEXT[project.status] ?? "";
+  const kind = projectKind(project.configurations);
+  const plots = kind === "PLOTS";
+  const status = plots && project.status === "UNDER_CONSTRUCTION" ? "under development" : plots && project.status === "READY_TO_MOVE" ? "ready for possession" : STATUS_TEXT[project.status] ?? "";
+  const ready = plots ? "ready for possession" : "ready to move";
+  // "3 BHK homes", "Residential Plot options", "Villa and Residential Plot options"
+  const offers = `${list(bhks)} ${kind === "HOMES" ? "homes" : "options"}`;
   const amenities = (project.amenities || []).filter(Boolean);
 
   const about = [
-    `${name} is a residential project${dev ? ` by ${dev}` : ""}${place ? ` in ${place}` : ""}${status ? `, currently ${status}` : ""}.`,
-    bhks.length ? `It offers ${list(bhks)} homes${priceText ? ` priced ${priceText}` : ""}.` : priceText ? `Prices are ${priceText}.` : "",
+    `${name} is a ${plots ? "plotted" : "residential"} project${dev ? ` by ${dev}` : ""}${place ? ` in ${place}` : ""}${status ? `, currently ${status}` : ""}.`,
+    bhks.length ? `It offers ${offers}${priceText ? ` priced ${priceText}` : ""}.` : priceText ? `Prices are ${priceText}.` : "",
     project.totalUnits || project.totalTowers || project.totalLandArea
-      ? `The project has ${list([project.totalUnits ? `${project.totalUnits} units` : "", project.totalTowers ? `${project.totalTowers} towers` : "", project.totalLandArea ? `${project.totalLandArea} of land` : ""].filter(Boolean))}.`
+      ? `The project has ${list([project.totalUnits ? `${project.totalUnits} ${plots ? "plots" : "units"}` : "", project.totalTowers ? `${project.totalTowers} towers` : "", project.totalLandArea ? `${project.totalLandArea} of land` : ""].filter(Boolean))}.`
       : "",
-    possession ? `Possession is expected ${/ready/i.test(possession) ? "now (ready to move)" : `by ${possession}`}.` : "",
+    possession ? `Possession is expected ${/ready/i.test(possession) ? `now (${ready})` : `by ${possession}`}.` : "",
     project.reraId ? `It is RERA registered under ${project.reraId}.` : "",
     amenities.length ? `Amenities include ${list(amenities.slice(0, 5))}${amenities.length > 5 ? ` and ${amenities.length - 5} more` : ""}.` : "",
   ].filter(Boolean).join(" ");
 
   const faqs: Faq[] = [
-    priceText && { q: `What is the price of ${name}?`, a: `Homes at ${name} are priced ${priceText}${bhks.length ? ` for ${list(bhks)} units` : ""}. Prices can change; confirm the latest price with the builder.` },
-    bhks.length && { q: `Which configurations are available in ${name}?`, a: `${name} offers ${list(bhks)} homes. See the floor plans above for carpet areas and prices of each type.` },
+    priceText && { q: `What is the price of ${name}?`, a: `${plots ? "Plots" : kind === "BOTH" ? "Homes and plots" : "Homes"} at ${name} are priced ${priceText}${bhks.length ? ` for ${kind === "HOMES" ? `${list(bhks)} units` : offers}` : ""}. Prices can change; confirm the latest price with the builder.` },
+    bhks.length && { q: plots ? `Which plots are available in ${name}?` : `Which configurations are available in ${name}?`, a: `${name} offers ${offers}. See the ${plots ? "plot sizes above for the area and price" : "floor plans above for carpet areas and prices"} of each type.` },
     dev && { q: `Who is the developer of ${name}?`, a: `${name} is developed by ${dev}.` },
     place && { q: `Where is ${name} located?`, a: `${name} is in ${place}${project.siteAddress ? ` (${project.siteAddress})` : ""}${project.pincode ? `, pincode ${project.pincode}` : ""}.` },
-    possession && { q: `When is possession of ${name}?`, a: /ready/i.test(possession) ? `${name} is ready to move.` : `Possession of ${name} is expected by ${possession}. Check the date in the RERA registration and your agreement.` },
+    possession && { q: `When is possession of ${name}?`, a: /ready/i.test(possession) ? `${name} is ${ready}.` : `Possession of ${name} is expected by ${possession}. Check the date in the RERA registration and your agreement.` },
     { q: `Is ${name} RERA registered?`, a: project.reraId ? `Yes. The RERA registration number of ${name} is ${project.reraId}.` : `No RERA number is listed for ${name} on Awasio yet. Ask the builder for it and check it on the state RERA website before booking.` },
   ].filter((f): f is Faq => !!f);
 

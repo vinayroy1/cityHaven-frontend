@@ -219,7 +219,7 @@ export const LISTING_SEO: Record<ListingSeoKey, ListingSeo> = {
       "Showcase new launches, under-construction and ready-to-move projects to home buyers searching on Awasio. Add configurations, prices, amenities, RERA details and brochures, and receive leads directly from verified buyers.",
     steps: [
       { title: "Add project basics", text: "Project name, builder, location, status, RERA number and possession date." },
-      { title: "Add configurations and media", text: "BHK types, sizes and prices, plus photos, floor plans and the brochure." },
+      { title: "Add configurations and media", text: "BHK types or plot sizes with prices, plus photos, floor plans and the brochure." },
       { title: "Publish and receive leads", text: "Your project appears in New Projects search and buyers contact you directly." },
     ],
     benefits: [
@@ -231,10 +231,10 @@ export const LISTING_SEO: Record<ListingSeoKey, ListingSeo> = {
     audience: "Builders, developers, channel partners and marketing teams with residential, commercial or township projects.",
     faqs: [
       { q: "Is it free to list a project on Awasio?", a: "Yes. Builders and developers can list projects free and use 1,000 free credits to promote them." },
-      { q: "What details do I need to list a project?", a: "Project name, location, status, configurations with sizes and prices, photos, and ideally the RERA number and brochure." },
+      { q: "What details do I need to list a project?", a: "Project name, location, status, configurations with sizes and prices, photos, and ideally the RERA number and brochure. The RERA number is optional." },
       { q: "Can I list under-construction and new launch projects?", a: "Yes. New launch, under-construction and ready-to-move projects can all be listed." },
       { q: "Who receives the buyer enquiries?", a: "Enquiries go directly to the contact you add on the project, usually your sales team." },
-      { q: "Can I list a plotted development or township?", a: "Yes. Residential and commercial projects, plotted developments, townships and villa projects can all be listed." },
+      { q: "Can I list a plotted development or township?", a: "Yes. Residential and commercial projects, plotted developments, townships and villa projects can all be listed. Choose Plots or Homes and plots, then add each plot size in sq.yd, sq.ft or sq.m with its price." },
       { q: "How do builders get home buyer leads?", a: "List the project with prices, floor plans, RERA number and photos. Buyers searching new projects in your city send enquiries to your sales team directly." },
       { q: "Naye project ki free listing kaise kare?", a: "Awasio par project ka naam, location, RERA number, BHK, price aur brochure daalein. Buyer seedhe aapki sales team ko enquiry bhejte hain." },
     ],
