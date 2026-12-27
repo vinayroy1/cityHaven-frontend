@@ -57,7 +57,6 @@ import { getStoredUserContact } from "@/lib/auth/storedUser";
 import type { FlatmateListingMode, FlatmateListingInput } from "@/types/flatmate.types";
 import { useLocalityLandmarks } from "@/components/nearby/NearbyLandmarksCompact";
 import { registerBackHandler } from "@/lib/navigation/backNavigation";
-import { SeekerAvatarPlaceholder } from "./SeekerAvatarPlaceholder";
 import { COUNTRY_LIST, getCountry, type CountryCode, isDefaultCountry, getCountryProfile } from "@/config/countries";
 import { ListingContactCard, checkListingContact, loadListingContact, saveListingContact, type ListingContactErrors } from "@/components/propertyListing/ListingContactCard";
 import { getSelectedCountry } from "@/lib/country/countryStore";
@@ -253,11 +252,12 @@ export function FlatmateListingWizard({
   const [bio, setBio] = useState("");
   const [photos, setPhotos] = useState<string[]>([]);
   const [isUploadingPhotos, setIsUploadingPhotos] = useState(false);
-  const [hideProfilePhoto, setHideProfilePhoto] = useState(false);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
 
   const existingProfilePhoto = flatmateProfile?.profilePhoto || meData?.profileImage || null;
+  /** A picture picked for this listing, not the one from the account. */
+  const ownPhoto = !!photos[0] && photos[0] !== existingProfilePhoto;
 
   // Autofill logged-in user profile details, phone and email
   React.useEffect(() => {
@@ -292,17 +292,17 @@ export function FlatmateListingWizard({
     }
 
     const userPhoto = flatmateProfile?.profilePhoto || meData?.profileImage || null;
-    if (userPhoto && mode !== "HAVE_ROOM" && !hideProfilePhoto) {
+    if (userPhoto && mode !== "HAVE_ROOM") {
       setPhotos((prev) => (prev.length === 0 ? [userPhoto] : prev));
     }
     // Room listings show room photos only: drop the profile picture a seeker listing put in.
     if (userPhoto && mode === "HAVE_ROOM") {
       setPhotos((prev) => (prev.includes(userPhoto) ? prev.filter((x) => x !== userPhoto) : prev));
     }
-  }, [meData, flatmateProfile, mode, hideProfilePhoto, loggedIn]);
+  }, [meData, flatmateProfile, mode, loggedIn]);
 
   // ---- Draft kept in the browser across the login round-trip (same pattern as /propertyListing) ----
-  const draft = { mode, cityName, stateName, countryCode, locality, preferredLocalities, bhk, roomType, furnishing, rent, deposit, budgetMin, budgetMax, maintenance, availableFrom, minimumStayMonths, amenities, preferredGenders, preferredOccupations, preferredDiet, smokingAllowed, drinkingAllowed, petsAllowed, cleanlinessLevel, sleepSchedule, workMode, displayName, phone, email, birthYear, gender, occupation, companyOrCollege, bio, photos, hideProfilePhoto, title, description };
+  const draft = { mode, cityName, stateName, countryCode, locality, preferredLocalities, bhk, roomType, furnishing, rent, deposit, budgetMin, budgetMax, maintenance, availableFrom, minimumStayMonths, amenities, preferredGenders, preferredOccupations, preferredDiet, smokingAllowed, drinkingAllowed, petsAllowed, cleanlinessLevel, sleepSchedule, workMode, displayName, phone, email, birthYear, gender, occupation, companyOrCollege, bio, photos, title, description };
   const draftSetters: { [K in keyof typeof draft]: (v: (typeof draft)[K]) => void } = {
       mode: setMode,
       // On a city / locality page a draft without an address keeps the page's place.
@@ -340,7 +340,6 @@ export function FlatmateListingWizard({
       companyOrCollege: setCompanyOrCollege,
       bio: setBio,
       photos: setPhotos,
-      hideProfilePhoto: setHideProfilePhoto,
       title: setTitle,
       description: setDescription,
   };
@@ -384,7 +383,8 @@ export function FlatmateListingWizard({
   const uploadPhotos = async (files: FileList | null) => {
     if (!files?.length) return;
     const maxAllowed = mode === "HAVE_ROOM" ? 8 : 1;
-    const remainingSlots = Math.max(0, maxAllowed - photos.length);
+    // A seeker has one picture: a new one replaces it. Room photos add up to the limit.
+    const remainingSlots = mode === "HAVE_ROOM" ? Math.max(0, maxAllowed - photos.length) : 1;
     const selected = imagesOnly(files).slice(0, remainingSlots);
     if (!selected.length && files.length) return;
     if (!selected.length) {
@@ -408,7 +408,7 @@ export function FlatmateListingWizard({
           return presigned.publicUrl;
         }),
       );
-      setPhotos((current) => [...current, ...uploaded].slice(0, maxAllowed));
+      setPhotos((current) => (mode === "HAVE_ROOM" ? [...current, ...uploaded].slice(0, maxAllowed) : uploaded));
       toast.success(
         mode === "HAVE_ROOM"
           ? `${uploaded.length} photo${uploaded.length === 1 ? "" : "s"} added`
@@ -439,6 +439,7 @@ export function FlatmateListingWizard({
     if (preferredLocalities.length === 0 && !locality) g.push({ id: "localities", label: "Localities", msg: "Please select at least one preferred locality" });
     if (mode === "HAVE_ROOM" && !rent) g.push({ id: "rent", label: "Monthly rent", msg: "Please specify the monthly rent" });
     if (mode !== "HAVE_ROOM" && !budgetMax) g.push({ id: "budgetMax", label: "Max budget", msg: "Please specify your maximum budget" });
+    if (mode === "HAVE_ROOM" && photos.length === 0) g.push({ id: "photos", label: "Room photo", msg: "Please add at least 1 photo of the room or flat" });
     return g;
   };
   const missing1 = new Set(step1Tried ? step1Gaps().map((g) => g.id) : []);
@@ -497,11 +498,11 @@ export function FlatmateListingWizard({
     }
     if (redirectToLoginIfNeeded("post your listing", () => void handleSubmit())) return;
     try {
-      const finalPhotos = hideProfilePhoto
-        ? []
-        : mode !== "HAVE_ROOM"
-        ? (photos.length > 0 ? photos : (existingProfilePhoto ? [existingProfilePhoto] : []))
-        : photos;
+      const finalPhotos = mode === "HAVE_ROOM" || photos.length > 0
+        ? photos
+        : existingProfilePhoto
+        ? [existingProfilePhoto]
+        : [];
 
       const finalTitle = computedTitle();
       const primaryLoc = preferredLocalities[0] || locality.trim();
@@ -548,7 +549,7 @@ export function FlatmateListingWizard({
         profile: {
           displayName: displayName || undefined,
           // A room listing's photos are of the room, never the poster's profile picture (profile left as is).
-          profilePhoto: mode === "HAVE_ROOM" ? undefined : hideProfilePhoto ? null : (finalPhotos[0] || null),
+          profilePhoto: mode === "HAVE_ROOM" ? undefined : (finalPhotos[0] || null),
           birthYear: birthYear ? Number(birthYear) : undefined,
           gender: gender || undefined,
           occupation: occupation || undefined,
@@ -952,14 +953,14 @@ export function FlatmateListingWizard({
               {mode === "HAVE_ROOM" ? "Room photos & listing title" : "Profile photo & listing title"}
             </h2>
             {mode === "HAVE_ROOM" && (
-              <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">Rooms with clear photos get far more enquiries.</p>
+              <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">Add at least 1 photo. Rooms with clear photos get far more enquiries.</p>
             )}
           </div>
             {/* Photos */}
             <div className="space-y-3 pt-2">
               <div className="flex items-center justify-between">
                 <label className="text-sm font-semibold text-slate-800 dark:text-slate-200">
-                  {mode === "HAVE_ROOM" ? "Room & Flat Photos" : "Your Profile Picture (Optional)"}
+                  {mode === "HAVE_ROOM" ? <>Room & Flat Photos <span className="text-rose-600">*</span></> : "Your Profile Picture (Optional)"}
                 </label>
                 {mode !== "HAVE_ROOM" && (
                   <span className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
@@ -979,7 +980,7 @@ export function FlatmateListingWizard({
                         <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
                           Profile Picture for Listing
                         </span>
-                        {!hideProfilePhoto && (
+                        {!ownPhoto && (
                           <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
                             <CheckCircle2 className="w-3 h-3 text-emerald-600 dark:text-emerald-400" /> Auto-detected from Profile
                           </span>
@@ -987,15 +988,6 @@ export function FlatmateListingWizard({
                       </div>
 
                       <div className="flex items-center gap-4">
-                        {hideProfilePhoto ? (
-                          <div className="relative w-20 h-24 rounded-2xl overflow-hidden border-2 border-dashed border-rose-300 bg-rose-50/60 dark:border-rose-800 dark:bg-rose-950/40 flex items-center justify-center shrink-0 shadow-inner">
-                            <SeekerAvatarPlaceholder
-                              displayName={displayName || "Room Seeker"}
-                              gender={gender}
-                              mode={mode}
-                            />
-                          </div>
-                        ) : (
                           <div className="relative w-20 h-20 rounded-full overflow-hidden border-2 border-rose-500 shadow-md shrink-0 bg-slate-200 dark:bg-slate-800">
                             <img
                               src={photos[0] || existingProfilePhoto!}
@@ -1003,72 +995,43 @@ export function FlatmateListingWizard({
                               className="w-full h-full object-cover"
                             />
                           </div>
-                        )}
 
                         <div className="space-y-1 flex-1 min-w-0">
                           <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
-                            {hideProfilePhoto
-                              ? "Illustrated Persona Mode Active"
-                              : (displayName || "Your Account Photo")}
+                            {displayName || "Your Account Photo"}
                           </p>
                           <p className="text-[13px] text-slate-500 dark:text-slate-400 leading-snug">
-                            {hideProfilePhoto
-                              ? "Your real photo will be hidden. Your listing will showcase an eye-catching illustrated character persona."
-                              : "This photo will appear on your seeker card and public profile for interested roommates."}
+                            This photo will appear on your listing and public profile.
                           </p>
 
-                          {!hideProfilePhoto && (
-                            <div className="flex items-center gap-2.5 pt-1">
-                              <label className="cursor-pointer text-[11px] font-bold text-rose-600 hover:text-rose-700 hover:underline">
-                                <span>Change photo</span>
-                                <input
-                                  type="file"
-                                  accept="image/jpeg,image/png,image/webp"
-                                  className="sr-only"
-                                  onChange={(e) => void uploadPhotos(e.target.files)}
-                                />
-                              </label>
-                              <span className="text-slate-300 dark:text-slate-700">•</span>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setPhotos([]);
-                                  setHideProfilePhoto(true);
+                          <div className="flex items-center gap-2.5 pt-1">
+                            <label className="cursor-pointer text-[11px] font-bold text-rose-600 hover:text-rose-700 hover:underline">
+                              <span>Change photo</span>
+                              <input
+                                type="file"
+                                accept="image/jpeg,image/png,image/webp"
+                                className="sr-only"
+                                onChange={(e) => {
+                                  void uploadPhotos(e.target.files);
+                                  e.target.value = "";
                                 }}
-                                className="text-[11px] font-medium text-slate-500 hover:text-rose-600 transition"
-                              >
-                                Remove photo
-                              </button>
-                            </div>
-                          )}
+                              />
+                            </label>
+                            {ownPhoto && (
+                              <>
+                                <span className="text-slate-300 dark:text-slate-700">•</span>
+                                <button
+                                  type="button"
+                                  onClick={() => setPhotos([])}
+                                  className="text-[11px] font-medium text-slate-500 hover:text-rose-600 transition"
+                                >
+                                  {existingProfilePhoto ? "Use account photo" : "Remove photo"}
+                                </button>
+                              </>
+                            )}
+                          </div>
                         </div>
                       </div>
-
-                      {/* Checkbox: Don't show profile photo in listing */}
-                      <label className="flex items-start gap-3 p-3 rounded-xl border border-slate-200/90 bg-white dark:border-slate-800 dark:bg-slate-900 cursor-pointer select-none transition hover:border-rose-300 dark:hover:border-rose-900/60 shadow-xs">
-                        <input
-                          type="checkbox"
-                          checked={hideProfilePhoto}
-                          onChange={(e) => {
-                            const checked = e.target.checked;
-                            setHideProfilePhoto(checked);
-                            if (checked) {
-                              setPhotos([]);
-                            } else if (existingProfilePhoto) {
-                              setPhotos([existingProfilePhoto]);
-                            }
-                          }}
-                          className="mt-0.5 w-4 h-4 rounded text-rose-600 focus:ring-rose-500 border-slate-300 dark:border-slate-700"
-                        />
-                        <div className="text-xs space-y-0.5">
-                          <span className="font-bold text-slate-900 dark:text-slate-100 block">
-                            Don&apos;t show profile image in listing
-                          </span>
-                          <span className="text-[13px] text-slate-500 dark:text-slate-400 block leading-tight">
-                            Check this to keep your photo private and display a modern illustrated avatar on your card instead.
-                          </span>
-                        </div>
-                      </label>
                     </div>
                   ) : (
                     /* User has no photo yet */
@@ -1099,23 +1062,6 @@ export function FlatmateListingWizard({
                           onChange={(e) => void uploadPhotos(e.target.files)}
                         />
                       </label>
-
-                      <label className="flex items-start gap-3 p-3 rounded-xl border border-slate-200/90 bg-white dark:border-slate-800 dark:bg-slate-900 cursor-pointer select-none transition hover:border-rose-300 dark:hover:border-rose-900/60 shadow-xs">
-                        <input
-                          type="checkbox"
-                          checked={hideProfilePhoto}
-                          onChange={(e) => setHideProfilePhoto(e.target.checked)}
-                          className="mt-0.5 w-4 h-4 rounded text-rose-600 focus:ring-rose-500 border-slate-300 dark:border-slate-700"
-                        />
-                        <div className="text-xs space-y-0.5">
-                          <span className="font-bold text-slate-900 dark:text-slate-100 block">
-                            Don&apos;t show profile image in listing
-                          </span>
-                          <span className="text-[13px] text-slate-500 dark:text-slate-400 block leading-tight">
-                            Use an illustrated character persona avatar on your listing card.
-                          </span>
-                        </div>
-                      </label>
                     </div>
                   )}
                 </div>
@@ -1123,7 +1069,7 @@ export function FlatmateListingWizard({
                 /* ======================================================== */
                 /* HAVE_ROOM PROPERTY PHOTOS FLOW                           */
                 /* ======================================================== */
-                <div className="space-y-3">
+                <div {...fieldBox("photos", "space-y-3")}>
                   <label className={`flex min-h-28 cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-rose-300 bg-white/80 px-4 py-5 text-center transition hover:border-rose-400 hover:bg-rose-50/60 dark:border-rose-800 dark:bg-slate-900/60 ${isUploadingPhotos ? "pointer-events-none opacity-70" : ""}`}>
                     {isUploadingPhotos ? (
                       <Loader2 className="mb-2 h-6 w-6 animate-spin text-rose-500" />
@@ -1145,6 +1091,8 @@ export function FlatmateListingWizard({
                     />
                   </label>
 
+                  {missingNote("photos")}
+
                   {photos.length > 0 && (
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
                       {photos.map((url, idx) => (
@@ -1160,7 +1108,7 @@ export function FlatmateListingWizard({
                           <button
                             type="button"
                             onClick={() => removePhoto(idx)}
-                            className="absolute top-1 right-1 p-1 rounded-full bg-slate-950/70 text-white opacity-0 group-hover:opacity-100 transition-opacity"
+                            className="absolute top-1 right-1 p-1 rounded-full bg-slate-950/70 text-white opacity-0 max-lg:opacity-100 group-hover:opacity-100 transition-opacity"
                             aria-label="Remove photo"
                           >
                             <X className="w-3.5 h-3.5" />

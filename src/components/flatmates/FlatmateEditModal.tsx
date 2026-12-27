@@ -65,7 +65,6 @@ export function FlatmateEditModal({ listing, isOpen, onClose, onSuccess }: Flatm
   const [petsAllowed, setPetsAllowed] = useState(true);
   const [workMode, setWorkMode] = useState("Hybrid");
   const [photos, setPhotos] = useState<string[]>([]);
-  const [hideProfilePhoto, setHideProfilePhoto] = useState(false);
   const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
 
   useEffect(() => {
@@ -89,10 +88,13 @@ export function FlatmateEditModal({ listing, isOpen, onClose, onSuccess }: Flatm
       setWorkMode(listing.profile?.workMode || "Hybrid");
 
       const existingPhotos = listing.photos || [];
-      const hasRealPhoto =
-        existingPhotos.some(isRealUserPhoto) || isRealUserPhoto(listing.profile?.profilePhoto);
-      setPhotos(existingPhotos);
-      setHideProfilePhoto(!hasRealPhoto && listing.mode !== "HAVE_ROOM");
+      const profilePhoto = listing.profile?.profilePhoto;
+      // A seeker listing without its own picture shows (and keeps) the profile one.
+      setPhotos(
+        existingPhotos.length === 0 && listing.mode !== "HAVE_ROOM" && profilePhoto && isRealUserPhoto(profilePhoto)
+          ? [profilePhoto]
+          : existingPhotos,
+      );
     }
   }, [listing, isOpen]);
 
@@ -126,7 +128,6 @@ export function FlatmateEditModal({ listing, isOpen, onClose, onSuccess }: Flatm
         return presigned.publicUrl;
       });
       setPhotos([url]);
-      setHideProfilePhoto(false);
       toast.success("Photo added");
     } catch (err: any) {
       toast.error(err?.message || "Failed to upload photo");
@@ -163,10 +164,10 @@ export function FlatmateEditModal({ listing, isOpen, onClose, onSuccess }: Flatm
       } else {
         if (budgetMin) updateData.budgetMin = Number(budgetMin);
         if (budgetMax) updateData.budgetMax = Number(budgetMax);
-        updateData.photos = hideProfilePhoto ? [] : photos;
+        updateData.photos = photos;
         updateData.profile = {
           displayName: listing.profile?.displayName,
-          profilePhoto: hideProfilePhoto ? null : (photos[0] || null),
+          profilePhoto: photos[0] || undefined,
           diet: preferredDiet,
           workMode,
           hasPets: petsAllowed,
@@ -329,7 +330,7 @@ export function FlatmateEditModal({ listing, isOpen, onClose, onSuccess }: Flatm
                 <span className="text-xs font-bold text-slate-900 dark:text-white">
                   Listing Visual Avatar & Photo
                 </span>
-                {!hideProfilePhoto && photos.length > 0 && (
+                {photos.length > 0 && (
                   <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full dark:bg-emerald-950/60">
                     Photo Active
                   </span>
@@ -337,15 +338,7 @@ export function FlatmateEditModal({ listing, isOpen, onClose, onSuccess }: Flatm
               </div>
 
               <div className="flex items-center gap-3.5">
-                {hideProfilePhoto ? (
-                  <div className="relative w-16 h-20 rounded-2xl overflow-hidden border-2 border-dashed border-rose-300 bg-rose-50/50 dark:border-rose-800 dark:bg-rose-950/30 flex items-center justify-center shrink-0">
-                    <SeekerAvatarPlaceholder
-                      displayName={listing.profile?.displayName || listing.title}
-                      gender={modalEffectiveGender}
-                      mode={listing.mode}
-                    />
-                  </div>
-                ) : photos[0] ? (
+                {photos[0] ? (
                   <div className="relative w-16 h-16 rounded-full overflow-hidden border-2 border-rose-500 shrink-0">
                     <img
                       src={photos[0]}
@@ -365,9 +358,7 @@ export function FlatmateEditModal({ listing, isOpen, onClose, onSuccess }: Flatm
 
                 <div className="space-y-1 flex-1">
                   <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">
-                    {hideProfilePhoto
-                      ? "Illustrated Character Persona Active"
-                      : photos[0]
+                    {photos[0]
                       ? "Custom Profile Photo Active"
                       : "Using Illustrated Character Avatar"}
                   </p>
@@ -387,24 +378,6 @@ export function FlatmateEditModal({ listing, isOpen, onClose, onSuccess }: Flatm
                   </label>
                 </div>
               </div>
-
-              {/* Checkbox: Don't show profile photo in listing */}
-              <label className="flex items-start gap-2.5 p-2.5 rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={hideProfilePhoto}
-                  onChange={(e) => setHideProfilePhoto(e.target.checked)}
-                  className="mt-0.5 w-4 h-4 rounded text-rose-600 focus:ring-rose-500 border-slate-300"
-                />
-                <div className="text-xs">
-                  <span className="font-bold text-slate-900 dark:text-slate-100 block">
-                    Don&apos;t show profile photo in listing
-                  </span>
-                  <span className="text-[11px] text-slate-500 dark:text-slate-400 block">
-                    Hide personal photo and show an eye-catching illustrated persona avatar.
-                  </span>
-                </div>
-              </label>
             </div>
           )}
 
