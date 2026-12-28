@@ -52,7 +52,6 @@ import type { PropertyListingFormValues, PropertyLocationBlock } from "@/types/p
 import type { FieldPath } from "react-hook-form";
 import dynamic from "next/dynamic";
 import { PROPERTY_SUBTYPES } from "@/constants/backend-schema";
-import { ListingProgressBar } from "./ListingProgress";
 import { GuidedQuestions, type QuestionOutcomes } from "./GuidedQuestions";
 import { TitleDescCard } from "./TitleDescCard";
 import { MoreDetails } from "./MoreDetails";
@@ -662,7 +661,6 @@ export function PropertyListingFlow({
   const gaps = useMemo(() => gapsIn(values ?? form.getValues()), [page, values]);
   const contactMissing = askContact && !("ok" in checkListingContact(contact, contactCountry()));
   const left = gaps.length + (contactMissing ? 1 : 0);
-  const totalRequired = useMemo(() => getRequiredFieldsForStep(page, values ?? {}).length + 1, [page, values]);
   const minutesLeft = useMemo(() => estimateMinutesLeft(listingSteps, 0, values ?? {}), [values]);
   const ready = left === 0;
   // The quick questions appear once, when the listing is complete, and stay even if a required box is edited after.
@@ -1073,8 +1071,6 @@ export function PropertyListingFlow({
   return (
     <FormProvider {...form}>
     <ShowMissingContext.Provider value={missingCtx}>
-      <ListingProgressBar title={propertyId ? "Edit your listing" : "List your property"} total={totalRequired + (askContact ? 1 : 0)} left={left} minutes={minutesLeft} />
-
       <div className="pb-24 pt-4 lg:pb-6 lg:pt-0">
         <div className="min-w-0 space-y-5">
           {duplicateFrom && (
@@ -1118,7 +1114,8 @@ export function PropertyListingFlow({
           )}
 
           <div className={cn(panel, "space-y-4 p-4 sm:space-y-5 sm:p-6")}>
-            {/* On phones the heading is in the bar at the top. */}
+            {/* Phones: the page title above already says "post"; only editing needs its own heading. */}
+            {propertyId && <h2 className="text-lg font-bold text-slate-900 lg:hidden dark:text-white">Edit your listing</h2>}
             <div className="hidden items-start justify-between gap-3 lg:flex">
               <div>
                 <h2 className="text-2xl font-bold text-slate-900 dark:text-white">{propertyId ? "Edit your listing" : page.title}</h2>
