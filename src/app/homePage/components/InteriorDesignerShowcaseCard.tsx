@@ -6,6 +6,7 @@ import { ViewContactButton } from "@/app/interior-designers/components/profile/C
 import { sizedImageUrl } from "../lib/homeImage";
 import { BadgeCheck, MapPin, Palette } from "lucide-react";
 import type { InteriorProfile } from "@/types/interior.types";
+import { experienceYearsOf } from "@/app/interior-designers/components/profile/utils";
 import { InteriorPhotoCarousel, interiorCardPhotos } from "@/components/interiors/InteriorPhotoCarousel";
 import { interiorProfilePath } from "@/lib/interiors/profileUrl";
 import { DISPLAY_LOCALE } from "@/lib/locale";
@@ -102,7 +103,7 @@ export function InteriorDesignerShowcaseCard({ profile }: { profile: InteriorPro
           <MapPin className="h-3 w-3 shrink-0 text-rose-500" aria-hidden />
           <span className="truncate">
             {profile.primaryCity}
-            {profile.experienceYears ? ` · ${profile.experienceYears}+ yrs experience` : ""}
+            {experienceYearsOf(profile) ? ` · ${experienceYearsOf(profile)}+ yrs experience` : ""}
           </span>
         </p>
 

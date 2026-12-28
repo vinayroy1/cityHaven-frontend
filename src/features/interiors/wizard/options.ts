@@ -30,8 +30,8 @@ const toOptions = (list: readonly string[], group?: string): Option[] =>
   list.map((v) => ({ value: v, label: v, ...(group ? { group } : {}) }));
 
 export const PROVIDER_TYPE_OPTIONS: Option[] = [
-  { value: "INDIVIDUAL", label: "Individual designer", icon: "user", description: "Freelancer or solo studio — you are the face of the work." },
-  { value: "COMPANY", label: "Company / Firm", icon: "building-2", description: "A registered business with a team, branches or a brand." },
+  { value: "INDIVIDUAL", label: "Individual designer", icon: "user", description: "Freelancer or solo studio" },
+  { value: "COMPANY", label: "Company / Firm", icon: "building-2", description: "Business with a team or branches" },
 ];
 
 export const TEAM_SIZE_OPTIONS: Option[] = [

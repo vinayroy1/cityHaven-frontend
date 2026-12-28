@@ -1,7 +1,7 @@
 import { getValue } from "@/lib/listingEngine/conditions";
 import { createInteriorInitialValues } from "../initialValues";
 import { interiorPredicates } from "../predicates";
-import { INTERIOR_CUSTOM_COMPONENT_NAMES, interiorSteps } from "../steps";
+import { INTERIOR_CUSTOM_COMPONENT_NAMES, interiorSetupSteps, interiorSteps } from "../steps";
 import { requiredPathsForStep } from "@/lib/listingEngine/validation";
 
 const init = createInteriorInitialValues();
@@ -43,6 +43,12 @@ describe("interior step config", () => {
       const ids = (step.sections ?? []).map((s) => s.id);
       expect(new Set(ids).size).toBe(ids.length);
     }
+  });
+
+  test("the short listing form asks both individuals and companies for their experience", () => {
+    const sections = interiorSetupSteps.flatMap((s) => s.sections ?? []);
+    for (const id of ["individualBasics", "companyBasics"])
+      expect(sections.find((s) => s.id === id)?.fields.map((f) => f.id)).toContain("identity.experienceYears");
   });
 
   test("individual vs company required paths", () => {

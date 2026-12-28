@@ -119,12 +119,12 @@ export const waHref = (phone?: string | null, text?: string) =>
     : "";
 
 /**
- * Years in practice. Companies don't fill "Years of experience" in the wizard (the DB defaults it to 1),
- * so for them it's derived from the founding year.
+ * Years in practice, 0 when the owner gave none (then nothing is shown). A company can give years of experience,
+ * a founding year or both: the longer one counts.
  */
 export const experienceYearsOf = (p: Pick<InteriorProfile, "providerType" | "experienceYears" | "yearEstablished">): number => {
-  if (p.providerType === "COMPANY" && p.yearEstablished) return Math.max(0, new Date().getFullYear() - p.yearEstablished);
-  return p.experienceYears || 0;
+  const founded = p.providerType === "COMPANY" && p.yearEstablished ? new Date().getFullYear() - p.yearEstablished : 0;
+  return Math.max(0, founded, p.experienceYears || 0);
 };
 
 /**

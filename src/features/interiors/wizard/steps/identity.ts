@@ -17,7 +17,6 @@ export const identityStep: StepConfig = {
     {
       id: "providerType",
       title: "How do you work?",
-      description: "Pick one. Companies add their business details, branches and team directly on the listing.",
       kind: "custom",
       component: "ProviderTypeCards",
       badge: "SUBMIT",
@@ -64,6 +63,7 @@ export const identityStep: StepConfig = {
       fields: [
         { id: "identity.businessName", label: "Brand / business name", type: "text", required: true, maxLength: 100, placeholder: "Name clients know you by" },
         { id: "identity.legalName", label: "Registered legal name", type: "text", maxLength: 120, placeholder: "As on GST / incorporation certificate" },
+        { id: "identity.experienceYears", label: "Years of experience", type: "number", min: 0, max: 70, placeholder: "e.g. 12" },
         { id: "identity.yearEstablished", label: "Founding year", type: "number", min: 1900, max: currentYear, placeholder: `e.g. ${currentYear - 8}` },
         {
           id: "identity.projectsCompleted",

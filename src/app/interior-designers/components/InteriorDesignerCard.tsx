@@ -38,6 +38,7 @@ export function InteriorDesignerCard({ profile, onOpenInquiry, priority = false 
     .slice(0, 2)
     .toUpperCase();
   const isCompany = profile.providerType === "COMPANY";
+  const years = experienceYearsOf(profile);
   const profileUrl = interiorProfilePath(profile);
 
   return (
@@ -145,12 +146,14 @@ export function InteriorDesignerCard({ profile, onOpenInquiry, priority = false 
 
         {/* Stats strip */}
         <div className="mt-2 flex items-center gap-3 text-xs text-slate-600 dark:border-slate-800 dark:text-slate-400">
-          <div>
-            <span className="font-bold text-slate-900 dark:text-white">{experienceYearsOf(profile)}y</span> Exp
-          </div>
+          {years > 0 && (
+            <div>
+              <span className="font-bold text-slate-900 dark:text-white">{years}y</span> Exp
+            </div>
+          )}
           {projectsBand(profile.projectsCompleted) && (
             <>
-              <div className="h-3 w-px bg-slate-200 dark:bg-slate-700" />
+              {years > 0 && <div className="h-3 w-px bg-slate-200 dark:bg-slate-700" />}
               <div>
                 <span className="font-bold text-slate-900 dark:text-white">{projectsBand(profile.projectsCompleted)}</span> Projects
               </div>
@@ -158,7 +161,7 @@ export function InteriorDesignerCard({ profile, onOpenInquiry, priority = false 
           )}
           {isCompany && (profile.branches?.length || 0) > 1 && (
             <>
-              <div className="h-3 w-px bg-slate-200 dark:bg-slate-700" />
+              {(years > 0 || projectsBand(profile.projectsCompleted)) && <div className="h-3 w-px bg-slate-200 dark:bg-slate-700" />}
               <div>
                 <span className="font-bold text-slate-900 dark:text-white">{profile.branches?.length}</span> Branches
               </div>

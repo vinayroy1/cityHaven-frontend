@@ -114,7 +114,8 @@ function SectionBody({ section }: { section: SectionConfig }) {
         {section.description && <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">{section.description}</p>}
       </div>
       <div className="flex shrink-0 items-center gap-2">
-        {required.length > 0 && (
+        {/* One question: "0/1" says nothing the Required badge doesn't. */}
+        {(required.length > 1 || (required.length === 1 && !missing.length)) && (
           <span
             className={cn(
               "rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums",

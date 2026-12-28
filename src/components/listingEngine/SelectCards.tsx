@@ -70,13 +70,18 @@ export function SelectCards({
                 <OptionIcon name={o.icon} className="h-5 w-5" />
               </span>
             ) : null}
-            <span className="text-sm font-semibold text-slate-900 dark:text-white">{o.label}</span>
+            <span className={cn("text-sm font-semibold text-slate-900 dark:text-white", !o.icon && !o.image && "pr-7")}>{o.label}</span>
             {o.description && <span className="text-xs leading-relaxed text-slate-500 dark:text-slate-400">{o.description}</span>}
-            {active && (
-              <span aria-hidden className="absolute right-3 top-3 flex h-5 w-5 items-center justify-center rounded-full bg-emerald-600 text-white">
-                <Check className="h-3 w-3" />
-              </span>
-            )}
+            <span
+              aria-hidden
+              className={cn(
+                "absolute right-3 top-3 flex h-5 w-5 items-center justify-center border-2",
+                multiple ? "rounded-md" : "rounded-full",
+                active ? "border-emerald-600 bg-emerald-600 text-white" : "border-slate-400 bg-white dark:border-slate-500 dark:bg-slate-900",
+              )}
+            >
+              {active && <Check className="h-3 w-3" />}
+            </span>
           </button>
         );
       })}

@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { MapPin, Pencil, Phone, Mail, ImageIcon } from "lucide-react";
 import type { InteriorProfile } from "@/types/interior.types";
+import { experienceYearsOf } from "@/app/interior-designers/components/profile/utils";
 import { manageHref, type ManageSectionId } from "./sections";
 import { formatMoney } from "@/lib/money";
 
@@ -111,7 +112,7 @@ export function ListingSummary({ profile: p }: { profile: InteriorProfile }) {
             </div>
             <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
               {p.providerType === "COMPANY" ? "Company" : "Individual designer"}
-              {p.experienceYears ? ` · ${p.experienceYears} yrs experience` : ""}
+              {experienceYearsOf(p) ? ` · ${experienceYearsOf(p)}+ yrs experience` : ""}
             </p>
             {p.about && <p className="mt-2 line-clamp-3 break-words text-sm text-slate-700 dark:text-slate-300">{p.about}</p>}
           </div>

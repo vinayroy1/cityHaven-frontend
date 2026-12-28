@@ -83,11 +83,15 @@ export default function ServiceCards({ values, form, props }: CustomStepProps<In
             >
               <Icon className="size-6 text-slate-700 dark:text-slate-200" aria-hidden />
               <span className="text-sm font-semibold leading-snug text-slate-900 dark:text-white">{o.label}</span>
-              {on && (
-                <span className="absolute right-3 top-3 flex size-5 items-center justify-center rounded-full bg-emerald-600 text-white">
-                  <Check className="size-3" />
-                </span>
-              )}
+              <span
+                aria-hidden
+                className={cn(
+                  "absolute right-3 top-3 flex size-5 items-center justify-center rounded-md border-2",
+                  on ? "border-emerald-600 bg-emerald-600 text-white" : "border-slate-400 dark:border-slate-500",
+                )}
+              >
+                {on && <Check className="size-3" />}
+              </span>
             </button>
           );
         })}

@@ -504,7 +504,7 @@ function ShellInner<V extends FormValues>({
       total={visibleSteps.length}
       isLast={isLast}
       onBack={back}
-      title={isLast ? "All set? Post your listing" : undefined}
+      title={isLast ? (readiness.canSubmit ? "All set? Post your listing" : "Post your listing") : undefined}
       hint={isLast ? (readiness.canSubmit ? "Review the details, then post." : missingNote) : undefined}
       primary={
         isLast

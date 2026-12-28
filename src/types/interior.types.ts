@@ -219,7 +219,7 @@ export interface InteriorProfile {
   tagline?: string | null;
   about: string;
   yearEstablished?: number | null;
-  experienceYears: number;
+  experienceYears?: number | null;
   /** Self-reported total projects delivered; show via projectsBand(). */
   projectsCompleted?: number | null;
   teamSize: number;

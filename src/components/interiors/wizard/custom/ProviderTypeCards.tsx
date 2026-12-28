@@ -42,7 +42,8 @@ export function ProviderTypeCards({ form, values, mode }: CustomStepProps<Interi
 
   return (
     <>
-      <div role="radiogroup" aria-label="Who is listing?" className="grid grid-cols-2 gap-2 sm:gap-3">
+      {!current && <p className="-mt-2 mb-3 text-sm text-slate-600 dark:text-slate-300">Tap one to open the rest of the form.</p>}
+      <div role="radiogroup" aria-label="Who is listing?" className="grid gap-2.5 sm:grid-cols-2 sm:gap-3">
         {PROVIDER_TYPE_OPTIONS.map((o) => {
           const value = o.value as InteriorProviderType;
           const Icon = ICONS[value];
@@ -55,10 +56,10 @@ export function ProviderTypeCards({ form, values, mode }: CustomStepProps<Interi
               aria-checked={active}
               onClick={() => choose(value)}
               className={cn(
-                "relative flex min-w-0 items-center gap-2.5 rounded-2xl border-2 bg-white p-2.5 text-left sm:gap-3 sm:p-3 sm:pr-10 transition dark:bg-slate-900",
+                "flex min-h-16 min-w-0 cursor-pointer items-center gap-3 rounded-2xl border-2 bg-white p-3 text-left transition active:scale-[0.98] dark:bg-slate-900",
                 active
                   ? "border-emerald-600 bg-emerald-50/50 shadow-lg ring-4 ring-emerald-600/10 dark:bg-emerald-950/20"
-                  : "border-slate-200 hover:border-slate-400 hover:shadow-md dark:border-slate-800",
+                  : "border-slate-300 shadow-sm hover:border-emerald-600 hover:shadow-md dark:border-slate-700",
               )}
             >
               <span
@@ -69,12 +70,19 @@ export function ProviderTypeCards({ form, values, mode }: CustomStepProps<Interi
               >
                 <Icon className="size-5" />
               </span>
-              <span className="min-w-0 text-sm font-semibold leading-tight sm:text-base text-slate-900 dark:text-white">{o.label}</span>
-              {active && (
-                <span className="absolute right-3 top-1/2 hidden size-6 -translate-y-1/2 sm:flex items-center justify-center rounded-full bg-emerald-600 text-white">
-                  <Check className="size-4" />
-                </span>
-              )}
+              <span className="min-w-0 flex-1">
+                <span className="block text-base font-semibold leading-tight text-slate-900 dark:text-white">{o.label}</span>
+                <span className="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">{o.description}</span>
+              </span>
+              <span
+                aria-hidden
+                className={cn(
+                  "flex size-6 shrink-0 items-center justify-center rounded-full border-2",
+                  active ? "border-emerald-600 bg-emerald-600 text-white" : "border-slate-400 dark:border-slate-500",
+                )}
+              >
+                {active && <Check className="size-4" />}
+              </span>
             </button>
           );
         })}
