@@ -1,4 +1,5 @@
 "use client";
+import { advisorLicence } from "@/features/advisors/licence";
 import { sizedImageUrl } from "@/app/homePage/lib/homeImage";
 import { formatMoney } from "@/lib/money";
 import { usePhoneExample } from "@/lib/country/useCountry";
@@ -209,7 +210,7 @@ export function AgentProfileClient({ agent: initialAgent, similarAgents }: Agent
                     </span>
                     {agent.reraRegistered && agent.reraId && (
                       <span className="font-mono text-[10px] sm:text-[11px] bg-slate-100 dark:bg-slate-800 px-1.5 sm:px-2 py-0.5 rounded-md">
-                        RERA: {agent.reraId}
+                        {advisorLicence(agent.countryCode).number}: {agent.reraId}
                       </span>
                     )}
                   </div>
@@ -258,7 +259,7 @@ export function AgentProfileClient({ agent: initialAgent, similarAgents }: Agent
                 {agent.reraRegistered ? (
                   <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-semibold">
                     <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
-                    RERA registered
+                    {advisorLicence(agent.countryCode).tag}
                   </span>
                 ) : <span />}
                 <span className="flex items-center gap-1">

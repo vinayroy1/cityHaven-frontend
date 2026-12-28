@@ -20,6 +20,7 @@ import { FooterLinks } from "@/app/homePage/components/FooterLinks";
 import type { ProjectListing } from "@/types/project.types";
 import { ProjectDetailInteractive } from "../components/ProjectDetailInteractive";
 import { getInitialProjects } from "../lib/initialProjects";
+import { hasPostalCode, projectHasRera } from "../lib/projectWords";
 import { PROJECT_STATUS_LABEL, projectDetailPath, projectSearchPath, projectStatusPath, splitCountry, statusFromSlug, type ProjectStatusValue } from "../lib/projectUrls";
 import { NewProjectsClient } from "../components/NewProjectsClient";
 import { ProjectStatusSeo } from "../components/ProjectStatusSeo";
@@ -130,24 +131,25 @@ function splitStatus(segments: string[]): { status: ProjectStatusValue | null; r
 /** Thin status pages stay out of the index until they have a handful of projects. */
 const MIN_INDEXABLE_STATUS = 5;
 
-function statusCopy(status: ProjectStatusValue, label: string, count: number) {
+function statusCopy(status: ProjectStatusValue, label: string, count: number, country: string | null) {
+  const rera = projectHasRera(country);
   const n = count > 0 ? `${count} ` : "";
   const short = label.split(", ").pop() ?? label;
   switch (status) {
     case "NEW_LAUNCH":
       return {
         title: fitProjectTitle([`${n}New Launch & Upcoming Projects in ${label}`, `${n}New Launch Projects in ${label}`, `${n}New Launch Projects in ${short}`]),
-        description: fitProjectDescription([`Explore ${n}new launch and upcoming residential projects in ${label}.`, "Pre-launch prices, RERA details, floor plans and possession timelines from builders."]),
+        description: fitProjectDescription([`Explore ${n}new launch and upcoming residential projects in ${label}.`, rera ? "Pre-launch prices, RERA details, floor plans and possession timelines from builders." : "Launch prices, floor plans and handover dates from developers."]),
       };
     case "UNDER_CONSTRUCTION":
       return {
         title: fitProjectTitle([`${n}Under Construction Projects in ${label}`, `${n}Under Construction Projects, ${short}`]),
-        description: fitProjectDescription([`Browse ${n}under construction residential projects in ${label}.`, "Compare RERA IDs, possession dates, price per sqft, floor plans and builder track record."]),
+        description: fitProjectDescription([`Browse ${n}under construction residential projects in ${label}.`, rera ? "Compare RERA IDs, possession dates, price per sqft, floor plans and builder track record." : "Compare handover dates, price per sqft, floor plans and developers."]),
       };
     default:
       return {
         title: fitProjectTitle([`${n}Ready to Move Flats & Projects in ${label}`, `${n}Ready to Move Projects in ${label}`, `${n}Ready to Move Projects, ${short}`]),
-        description: fitProjectDescription([`Find ${n}ready to move flats and residential projects in ${label}.`, "Move in now with no construction risk: compare prices, RERA details, amenities and builders."]),
+        description: fitProjectDescription([`Find ${n}ready to move flats and residential projects in ${label}.`, `Move in now with no construction risk: compare prices, ${rera ? "RERA details, " : ""}amenities and builders.`]),
       };
   }
 }
@@ -165,7 +167,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     if (!location) return {};
     const label = [...location.localities, location.city].join(", ");
     const { total: count } = await loadLocation(country, location.city, location.localities, status);
-    const { title, description } = statusCopy(status, label, count);
+    const { title, description } = statusCopy(status, label, count, country);
     const canonical = buildCanonical(projectStatusPath(location.city, location.localities, country, status));
     return {
       title: { absolute: title },
@@ -199,7 +201,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
         `${project.name} by ${devLabel} in ${locLabel}.`,
         price && !/request/i.test(price) ? `Prices from ${price}.` : null,
         plots ? "See plot sizes, prices and possession date." : "See configurations, floor plans and possession date.",
-        project.reraId ? `RERA: ${project.reraId}.` : null,
+        project.reraId ? `${projectHasRera(project.countryCode) ? "RERA" : "Registration no."}: ${project.reraId}.` : null,
       ]);
       const canonical = buildCanonical(projectDetailPath(project));
 
@@ -226,8 +228,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     const countLabel = count > 0 ? `${count} ` : "";
     const title = fitProjectTitle([`${countLabel}New Residential Projects in ${cityName}`, `${countLabel}New Projects in ${cityName}`]);
     const description = fitProjectDescription([
-      `Explore ${countLabel || "verified "}new residential projects in ${cityName}.`,
-      "Apartments, villas and townships with RERA details, floor plans and developer pricing.",
+      `Explore ${countLabel || (projectHasRera(country) ? "verified " : "")}new residential projects in ${cityName}.`,
+      projectHasRera(country) ? "Apartments, villas and townships with RERA details, floor plans and developer pricing." : "Apartments, villas and communities with floor plans and developer pricing.",
       "Compare builders and possession dates.",
     ]);
     const canonical = buildCanonical(projectSearchPath(cityName, [], country));
@@ -257,8 +259,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     `${countLabel}New Projects in ${location.localities[location.localities.length - 1] ?? location.city}`,
   ]);
   const description = fitProjectDescription([
-    `Browse ${countLabel || "verified "}new residential projects in ${label}.`,
-    "Compare RERA IDs, amenities, price per sqft and developer reputation.",
+    `Browse ${countLabel || (projectHasRera(country) ? "verified " : "")}new residential projects in ${label}.`,
+    projectHasRera(country) ? "Compare RERA IDs, amenities, price per sqft and developer reputation." : "Compare amenities, price per sqft and developers.",
   ]);
   const canonical = buildCanonical(projectSearchPath(location.city, location.localities, country));
 
@@ -298,7 +300,7 @@ export default async function NewProjectsDynamicPage({ params }: Props) {
         "@context": "https://schema.org",
         "@type": "RealEstateListing",
         name: project.name,
-        description: `Residential project by ${project.developerName} in ${project.locality}, ${cityName}.${project.reraId ? ` RERA ID: ${project.reraId}` : ""}`,
+        description: `Residential project by ${project.developerName} in ${project.locality}, ${cityName}.${project.reraId ? ` ${projectHasRera(project.countryCode) ? "RERA ID" : "Registration no."}: ${project.reraId}` : ""}`,
         url: `${SITE_URL}${canonicalPath}`,
         image: (project.images || []).slice(0, 4).map((img) => normalizeR2Url(img)),
         address: {
@@ -306,7 +308,7 @@ export default async function NewProjectsDynamicPage({ params }: Props) {
           ...(project.locality ? { streetAddress: project.locality } : {}),
           ...(cityName ? { addressLocality: cityName } : {}),
           ...(project.stateName ? { addressRegion: project.stateName } : {}),
-          ...(project.pincode ? { postalCode: project.pincode } : {}),
+          ...(hasPostalCode(project.pincode) ? { postalCode: project.pincode } : {}),
           addressCountry: (project.countryCode || "IN").toUpperCase(),
         },
         offers: {

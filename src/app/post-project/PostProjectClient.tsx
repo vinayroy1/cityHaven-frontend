@@ -17,6 +17,7 @@ import { StepEndCard, useInView } from "@/components/listingEngine/StepEndCard";
 import { HeaderNav } from "@/app/homePage/components/HeaderNav";
 import { ALL_INDIA_CITIES, INDIA_STATES, stateForCity } from "./indiaCities";
 import { COUNTRY_LIST, getCountry, getCountryProfile } from "@/config/countries";
+import { homeType } from "@/app/new-projects/lib/projectWords";
 import { getSelectedCountry } from "@/lib/country/countryStore";
 import { currencySymbol, formatMoney as formatMoneyFull, formatMoneyShort, formatNumber } from "@/lib/money";
 import { SearchableSelect } from "@/components/propertyListing/SearchableSelect";
@@ -462,7 +463,8 @@ export default function PostProjectClient({ prefill }: { prefill?: ListingPlaceP
   const plotUnit: PlotUnit = pickedUnit || defaultPlotUnit(country.code);
   const unitLabel = PLOT_UNITS.find((u) => u.value === plotUnit)!.label;
   const statusOptions = kind === "PLOTS" ? STATUS_OPTIONS.map((o) => ({ ...o, label: PLOT_STATUS_LABEL[o.value] ?? o.label })) : STATUS_OPTIONS;
-  const typeOptions = kind === "PLOTS" ? PLOT_TYPES : kind === "HOMES" ? BHK_OPTIONS : [...BHK_OPTIONS, ...PLOT_TYPES];
+  // "2 Bed" outside India; the saved value stays "2 BHK", which search uses.
+  const typeOptions = (kind === "PLOTS" ? PLOT_TYPES : kind === "HOMES" ? BHK_OPTIONS : [...BHK_OPTIONS, ...PLOT_TYPES]).map((t) => ({ value: t, label: homeType(t, country.code) }));
 
   function changeKind(next: ProjectKind) {
     setKind(next);
@@ -530,7 +532,7 @@ export default function PostProjectClient({ prefill }: { prefill?: ListingPlaceP
     if (incomplete.length)
       g.push({
         id: "configs",
-        msg: incomplete.every((c) => isPlotType(c.bhkType)) ? "Enter the size and price of every plot type" : "Enter carpet area, bathrooms and price for every home type",
+        msg: incomplete.every((c) => isPlotType(c.bhkType)) ? "Enter the size and price of every plot type" : `Enter ${country.hasRera ? "carpet" : "indoor"} area, bathrooms and price for every home type`,
       });
     // "Homes and plots" needs one of each, or buyers would see it as only one of them.
     else if (kind === "BOTH" && rows.every((c) => isPlotType(c.bhkType))) g.push({ id: "configs", msg: "Add a home type, or choose Plots at the top" });
@@ -773,7 +775,7 @@ export default function PostProjectClient({ prefill }: { prefill?: ListingPlaceP
                       <SearchableSelect value={cfg.bhkType} onChange={(v) => v && updateConfig(cfg.id, "bhkType", v)} options={typeOptions} clearable={false} triggerClassName="h-11" />
                     </div>
                     <label className="min-w-0">
-                      <span className={cn(fieldLabel, "mb-1.5 block")}>{plot ? `Plot size (${unitLabel})` : "Carpet (sq.ft)"}</span>
+                      <span className={cn(fieldLabel, "mb-1.5 block")}>{plot ? `Plot size (${unitLabel})` : country.hasRera ? "Carpet (sq.ft)" : "Indoor (sq.ft)"}</span>
                       <NumberInput value={cfg.carpetArea || null} onValueChange={(n) => updateConfig(cfg.id, "carpetArea", n ?? 0)} min={0} integer={!plot} placeholder={!plot ? "e.g. 950" : plotUnit === "sqft" ? "e.g. 1800" : "e.g. 200"} className={inputBase} />
                       {plot && plotUnit !== "sqft" && cfg.carpetArea > 0 && <span className="mt-1 block text-xs text-slate-500 dark:text-slate-400">{formatNumber(plotAreaToSqft(cfg.carpetArea, plotUnit), country.code)} sq.ft</span>}
                     </label>
@@ -789,7 +791,7 @@ export default function PostProjectClient({ prefill }: { prefill?: ListingPlaceP
                   </div>
                   {rows.length > 1 && (
                     <button type="button" onClick={() => removeConfiguration(cfg.id)} className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-slate-500 hover:text-rose-600 dark:text-slate-400">
-                      <Trash2 className="h-4 w-4" aria-hidden /> Remove {cfg.bhkType}
+                      <Trash2 className="h-4 w-4" aria-hidden /> Remove {homeType(cfg.bhkType, country.code)}
                     </button>
                   )}
                 </div>

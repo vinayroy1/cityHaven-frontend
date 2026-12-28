@@ -1,4 +1,5 @@
 "use client";
+import { advisorLicence } from "@/features/advisors/licence";
 import { ResultsArea } from "@/components/common/ResultsArea";
 import { EnquiryOnly } from "@/components/common/EnquiryOnly";
 
@@ -402,7 +403,7 @@ export function AgentsDirectoryClient({ initialCity = "", initialLocality = "", 
                     {agent.reraRegistered && (
                       <span className="inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
                         <ShieldCheck className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
-                        RERA registered
+                        {advisorLicence(agent.countryCode).tag}
                       </span>
                     )}
                   </div>
@@ -415,7 +416,7 @@ export function AgentsDirectoryClient({ initialCity = "", initialLocality = "", 
                     </p>
                     {agent.reraRegistered && agent.reraId && (
                       <p className="text-[9px] sm:text-[10px] text-slate-400 font-mono shrink-0">
-                        RERA: {agent.reraId}
+                        {advisorLicence(agent.countryCode).number}: {agent.reraId}
                       </p>
                     )}
                   </div>

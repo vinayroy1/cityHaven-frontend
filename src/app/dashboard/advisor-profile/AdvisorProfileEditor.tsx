@@ -1,5 +1,6 @@
 "use client";
-import { usePhoneExample } from "@/lib/country/useCountry";
+import { useCountryCode, usePhoneExample } from "@/lib/country/useCountry";
+import { getCountry } from "@/config/countries";
 import { reportPhotoError, useListingFunnel } from "@/lib/listingFunnel";
 import { agentPath } from "@/features/advisors/paths";
 
@@ -59,7 +60,7 @@ import {
 } from "@/features/contactVerify/api";
 import { CreditWalletModal } from "@/components/billing/CreditWalletModal";
 import { chip, fieldLabel, helpText, inputBase, panel, sectionCard } from "@/components/propertyListing/theme";
-import type { ListingPlacePrefill } from "@/lib/listingPlacePrefill";
+import { prefillCountryCode, type ListingPlacePrefill } from "@/lib/listingPlacePrefill";
 import { isCreditGateError, needsAccountToPost, requestListingSignup } from "@/lib/quickSignup";
 import { getAuthToken } from "@/lib/auth/assistedSession";
 import { accountMobile, getStoredUserContact } from "@/lib/auth/storedUser";
@@ -139,10 +140,15 @@ export function AdvisorProfileEditor({
   prefill?: ListingPlacePrefill;
 } = {}) {
   const phoneExample = usePhoneExample();
+  const selectedCountry = useCountryCode();
   const authed = useAuthed();
   // Funnel tracking on the public /become-property-advisor form only (not the dashboard editor).
   const funnel = useListingFunnel("advisor", { disabled: !publicPage });
   const { data: serverAdvisor, isSuccess: hasServerAdvisor } = useGetMyAdvisorProfileQuery(undefined, { skip: !authed });
+  // Country of the profile: the saved one, else the city page's, else the site's selected country (its cities are offered).
+  const advisorCountry = serverAdvisor?.countryCode ?? (prefill ? prefillCountryCode(prefill) : selectedCountry);
+  const rera = getCountry(advisorCountry).hasRera;
+  const licenceQuestion = rera ? "Are you RERA registered?" : "Are you a licensed property agent?";
   const [createAdvisor, { isLoading: isCreating }] = useCreateAdvisorProfileMutation();
   const [updateAdvisor, { isLoading: isUpdating }] = useUpdateMyAdvisorProfileMutation();
   const isSavingRemote = isCreating || isUpdating;
@@ -318,7 +324,7 @@ export function AdvisorProfileEditor({
     if (!profile.agency?.trim()) g.push({ id: "agency", msg: "Enter your agency or firm" });
     // Logged out: the signup popup asks for the number.
     if (!profile.phone?.trim() && getAuthToken() && (serverAdvisor?.id || !accountMobile())) g.push({ id: "phone", msg: "Enter your phone number" });
-    if (profile.reraRegistered && !profile.reraId?.trim()) g.push({ id: "rera", msg: "Enter your RERA number, or choose No" });
+    if (profile.reraRegistered && !profile.reraId?.trim()) g.push({ id: "rera", msg: rera ? "Enter your RERA number, or choose No" : "Enter your licence number, or choose No" });
     if (!profile.city?.trim()) g.push({ id: "city", msg: "Choose your primary city" });
     if (!serverAdvisor?.id && (profile.area?.trim().length ?? 0) < 2) g.push({ id: "area", msg: "Add at least one locality you cover" });
     if (!profile.experienceYears) g.push({ id: "experience", msg: "Enter your years of experience" });
@@ -382,7 +388,7 @@ export function AdvisorProfileEditor({
       if (serverAdvisor?.id) {
         await updateAdvisor(body).unwrap();
       } else {
-        const created = await createAdvisor(body).unwrap();
+        const created = await createAdvisor({ ...body, countryCode: advisorCountry }).unwrap();
         funnel.published((created as { id?: number | string })?.id);
         const createdId = (created as unknown as { data?: { id?: number | string } })?.data?.id ?? created?.id;
         if (createdId != null) {
@@ -510,7 +516,7 @@ export function AdvisorProfileEditor({
       ? "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-300"
       : "border-slate-200 bg-slate-100 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300";
   const statusText =
-    profile.status === "VERIFIED" ? "RERA verified" : profile.status === "PENDING_VERIFICATION" ? "Verification pending" : "Draft";
+    profile.status === "VERIFIED" ? (rera ? "RERA verified" : "Verified") : profile.status === "PENDING_VERIFICATION" ? "Verification pending" : "Draft";
 
   const liveHref = agentPath({ id: serverAdvisor?.id ?? profile.id, slug: serverAdvisor?.slug, countryCode: serverAdvisor?.countryCode });
 
@@ -544,7 +550,7 @@ export function AdvisorProfileEditor({
                 </span>
               </div>
               <p className="mt-1 text-sm text-slate-600 sm:text-base dark:text-slate-400">
-                This is what buyers see on your public advisor page. Complete it and submit for RERA verification.
+                This is what buyers see on your public advisor page. {rera ? "Complete it and submit for RERA verification." : "Complete it and submit it for a check."}
               </p>
             </div>
             <div className="hidden shrink-0 items-center gap-2 sm:flex">
@@ -698,10 +704,10 @@ export function AdvisorProfileEditor({
                   {gapNote("phone")}
                   </label>}
                   <div className="space-y-2 sm:col-span-2">
-                    <p className={fieldLabel}>Are you RERA registered? *</p>
-                    <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Are you RERA registered?">
+                    <p className={fieldLabel}>{licenceQuestion} *</p>
+                    <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={licenceQuestion}>
                       {[
-                        { value: true, label: "Yes, I am RERA registered" },
+                        { value: true, label: rera ? "Yes, I am RERA registered" : "Yes, I have a licence" },
                         { value: false, label: "No" },
                       ].map((o) => (
                         <button
@@ -716,11 +722,11 @@ export function AdvisorProfileEditor({
                         </button>
                       ))}
                     </div>
-                    <p className={helpText}>Buyers see a &quot;RERA registered&quot; tag on your profile only if you choose yes.</p>
+                    <p className={helpText}>{rera ? <>Buyers see a &quot;RERA registered&quot; tag on your profile only if you choose yes.</> : "Your licence from the local property authority, if your country has one."}</p>
                     {profile.reraRegistered && (
                       <label {...gapBox("rera", "block space-y-1.5 pt-1")}>
-                        <span className={fieldLabel}>RERA registration number *</span>
-                        <input type="text" required value={profile.reraId} onChange={(e) => handleFieldChange("reraId", e.target.value)} className={inputBase} placeholder="e.g. HRERA-PKL-REA-123-2024" />
+                        <span className={fieldLabel}>{rera ? "RERA registration number" : "Licence / registration number"} *</span>
+                        <input type="text" required value={profile.reraId} onChange={(e) => handleFieldChange("reraId", e.target.value)} className={inputBase} placeholder={rera ? "e.g. HRERA-PKL-REA-123-2024" : "Number on your licence"} />
                       {gapNote("rera")}
                       </label>
                     )}
@@ -811,6 +817,7 @@ export function AdvisorProfileEditor({
                   <p className={fieldLabel}>Services you offer</p>
                   <div className="grid gap-2 sm:grid-cols-2">
                     {AVAILABLE_SERVICES.map((srv) => {
+                      const srvLabel = !rera && srv === "Registry & stamp duty support" ? "Transfer & registration support" : srv;
                       const on = (profile.services || []).includes(srv);
                       return (
                         <button
@@ -827,7 +834,7 @@ export function AdvisorProfileEditor({
                           <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${on ? "border-emerald-600 bg-emerald-600 text-white" : "border-slate-300 dark:border-slate-600"}`}>
                             {on && <CheckCircle2 className="h-4 w-4" />}
                           </span>
-                          <span>{srv}</span>
+                          <span>{srvLabel}</span>
                         </button>
                       );
                     })}
@@ -981,7 +988,7 @@ export function AdvisorProfileEditor({
                     <h3 className="mt-2 text-lg font-bold text-slate-950 dark:text-white">Directory listing</h3>
                     <p className="mt-1 text-2xl font-black text-slate-900 dark:text-white">0 credits</p>
                     <ul className="mt-4 space-y-2.5 text-sm text-slate-600 dark:text-slate-300">
-                      {["Public profile page", "Listed in the advisor directory", "RERA registered tag (if you are registered)"].map((t) => (
+                      {["Public profile page", "Listed in the advisor directory", rera ? "RERA registered tag (if you are registered)" : "Your services and languages"].map((t) => (
                         <li key={t} className="flex items-center gap-2">
                           <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" />
                           {t}

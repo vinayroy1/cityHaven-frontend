@@ -6,7 +6,8 @@ import type { LucideIcon } from "lucide-react";
 import { HeaderNav } from "@/app/homePage/components/HeaderNav";
 import { PageBreadcrumbs } from "@/components/common/PageBreadcrumbs";
 import { useAuthed } from "@/lib/hooks/useAuthed";
-import type { ListingPlacePrefill } from "@/lib/listingPlacePrefill";
+import { countryCodeFromName, type ListingPlacePrefill } from "@/lib/listingPlacePrefill";
+import { getCountry } from "@/config/countries";
 import type { ListingCity } from "@/constants/listingCities";
 
 type ListingId = number | "new";
@@ -67,7 +68,8 @@ export function PublicListingPost<D extends OwnerData>({
         ...profile,
         city: place.city,
         state: place.state,
-        country: place.country,
+        // These forms save the country by its full name; city pages may say "UAE".
+        country: getCountry(countryCodeFromName(place.country)).name,
         ...(place.locality ? { locality: place.locality } : {}),
         ...(place.pincode ? { pincode: place.pincode } : {}),
       },

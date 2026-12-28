@@ -8,7 +8,7 @@ import React from "react";
 import { registerBackHandler } from "@/lib/navigation/backNavigation";
 import { ArrowLeft, ArrowRight, CheckCircle2, Globe2, Loader2, PencilRuler, Plus, Send, ShieldCheck, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
-import { CountryStateSelects, countryFromName } from "@/components/propertyListing/CountryStateSelects";
+import { CountryStateSelects, countryCodeToSave, countryFromName, savedCountryName } from "@/components/propertyListing/CountryStateSelects";
 import { PropertyListingCitySelector } from "@/components/propertyListing/PropertyListingCitySelector";
 import { PropertyListingLocalitySelector } from "@/components/propertyListing/PropertyListingLocalitySelector";
 import { accountMobile, getStoredUserContact } from "@/lib/auth/storedUser";
@@ -68,7 +68,7 @@ function initialForm(d: MyArchitect | undefined): ArchitectSave {
     canSignApprovals: p?.canSignApprovals ?? false,
     languages: p?.languages ?? [], // not asked any more; older profiles keep theirs
     // New listings start in the site's selected country (same as the property form).
-    ...({ country: (p as { country?: string } | null)?.country ?? getCountry(getSelectedCountry()).name } as Record<string, unknown>),
+    ...({ country: savedCountryName(p) ?? getCountry(getSelectedCountry()).name } as Record<string, unknown>),
     state: p?.state ?? "",
     city: p?.city ?? "",
     locality: p?.locality ?? "",
@@ -84,7 +84,7 @@ function initialForm(d: MyArchitect | undefined): ArchitectSave {
     quoteOnly: p?.quoteOnly ?? false,
     packages: p?.packages?.length
       ? p.packages
-      : architectFormCopy(isDefaultCountry((p as { country?: string } | null)?.country ? countryFromName((p as { country?: string }).country).code : getSelectedCountry())).packages.map((x) => ({ ...x, includes: [...x.includes] })),
+      : architectFormCopy(isDefaultCountry(savedCountryName(p) ? countryFromName(savedCountryName(p)).code : getSelectedCountry())).packages.map((x) => ({ ...x, includes: [...x.includes] })),
     workGallery: p?.workGallery ?? [],
     phone: p?.phone ?? accountMobile(),
     whatsapp: p?.whatsapp ?? "",
@@ -176,6 +176,7 @@ function ArchitectWizardInner({ data, onDone, onCreated, mode = "setup" }: Wizar
 
   const payload = (f: ArchitectSave = form): ArchitectSave => ({
     ...f,
+    countryCode: countryCodeToSave(f),
     phone: f.phone ? cleanPhone(f.phone) : f.phone,
     whatsapp: f.whatsapp ? cleanPhone(f.whatsapp) : "",
     packages: savablePackages(f.packages),

@@ -48,6 +48,7 @@ import {
 } from "./ProjectFilterSheet";
 import { getUserPreferredCity, detectUserLocation, setUserPreferredCity } from "@/lib/geo/geoService";
 import { useSearchProjectsQuery } from "@/features/projects/api";
+import { homeType, projectHasRera } from "../lib/projectWords";
 import { PROJECT_STATUS_LABEL, PROJECT_STATUS_SLUGS, projectDetailPath, projectSearchPath, projectStatusPath, type ProjectStatusValue } from "../lib/projectUrls";
 import { useCountryCode } from "@/lib/country/useCountry";
 import { getSelectedCountry } from "@/lib/country/countryStore";
@@ -190,7 +191,7 @@ function ProjectGridCard({
         {/* Badges */}
         <PhotoDots count={hasCarousel ? safeImages.length : 0} active={activeImage} className="bottom-14" />
         <div className="absolute left-2.5 top-2.5 z-10 flex flex-wrap gap-1.5 pointer-events-none sm:left-3 sm:top-3">
-          {project.reraId && (
+          {project.reraId && projectHasRera(project.countryCode) && (
             <span className="inline-flex items-center gap-1 rounded-full border border-white/70 bg-white/95 px-2 py-1 text-[9px] font-black text-emerald-700 shadow-sm backdrop-blur-md sm:px-2.5 sm:text-[10px]">
               <ShieldCheck className="h-3 w-3 text-emerald-600 sm:h-3.5 sm:w-3.5" />
               <span>RERA Verified</span>
@@ -257,7 +258,7 @@ function ProjectGridCard({
                 key={cfg.id}
                 className="shrink-0 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2 py-1 text-[10px] font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 sm:text-[11px]"
               >
-                {cfg.bhkType}
+                {homeType(cfg.bhkType, project.countryCode)}
                 {cfg.carpetArea ? <span className="font-semibold text-slate-500 dark:text-slate-400"> · {cfg.carpetArea} sq.ft</span> : null}
               </span>
             ))}
@@ -543,7 +544,7 @@ export function NewProjectsClient({
     : (data?.items ? [] : (initialProjects.length > 0 ? initialProjects : []));
   const totalProjects = data?.total ?? initialTotal ?? projects.length;
   // Same as property search: a city link from another country shows its projects and offers to switch the site.
-  const portal = getCountry(portalCountry);
+  const shownCountry = getCountry(countryCode);
   const resultsCountry = hasLocation && isUrlCity ? urlCountry : null;
   const hasMore = projects.length < totalProjects;
   // Pages already in the list decide the next one, so a list restored from cache continues correctly.
@@ -601,15 +602,15 @@ export function NewProjectsClient({
             <div className="max-w-3xl">
               <div className="hidden items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400 sm:flex">
                 <Sparkles className="h-3.5 w-3.5" />
-                <span>Verified Real Estate Developments</span>
+                <span>{shownCountry.hasRera ? "Verified Real Estate Developments" : "New Real Estate Developments"}</span>
               </div>
               <h1 className="text-xl font-black tracking-tight text-slate-950 dark:text-white sm:mt-1.5 sm:text-4xl">
                 {heading}
               </h1>
               <p className="mt-1.5 hidden text-sm text-slate-600 dark:text-slate-300 sm:block">
-                {portal.hasRera
-                  ? `Browse government RERA-approved residential projects, luxury gated societies, and builder launches across ${portal.name}.`
-                  : `Browse new residential projects, gated communities, and developer launches across ${portal.name}.`}
+                {shownCountry.hasRera
+                  ? `Browse government RERA-approved residential projects, luxury gated societies, and builder launches across ${shownCountry.name}.`
+                  : `Browse new residential projects, gated communities, and developer launches across ${shownCountry.name}.`}
               </p>
             </div>
 
@@ -747,6 +748,7 @@ export function NewProjectsClient({
         state={filterState}
         onApply={applyFilters}
         totalResultsCount={totalProjects}
+        countryCode={countryCode}
       />
 
       {/* Results Section */}
@@ -777,8 +779,8 @@ export function NewProjectsClient({
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2 sm:mb-4 sm:gap-3">
           <div className="flex items-center gap-2">
             <p className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
-              Showing <span className="text-rose-600 font-extrabold">{totalProjects}</span> Verified Projects
-              {appliedCity ? ` in ${appliedCity}` : ` across ${portal.name}`}
+              Showing <span className="text-rose-600 font-extrabold">{totalProjects}</span> {shownCountry.hasRera ? "Verified Projects" : totalProjects === 1 ? "project" : "projects"}
+              {appliedCity ? ` in ${appliedCity}` : ` across ${shownCountry.name}`}
             </p>
             {activeFilterCount > 0 && (
               <span className="rounded-full bg-rose-50 px-2.5 py-0.5 text-[10px] font-bold text-rose-600 dark:bg-rose-950/40 dark:text-rose-400 border border-rose-200/60 dark:border-rose-900/40">
@@ -868,7 +870,7 @@ export function NewProjectsClient({
               No matching projects found
             </h3>
             <p className="mt-1 text-xs text-slate-500">
-              Try adjusting your city, locality, or budget filters to explore other verified developments.
+              Try adjusting your city, locality, or budget filters to explore other {shownCountry.hasRera ? "verified " : ""}developments.
             </p>
             <button
               onClick={resetAll}
@@ -879,7 +881,7 @@ export function NewProjectsClient({
           </div>
         )}
           </ResultsArea>
-          <ProjectFilterRail state={filterState} onChange={applyFilters} onReset={resetProjectFilters} />
+          <ProjectFilterRail countryCode={countryCode} state={filterState} onChange={applyFilters} onReset={resetProjectFilters} />
         </div>
 
         {/* Builder Promotion Callout */}

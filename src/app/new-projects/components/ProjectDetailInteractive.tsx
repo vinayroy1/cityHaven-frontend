@@ -20,6 +20,7 @@ import type { ProjectConfiguration, ProjectListing } from "@/types/project.types
 import { isPlotType, plotAreaText, projectKind } from "@/lib/projects/plots";
 import { useCreateProjectInquiryMutation } from "@/features/projects/api";
 import { getStoredUserContact } from "@/lib/auth/storedUser";
+import { homeType, indoorAreaLabel, projectHasRera } from "../lib/projectWords";
 import ClaimProjectCard from "./ClaimProjectCard";
 import { GalleryStrip } from "@/components/common/GalleryStrip";
 
@@ -112,7 +113,7 @@ export function ProjectDetailInteractive({ project }: { project: ProjectListing 
 
   function handleOpenInquiry(cfg?: ProjectConfiguration) {
     setSelectedConfigForInquiry(cfg || null);
-    setInquiryMessage(cfg ? `Inquiring about ${cfg.bhkType}${cfg.carpetArea ? ` (${cfg.carpetArea} sq.ft)` : ""} in ${project.name}` : `Inquiring about ${project.name}`);
+    setInquiryMessage(cfg ? `Inquiring about ${homeType(cfg.bhkType, project.countryCode)}${cfg.carpetArea ? ` (${cfg.carpetArea} sq.ft)` : ""} in ${project.name}` : `Inquiring about ${project.name}`);
     setInquiryModalOpen(true);
   }
 
@@ -157,7 +158,7 @@ export function ProjectDetailInteractive({ project }: { project: ProjectListing 
               {project.reraId && (
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-black text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400">
                   <ShieldCheck className="h-4 w-4 text-emerald-600" />
-                  <span>RERA Verified: {project.reraId}</span>
+                  <span>{projectHasRera(project.countryCode) ? "RERA Verified:" : "Registration no."} {project.reraId}</span>
                 </span>
               )}
               <span className="rounded-full bg-slate-900 px-3 py-1 text-xs font-bold uppercase tracking-wider text-white dark:bg-slate-700">
@@ -272,7 +273,7 @@ export function ProjectDetailInteractive({ project }: { project: ProjectListing 
           <div className="mt-1 text-base font-black text-slate-900 dark:text-white">
             {plotsOnly
               ? project.totalUnits ? `${project.totalUnits} Plots` : "Ask the builder"
-              : `${project.totalTowers ? `${project.totalTowers} Towers` : "Gated Society"} • ${project.totalUnits ? `${project.totalUnits} Units` : "Multiple Floors"}`}
+              : `${project.totalTowers ? `${project.totalTowers} Towers` : projectHasRera(project.countryCode) ? "Gated Society" : "Gated Community"} • ${project.totalUnits ? `${project.totalUnits} Units` : "Multiple Floors"}`}
           </div>
         </div>
 
@@ -290,7 +291,7 @@ export function ProjectDetailInteractive({ project }: { project: ProjectListing 
             Legal Authority
           </div>
           <div className="mt-1 text-base font-black text-emerald-600 dark:text-emerald-400">
-            {project.reraId ? "RERA Approved" : "Developer listed"}
+            {project.reraId && projectHasRera(project.countryCode) ? "RERA Approved" : "Developer listed"}
           </div>
         </div>
       </div>
@@ -307,7 +308,7 @@ export function ProjectDetailInteractive({ project }: { project: ProjectListing 
               {project.name} {plotsOnly ? "Plot Sizes & Prices" : "Price & Floor Plans"}
             </h2>
             <p className="text-xs text-slate-500">
-              {plotsOnly ? "Compare the available plot sizes and prices." : "Browse available unit layouts, carpet area specifications, and price brackets."}
+              {plotsOnly ? "Compare the available plot sizes and prices." : `Browse available unit layouts, ${indoorAreaLabel(project.countryCode).toLowerCase()} specifications, and price brackets.`}
             </p>
             {project.brochureUrl && (
               <a
@@ -345,7 +346,7 @@ export function ProjectDetailInteractive({ project }: { project: ProjectListing 
                     : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300"
                 }`}
               >
-                {bhk}
+                {homeType(bhk, project.countryCode)}
               </button>
             ))}
           </div>
@@ -361,7 +362,7 @@ export function ProjectDetailInteractive({ project }: { project: ProjectListing 
               <div>
                 <div className="flex items-center justify-between">
                   <span className="rounded-lg bg-rose-100 px-2 py-0.5 text-xs font-black text-rose-700 dark:bg-rose-950 dark:text-rose-300">
-                    {cfg.bhkType}
+                    {homeType(cfg.bhkType, project.countryCode)}
                   </span>
                   <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
                     Available
@@ -371,7 +372,7 @@ export function ProjectDetailInteractive({ project }: { project: ProjectListing 
                 <div className="mt-4 space-y-1.5">
                   {!!cfg.carpetArea && (
                     <div className="flex items-center justify-between text-xs">
-                      <span className="text-slate-500">{isPlotType(cfg.bhkType) ? "Plot Size:" : "Carpet Area:"}</span>
+                      <span className="text-slate-500">{isPlotType(cfg.bhkType) ? "Plot Size:" : `${indoorAreaLabel(project.countryCode)}:`}</span>
                       <span className="font-bold text-slate-900 dark:text-white">
                         {isPlotType(cfg.bhkType) ? plotAreaText(cfg.carpetArea, project.countryCode) : `${cfg.carpetArea} sq.ft`}
                       </span>
@@ -412,7 +413,7 @@ export function ProjectDetailInteractive({ project }: { project: ProjectListing 
                 onClick={() => handleOpenInquiry(cfg)}
                 className="mt-4 w-full rounded-xl bg-slate-900 py-2.5 text-center text-xs font-bold text-white transition hover:bg-rose-600 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-rose-600 dark:hover:text-white"
               >
-                Inquire for {cfg.bhkType}
+                Inquire for {homeType(cfg.bhkType, project.countryCode)}
               </button>
               )}
             </div>
@@ -483,7 +484,7 @@ export function ProjectDetailInteractive({ project }: { project: ProjectListing 
       </div>
 
       {project.claimable && (
-        <ClaimProjectCard projectId={project.id} projectName={project.name} developerName={project.developerName} />
+        <ClaimProjectCard countryCode={project.countryCode} projectId={project.id} projectName={project.name} developerName={project.developerName} />
       )}
 
       {/* Inquiry Dialog Modal */}

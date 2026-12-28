@@ -2,13 +2,23 @@
 
 import { useMemo } from "react";
 import { COUNTRY_LIST, getCountry, getCountryProfile, type CountryConfig } from "@/config/countries";
+import { countryCodeFromName } from "@/lib/listingPlacePrefill";
 import { SearchableSelect } from "./SearchableSelect";
 
-/** Country config from a stored country name ("India") or code ("IN"); India when unknown. */
+/** Country config from a stored country name ("India", "UAE") or code ("IN"); India when unknown. */
 export function countryFromName(value?: string | null): CountryConfig {
-  const v = (value || "").trim().toLowerCase();
-  return COUNTRY_LIST.find((c) => c.name.toLowerCase() === v || c.code.toLowerCase() === v) ?? getCountry("IN");
+  return getCountry(countryCodeFromName(value));
 }
+
+/**
+ * Forms that work with the country by name, whose API stores a code: the form's name for a saved profile
+ * (or one started from a city page), and the code to save. Undefined for a new listing with no place.
+ */
+export const savedCountryName = (p: unknown): string | undefined => {
+  const x = p as { country?: string | null; countryCode?: string | null } | null | undefined;
+  return x?.country || (x?.countryCode ? getCountry(x.countryCode).name : undefined);
+};
+export const countryCodeToSave = (form: unknown) => countryFromName((form as { country?: string }).country).code;
 
 /**
  * Country + State dropdowns, the same searchable selects as the property listing form.

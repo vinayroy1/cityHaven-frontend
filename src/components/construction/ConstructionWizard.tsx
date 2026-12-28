@@ -9,7 +9,7 @@ import React from "react";
 import { registerBackHandler } from "@/lib/navigation/backNavigation";
 import { ArrowLeft, ArrowRight, Building2, Home, Landmark, CheckCircle2, HardHat, Loader2, Plus, Send, Trash2, User, X } from "lucide-react";
 import { toast } from "sonner";
-import { CountryStateSelects, countryFromName } from "@/components/propertyListing/CountryStateSelects";
+import { CountryStateSelects, countryCodeToSave, countryFromName, savedCountryName } from "@/components/propertyListing/CountryStateSelects";
 import { PropertyListingCitySelector } from "@/components/propertyListing/PropertyListingCitySelector";
 import { PropertyListingLocalitySelector } from "@/components/propertyListing/PropertyListingLocalitySelector";
 import { accountMobile, getStoredUserContact } from "@/lib/auth/storedUser";
@@ -30,9 +30,9 @@ import { useConstructionReviewPolicyQuery, useSaveMyConstructionMutation, useSet
 import {
   BUILDING_TYPE_OPTIONS,
   CERTIFICATION_OPTIONS,
-  CLIENT_SUGGESTIONS,
   EQUIPMENT_SUGGESTIONS,
-  PACKAGE_PRESETS,
+  constructionFormCopy,
+  shownOptions,
   SECTOR_OPTIONS,
   SERVICE_OPTIONS,
   turnoverOptions,
@@ -42,7 +42,8 @@ import type { ConstructionPackage, ConstructionSave, ConstructionSegment, Contra
 import { ChipMulti, Field, PhotoUploader, TagInput, inputCls, primaryBtn, secondaryBtn, textareaCls, toInt } from "./ui";
 import { isCreditGateError } from "@/lib/quickSignup";
 import { isValidAnyPhone } from "@/lib/money";
-import { isDefaultCountry } from "@/config/countries";
+import { getCountry, isDefaultCountry } from "@/config/countries";
+import { getSelectedCountry } from "@/lib/country/countryStore";
 
 type StepId = "basics" | "location" | "services" | "pricing" | "photos" | "contact";
 type Step = { id: StepId; label: string; title: string; sub: string };
@@ -89,7 +90,8 @@ function initialForm(d: MyConstruction | undefined): ConstructionSave {
     teamSize: p?.teamSize ?? null,
     logo: p?.logo ?? "",
     about: p?.about ?? "",
-    ...({ country: (p as { country?: string } | null)?.country ?? "India" } as Record<string, unknown>),
+    // New listings start in the site's selected country (same as the property form).
+    ...({ country: savedCountryName(p) ?? getCountry(getSelectedCountry()).name } as Record<string, unknown>),
     state: p?.state ?? "",
     city: p?.city ?? "",
     locality: p?.locality ?? "",
@@ -102,7 +104,7 @@ function initialForm(d: MyConstruction | undefined): ConstructionSave {
     typicalDurationMonths: p?.typicalDurationMonths ?? null,
     maxConcurrentProjects: p?.maxConcurrentProjects ?? null,
     quoteOnly: p?.quoteOnly ?? false,
-    packages: p?.packages?.length ? p.packages : PACKAGE_PRESETS.map((x) => ({ ...x, includes: [...x.includes] })),
+    packages: p?.packages?.length ? p.packages : constructionFormCopy(savedCountryName(p) ? countryFromName(savedCountryName(p)).code : getSelectedCountry()).packages.map((x) => ({ ...x, includes: [...x.includes] })),
     workGallery: p?.workGallery ?? [],
     materials: p?.materials ?? {},
     structuralWarrantyYears: p?.structuralWarrantyYears ?? null,
@@ -148,10 +150,21 @@ function stepErrors(step: StepId, f: ConstructionSave): Record<string, string> {
 const inUnit = (stored: number | null | undefined, per: number) => (stored == null ? "" : String(Number((stored * per).toFixed(4))));
 const fromUnit = (typed: string, per: number) => (typed ? Number(typed.replace(/[^\d.]/g, "")) / per || null : null);
 
-export function ConstructionWizard({ data, onDone, onCreated, mode = "setup" }: { data: MyConstruction | undefined; onDone?: () => void; onCreated?: (id: number) => void; mode?: "setup" | "edit" }) {
+type WizardProps = { data: MyConstruction | undefined; onDone?: () => void; onCreated?: (id: number) => void; mode?: "setup" | "edit" };
+const noopSubscribe = () => () => {};
+
+/** The form starts in the site's selected country, which only the browser knows: render it client-side. */
+export function ConstructionWizard(props: WizardProps) {
+  const isClient = React.useSyncExternalStore(noopSubscribe, () => true, () => false);
+  if (!isClient) return <div className="h-[60vh] animate-pulse rounded-3xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900" aria-hidden />;
+  return <ConstructionWizardInner {...props} />;
+}
+
+function ConstructionWizardInner({ data, onDone, onCreated, mode = "setup" }: WizardProps) {
   const [form, setForm] = React.useState<ConstructionSave>(() => initialForm(data));
   // Currency and number style of the business's country (India: rupees, 12,34,567).
   const cur = countryFromName((form as { country?: string }).country);
+  const tx = constructionFormCopy(cur.code);
   const [stepIdx, setStepIdx] = React.useState(0);
   const [errors, setErrors] = React.useState<Record<string, string>>({});
   const [save, { isLoading: saving }] = useSaveMyConstructionMutation();
@@ -189,6 +202,7 @@ export function ConstructionWizard({ data, onDone, onCreated, mode = "setup" }: 
 
   const payload = (f: ConstructionSave = form): ConstructionSave => ({
     ...f,
+    countryCode: countryCodeToSave(f),
     phone: f.phone ? cleanPhone(f.phone) : f.phone,
     whatsapp: f.whatsapp ? cleanPhone(f.whatsapp) : "",
     packages: savablePackages(f.packages),
@@ -411,6 +425,10 @@ export function ConstructionWizard({ data, onDone, onCreated, mode = "setup" }: 
                     set("city", "");
                     set("locality", "");
                     set("pincode", "");
+                    // Untouched suggested packages follow the country (Indian steel grades only in India).
+                    const pk = form.packages ?? [];
+                    const untouched = pk.every((x) => !x.ratePerSqft) && ["IN", "AE"].some((c) => JSON.stringify(constructionFormCopy(c).packages.map((q) => q.includes)) === JSON.stringify(pk.map((x) => x.includes)));
+                    if (untouched) set("packages", constructionFormCopy(countryFromName(name).code).packages.map((q) => ({ ...q, includes: [...q.includes] })));
                   }}
                   onStateChange={(v) => {
                     // Same as the property form: a new state clears the city / locality picked under the old one.
@@ -551,7 +569,7 @@ export function ConstructionWizard({ data, onDone, onCreated, mode = "setup" }: 
                 </div>
               </Field>
               <Field label="Buildings you construct">
-                <ChipMulti options={BUILDING_TYPE_OPTIONS} value={form.buildingTypes ?? []} onChange={(v) => set("buildingTypes", v)} />
+                <ChipMulti options={shownOptions(tx.buildings, BUILDING_TYPE_OPTIONS, form.buildingTypes)} value={form.buildingTypes ?? []} onChange={(v) => set("buildingTypes", v)} />
               </Field>
             </>
           )}
@@ -559,13 +577,13 @@ export function ConstructionWizard({ data, onDone, onCreated, mode = "setup" }: 
           <WizardPartHeading page={step} part="pricing" sections={sections} />
           {has("pricing") && infra && (
             <>
-              <Field label="Contractor registrations" hint="e.g. Bihar PWD — Class I, CPWD — Class II, MES — Class A." error={errors.registrations}>
+              <Field label="Contractor registrations" hint={tx.registrationHint} error={errors.registrations}>
                 <div className="space-y-2">
                   {(form.registrations ?? []).map((r, i) => {
                     const upd = (patch: Partial<ContractorRegistration>) => set("registrations", (form.registrations ?? []).map((x, j) => (j === i ? { ...x, ...patch } : x)));
                     return (
                       <div key={i} className="grid grid-cols-[1fr_auto] gap-2 rounded-2xl border border-slate-200 p-2 sm:grid-cols-[1.4fr_1fr_1fr_auto] dark:border-slate-700">
-                        <input aria-label="Department / authority" className={inputCls} maxLength={120} placeholder="Department, e.g. Bihar PWD" value={r.authority} onChange={(e) => upd({ authority: e.target.value })} />
+                        <input aria-label="Department / authority" className={inputCls} maxLength={120} placeholder={tx.departmentPlaceholder} value={r.authority} onChange={(e) => upd({ authority: e.target.value })} />
                         <button type="button" aria-label="Remove registration" onClick={() => set("registrations", (form.registrations ?? []).filter((_, j) => j !== i))} className="flex h-11 w-11 items-center justify-center rounded-xl text-slate-400 hover:bg-rose-50 hover:text-rose-600 sm:order-last">
                           <Trash2 className="h-4 w-4" />
                         </button>
@@ -597,10 +615,10 @@ export function ConstructionWizard({ data, onDone, onCreated, mode = "setup" }: 
                 </Field>
               </div>
               <Field label="Departments & clients you've worked for" hint="Tap a suggestion or type your own.">
-                <TagInput value={form.majorClients ?? []} max={20} suggestions={CLIENT_SUGGESTIONS} placeholder="e.g. NHAI, Bihar BSRDC" onChange={(v) => set("majorClients", v)} />
+                <TagInput value={form.majorClients ?? []} max={20} suggestions={tx.clients} placeholder={tx.clientsPlaceholder} onChange={(v) => set("majorClients", v)} />
               </Field>
               <Field label="Certifications">
-                <ChipMulti options={CERTIFICATION_OPTIONS} value={form.certifications ?? []} onChange={(v) => set("certifications", v)} />
+                <ChipMulti options={shownOptions(tx.certifications, CERTIFICATION_OPTIONS, form.certifications)} value={form.certifications ?? []} onChange={(v) => set("certifications", v)} />
               </Field>
             </>
           )}
@@ -694,9 +712,9 @@ export function ConstructionWizard({ data, onDone, onCreated, mode = "setup" }: 
                 <Field label="Email" htmlFor="c-email">
                   <input id="c-email" type="email" className={inputCls} maxLength={160} value={form.email ?? ""} onChange={(e) => set("email", e.target.value)} />
                 </Field>
-                <Field label="GSTIN (optional)" htmlFor="c-gst" hint="Helps you get the Verified badge.">
+                {(tx.gst || form.gstin) && <Field label="GSTIN (optional)" htmlFor="c-gst" hint="Helps you get the Verified badge.">
                   <input id="c-gst" className={cn(inputCls, "uppercase")} maxLength={15} value={form.gstin ?? ""} onChange={(e) => set("gstin", e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))} />
-                </Field>
+                </Field>}
               </div>
               <label className="flex items-start gap-3">
                 <input type="checkbox" className="mt-1 h-4 w-4 accent-emerald-600" checked={!!form.showPhone} onChange={(e) => set("showPhone", e.target.checked)} />

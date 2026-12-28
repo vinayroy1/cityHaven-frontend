@@ -1,7 +1,7 @@
 import type { BuildingType, Certification, ConstructionService, EnquiryType, Floors, InfraSector, InHouse, LeadStatus, ProjectStatus, StartWhen, TurnoverBand } from "./types";
 import { cityDetailPath } from "@/lib/seo/countryPath";
 import { formatMoney, formatMoneyShort, moneyPrefix } from "@/lib/money";
-import { DEFAULT_COUNTRY, getCountry } from "@/config/countries";
+import { DEFAULT_COUNTRY, getCountry, isDefaultCountry } from "@/config/countries";
 
 /** Labels for option keys. Keys must match the backend construction.constants.ts. */
 export const SERVICE_OPTIONS: { value: ConstructionService; label: string; hint: string; icon: string }[] = [
@@ -186,3 +186,36 @@ export const formatRate = (n: number | null | undefined, countryCode?: string | 
 export const constructionProfilePath = (p: { slug: string; city: string; countryCode?: string | null }) =>
   cityDetailPath("/construction-companies", p.city, p.slug, p.countryCode);
 export const citySlug = (city: string) => city.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+/** What the construction form shows by country: Indian departments, GSTIN and brand names only in India. */
+export function constructionFormCopy(countryCode?: string | null) {
+  if (isDefaultCountry(countryCode))
+    return {
+      buildings: BUILDING_TYPE_OPTIONS,
+      certifications: CERTIFICATION_OPTIONS,
+      packages: PACKAGE_PRESETS,
+      registrationHint: "e.g. Bihar PWD — Class I, CPWD — Class II, MES — Class A.",
+      departmentPlaceholder: "Department, e.g. Bihar PWD",
+      clients: CLIENT_SUGGESTIONS,
+      clientsPlaceholder: "e.g. NHAI, Bihar BSRDC",
+      gst: true,
+    };
+  return {
+    buildings: BUILDING_TYPE_OPTIONS.filter((o) => o.value !== "BUILDER_FLOOR"),
+    certifications: CERTIFICATION_OPTIONS.filter((o) => o.value.startsWith("ISO_")),
+    packages: [
+      { name: "Basic", ratePerSqft: 0, includes: ["Standard cement & steel", "Block or brick walls", "Basic tiles & fittings"] },
+      { name: "Standard", ratePerSqft: 0, includes: ["Branded cement & steel", "Vitrified tiles", "Certified electrical & plumbing"] },
+      { name: "Premium", ratePerSqft: 0, includes: ["Premium cement & steel", "Large-format tiles / marble", "Premium sanitary & modular switches"] },
+    ],
+    registrationHint: "Your contractor licence or classification, with the authority that issued it.",
+    departmentPlaceholder: "Licensing authority",
+    clients: ["Municipality", "Ministry of Public Works", "Roads authority", "Airport authority", "Private developer"],
+    clientsPlaceholder: "e.g. City municipality",
+    gst: false,
+  };
+}
+
+/** The country's options, plus any already chosen (editing never hides a saved answer). */
+export const shownOptions = <T extends { value: string }>(offered: T[], all: T[], saved?: readonly string[] | null): T[] =>
+  offered.length === all.length ? all : all.filter((o) => offered.some((x) => x.value === o.value) || saved?.includes(o.value));

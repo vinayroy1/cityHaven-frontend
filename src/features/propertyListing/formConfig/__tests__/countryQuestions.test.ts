@@ -38,6 +38,21 @@ describe("country questions", () => {
     expect(countryHides(field("details.bathrooms"), "US")).toBe(false);
   });
 
+  it("Indian authorities (DDA, MCD, NDMC, RERA) are asked only in India", () => {
+    for (const p of PROFILE_LIST) expect([p.code, countryHides(field("amenities.approvedBy"), p.code)]).toEqual([p.code, p.code !== "IN"]);
+  });
+
+  it("Pooja / servant room, carpet area and PG wording are Indian only", () => {
+    for (const p of PROFILE_LIST) {
+      const shown = [
+        ...(localizeField(field("details.otherRooms"), p.code).options ?? []).map((o) => o.label),
+        localText("Carpet area", p.code),
+        localText("PG / Hostel / Lodge Accommodation Details", p.code),
+      ].join(" | ");
+      expect([p.code, /Pooja|Servant|Carpet|\bPG\b/.test(shown)]).toEqual([p.code, p.code === "IN"]);
+    }
+  });
+
   it("keeps a question that already has an answer, so editing never loses it", () => {
     expect(isFieldShown({ ...field("amenities.approvedBy"), visibleWhen: undefined }, v("US", { amenities: { approvedBy: { DDA: true } } }))).toBe(true);
     // Amenity groups share one list: only the group's own options count.

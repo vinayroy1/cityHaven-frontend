@@ -4,7 +4,7 @@ import { reportPhotoError, useListingFunnel } from "@/lib/listingFunnel";
 import { NumberInput } from "@/components/ui/number-input";
 import { stageUpload } from "@/lib/deferredUpload";
 import { IMAGE_ACCEPT, imagesOnly } from "@/lib/media/imageOnly";
-import React, { createContext, useContext, useMemo, useRef, useState } from "react";
+import React, { createContext, useContext, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { TimePicker } from "@/components/common/TimePicker";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -16,7 +16,7 @@ import { SearchableSelect } from "@/components/propertyListing/SearchableSelect"
 import { COUNTRY_LIST, getCountry } from "@/config/countries";
 import { useGetPresignedUploadUrlMutation } from "@/features/propertyListing/api";
 import { stayErrorMessage, useSaveStay } from "@/features/stays/api";
-import { BED_TYPES, BOOKING_PLATFORMS, FACILITIES, ROOM_FEATURES, STAY_TYPES, bookingUrlError, stayPath } from "@/features/stays/options";
+import { BED_TYPES, BOOKING_PLATFORMS, DHARAMSHALA_COUNTRIES, FACILITIES, LOCAL_FACILITIES, ROOM_FEATURES, STAY_TYPES, bookingUrlError, stayPath } from "@/features/stays/options";
 import type { Stay, StayInput, StayRoom } from "@/features/stays/types";
 import { getSelectedCountry } from "@/lib/country/countryStore";
 import { gateImageForUpload } from "@/lib/utils/imageCompression";
@@ -407,6 +407,8 @@ function RoomEditor({ room, index, cc, onChange, onRemove, onDuplicate }: { room
   );
 }
 
+const noopSubscribe = () => () => {};
+
 export function StayEditor({
   stay,
   onSaved,
@@ -441,6 +443,9 @@ export function StayEditor({
   }));
   const set = <K extends keyof StayInput>(k: K, val: StayInput[K]) => setV((x) => ({ ...x, [k]: val }));
   const country = getCountry(v.countryCode);
+  // The server renders India's words; the visitor's country applies once the page is live in the browser.
+  const live = useSyncExternalStore(noopSubscribe, () => true, () => false);
+  const dharamshala = !live || DHARAMSHALA_COUNTRIES.has(country.code);
 
   // Each problem names the field it belongs to, so a failed Publish can mark every one on the page.
   const issues = useMemo(() => {
@@ -518,13 +523,13 @@ export function StayEditor({
       </Link>
       <div className="rounded-3xl bg-gradient-to-br from-rose-600 to-amber-500 p-5 text-white">
         <p className="text-[13px] font-bold uppercase tracking-wider text-white/80">{stay ? "Edit stay" : "List a stay — free"}</p>
-        <h1 className="mt-1 text-2xl font-black">{v.name || "Your hotel, guest house or dharamshala"}</h1>
+        <h1 className="mt-1 text-2xl font-black">{v.name || (dharamshala ? "Your hotel, guest house or dharamshala" : "Your hotel or guest house")}</h1>
         <p className="mt-1 text-sm text-white/90">Add room types with nightly prices. Guests call, WhatsApp or book on your own links.</p>
       </div>
 
       <Card n={1} title="What kind of stay is it?">
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {STAY_TYPES.map((t) => (
+          {STAY_TYPES.filter((t) => t.value !== "DHARAMSHALA" || dharamshala || v.type === t.value).map((t) => (
             <button
               key={t.value}
               type="button"
@@ -543,12 +548,12 @@ export function StayEditor({
           <Missing id="name">
             <label className={`${label} block`}>
               {typeInfo.label} name<Req />
-              <input className={`${input} mt-1`} value={v.name} onChange={(e) => set("name", e.target.value)} placeholder={v.type === "DHARAMSHALA" ? "e.g. Shri Ram Dharamshala" : "e.g. Hotel Ganga View"} />
+              <input className={`${input} mt-1`} value={v.name} onChange={(e) => set("name", e.target.value)} placeholder={v.type === "DHARAMSHALA" ? "e.g. Shri Ram Dharamshala" : dharamshala ? "e.g. Hotel Ganga View" : "e.g. Harbour View Hotel"} />
             </label>
           </Missing>
           <label className={label}>
             One-line highlight
-            <input className={`${input} mt-1`} value={v.tagline ?? ""} onChange={(e) => set("tagline", e.target.value)} maxLength={140} placeholder="e.g. Near the ghat, river view" />
+            <input className={`${input} mt-1`} value={v.tagline ?? ""} onChange={(e) => set("tagline", e.target.value)} maxLength={140} placeholder={dharamshala ? "e.g. Near the ghat, river view" : "e.g. Near the beach, sea view"} />
           </label>
           {(v.type === "HOTEL" || v.type === "RESORT") && (
             <div>
@@ -648,7 +653,7 @@ export function StayEditor({
 
       <Card n={5} title="Facilities & house rules">
         <div className="flex flex-wrap gap-1.5">
-          {FACILITIES.map((f) => (
+          {FACILITIES.filter((f) => dharamshala || !LOCAL_FACILITIES.has(f.value) || v.facilities.includes(f.value)).map((f) => (
             <Toggle key={f.value} on={v.facilities.includes(f.value)} onChange={(on) => set("facilities", on ? [...v.facilities, f.value] : v.facilities.filter((x) => x !== f.value))}>
               {f.label}
             </Toggle>

@@ -1,6 +1,6 @@
 // GENERATED from awasio-backend/src/config/countryRegistry.ts. Do not edit by hand:
 // change the backend file, then run `npm run countries:sync` in awasio-backend.
-// registry-sha256: 3123eeefc53dd7085359ef69d675184565b9654845b9018b0dfdc6246780c23c
+// registry-sha256: 454cf88b978e7c42c01ec589ad32b0526f53a280f8c6e4b67e4c617f17d5b6bf
 
 /**
  * Country registry: the MASTER copy. Everything that differs by country (money, phone,
@@ -201,13 +201,26 @@ export const LISTING_PRESETS: Record<ListingPreset, Omit<ListingWording, "preset
       "label=Furnished / Serviced Flat": "Serviced Apartment",
       "label=PG / Hostel / Lodge": "Room / Shared housing",
       "label=Bedrooms (BHK)": "Bedrooms",
+      "PG / Hostel / Lodge Accommodation Details": "Room / Shared housing details",
+      // "Carpet area" is an Indian legal term; the saved field is the same.
+      "Carpet area": "Indoor area",
+      "Carpet + walls and balconies": "Indoor area + walls and balconies",
+      "label=Carpet area": "Indoor area",
+      "label=Room / Carpet area": "Room / indoor area",
+      "details.otherRooms=POOJA_ROOM": "Prayer room",
+      "label=Pooja Room": "Prayer room",
+      "label=Servant Room": "Maid's room",
+      "details.otherRooms=SERVANT_ROOM": "Maid's room",
       "e.g. Spacious 3 BHK Apartment in Green View Residency, Koramangala": "e.g. Spacious 3 Bed Apartment in Green View Residency, Downtown",
       "Expected price (e.g. 50,00,000)": "Expected price (e.g. 500,000)",
       "Monthly rent (e.g. 25,000)": "Monthly rent (e.g. 2,500)",
       "Rent per bed / month (e.g. 5,000)": "Rent per bed / month (e.g. 800)",
       "Monthly room rent (e.g. 4,000)": "Monthly room rent (e.g. 1,200)",
     },
-    hidden: ["context.propertySubTypeSlug=independent-builder-floor"],
+    hidden: [
+      "context.propertySubTypeSlug=independent-builder-floor",
+      "field=amenities.approvedBy", // DDA, MCD, NDMC, RERA: Indian authorities
+    ],
   },
 };
 

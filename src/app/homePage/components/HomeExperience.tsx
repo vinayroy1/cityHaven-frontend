@@ -61,6 +61,7 @@ import { HomeListOnAwasio } from "./HomeListOnAwasio";
 import { HomeServicesRow } from "./HomeServicesRow";
 import { PhotoDots } from "@/components/common/PhotoDots";
 import { DISPLAY_LOCALE } from "@/lib/locale";
+import { homeType, projectHasRera } from "@/app/new-projects/lib/projectWords";
 import { featureOn } from "@/config/featurePages";
 import type { CountryFeature } from "@/config/countries";
 
@@ -710,7 +711,7 @@ function FeaturedProjectCard({ project, priority = false }: { project: any; prio
         <div className="absolute left-2.5 top-2.5 z-10 flex items-center gap-1 pointer-events-none">
           <span className="inline-flex items-center gap-1 rounded-full border border-white/60 bg-white/95 px-2 py-0.5 text-[9px] font-black text-emerald-700 shadow-xs backdrop-blur-md">
             <ShieldCheck className="h-3 w-3 text-emerald-600" />
-            RERA
+            {projectHasRera(project.countryCode) ? "RERA" : "New project"}
           </span>
         </div>
 
@@ -770,7 +771,7 @@ function FeaturedProjectCard({ project, priority = false }: { project: any; prio
                 key={config.id}
                 className="shrink-0 rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300"
               >
-                {config.bhkType}
+                {homeType(config.bhkType, project.countryCode)}
               </span>
             ))}
           </div>

@@ -9,7 +9,7 @@ import { registerBackHandler } from "@/lib/navigation/backNavigation";
 import { ArrowLeft, ArrowRight, Camera, CheckCircle2, Compass, Flame, Loader2, Send, User, Users, X } from "lucide-react";
 import { IMAGE_ACCEPT, imagesOnly } from "@/lib/media/imageOnly";
 import { toast } from "sonner";
-import { CountryStateSelects, countryFromName } from "@/components/propertyListing/CountryStateSelects";
+import { CountryStateSelects, countryCodeToSave, countryFromName, savedCountryName } from "@/components/propertyListing/CountryStateSelects";
 import { PropertyListingCitySelector } from "@/components/propertyListing/PropertyListingCitySelector";
 import { PropertyListingLocalitySelector } from "@/components/propertyListing/PropertyListingLocalitySelector";
 import { ChipMulti, Field, PhotoUploader, useConstructionUpload, inputCls, primaryBtn, textareaCls, toInt } from "@/components/construction/ui";
@@ -67,7 +67,7 @@ function initialForm(d: MyPandit | undefined): PanditSave {
     gurukul: p?.gurukul ?? "",
     photo: p?.photo ?? "",
     about: p?.about ?? "",
-    ...({ country: (p as { country?: string } | null)?.country ?? "India" } as Record<string, unknown>),
+    ...({ country: savedCountryName(p) ?? "India" } as Record<string, unknown>),
     state: p?.state ?? "",
     city: p?.city ?? "",
     locality: p?.locality ?? "",
@@ -151,6 +151,7 @@ export function PanditWizard({ data, onDone, onCreated, mode = "setup" }: { data
     const services = f.services ?? [];
     return {
       ...f,
+      countryCode: countryCodeToSave(f),
       phone: f.phone ? cleanPhone(f.phone) : f.phone,
       whatsapp: f.whatsapp ? cleanPhone(f.whatsapp) : "",
       displayName: f.displayName?.trim() || undefined,

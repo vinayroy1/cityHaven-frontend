@@ -1,3 +1,4 @@
+import { advisorLicence } from "@/features/advisors/licence";
 import React from "react";
 import { advisorPhoto } from "@/features/advisors/avatar";
 import { OG_IMAGE_URL as OG_FALLBACK } from "@/constants/seo";
@@ -12,7 +13,7 @@ import { AgentProfileClient } from "./AgentProfileClient";
 export function profileMetadata(agent: Agent): Metadata {
 
   const title = `${agent.name} - Verified Real Estate Advisor in ${agent.city} | Awasio`;
-  const description = `${agent.name} (${agent.agency}) is ${agent.reraRegistered ? "a RERA registered" : "an Awasio"} property specialist in ${agent.area}, ${agent.city}. Over ${agent.experience} experience with ${agent.tours} completed walkthroughs. Specializing in ${agent.focus}.`;
+  const description = `${agent.name} (${agent.agency}) is ${agent.reraRegistered ? advisorLicence(agent.countryCode).adjective : "an Awasio"} property specialist in ${agent.area}, ${agent.city}. Over ${agent.experience} experience with ${agent.tours} completed walkthroughs. Specializing in ${agent.focus}.`;
 
   return {
     title: { absolute: title },
@@ -22,7 +23,7 @@ export function profileMetadata(agent: Agent): Metadata {
       `${agent.city} real estate agent`,
       `property advisor ${agent.area}`,
       `${agent.city} property walkthrough`,
-      ...(agent.reraRegistered && agent.reraId ? [`RERA agent ${agent.reraId}`] : []),
+      ...(agent.reraRegistered && agent.reraId ? [`${advisorLicence(agent.countryCode).keyword} ${agent.reraId}`] : []),
       agent.agency,
       "Awasio verified agent",
     ],
@@ -75,7 +76,7 @@ export async function AgentProfileView({ agent }: { agent: Agent }) {
     },
     knowsAbout: agent.services,
     // Only advisors who say they are RERA registered claim the credential.
-    ...(agent.reraRegistered ? { hasCredential: {
+    ...(agent.reraRegistered && advisorLicence(agent.countryCode).rera ? { hasCredential: {
       "@type": "EducationalOccupationalCredential",
       credentialCategory: "Government Real Estate License",
       recognizedBy: {

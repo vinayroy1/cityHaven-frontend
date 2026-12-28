@@ -1,5 +1,6 @@
 "use client";
 
+import { bedLabel } from "@/lib/countryWords";
 import { sizedImageUrl } from "@/app/homePage/lib/homeImage";
 import { useAutoAdvance } from "@/components/common/useAutoAdvance";
 import { cdnImageUrl } from "@/config/cdn";
@@ -369,7 +370,7 @@ export default function FlatmateDetailPage() {
                         {listing.roomType || "Private Room"}
                       </p>
                       <span className="text-[11px] text-slate-400 block truncate">
-                        {listing.furnishing || "Any Furnishing"} {listing.bhk ? `• ${listing.bhk} BHK` : ""}
+                        {listing.furnishing || "Any Furnishing"} {listing.bhk ? `• ${bedLabel(listing.bhk, listing.countryCode)}` : ""}
                       </span>
                     </div>
 
@@ -458,7 +459,7 @@ export default function FlatmateDetailPage() {
                       {listing.bhk && (
                         <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 space-y-0.5">
                           <span className="text-[10px] text-slate-400 uppercase font-bold">Preferred Flat Size</span>
-                          <p className="text-xs font-bold text-slate-900 dark:text-white">{listing.bhk} BHK</p>
+                          <p className="text-xs font-bold text-slate-900 dark:text-white">{bedLabel(listing.bhk, listing.countryCode)}</p>
                         </div>
                       )}
 
@@ -655,7 +656,7 @@ export default function FlatmateDetailPage() {
                       {listing.bhk && (
                         <div className="space-y-0.5">
                           <span className="text-[11px] text-slate-500 dark:text-slate-400">Flat Size</span>
-                          <p className="text-sm font-bold text-slate-900 dark:text-white">{listing.bhk} BHK</p>
+                          <p className="text-sm font-bold text-slate-900 dark:text-white">{bedLabel(listing.bhk, listing.countryCode)}</p>
                         </div>
                       )}
                       {listing.availableFrom && (

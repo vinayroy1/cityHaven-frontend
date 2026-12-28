@@ -33,6 +33,8 @@ export interface CreateAdvisorInput {
   experienceYears?: number;
   responseTimeText?: string;
   city: string;
+  /** ISO country of the city; the API takes India when it is left out. */
+  countryCode?: string;
   primaryArea: string;
   avatar?: string;
   coverImage?: string;

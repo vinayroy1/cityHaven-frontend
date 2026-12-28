@@ -12,9 +12,10 @@ import { BadgeCheck, FileUp, Loader2, X } from "lucide-react";
 import { API_ENDPOINTS } from "@/constants/api-endpoints";
 import { apiClient } from "@/lib/services/api/client";
 import { getStoredUserContact } from "@/lib/auth/storedUser";
+import { projectHasRera } from "../lib/projectWords";
 import { gateImageForUpload } from "@/lib/utils/imageCompression";
 
-type Props = { projectId: number | string; projectName: string; developerName: string };
+type Props = { projectId: number | string; projectName: string; developerName: string; countryCode?: string | null };
 
 const MAX_BYTES = 10 * 1024 * 1024;
 const TYPES = ["application/pdf", "image/jpeg", "image/png", "image/webp"];
@@ -24,9 +25,10 @@ const errMessage = (e: unknown, fallback: string): string => {
   return typeof message === "string" && message ? message : fallback;
 };
 
-export default function ClaimProjectCard({ projectId, projectName, developerName }: Props) {
+export default function ClaimProjectCard({ projectId, projectName, developerName, countryCode }: Props) {
   const router = useRouter();
   const pathname = usePathname();
+  const proof = projectHasRera(countryCode) ? "RERA registration certificate" : "Project registration or permit";
   const [open, setOpen] = useState(false);
   const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -56,7 +58,7 @@ export default function ClaimProjectCard({ projectId, projectName, developerName
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!file) return toast.error("Upload your RERA certificate or another proof");
+    if (!file) return toast.error(projectHasRera(countryCode) ? "Upload your RERA certificate or another proof" : "Upload your project registration or another proof");
     if (!TYPES.includes(file.type)) return toast.error("Upload a PDF, JPG, PNG or WebP file");
     if (file.size > MAX_BYTES) return toast.error("File is too large (max 10 MB)");
     setBusy(true);
@@ -149,7 +151,7 @@ export default function ClaimProjectCard({ projectId, projectName, developerName
                   <FileUp className="h-5 w-5 shrink-0 text-rose-600" />
                   <span className="min-w-0 flex-1">
                     <span className="block font-bold">{file ? file.name : "Upload proof"}</span>
-                    <span className="text-slate-400">RERA registration certificate, company letterhead or authorisation letter (PDF or image, max 10 MB)</span>
+                    <span className="text-slate-400">{proof}, company letterhead or authorisation letter (PDF or image, max 10 MB)</span>
                   </span>
                   <input type="file" accept="application/pdf,image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
                 </label>

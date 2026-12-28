@@ -3,7 +3,7 @@
 import { FilterSelect } from "@/components/common/FilterSelect";
 import React from "react";
 import { getCountry } from "@/config/countries";
-import { useCountryCode } from "@/lib/country/useCountry";
+import { homeType, projectHasRera } from "../lib/projectWords";
 import { formatMoneyShort } from "@/lib/money";
 import { createPortal } from "react-dom";
 import { X, SlidersHorizontal, Check, RotateCcw, Loader2 } from "lucide-react";
@@ -25,7 +25,7 @@ export const STATUS_OPTIONS = [
 ];
 
 export const BHK_OPTIONS = ["All", "1 BHK", "2 BHK", "3 BHK", "4 BHK", "5+ BHK", "Plot"];
-const bhkLabel = (value: string) => (value === "Plot" ? "Plots" : value);
+const bhkLabel = (value: string, countryCode: string) => (value === "Plot" ? "Plots" : homeType(value, countryCode));
 
 type BudgetPreset = { label: string; value: number | undefined };
 
@@ -44,8 +44,7 @@ function budgetPresets(countryCode: string): { min: BudgetPreset[]; max: BudgetP
   };
 }
 
-function useBudgetPresets() {
-  const countryCode = useCountryCode();
+function useBudgetPresets(countryCode: string) {
   return React.useMemo(() => budgetPresets(countryCode), [countryCode]);
 }
 
@@ -55,18 +54,23 @@ interface ProjectFilterSheetProps {
   state: ProjectFilterState;
   onApply: (next: ProjectFilterState) => void;
   totalResultsCount?: number;
+  /** Country of the projects shown: its currency, bedroom word and registration rules. */
+  countryCode: string;
 }
 
 export function ProjectFilterRail({
   state,
   onChange,
   onReset,
+  countryCode,
 }: {
   state: ProjectFilterState;
   onChange: (next: ProjectFilterState) => void;
   onReset: () => void;
+  /** Country of the projects shown (see ProjectFilterSheet). */
+  countryCode: string;
 }) {
-  const budget = useBudgetPresets();
+  const budget = useBudgetPresets(countryCode);
   const activeCount = Number(state.status !== "ALL") + Number(state.bhk !== "All") + Number(state.budgetMin !== undefined || state.budgetMax !== undefined) + Number(state.verifiedOnly) + Number(state.sortBy !== "featured");
 
   return (
@@ -77,7 +81,7 @@ export function ProjectFilterRail({
       </div>
       <div className="space-y-5 overflow-y-auto p-5">
         <FilterChoice label="Project Status" options={STATUS_OPTIONS} value={state.status} onChange={(status) => onChange({ ...state, status })} />
-        <FilterChoice label="Home or plot" options={BHK_OPTIONS.map((value) => ({ label: bhkLabel(value), value }))} value={state.bhk} onChange={(bhk) => onChange({ ...state, bhk })} compact />
+        <FilterChoice label="Home or plot" options={BHK_OPTIONS.map((value) => ({ label: bhkLabel(value, countryCode), value }))} value={state.bhk} onChange={(bhk) => onChange({ ...state, bhk })} compact />
         <div>
           <FilterLabel>Budget Range</FilterLabel>
           <div className="grid grid-cols-2 gap-2">
@@ -86,10 +90,12 @@ export function ProjectFilterRail({
           </div>
         </div>
         <FilterChoice label="Sort By" options={[{ label: "Featured", value: "featured" }, { label: "Price: Low to High", value: "price_asc" }, { label: "Price: High to Low", value: "price_desc" }]} value={state.sortBy} onChange={(sortBy) => onChange({ ...state, sortBy: sortBy as ProjectFilterState["sortBy"] })} />
+        {projectHasRera(countryCode) && (
         <label className="flex cursor-pointer items-start justify-between gap-3 rounded-xl bg-slate-50 p-3 dark:bg-slate-800/70">
           <span><span className="block text-xs font-bold">RERA approved only</span><span className="mt-0.5 block text-[10px] leading-4 text-slate-500">Show projects with valid registration</span></span>
           <input type="checkbox" checked={state.verifiedOnly} onChange={(event) => onChange({ ...state, verifiedOnly: event.target.checked })} className="mt-0.5 h-4 w-4 accent-rose-600" />
         </label>
+        )}
       </div>
     </aside>
   );
@@ -113,8 +119,9 @@ export function ProjectFilterSheet({
   state,
   onApply,
   totalResultsCount,
+  countryCode,
 }: ProjectFilterSheetProps) {
-  const budget = useBudgetPresets();
+  const budget = useBudgetPresets(countryCode);
   const [draft, setDraft] = React.useState<ProjectFilterState>(state);
   const [mounted, setMounted] = React.useState(false);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
@@ -271,7 +278,7 @@ export function ProjectFilterSheet({
                         : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-800 dark:text-slate-300"
                     }`}
                   >
-                    {bhkLabel(bhk)}
+                    {bhkLabel(bhk, countryCode)}
                   </button>
                 );
               })}
@@ -334,6 +341,7 @@ export function ProjectFilterSheet({
           </div>
 
           {/* 5. Verified / RERA Only Toggle */}
+          {projectHasRera(countryCode) && (
           <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
             <label className="flex items-center justify-between cursor-pointer py-1">
               <div>
@@ -352,6 +360,7 @@ export function ProjectFilterSheet({
               />
             </label>
           </div>
+          )}
         </div>
 
         {/* Footer Actions */}

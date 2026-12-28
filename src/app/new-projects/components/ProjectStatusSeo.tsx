@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ProjectListing } from "@/types/project.types";
+import { projectHasRera } from "../lib/projectWords";
 import { PROJECT_STATUS_LABEL, PROJECT_STATUS_SLUGS, projectStatusPath, type ProjectStatusValue } from "../lib/projectUrls";
 
 type Faq = { q: string; a: string };
@@ -38,6 +39,42 @@ function copy(status: ProjectStatusValue, place: string, count: number, builders
   }
 }
 
+/** Countries without RERA: no RERA, GST, stamp duty or "carpet area" claims. */
+function copyAbroad(status: ProjectStatusValue, place: string, count: number, builders: string[]): { intro: string; faqs: Faq[] } {
+  const n = count > 0 ? `${count}` : "No";
+  const by = builders.length ? ` Developers listed here include ${builders.join(", ")}.` : "";
+  const checks = "Check the project's registration or permit with the local property authority, the developer's past delivery record, the approved plans, the payment plan and the handover date written in the sale agreement.";
+  switch (status) {
+    case "NEW_LAUNCH":
+      return {
+        intro: `${n} new launch and upcoming residential projects in ${place} are listed on Awasio.${by} New launches often have the widest choice of units, but handover can be several years away, so check the project's registration and the developer's delivery record before booking.`,
+        faqs: [
+          { q: `What are new launch projects in ${place}?`, a: `Projects that developers have recently launched or are about to launch. Bookings open early and construction is at an early stage.` },
+          { q: `Are new launch projects cheaper than ready homes in ${place}?`, a: `They can be, but you wait longer for handover and carry the risk of delays. Compare the price per sq.ft and the expected handover date on each project page.` },
+          { q: `What should I check before booking a new launch project?`, a: checks },
+        ],
+      };
+    case "UNDER_CONSTRUCTION":
+      return {
+        intro: `${n} under construction residential projects in ${place} are listed on Awasio.${by} Under construction homes often let you pay in stages, but handover depends on the developer finishing on time, so compare handover dates and payment plans.`,
+        faqs: [
+          { q: `What should I check before buying an under construction home in ${place}?`, a: checks },
+          { q: `How do I check the handover date of an under construction project?`, a: `Each project page shows the expected date. Confirm it with the developer and against the date written in your sale agreement.` },
+          { q: `Which taxes and fees do I pay on an under construction home in ${place}?`, a: `Taxes and registration fees depend on local rules and on the type of buyer. Ask the developer for a full list of costs and confirm it with a local property lawyer before you sign.` },
+        ],
+      };
+    default:
+      return {
+        intro: `${n} ready to move residential projects in ${place} are listed on Awasio.${by} Ready homes let you move in or rent out straight away, with no construction risk, though prices are often higher than under construction homes.`,
+        faqs: [
+          { q: `What does ready to move mean?`, a: `Construction is complete and the home can be handed over now. Ask for the completion or occupancy certificate before you pay.` },
+          { q: `Which extra costs apply to ready homes in ${place}?`, a: `Taxes, transfer and registration fees depend on local rules. Ask the seller for a full list of costs and confirm it with a local property lawyer before you sign.` },
+          { q: `Ready to move or under construction: which is better?`, a: `Ready to move suits buyers who need the home now or want rental income immediately. Under construction suits buyers who can wait and want staged payments.` },
+        ],
+      };
+  }
+}
+
 /**
  * Server-rendered text for a status page (/new-projects/patna/ready-to-move): a short intro, links to the
  * sibling status pages and an FAQ (with FAQPage JSON-LD), so each status page has its own content.
@@ -59,7 +96,7 @@ export function ProjectStatusSeo({
 }) {
   const place = [localities[0], city].filter(Boolean).join(", ");
   const builders = [...new Set(projects.map((p) => p.developerName).filter((d): d is string => !!d))].slice(0, 4);
-  const { intro, faqs } = copy(status, place, total, builders);
+  const { intro, faqs } = (projectHasRera(countryCode) ? copy : copyAbroad)(status, place, total, builders);
   const faqJsonLd = {
     "@context": "https://schema.org",
     "@type": "FAQPage",

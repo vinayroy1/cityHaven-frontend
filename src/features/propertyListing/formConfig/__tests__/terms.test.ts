@@ -4,6 +4,8 @@ import { propertySubTypes } from "@/app/propertySearch/data";
 import { BHK_OPTIONS, FLATMATE_BHK_OPTIONS, filterSectionsFor } from "@/components/search/searchConfig";
 import { amenityOptions } from "@/features/propertyListing/constants";
 import { bedLabel, displayWord } from "@/lib/countryWords";
+import { TYPE_INFO as areaTypes } from "@/components/propertyListing/AreaPicker";
+import { otherRoomsOptions } from "../options";
 import { listingSteps } from "../steps";
 import { localizeField, localText, localTypeName, term } from "../terms";
 import { deriveConfiguration, suggestTitle } from "../derive";
@@ -27,6 +29,8 @@ function allFields(): FieldConfig[] {
 const fields = allFields();
 const formTexts = new Set([
   ...fields.flatMap((f) => [f.label, f.placeholder, f.helpText].filter(Boolean) as string[]),
+  // The area picker's choices and their explanations.
+  ...Object.values(areaTypes).flatMap((a) => [a.name, a.tip]),
   // Section titles and descriptions are reworded too.
   ...listingSteps.flatMap((st) => st.sections ?? []).flatMap((sec) => [sec.title, sec.description].filter(Boolean) as string[]),
 ]);
@@ -49,7 +53,8 @@ const shownLabels = new Set<string>([
   // Property page row labels (app/properties/[id]/page.tsx)
   // Search page headings (app/propertySearch/SearchPageClient.tsx)
   "Flats, Houses & Builder Floors for Sale", "Flats & Houses for Rent", "PG & Co-Living Spaces", "Flatmates & Shared Homes", "Plots & Land",
-  "Maintenance", "Maintenance period", "Lift", "Possession by", "Built-up area", "Plot area", "Brokerage",
+  "Maintenance", "Maintenance period", "Lift", "Possession by", "Built-up area", "Plot area", "Brokerage", "Carpet area", "Room / Carpet area",
+  ...otherRoomsOptions.map((o) => o.label),
 ]);
 
 const sample = (countryCode: string, patch: Partial<PropertyListingFormValues["details"]> = {}, slug = "apartment") =>

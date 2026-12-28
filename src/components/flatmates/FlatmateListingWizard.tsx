@@ -59,6 +59,7 @@ import type { FlatmateListingMode, FlatmateListingInput } from "@/types/flatmate
 import { useLocalityLandmarks } from "@/components/nearby/NearbyLandmarksCompact";
 import { registerBackHandler } from "@/lib/navigation/backNavigation";
 import { COUNTRY_LIST, getCountry, type CountryCode, isDefaultCountry, getCountryProfile } from "@/config/countries";
+import { bedLabel } from "@/lib/countryWords";
 import { getSelectedCountry } from "@/lib/country/countryStore";
 import { SearchableSelect } from "@/components/propertyListing/SearchableSelect";
 import { gateImageForUpload } from "@/lib/utils/imageCompression";
@@ -426,7 +427,7 @@ export function FlatmateListingWizard({
     if (title.trim()) return title.trim();
     const loc = preferredLocalities[0] || locality || cityName;
     if (mode === "HAVE_ROOM") {
-      return `${roomType} in ${bhk} BHK at ${loc} for rent`;
+      return `${roomType} in ${bedLabel(bhk, country.code)} at ${loc} for rent`;
     }
     return `Looking for ${roomType || "Room"} near ${loc} (Budget: ${sym}${budgetMax || "20k"})`;
   };
@@ -886,7 +887,7 @@ export function FlatmateListingWizard({
           {mode === "HAVE_ROOM" && (
             <div className="space-y-2">
               <p className={fl}>Flat size</p>
-              <Segmented options={BHK_OPTIONS} value={bhk} onChange={setBhk} render={(v) => `${v} BHK`} cols="grid-cols-5" />
+              <Segmented options={BHK_OPTIONS} value={bhk} onChange={setBhk} render={(v) => bedLabel(v, country.code)} cols="grid-cols-5" />
             </div>
           )}
 
@@ -1141,7 +1142,7 @@ export function FlatmateListingWizard({
                   onChange={(e) => setTitle(e.target.value)}
                   rows={2}
                   className="rounded-2xl font-medium text-sm resize-y min-h-[58px] leading-relaxed border-slate-200 dark:border-slate-700 focus-visible:ring-rose-500"
-                  placeholder="e.g. Spacious Private Room with Balcony in 3 BHK Gated Society"
+                  placeholder={isDefaultCountry(country.code) ? "e.g. Spacious Private Room with Balcony in 3 BHK Gated Society" : "e.g. Spacious Private Room with Balcony in a 3 Bed Apartment"}
                 />
               </div>
 

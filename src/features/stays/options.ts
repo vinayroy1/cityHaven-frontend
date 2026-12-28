@@ -1,3 +1,4 @@
+import { DEFAULT_COUNTRY } from "@/config/countries";
 import { flatDetailPath } from "@/lib/seo/countryPath";
 import { BedDouble, Building2, Castle, Home, Hotel, Landmark, Tent, Users } from "lucide-react";
 import type { StayType } from "./types";
@@ -12,6 +13,10 @@ export const STAY_TYPES: Array<{ value: StayType; label: string; plural: string;
   { value: "RESORT", label: "Resort", plural: "Resorts", blurb: "Leisure stays with amenities", icon: Castle },
   { value: "SERVICE_APARTMENT", label: "Service Apartment", plural: "Service Apartments", blurb: "Furnished flats by the night", icon: Tent },
 ];
+
+/** Pilgrim stays (dharamshala) and their facilities exist in India and Nepal; other countries aren't asked. */
+export const DHARAMSHALA_COUNTRIES: ReadonlySet<string> = new Set([DEFAULT_COUNTRY, "NP"]);
+export const LOCAL_FACILITIES: ReadonlySet<string> = new Set(["BHOJANALAYA", "TEMPLE_NEARBY"]);
 
 export const stayTypeLabel = (t?: string | null) => STAY_TYPES.find((x) => x.value === t)?.label ?? "Stay";
 

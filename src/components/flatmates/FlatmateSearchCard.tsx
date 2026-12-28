@@ -1,5 +1,6 @@
 "use client";
 
+import { bedLabel } from "@/lib/countryWords";
 import { sizedImageUrl } from "@/app/homePage/lib/homeImage";
 import React from "react";
 import { useRouter } from "next/navigation";
@@ -207,7 +208,7 @@ export function FlatmateSearchCard({
     text: string;
   }> = [];
   if (isRoom && listing.bhk)
-    facts.push({ icon: Home, text: `${listing.bhk} BHK` });
+    facts.push({ icon: Home, text: bedLabel(listing.bhk, listing.countryCode) });
   if (listing.roomType) facts.push({ icon: BedDouble, text: listing.roomType });
   if (listing.furnishing) facts.push({ icon: Sofa, text: listing.furnishing });
   if (!isRoom && profile?.occupation) facts.push({ text: profile.occupation });

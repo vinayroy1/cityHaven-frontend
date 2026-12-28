@@ -182,8 +182,8 @@ const normalizeR2Url = (url?: string | null): string => {
 
 /** Type names in the listing country's words ("Warehouse" for "Godown" outside India); India unchanged. */
 /** Detail rows in the listing country's words ("Maintenance" -> "HOA fee" in the US); India reads as written. */
-function inLocalLabels<G extends { title: string; items: Array<{ label: string }> }>(groups: G[], cc?: string | null): G[] {
-  return groups.map((g) => ({ ...g, title: displayWord(g.title, cc), items: g.items.map((i) => ({ ...i, label: displayWord(i.label, cc) })) }));
+function inLocalLabels<G extends { title: string; items: Array<{ label: string; value?: string | number | boolean | null }> }>(groups: G[], cc?: string | null): G[] {
+  return groups.map((g) => ({ ...g, title: displayWord(g.title, cc), items: g.items.map((i) => ({ ...i, label: displayWord(i.label, cc), ...(i.label === "Additional rooms" && typeof i.value === "string" ? { value: i.value.split(", ").map((v) => displayWord(v, cc)).join(", ") } : {}) })) }));
 }
 
 function inLocalWords(p: PropertyDetails): PropertyDetails {
@@ -270,7 +270,7 @@ const areaLocale = (property: PropertyDetails) => getCountry(property.countryCod
 
 function getArea(property: PropertyDetails) {
   const loc = areaLocale(property);
-  if (property.carpetArea) return { label: "Carpet area", value: `${property.carpetArea.toLocaleString(loc)} ${formatEnum(property.carpetAreaUnit ?? property.areaUnit) || "sqft"}` };
+  if (property.carpetArea) return { label: displayWord("Carpet area", property.countryCode), value: `${property.carpetArea.toLocaleString(loc)} ${formatEnum(property.carpetAreaUnit ?? property.areaUnit) || "sqft"}` };
   if (property.builtUpArea) return { label: "Built-up area", value: `${property.builtUpArea.toLocaleString(loc)} ${formatEnum(property.builtUpAreaUnit ?? property.areaUnit) || "sqft"}` };
   if (property.plotArea) return { label: "Plot area", value: `${property.plotArea.toLocaleString(loc)} ${formatEnum(property.plotAreaUnit ?? property.areaUnit) || "sqft"}` };
   return { label: "Area", value: "Ask owner" };

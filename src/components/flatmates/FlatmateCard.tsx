@@ -1,4 +1,5 @@
 "use client";
+import { bedLabel } from "@/lib/countryWords";
 import { sizedImageUrl } from "@/app/homePage/lib/homeImage";
 import { DISPLAY_LOCALE } from "@/lib/locale";
 import { cdnImageUrl } from "@/config/cdn";
@@ -91,7 +92,7 @@ export function FlatmateCard({
       case "HAVE_ROOM":
         return {
           label: listing.bhk
-            ? `${listing.bhk} BHK • Room Available`
+            ? `${bedLabel(listing.bhk, listing.countryCode)} • Room Available`
             : "Room Available",
           icon: Home,
           className:
@@ -673,7 +674,7 @@ export function FlatmateCard({
               )}
               {listing.bhk && (
                 <span className="shrink-0 rounded-md bg-slate-100 px-1.5 py-0.5 font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
-                  {listing.bhk} BHK preferred
+                  {bedLabel(listing.bhk, listing.countryCode)} preferred
                 </span>
               )}
               {listing.roomType && (

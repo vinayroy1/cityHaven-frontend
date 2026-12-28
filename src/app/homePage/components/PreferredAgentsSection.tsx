@@ -1,4 +1,5 @@
 "use client";
+import { advisorLicence } from "@/features/advisors/licence";
 import { advisorPhoto } from "@/features/advisors/avatar";
 import { agentPath } from "@/features/advisors/paths";
 /* eslint-disable @typescript-eslint/no-explicit-any -- moved verbatim from HomeExperience */
@@ -156,7 +157,7 @@ export default function PreferredAgentsSection({
                     {agent.reraRegistered && (
                       <span className="flex items-center gap-1 whitespace-nowrap text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
                         <ShieldCheck className="h-3.5 w-3.5" />
-                        RERA registered
+                        {advisorLicence(agent.countryCode).tag}
                       </span>
                     )}
                   </div>

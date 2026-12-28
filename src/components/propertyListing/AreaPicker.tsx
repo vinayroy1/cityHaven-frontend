@@ -5,6 +5,7 @@ import { Check } from "lucide-react";
 import { get, useFormContext } from "react-hook-form";
 import { cn } from "@/components/ui/utils";
 import type { FieldConfig, FormValues } from "@/features/propertyListing/formConfig/types";
+import { localText } from "@/features/propertyListing/formConfig/terms";
 import { FieldRenderer } from "./fields/FieldRenderer";
 
 /**
@@ -13,7 +14,7 @@ import { FieldRenderer } from "./fields/FieldRenderer";
  */
 export const AREA_TYPE_IDS = ["details.carpetArea", "details.builtUpArea", "details.superBuiltUpArea"];
 
-const TYPE_INFO: Record<string, { name: string; tip: string }> = {
+export const TYPE_INFO: Record<string, { name: string; tip: string }> = {
   "details.carpetArea": { name: "Carpet area", tip: "Usable floor inside the walls" },
   "details.builtUpArea": { name: "Built-up area", tip: "Carpet + walls and balconies" },
   "details.superBuiltUpArea": { name: "Super built-up area", tip: "Built-up + share of lobby, lift, stairs" },
@@ -32,6 +33,7 @@ export function AreaPicker({
   required: boolean;
 }) {
   const form = useFormContext();
+  const countryCode = get(values, "location.countryCode") as string | undefined;
   const filledIds = fields.filter((f) => filled(get(values, f.id))).map((f) => f.id);
   const [active, setActive] = useState<string>(filledIds[0] ?? fields[0].id);
   // A listing saved with two or three areas opens with all of them showing.
@@ -127,9 +129,9 @@ export function AreaPicker({
                   </span>
                   <span className="min-w-0">
                     <span className={cn("block text-sm font-semibold", on ? "text-emerald-800 dark:text-emerald-300" : "text-slate-800 dark:text-slate-200")}>
-                      {TYPE_INFO[f.id]?.name ?? f.label}
+                      {localText(TYPE_INFO[f.id]?.name ?? f.label, countryCode)}
                     </span>
-                    <span className="block text-[13px] text-slate-500 dark:text-slate-400">{TYPE_INFO[f.id]?.tip}</span>
+                    <span className="block text-[13px] text-slate-500 dark:text-slate-400">{localText(TYPE_INFO[f.id]?.tip, countryCode)}</span>
                   </span>
                 </button>
               );
