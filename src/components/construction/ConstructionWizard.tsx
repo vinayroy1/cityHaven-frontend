@@ -440,6 +440,7 @@ export function ConstructionWizard({ data, onDone, onCreated, mode = "setup" }: 
               <Field label="Locality / area" htmlFor="c-loc">
                   {form.city ? (
                     <PropertyListingLocalitySelector
+                      forListing
                       countryCode={countryFromName((form as { country?: string }).country).code}
                       key={form.city}
                       value={form.locality ?? ""}

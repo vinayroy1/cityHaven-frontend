@@ -169,6 +169,8 @@ export const API_ENDPOINTS = {
   locations: {
     cities: `${BASE}/cities`,
     localities: (cityId: number | string) => `${BASE}/cities/${cityId}/localities`,
+    /** A locality typed by hand on a listing form, for staff to add. */
+    localityRequests: `${BASE}/locality-requests`,
   },
   admin: {
     base: `${BASE}/admin`,
@@ -188,6 +190,10 @@ export const API_ENDPOINTS = {
     projectContacts: {
       list: (qs: string) => `${BASE}/admin/project-contacts?${qs}`,
       save: (id: number) => `${BASE}/admin/project-contacts/${id}`,
+    },
+    localityRequests: {
+      list: `${BASE}/admin/locality-requests`,
+      review: (id: number) => `${BASE}/admin/locality-requests/${id}/review`,
     },
     projectClaims: {
       list: (status: string) => `${BASE}/admin/project-claims?status=${encodeURIComponent(status)}`,

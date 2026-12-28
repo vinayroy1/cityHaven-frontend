@@ -55,6 +55,37 @@ export type AssistedSessionResponse = {
   owner: { id: number; name: string | null; email: string | null; mobileNumber: string; isNew: boolean };
 };
 
+/** A locality someone typed by hand on a listing form, waiting to be added to the list. */
+export type AdminLocalityRequest = {
+  id: number;
+  name: string;
+  cityName: string;
+  stateName: string | null;
+  countryCode: string;
+  status: "PENDING" | "APPROVED" | "REJECTED";
+  timesAsked: number;
+  lastPath: string | null;
+  userId: number | null;
+  reviewNotes: string | null;
+  reviewedAt: string | null;
+  createdAt: string;
+  lastAskedAt: string;
+  locality: { id: number; name: string } | null;
+  /** Our cities with that name, likeliest first (names repeat across states). */
+  cities: { id: number; name: string; state: string | null; localities: number }[];
+  /** Localities we already have in that city that look alike. */
+  similar: string[];
+};
+export type LocalityRequestReview = {
+  decision: "APPROVE" | "REJECT";
+  name?: string;
+  cityId?: number;
+  pincode?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  notes?: string | null;
+};
+
 export type AdminProjectClaim = {
   id: number;
   status: "PENDING" | "APPROVED" | "REJECTED";
@@ -131,6 +162,17 @@ export const adminApi = {
   /** WhatsApp the project's sales number a "claim your project" link. */
   async sendProjectClaimInvite(id: number) {
     return apiClient.post<{ success: boolean; message: string }>(API_ENDPOINTS.admin.projectClaimInvite(id), {});
+  },
+  async listLocalityRequests(params: { status: string; q?: string; page?: number }) {
+    const query = new URLSearchParams({ status: params.status, page: String(params.page ?? 1), ...(params.q ? { q: params.q } : {}) });
+    return unwrap(
+      await apiClient.get<{ items: AdminLocalityRequest[]; total: number; page: number; pageSize: number; counts: Record<string, number> }>(
+        `${API_ENDPOINTS.admin.localityRequests.list}?${query}`,
+      ),
+    );
+  },
+  async reviewLocalityRequest(id: number, body: LocalityRequestReview) {
+    return unwrap(await apiClient.post<{ id: number; status: string; localityId?: number; existed?: boolean }>(API_ENDPOINTS.admin.localityRequests.review(id), body));
   },
   async listProjectClaims(status: string) {
     return unwrap(await apiClient.get<{ items: AdminProjectClaim[]; counts: Record<string, number> }>(API_ENDPOINTS.admin.projectClaims.list(status)));

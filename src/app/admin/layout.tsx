@@ -46,6 +46,7 @@ import {
   BedDouble,
   Hotel,
   MapPinned,
+  MapPinPlus,
   MapPin,
   IdCard,
   Wallet,
@@ -83,6 +84,7 @@ const NAV_ITEMS = [
   { label: "New Projects", href: "/admin/projects", icon: Building2, allowedRoles: STAFF_ALL },
   { label: "Cities", href: "/admin/cities", icon: MapPinned, allowedRoles: STAFF_ALL },
   { label: "Localities", href: "/admin/localities", icon: MapPin, allowedRoles: STAFF_ALL },
+  { label: "Locality Requests", href: "/admin/locality-requests", icon: MapPinPlus, badgeKey: "localityRequests", allowedRoles: STAFF_ALL },
   { label: "Advisors", href: "/admin/advisors", icon: UserRoundSearch, allowedRoles: STAFF_ALL },
   {
     label: "Property Listings",
@@ -268,7 +270,7 @@ const NAV_GROUPS: { title: string; hrefs: string[] }[] = [
   { title: "Customers", hrefs: ["/admin/users", "/admin/signups", "/admin/owner-leads", "/admin/listing-funnel", "/admin/notifications", "/admin/leads", "/admin/disputes"] },
   { title: "Listings & catalogue", hrefs: ["/admin/property-listings", "/admin/flatmates", "/admin/stays", "/admin/projects", "/admin/listings/create", "/admin/project-contacts", "/admin/lead-finder"] },
   { title: "Businesses", hrefs: ["/admin/advisors", "/admin/interiors", "/admin/construction", "/admin/architects", "/admin/pandits"] },
-  { title: "Locations", hrefs: ["/admin/cities", "/admin/localities"] },
+  { title: "Locations", hrefs: ["/admin/cities", "/admin/localities", "/admin/locality-requests"] },
   { title: "Finance", hrefs: ["/admin/payments", "/admin/billing"] },
   { title: "Trust & safety", hrefs: ["/admin/reports", "/admin/reviews", "/admin/fraud", "/admin/audit"] },
   { title: "Content", hrefs: ["/admin/blog"] },
@@ -391,6 +393,7 @@ function AdminLayoutInner({ children }: { children: React.ReactNode }) {
     if (badgeKey === "refunds") return pendingRefundsCount;
     if (badgeKey === "disputes") return activeDisputesCount;
     if (badgeKey === "fraud") return activeFraudCount;
+    if (badgeKey === "localityRequests") return badgeCounts?.localityRequests ?? 0;
     return 0;
   };
 

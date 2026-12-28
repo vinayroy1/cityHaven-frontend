@@ -326,6 +326,7 @@ export interface AdminBadgeCounts {
   pendingRefunds: number;
   activeDisputes: number;
   activeFraud: number;
+  localityRequests?: number;
 }
 
 /** Admin dashboard (GET /admin/dashboard): server-side totals plus short previews. */
@@ -342,6 +343,7 @@ export interface AdminDashboard {
   revenueByCurrency?: { currency: string; amount: number; count: number }[];
   ordersCount: number;
   activeFraud: number;
+  localityRequests?: number;
   activeAskingValue: number;
   activeAskingValueByCurrency?: { currency: string; amount: number; count: number }[];
   avgQcHours: number | null;

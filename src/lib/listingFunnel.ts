@@ -137,6 +137,21 @@ export const reportLoginWall = () => topForm()?.send("login_wall");
 /** A photo couldn't be read or uploaded. */
 export const reportPhotoError = (message: string) => sendFailure(topForm(), "photo_error", message);
 
+/**
+ * Someone got stuck in one box of the open form without an error message being shown (e.g. choosing a locality).
+ * Stored as a blocker of the current step; `tag` also marks the visit's Clarity recording, so it can be found there.
+ */
+export function reportFieldProblem(tag: string, message: string, data: Record<string, unknown> = {}, now = false) {
+  try {
+    const form = topForm();
+    if (!form) return;
+    form.send("step_error", { message, ...data }, now);
+    (window as unknown as { clarity?: (...args: unknown[]) => void }).clarity?.("event", tag);
+  } catch {
+    // tracking never gets in the way of the form
+  }
+}
+
 let photoCount = 0;
 /** Photos added to the open form; several picked together are one event. */
 export function reportPhotoAdded() {

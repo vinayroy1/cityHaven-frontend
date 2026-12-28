@@ -597,6 +597,7 @@ export function StayEditor({
             <p className={label}>Area / locality</p>
             <div className="mt-1">
               <PropertyListingLocalitySelector
+                forListing
                 value={v.locality ?? ""}
                 cityName={v.cityName}
                 countryCode={v.countryCode}

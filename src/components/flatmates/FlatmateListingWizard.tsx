@@ -738,6 +738,7 @@ export function FlatmateListingWizard({
                 Preferred Localities / Areas <span className="text-rose-500">*</span>
               </label>
               <PropertyListingLocalitySelector
+                forListing
                 cityName={cityName}
                 selectedState={stateName}
                 countryCode={country.code}

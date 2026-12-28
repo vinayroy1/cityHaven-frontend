@@ -458,6 +458,7 @@ function ArchitectWizardInner({ data, onDone, onCreated, mode = "setup" }: Wizar
               <Field label="Locality / area" htmlFor="a-loc">
                   {form.city ? (
                     <PropertyListingLocalitySelector
+                      forListing
                       countryCode={countryFromName((form as { country?: string }).country).code}
                       key={form.city}
                       value={form.locality ?? ""}

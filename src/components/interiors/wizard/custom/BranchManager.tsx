@@ -267,7 +267,9 @@ export default function BranchManager({ values, form, props }: CustomStepProps<I
               </Field>
               <Field label="Locality">
                 {() => (
-                  <PropertyListingLocalitySelector countryCode={(values as { location?: { countryCode?: string } })?.location?.countryCode || "IN"}
+                  <PropertyListingLocalitySelector
+                    forListing
+                    countryCode={(values as { location?: { countryCode?: string } })?.location?.countryCode || "IN"}
                     value={editing.locality}
                     cityName={editing.city}
                     selectedState={editing.state}

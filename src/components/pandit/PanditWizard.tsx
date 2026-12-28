@@ -402,6 +402,7 @@ export function PanditWizard({ data, onDone, onCreated, mode = "setup" }: { data
               <Field label="Locality / area" htmlFor="p-loc">
                   {form.city ? (
                     <PropertyListingLocalitySelector
+                      forListing
                       countryCode={countryFromName((form as { country?: string }).country).code}
                       key={form.city}
                       value={form.locality ?? ""}

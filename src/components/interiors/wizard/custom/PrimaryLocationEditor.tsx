@@ -86,6 +86,7 @@ export default function PrimaryLocationEditor({ values, form, props }: CustomSte
         <Field label="Locality" required error={errAt(p.locality)} hint={!city ? "Pick a city first" : undefined}>
           {() => (
             <PropertyListingLocalitySelector
+              forListing
               countryCode={country.code}
               value={locality}
               cityName={city}
@@ -204,6 +205,7 @@ export default function PrimaryLocationEditor({ values, form, props }: CustomSte
                       </div>
                     )}
                     <PropertyListingLocalitySelector
+                      forListing
               countryCode={country.code}
                       cityName={city}
                       selectedState={state}

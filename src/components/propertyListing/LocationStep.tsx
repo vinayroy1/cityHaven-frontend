@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState, useMemo, useRef } from "react";
+import { requestLocality } from "@/lib/localityRequest";
 import { cn } from "@/components/ui/utils";
 import { useFormContext } from "react-hook-form";
 import { Input } from "@/components/ui/input";
@@ -761,6 +762,7 @@ export function LocationStep() {
 
           <Field label="Locality / Area" required error={localityError} className="col-span-2 sm:col-span-1">
             <PropertyListingLocalitySelector
+              forListing
               value={selectedLocality}
               cityName={selectedCity}
               selectedState={selectedState}
@@ -810,6 +812,7 @@ export function LocationStep() {
                 onChange={(e) => {
                   const val = e.target.value;
                   setCustomLocalityInput(val);
+                  requestLocality({ name: val, cityName: selectedCity, stateName: selectedState || undefined, countryCode }, selectedLocality);
                   setSelectedLocality(val);
                   form.setValue("location.locality", val);
                   updateFormattedAddress(selectedCity, val, selectedState);

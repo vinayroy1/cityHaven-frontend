@@ -9,6 +9,8 @@ import {
 } from "@/lib/awasioSuggestions";
 
 import { toast } from "sonner";
+import { forgetLocality, requestLocality } from "@/lib/localityRequest";
+import { looksLike, useLocalityTracker } from "@/lib/useLocalityTracker";
 
 const LOCALITY_PAGE_SIZE = 30;
 
@@ -37,7 +39,14 @@ interface Props {
   maxSelections?: number;
   /** Open the list from the right edge, wider than the box (for a narrow right-hand column on phones). */
   menuAlignEnd?: boolean;
+  /**
+   * On a listing form (not a search filter): what was typed is kept when the person taps away without choosing, is
+   * offered first when nothing in the list is like it, and is sent to staff to add to the list.
+   */
+  forListing?: boolean;
 }
+
+const sameName = (a: string, b: string) => a.trim().toLowerCase().replace(/\s+/g, " ") === b.trim().toLowerCase().replace(/\s+/g, " ");
 
 export function PropertyListingLocalitySelector({
   value = "",
@@ -52,6 +61,7 @@ export function PropertyListingLocalitySelector({
   onValuesChange,
   maxSelections = 5,
   menuAlignEnd = false,
+  forListing = false,
 }: Props) {
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -78,6 +88,14 @@ export function PropertyListingLocalitySelector({
   const activeReqRef = useRef(0);
 
   const isCitySelected = Boolean(cityName?.trim());
+  const { picked, noCity, failed } = useLocalityTracker({
+    isOpen,
+    search,
+    names: localities.map((l) => l.title),
+    loading,
+    chosen: multiple ? values.length > 0 : Boolean(value),
+    city: cityName,
+  });
 
   // 1. Prefetch localities as soon as cityName is selected or changed
   useEffect(() => {
@@ -123,6 +141,7 @@ export function PropertyListingLocalitySelector({
         }
       } catch {
         if (!cancelled && reqId === activeReqRef.current) {
+          failed();
           setPrefetchedLocalities([]);
           setPrefetchedHasMore(false);
           setPrefetchedPage(2);
@@ -141,7 +160,7 @@ export function PropertyListingLocalitySelector({
     return () => {
       cancelled = true;
     };
-  }, [cityName, selectedState, countryCode]);
+  }, [cityName, selectedState, countryCode, failed]);
 
   // 2. Debounced search when user types in locality field
   useEffect(() => {
@@ -181,6 +200,7 @@ export function PropertyListingLocalitySelector({
         setPage(2);
       } catch {
         if (!cancelled && reqId === activeReqRef.current) {
+          failed();
           setLocalities([]);
           setHasMore(false);
         }
@@ -195,7 +215,7 @@ export function PropertyListingLocalitySelector({
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [search, isOpen, isCitySelected, cityName, selectedState, countryCode, prefetchedLocalities, prefetchedHasMore, prefetchedPage]);
+  }, [search, isOpen, isCitySelected, cityName, selectedState, countryCode, prefetchedLocalities, prefetchedHasMore, prefetchedPage, failed]);
 
   // 3. Infinite scroll pagination for localities
   const loadMoreLocalities = async () => {
@@ -241,11 +261,26 @@ export function PropertyListingLocalitySelector({
     }
   };
 
+  /** Set while there is typed text to keep if the person moves on without choosing. */
+  const keepTypedRef = useRef<(() => void) | null>(null);
+
   // Close on outside click
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
         setIsOpen(false);
+        // Kept on the click that follows, before whatever was tapped reacts to it: changing the form already here
+        // could move that button from under the finger, and Post must find the locality filled in.
+        if (keepTypedRef.current) {
+          picked();
+          const keep = () => {
+            window.removeEventListener("click", keep, true);
+            clearTimeout(late);
+            keepTypedRef.current?.();
+          };
+          const late = setTimeout(keep, 400);
+          window.addEventListener("click", keep, true);
+        }
       }
     };
     if (isOpen) {
@@ -254,12 +289,13 @@ export function PropertyListingLocalitySelector({
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
     };
-  }, [isOpen]);
+  }, [isOpen, picked]);
 
   const selectedList = multiple ? values : [];
 
   const handleSelectLocality = (s: AwasioSuggestion) => {
     const locName = s.location.locality || s.title;
+    picked();
 
     if (multiple) {
       const exists = selectedList.some((l) => l.toLowerCase() === locName.toLowerCase());
@@ -294,6 +330,7 @@ export function PropertyListingLocalitySelector({
 
     setIsOpen(false);
     setSearch("");
+    if (value) forgetLocality(value);
     onChange({
       name: locName,
       pincode: s.location.pincode ? String(s.location.pincode) : undefined,
@@ -307,6 +344,11 @@ export function PropertyListingLocalitySelector({
   const handleCustomLocality = (customName: string) => {
     const cleanName = customName.trim();
     if (!cleanName) return;
+    // Typed in full and it is in the list: the listed one, with its pincode and map point.
+    const listed = forListing && localities.find((l) => sameName(l.title, cleanName));
+    if (listed && !(multiple && selectedList.some((l) => sameName(l, cleanName)))) return handleSelectLocality(listed);
+    picked();
+    if (forListing) requestLocality({ name: cleanName, cityName: cityName.trim(), stateName: selectedState?.trim() || undefined, countryCode }, value);
 
     if (multiple) {
       const exists = selectedList.some((l) => l.toLowerCase() === cleanName.toLowerCase());
@@ -337,6 +379,14 @@ export function PropertyListingLocalitySelector({
     });
   };
 
+  const typed = search.trim();
+  // The list is always filled with something; when none of it is like the typed name, say so and offer the name first.
+  const nothingLike = forListing && Boolean(typed) && !loading && !localities.some((l) => looksLike(typed, l.title));
+  const canKeepTyped = forListing && !multiple && !value && typed.length >= 3 && /\p{L}/u.test(typed);
+  useEffect(() => {
+    keepTypedRef.current = canKeepTyped ? () => handleCustomLocality(typed) : null;
+  });
+
   const dynamicPlaceholder = !isCitySelected
     ? "Select City first"
     : placeholder || `Select Locality in ${cityName}`;
@@ -347,7 +397,10 @@ export function PropertyListingLocalitySelector({
       {/* Trigger Bar */}
       <div
         onClick={() => {
-          if (!isCitySelected) return;
+          if (!isCitySelected) {
+            noCity();
+            return;
+          }
           if (multiple && selectedList.length >= maxSelections) {
             toast.error(`Maximum ${maxSelections} preferred localities already selected. Remove one to add another.`);
             return;
@@ -380,6 +433,7 @@ export function PropertyListingLocalitySelector({
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
+                forgetLocality(value);
                 onChange({ name: "", pincode: undefined, lat: null, lng: null });
                 setSearch("");
               }}
@@ -403,6 +457,10 @@ export function PropertyListingLocalitySelector({
               if (e.key === "Enter" && search.trim()) {
                 e.preventDefault();
                 handleCustomLocality(search);
+              } else if (e.key === "Tab" && forListing && isOpen) {
+                if (keepTypedRef.current) picked();
+                setIsOpen(false);
+                keepTypedRef.current?.();
               }
             }}
             placeholder={
@@ -414,7 +472,7 @@ export function PropertyListingLocalitySelector({
                   : placeholder || `Select up to ${maxSelections} preferred localities in ${cityName}`
                 : value || dynamicPlaceholder
             }
-            className="min-w-0 flex-1 bg-transparent px-1.5 py-0.5 text-sm text-slate-900 outline-none placeholder:text-slate-400 dark:text-slate-100 dark:placeholder:text-slate-500 disabled:cursor-not-allowed"
+            className="min-w-0 flex-1 bg-transparent px-1.5 py-0.5 text-sm text-slate-900 outline-none placeholder:text-slate-400 dark:text-slate-100 dark:placeholder:text-slate-500 disabled:pointer-events-none"
           />
         )}
 
@@ -480,6 +538,24 @@ export function PropertyListingLocalitySelector({
             </div>
           )}
 
+          {nothingLike && localities.length > 0 && (
+            <>
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => handleCustomLocality(search)}
+                className="flex min-h-12 w-full items-center gap-2.5 bg-rose-50 px-3 py-2 text-left hover:bg-rose-100 dark:bg-rose-950/40"
+              >
+                <Plus className="h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" />
+                <span className="min-w-0">
+                  <span className="block break-words text-sm font-semibold text-rose-700 dark:text-rose-300">Use &quot;{typed}&quot;</span>
+                  <span className="block text-xs text-slate-500 dark:text-slate-400">Not in our list yet. You can still use it.</span>
+                </span>
+              </button>
+              <p className="px-3 pb-1 pt-2.5 text-xs font-medium text-slate-400">Or pick another name in {cityName}</p>
+            </>
+          )}
+
           {/* Render locality items */}
           {localities
             .filter((sg, i, arr) => arr.findIndex((x) => x.id === sg.id) === i)
@@ -543,12 +619,14 @@ export function PropertyListingLocalitySelector({
           })}
 
           {/* Custom Locality Action at bottom */}
-          {search.trim() && localities.length > 0 && (
+          {search.trim() && localities.length > 0 && !nothingLike && (
             <button
               type="button"
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => handleCustomLocality(search)}
-              className="flex w-full items-center gap-2 border-t border-slate-100 px-3 py-2 text-left text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:border-slate-800 dark:text-rose-400 dark:hover:bg-rose-950/40"
+              className={`flex w-full items-center gap-2 border-t border-slate-100 px-3 py-2 text-left text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:border-slate-800 dark:text-rose-400 dark:hover:bg-rose-950/40 ${
+                forListing ? "sticky -bottom-1 min-h-11 bg-white dark:bg-slate-900" : ""
+              }`}
             >
               <Plus className="h-3.5 w-3.5 shrink-0" />
               <span className="truncate">Enter &quot;{search.trim()}&quot; as Custom Locality</span>
@@ -583,6 +661,7 @@ export function PropertyListingLocalitySelector({
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
+                  forgetLocality(loc);
                   const next = selectedList.filter((x) => x !== loc);
                   onValuesChange?.(next);
                   onChange({ name: next[0] || "", isCustom: false });

@@ -584,6 +584,7 @@ function ControlledField({
       return (
         <FieldShell {...shell} help={!cityName ? "Choose a city first." : field.helpText}>
           <PropertyListingLocalitySelector
+            forListing
             value={str}
             cityName={cityName}
             hasError={Boolean(err)}
