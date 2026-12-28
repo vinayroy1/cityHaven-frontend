@@ -93,7 +93,7 @@ export function PaymentStatusClient() {
                 Verifying Payment
               </h1>
               <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-                Contacting Cashfree gateway to confirm your transaction details...
+                Confirming your payment details...
               </p>
               {orderId && (
                 <div className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3.5 py-1 text-xs font-mono text-slate-600 dark:bg-slate-800 dark:text-slate-300">
@@ -113,7 +113,7 @@ export function PaymentStatusClient() {
 
               <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-xs font-bold text-emerald-700 dark:bg-emerald-950/40 dark:border-emerald-800 dark:text-emerald-300 mb-3">
                 <ShieldCheck className="h-3.5 w-3.5" />
-                <span>Cashfree Verified Transaction</span>
+                <span>Verified payment</span>
               </div>
 
               <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-950 dark:text-white">

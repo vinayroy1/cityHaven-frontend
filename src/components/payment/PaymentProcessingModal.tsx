@@ -136,9 +136,10 @@ export function PaymentProcessingModal({
   const creditsAdded = successData?.creditsAdded ?? plan?.contactCredits ?? 0;
   const orderId = successData?.orderId;
 
+  // Below the signup / verify popup (KeyboardSafeSheet, z-[130]): paying can ask for it first.
   return createPortal(
     <div
-      className="fixed inset-0 z-[9990] flex min-h-[100dvh] items-center justify-center p-3 sm:p-4 overflow-y-auto"
+      className="fixed inset-0 z-[120] flex min-h-[100dvh] items-center justify-center p-3 sm:p-4 overflow-y-auto"
       aria-labelledby="payment-modal-title"
       role="dialog"
       aria-modal="true"
@@ -206,7 +207,7 @@ export function PaymentProcessingModal({
             <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-[11px] font-bold text-emerald-700 dark:bg-emerald-950/60 dark:border-emerald-800 dark:text-emerald-300 mb-3 shadow-xs">
               <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
               <ShieldCheck className="h-3.5 w-3.5" />
-              <span>Cashfree 256-Bit SSL Encrypted</span>
+              <span>Secure, encrypted payment</span>
             </div>
 
             <h3 id="payment-modal-title" className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white">
@@ -215,8 +216,8 @@ export function PaymentProcessingModal({
 
             <p className="mt-2 text-xs sm:text-sm text-slate-600 dark:text-slate-300 max-w-xs">
               {status === "INITIALIZING"
-                ? "Connecting with Cashfree to generate your encrypted checkout session..."
-                : "Opening Cashfree secure payment window..."}
+                ? "Preparing your secure payment..."
+                : "Opening the secure payment window..."}
             </p>
 
             {/* Plan Preview Pill */}
@@ -291,7 +292,7 @@ export function PaymentProcessingModal({
 
             <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 border border-amber-200 px-3 py-1 text-[11px] font-bold text-amber-800 dark:bg-amber-950/60 dark:border-amber-800 dark:text-amber-300 mb-3">
               <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-              <span>Cashfree Payment Received</span>
+              <span>Payment received</span>
             </div>
 
             <h3 id="payment-modal-title" className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white">
@@ -299,7 +300,7 @@ export function PaymentProcessingModal({
             </h3>
 
             <p className="mt-2 text-xs sm:text-sm text-slate-600 dark:text-slate-300 max-w-xs">
-              Verifying payment with Cashfree and activating credits on your wallet account...
+              Checking the payment and activating credits on your wallet account...
             </p>
 
             <div className="mt-6 w-full rounded-2xl bg-amber-50/70 border border-amber-200/80 p-3.5 text-xs text-amber-900 dark:bg-amber-950/40 dark:border-amber-900/60 dark:text-amber-200">
@@ -324,7 +325,7 @@ export function PaymentProcessingModal({
 
             <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-[11px] font-bold text-emerald-700 dark:bg-emerald-950/50 dark:border-emerald-800 dark:text-emerald-300 mb-2">
               <ShieldCheck className="h-3.5 w-3.5" />
-              <span>Cashfree Verified Transaction</span>
+              <span>Verified payment</span>
             </div>
 
             <h3 id="payment-modal-title" className="text-2xl font-black tracking-tight text-slate-900 dark:text-white">
@@ -464,7 +465,7 @@ export function PaymentProcessingModal({
                 <div className="min-w-0">
                   <span className="font-bold block">Did money get deducted from your account?</span>
                   <p className="mt-0.5 text-[11px] text-amber-800 dark:text-amber-300/90 leading-normal">
-                    Don&apos;t worry! Cashfree will automatically reverse any deducted amount within 24–48 hours, or our webhook will automatically credit your wallet once bank settlement confirms.
+                    Don&apos;t worry! The payment company will automatically reverse any deducted amount within 24–48 hours, or our webhook will automatically credit your wallet once bank settlement confirms.
                   </p>
                 </div>
               </div>

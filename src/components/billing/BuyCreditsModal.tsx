@@ -116,7 +116,7 @@ export function BuyCreditsModal() {
         if (checkout.status === "REDIRECTED") return;
         setPayStatus("VERIFYING");
         const paymentId = checkout.paymentDetails?.paymentId ? String(checkout.paymentDetails.paymentId) : undefined;
-        const verified = (await verifyBillingPayment({ orderId: order.orderId, cfPaymentId: paymentId }).unwrap()).data;
+        const verified = (await verifyBillingPayment({ orderId: order.orderId, cfPaymentId: paymentId, ...checkout.paymentDetails?.proof }).unwrap()).data;
         setPaySuccess({
           orderId: order.orderId,
           cfPaymentId: paymentId,

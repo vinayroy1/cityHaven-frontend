@@ -230,6 +230,9 @@ export interface VerifyPaymentPayload {
   orderId?: string;
   paymentRef?: string;
   cfPaymentId?: string;
+  razorpay_payment_id?: string;
+  razorpay_order_id?: string;
+  razorpay_signature?: string;
   planId?: number;
   target?: "USER" | "ORG";
   organizationId?: number;

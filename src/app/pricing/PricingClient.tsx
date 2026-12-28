@@ -281,6 +281,7 @@ export function PricingClient() {
       setPaymentFlowStatus("VERIFYING");
       const verifyRes = await verifyBillingPayment({
         orderId: orderData.orderId,
+        ...checkoutResult.paymentDetails?.proof,
         cfPaymentId: checkoutResult.paymentDetails?.paymentId
           ? String(checkoutResult.paymentDetails.paymentId)
           : undefined,

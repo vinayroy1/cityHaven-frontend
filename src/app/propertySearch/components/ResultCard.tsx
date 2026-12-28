@@ -538,6 +538,7 @@ export function ResultCard({
         setPaymentFlowStatus("VERIFYING");
         const verifyRes = await verifyBillingPaymentMutation({
           orderId: orderData.orderId,
+          ...checkoutResult.paymentDetails?.proof,
           cfPaymentId: checkoutResult.paymentDetails?.paymentId
             ? String(checkoutResult.paymentDetails.paymentId)
             : undefined,
