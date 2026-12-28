@@ -82,6 +82,8 @@ type PropertyDetails = PlaceDetails & {
   listingType?: string | null;
   resCom?: string | null;
   postedAs?: string | null;
+  agentLicenceNumber?: string | null;
+  adPermitNumber?: string | null;
   saleType?: "RESALE" | "NEW_BOOKING" | null;
   furnishing?: string | null;
   possessionStatus?: string | null;
@@ -503,6 +505,8 @@ function buildDetailGroups(property: PropertyDetails): DetailGroup[] {
           { label: "Allowed for", value: property.pgFor ? formatEnum(property.pgFor) : undefined },
           { label: "Preferred tenant", value: property.availableFor ? formatEnum(property.availableFor) : undefined },
           { label: "Posted as", value: formatEnum(property.postedAs) },
+          { label: "Agent licence no.", value: property.agentLicenceNumber },
+          { label: "Ad permit no.", value: property.adPermitNumber },
           { label: "Available from", value: property.availableFrom ? formatDate(property.availableFrom) : "Immediate Move-in" },
           { label: "Status", value: formatEnum(property.availabilityStatus) },
         ],
@@ -603,6 +607,8 @@ function buildDetailGroups(property: PropertyDetails): DetailGroup[] {
         { label: "Located inside", value: property.locatedInside?.name },
         { label: "Transaction", value: property.saleType === "NEW_BOOKING" ? "New booking" : property.saleType === "RESALE" ? "Resale" : undefined },
         { label: "Posted as", value: formatEnum(property.postedAs) },
+        { label: "Agent licence no.", value: property.agentLicenceNumber },
+        { label: "Ad permit no.", value: property.adPermitNumber },
         { label: "Status", value: formatEnum(property.availabilityStatus) },
       ],
     },

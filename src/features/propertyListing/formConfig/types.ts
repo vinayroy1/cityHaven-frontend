@@ -69,6 +69,8 @@ export type FieldConfig = {
   placeholder?: string;
   helpText?: string;
   required?: boolean;
+  /** text: what a filled-in answer must look like. */
+  pattern?: { value: RegExp; message: string };
   requiredWhen?: Condition;
   visibleWhen?: Condition;
   disabledIf?: Condition;

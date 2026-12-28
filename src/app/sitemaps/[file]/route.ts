@@ -3,6 +3,7 @@ import { projectDetailPath, projectSearchPath, projectStatusPath, PROJECT_STATUS
  * /sitemaps/{file}.xml -> Direct top-level access for Google Search Console
  * e.g. /sitemaps/uk.xml, /sitemaps/my.xml, etc.
  */
+import { countryInSitemap } from "@/config/featurePages";
 import { SITE_URL } from "@/constants/seo";
 import { getGuideCities, getGuideCityPage, guideCityKey } from "@/components/nearby/guideData";
 import { PREFIX_TO_COUNTRY } from "@/app/nearby/_views/prefix";
@@ -25,7 +26,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ file: s
     });
   }
   const cc = Object.hasOwn(PREFIX_TO_COUNTRY, prefix) ? PREFIX_TO_COUNTRY[prefix] : undefined;
-  if (!file.endsWith(".xml") || !cc) return new Response("Not found", { status: 404 });
+  if (!file.endsWith(".xml") || !cc || !countryInSitemap(cc)) return new Response("Not found", { status: 404 });
 
   const cities = await getGuideCities(cc);
   if (!cities.length) return new Response("Unavailable", { status: 503, headers: { "Retry-After": "3600" } });

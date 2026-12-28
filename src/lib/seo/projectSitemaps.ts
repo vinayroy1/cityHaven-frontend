@@ -1,6 +1,7 @@
 import { internalHeaders } from "@/components/nearby/guideData";
 import { API_ENDPOINTS } from "@/constants/api-endpoints";
 import { toInternalApiUrl } from "@/lib/api/internalApi";
+import { isPathInSitemap } from "@/config/featurePages";
 
 /**
  * Project pages are split into one sitemap per state (/sitemaps/projects-<state>.xml) so each file stays
@@ -43,7 +44,7 @@ async function fetchPage(page: number): Promise<{ items: SitemapProject[]; total
     if (!res.ok) return null;
     const data = (await res.json())?.data;
     const items: SitemapProject[] = (data?.items ?? [])
-      .filter((p: SitemapProject) => p?.slug)
+      .filter((p: SitemapProject) => p?.slug && isPathInSitemap("/new-projects", p.countryCode))
       .map((p: SitemapProject) => ({ slug: p.slug, cityName: p.cityName, stateName: p.stateName, countryCode: p.countryCode, updatedAt: p.updatedAt, status: p.status }));
     return { items, total: Number(data?.total ?? 0) };
   } catch {

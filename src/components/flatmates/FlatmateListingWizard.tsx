@@ -1,4 +1,5 @@
 "use client";
+import { CountryClosedNotice, closedIn } from "@/components/country/CountryClosedNotice";
 import { isPhotoUploadMessage, reportPhotoError, saveErrorMessage, useListingFunnel } from "@/lib/listingFunnel";
 import { stageUpload } from "@/lib/deferredUpload";
 import { imagesOnly } from "@/lib/media/imageOnly";
@@ -463,12 +464,16 @@ export function FlatmateListingWizard({
     }
     return true;
   };
+  // The picked country has no flatmate listings (country registry `features`): a notice, and no way on.
+  const closed = closedIn("flatmate", countryCode);
   const handleNextStep = () => {
+    if (closed) return;
     if (!checkRequired()) return;
     setStep((s) => Math.min(s + 1, LAST_STEP));
   };
 
   const handleSubmit = async () => {
+    if (closed) return;
     if (!checkRequired()) return;
     // Logged out: an old draft may still hold a number or email; the account's own is used instead.
     const typedPhone = contactFromAccount ? "" : phone;
@@ -694,6 +699,8 @@ export function FlatmateListingWizard({
               {mode === "HAVE_ROOM" ? "Where is your property located?" : "Where do you want to live?"}
             </h2>
           </div>
+
+          <CountryClosedNotice feature="flatmate" countryCode={countryCode} />
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)_minmax(0,1.4fr)]">
             <div className="space-y-1.5">
@@ -1392,18 +1399,20 @@ export function FlatmateListingWizard({
       )}
 
       {/* Mobile: end-of-step card right under the form; the fixed bar steps aside while it is on screen. */}
-      <StepEndCard
-        innerRef={endRef}
-        className="sm:hidden"
-        step={step}
-        total={LAST_STEP}
-        isLast={step === LAST_STEP}
-        primary={
-          step < LAST_STEP
-            ? { label: "Continue", onClick: handleNextStep }
-            : { label: isSubmitting ? "Publishing..." : "Publish listing", onClick: handleSubmit, busy: isSubmitting, disabled: isSubmitting }
-        }
-      />
+      {!closed && (
+        <StepEndCard
+          innerRef={endRef}
+          className="sm:hidden"
+          step={step}
+          total={LAST_STEP}
+          isLast={step === LAST_STEP}
+          primary={
+            step < LAST_STEP
+              ? { label: "Continue", onClick: handleNextStep }
+              : { label: isSubmitting ? "Publishing..." : "Publish listing", onClick: handleSubmit, busy: isSubmitting, disabled: isSubmitting }
+          }
+        />
+      )}
 
       {/* Navigation: one clear row. Mobile: fixed to the bottom, small "Back" + wide primary button. */}
       <div aria-hidden className="h-24 sm:hidden" />
@@ -1423,7 +1432,7 @@ export function FlatmateListingWizard({
             <div className="hidden sm:block" />
           )}
 
-          {step < LAST_STEP ? (
+          {closed ? null : step < LAST_STEP ? (
             <Button
               type="button"
               onClick={handleNextStep}

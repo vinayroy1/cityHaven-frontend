@@ -8,7 +8,12 @@
 import { getCountryProfile, type CountryFeature } from "./countries";
 
 export const FEATURE_PAGES: Record<CountryFeature, string[]> = {
-  property: [],
+  property: [
+    "/buy", "/rent", "/commercial", "/plot", "/coworking-space", "/properties",
+    "/post-property-free", "/sell-property-online", "/rent-out-flat", "/rent-out-house",
+    "/list-1rk-studio", "/list-builder-floor", "/list-commercial-property", "/list-coworking-space", "/list-farmhouse",
+    "/list-industrial-property", "/list-office-space", "/list-plot-for-sale", "/list-shop-for-rent", "/list-warehouse-godown",
+  ],
   pg: ["/pg", "/list-pg-hostel"],
   flatmate: ["/flatmate", "/flatmates"],
   projects: ["/new-projects", "/post-project"],
@@ -24,7 +29,7 @@ export const FEATURE_PAGES: Record<CountryFeature, string[]> = {
   homeLoans: ["/home-loans"],
 };
 
-/** Plain names for notices ("Pandit & Vastu isn't available in the UAE yet"). */
+/** Plain names for notices ("Pandit & Vastu: not available in the UAE yet"). */
 export const FEATURE_NAMES: Record<CountryFeature, string> = {
   property: "Property listings",
   pg: "PG & shared rooms",
@@ -72,3 +77,9 @@ export function isPathOn(href: string | null | undefined, countryCode?: string |
 export function linksFor<T>(items: T[], hrefOf: (item: T) => string | null | undefined, countryCode?: string | null): T[] {
   return items.filter((item) => isPathOn(hrefOf(item), countryCode));
 }
+
+/** The country's pages may be listed in the sitemaps (country registry `seo.sitemap`). */
+export const countryInSitemap = (countryCode?: string | null) => getCountryProfile(countryCode || undefined).seo.sitemap;
+
+/** A page to list in a sitemap: its country is in the sitemaps and offers it. */
+export const isPathInSitemap = (href: string, countryCode?: string | null) => countryInSitemap(countryCode) && isPathOn(href, countryCode);

@@ -22,7 +22,7 @@ const ALTERNATIVES: { label: string; href: string }[] = [
 
 export function featureOffMetadata(feature: CountryFeature, countryCode: string): Metadata {
   return {
-    title: { absolute: `${FEATURE_NAMES[feature]} isn't available in ${getCountry(countryCode).name} yet | Awasio` },
+    title: { absolute: `${FEATURE_NAMES[feature]}: not available in ${getCountry(countryCode).name} yet | Awasio` },
     robots: { index: false, follow: true },
   };
 }
@@ -40,7 +40,7 @@ export function FeatureOffPage({ feature, countryCode }: { feature: CountryFeatu
       <main className="mx-auto max-w-2xl px-4 py-16 text-center">
         <p className="text-4xl">{country.flag}</p>
         <h1 className="mt-4 text-2xl font-bold text-slate-900 dark:text-white">
-          {FEATURE_NAMES[feature]} isn&apos;t available in {country.name} yet
+          {`${FEATURE_NAMES[feature]}: not available in ${country.name} yet`}
         </h1>
         <p className="mt-2 text-slate-600 dark:text-slate-400">Here is what you can do on Awasio in {country.name}:</p>
         <ul className="mt-6 flex flex-wrap justify-center gap-2">

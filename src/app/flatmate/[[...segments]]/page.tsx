@@ -1,4 +1,6 @@
 import { cdnImageUrl } from "@/config/cdn";
+import { HeaderNav } from "@/app/homePage/components/HeaderNav";
+import { FeatureOffPage, featureOffInUrl, featureOffMetadata } from "@/components/country/FeatureOffPage";
 import { sizedImageUrl } from "@/app/homePage/lib/homeImage";
 import { cache } from "react";
 import type { Metadata } from "next";
@@ -49,6 +51,8 @@ const getInitialFlatmates = cache(async (city?: string, locality?: string) => {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { segments: rawSegments = [] } = await params;
+  const off = featureOffInUrl("/flatmate", rawSegments);
+  if (off) return featureOffMetadata(off.feature, off.countryCode);
   const { country, rest: segments } = splitCountry(rawSegments);
   const city = segments[0] ? fromSearchSlug(segments[0]) : "India";
   const locality = segments[1] ? fromSearchSlug(segments[1]) : "";
@@ -98,6 +102,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function FlatmateSearchPage({ params }: Props) {
   const { segments: rawSegments = [] } = await params;
+  const off = featureOffInUrl("/flatmate", rawSegments);
+  if (off) return <><HeaderNav /><FeatureOffPage feature={off.feature} countryCode={off.countryCode} /></>;
   // /flatmate[/cc]/city[/locality]: India has no country segment, other countries their ISO code.
   const { country, rest: segments } = splitCountry(rawSegments);
   if (segments.length > 2) notFound();

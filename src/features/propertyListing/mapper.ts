@@ -2,6 +2,7 @@ import type { PropertyListingFormValues } from "@/types/propertyListing.types";
 import { COWORKING_SUBCATEGORY_SLUG } from "@/features/coworking/model";
 import { propertyTypes, propertySubTypeCatalog } from "./constants";
 import { toIsoStringOrNull } from "@/lib/date";
+import { getCountryProfile } from "@/config/countries";
 import { pgLegacyFlags } from "./pgRoomFeatures";
 
 const toNumber = (value?: string | number | null) => {
@@ -37,6 +38,17 @@ const floorEnumFromValue = (value?: string | number | null) => {
   if (Number.isFinite(num) && allowed.includes(`FLOOR_${num}`)) return `FLOOR_${num}`;
   if (allowed.includes(asString)) return asString;
   return undefined;
+};
+
+/** Only what this country and this kind of poster are asked, so switching agent to owner drops the licence. */
+const advertiserPayload = (v: PropertyListingFormValues) => {
+  if (!getCountryProfile(v.location?.countryCode).legal.advertiserProof) return {};
+  const agent = v.context?.postedAs === "AGENT";
+  return {
+    agentLicenceNumber: (agent && v.advertiser?.licenceNumber?.trim()) || undefined,
+    adPermitNumber: v.advertiser?.permitNumber?.trim() || undefined,
+    advertiserConfirmed: (!agent && v.advertiser?.confirmed === true) || undefined,
+  };
 };
 
 /**
@@ -109,6 +121,7 @@ export const mapFormToApiPayload = (form: PropertyListingFormValues) => {
     listingType: context.listingType,
     resCom: context.resCom,
     postedAs: context.postedAs,
+    ...advertiserPayload(form),
     // Only meaningful for sales; cleared otherwise so a SELL→RENT switch doesn't leave it behind.
     saleType: context.listingType === "SELL" && context.saleType ? context.saleType : null,
     propertyTypeSlug: resolvedTypeSlug,

@@ -72,6 +72,9 @@ export interface PropertyQcItem {
   listingType: "SELL" | "RENT" | "PG";
   resCom: "RESIDENTIAL" | "COMMERCIAL";
   postedAs: "OWNER" | "AGENT" | "BUILDER";
+  agentLicenceNumber?: string | null;
+  adPermitNumber?: string | null;
+  advertiserConfirmed?: boolean | null;
   price: number;
   cityName: string;
   locality: string;

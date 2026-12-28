@@ -113,6 +113,7 @@ export function HomeExperience({
   // Sections for features the site country doesn't offer are left out (country registry `features`).
   const offers = (feature: CountryFeature) => featureOn(feature, country.code);
   const isIndia = isDefaultCountry(country.code);
+  const homes = offers("property"); // buy / rent search and listings
 
   const isExplicitCityRef = React.useRef(false);
 
@@ -368,24 +369,26 @@ export function HomeExperience({
 
           {/* Short concise subtitle - visible on desktop/tablet, hidden on mobile */}
           <p className="hidden sm:block mx-auto mt-1 sm:mt-2 max-w-xl text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-            Verified rental homes, apartments, and commercial spaces across {country.name}.
+            {homes ? `Verified rental homes, apartments, and commercial spaces across ${country.name}.` : `Interiors, construction, architects and stays across ${country.name}.`}
           </p>
           <SignupBonusLine />
 
           {/* Centered Elevated Search Bar */}
-          <div className="relative z-20 mt-2.5 w-full rounded-2xl border border-slate-200/90 bg-white/95 p-2 text-left shadow-[0_16px_40px_-15px_rgba(15,23,42,0.1)] backdrop-blur-md transition sm:mt-6 sm:p-5 dark:border-slate-800 dark:bg-slate-900/95 dark:shadow-[0_16px_40px_-15px_rgba(0,0,0,0.5)]">
-            <SearchBar
-              variant="hero"
-              value={heroSearchValue}
-              onChange={(next) => {
-                setSearchState(next);
-                if (next.cityName !== selectedCity) {
-                  updateCity(next.cityName || "");
-                }
-              }}
-              onSubmit={submit}
-            />
-          </div>
+          {homes && (
+            <div className="relative z-20 mt-2.5 w-full rounded-2xl border border-slate-200/90 bg-white/95 p-2 text-left shadow-[0_16px_40px_-15px_rgba(15,23,42,0.1)] backdrop-blur-md transition sm:mt-6 sm:p-5 dark:border-slate-800 dark:bg-slate-900/95 dark:shadow-[0_16px_40px_-15px_rgba(0,0,0,0.5)]">
+              <SearchBar
+                variant="hero"
+                value={heroSearchValue}
+                onChange={(next) => {
+                  setSearchState(next);
+                  if (next.cityName !== selectedCity) {
+                    updateCity(next.cityName || "");
+                  }
+                }}
+                onSubmit={submit}
+              />
+            </div>
+          )}
           <HomeServicesRow />
         </div>
       </section>
@@ -407,29 +410,31 @@ export function HomeExperience({
         )}
 
         {/* Known only after the city is detected and searched: keep it below the first screen, never on top. */}
-        {citySparse && (
+        {homes && citySparse && (
           <CitySparseCard
             city={selectedCity}
             searchHref={buildSearchHref({ ...initialSearchState(), cityName: selectedCity })}
           />
         )}
 
-        <ListingBlock
-          isFirstBlock
-          title={
-            isExplicitCity && selectedCity && rawFresh.length > 0
-              ? `Fresh listings in ${selectedCity}`
-              : "Featured Verified Listings"
-          }
-          href={buildSearchHref({ ...initialSearchState(), cityName: (isExplicitCity ? selectedCity : undefined), sort: "newest" })}
-          loading={Boolean(isExplicitCity && freshQuery.isLoading && freshListings.length === 0)}
-          error={Boolean(isExplicitCity && freshQuery.isError && freshListings.length === 0)}
-          onRetry={() => {
-            freshQuery.refetch();
-            trendingFallbackQuery.refetch();
-          }}
-          listings={freshListings}
-        />
+        {homes && (
+          <ListingBlock
+            isFirstBlock
+            title={
+              isExplicitCity && selectedCity && rawFresh.length > 0
+                ? `Fresh listings in ${selectedCity}`
+                : "Featured Verified Listings"
+            }
+            href={buildSearchHref({ ...initialSearchState(), cityName: (isExplicitCity ? selectedCity : undefined), sort: "newest" })}
+            loading={Boolean(isExplicitCity && freshQuery.isLoading && freshListings.length === 0)}
+            error={Boolean(isExplicitCity && freshQuery.isError && freshListings.length === 0)}
+            onRetry={() => {
+              freshQuery.refetch();
+              trendingFallbackQuery.refetch();
+            }}
+            listings={freshListings}
+          />
+        )}
 
         <div ref={belowFoldRef} aria-hidden />
 
@@ -439,56 +444,60 @@ export function HomeExperience({
           </RenderWhenNear>
         )}
 
-        <ListingBlock
-          title={
-            selectedCity && rawOwnerListings.filter(isHomeListing).length < MIN_SECTION_ITEMS
-              ? `Popular homes across ${portalCountryName()}`
-              : filteredOwnerListings.length > 0
-              ? (selectedCity ? `Owner-listed homes in ${selectedCity}` : "Owner-listed homes")
-              : selectedCity ? `Verified homes in ${selectedCity}` : "Verified Direct-Connect Homes"
-          }
-          href={buildSearchHref({
-            ...initialSearchState(),
-            cityName: selectedCity || undefined,
-            refine: { ...initialSearchState().refine, postedAs: ["OWNER"] },
-          })}
-          loading={ownerQuery.isLoading && trendingFallbackQuery.isLoading}
-          error={ownerQuery.isError && trendingFallbackQuery.isError}
-          onRetry={() => {
-            ownerQuery.refetch();
-            trendingFallbackQuery.refetch();
-          }}
-          listings={ownerListings}
-        />
+        {homes && (
+          <ListingBlock
+            title={
+              selectedCity && rawOwnerListings.filter(isHomeListing).length < MIN_SECTION_ITEMS
+                ? `Popular homes across ${portalCountryName()}`
+                : filteredOwnerListings.length > 0
+                ? (selectedCity ? `Owner-listed homes in ${selectedCity}` : "Owner-listed homes")
+                : selectedCity ? `Verified homes in ${selectedCity}` : "Verified Direct-Connect Homes"
+            }
+            href={buildSearchHref({
+              ...initialSearchState(),
+              cityName: selectedCity || undefined,
+              refine: { ...initialSearchState().refine, postedAs: ["OWNER"] },
+            })}
+            loading={ownerQuery.isLoading && trendingFallbackQuery.isLoading}
+            error={ownerQuery.isError && trendingFallbackQuery.isError}
+            onRetry={() => {
+              ownerQuery.refetch();
+              trendingFallbackQuery.refetch();
+            }}
+            listings={ownerListings}
+          />
+        )}
 
-        <ListingBlock
-          title={
-            `${
-              isIndia
-                ? searchState.intent === "RENT" ? `Rentals under ${formatMoney(50000, DEFAULT_COUNTRY)}/month` : `Homes under ${moneyPrefix(DEFAULT_COUNTRY)}1 crore`
-                : searchState.intent === "RENT"
-                  ? `Rentals under ${formatMoney(budgetMax, country.code)}/month`
-                  : `Homes under ${formatMoneyShort(budgetMax, country.code, { units: "long" })}`
-            }${
-              selectedCity
-                ? rawBudgetListings.filter(isHomeListing).length > 0 ? ` in ${selectedCity}` : ` across ${country.name}`
-                : ""
-            }`
-          }
-          href={buildSearchHref({
-            ...initialSearchState(),
-            cityName: selectedCity || undefined,
-            intent: searchState.intent === "RENT" ? "RENT" : "BUY",
-            priceMax: budgetMax,
-          })}
-          loading={budgetQuery.isLoading && budgetFallbackQuery.isLoading}
-          error={budgetQuery.isError && budgetFallbackQuery.isError}
-          onRetry={() => {
-            budgetQuery.refetch();
-            budgetFallbackQuery.refetch();
-          }}
-          listings={budgetListings}
-        />
+        {homes && (
+          <ListingBlock
+            title={
+              `${
+                isIndia
+                  ? searchState.intent === "RENT" ? `Rentals under ${formatMoney(50000, DEFAULT_COUNTRY)}/month` : `Homes under ${moneyPrefix(DEFAULT_COUNTRY)}1 crore`
+                  : searchState.intent === "RENT"
+                    ? `Rentals under ${formatMoney(budgetMax, country.code)}/month`
+                    : `Homes under ${formatMoneyShort(budgetMax, country.code, { units: "long" })}`
+              }${
+                selectedCity
+                  ? rawBudgetListings.filter(isHomeListing).length > 0 ? ` in ${selectedCity}` : ` across ${country.name}`
+                  : ""
+              }`
+            }
+            href={buildSearchHref({
+              ...initialSearchState(),
+              cityName: selectedCity || undefined,
+              intent: searchState.intent === "RENT" ? "RENT" : "BUY",
+              priceMax: budgetMax,
+            })}
+            loading={budgetQuery.isLoading && budgetFallbackQuery.isLoading}
+            error={budgetQuery.isError && budgetFallbackQuery.isError}
+            onRetry={() => {
+              budgetQuery.refetch();
+              budgetFallbackQuery.refetch();
+            }}
+            listings={budgetListings}
+          />
+        )}
 
         {/* Shared rooms + flatmate seekers: hidden until there are real listings (flip SHOW_FLATMATE_SECTIONS). */}
         {SHOW_FLATMATE_SECTIONS && offers("flatmate") && (

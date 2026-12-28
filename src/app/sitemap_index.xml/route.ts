@@ -9,7 +9,6 @@ const SITEMAPS = [
   "https://awasio.com/nearby/sitemap.xml",
   "https://awasio.com/nearby/sitemaps/uk.xml",
   "https://awasio.com/nearby/sitemaps/my.xml",
-  "https://awasio.com/nearby/sitemaps/sa.xml",
   "https://awasio.com/nearby/sitemaps/ie.xml",
   "https://awasio.com/nearby/sitemaps/nz.xml",
   "https://awasio.com/nearby/sitemaps/sg.xml",

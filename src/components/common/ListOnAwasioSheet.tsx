@@ -1,5 +1,6 @@
 "use client";
 
+import { ForCountry } from "@/components/country/ForCountry";
 import React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -190,14 +191,16 @@ export function ListOnAwasioSheet({ open, onOpenChange }: { open: boolean; onOpe
               ))}
             </ul>
           </div>
-          <Link
-            href="/post-property-free"
-            prefetch={false}
-            onClick={close}
-            className="flex items-center justify-center gap-1 pb-1 text-xs font-semibold text-slate-500 hover:text-rose-600 dark:text-slate-400"
-          >
-            Not sure? Start with a property listing <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
+          <ForCountry href="/post-property-free">
+            <Link
+              href="/post-property-free"
+              prefetch={false}
+              onClick={close}
+              className="flex items-center justify-center gap-1 pb-1 text-xs font-semibold text-slate-500 hover:text-rose-600 dark:text-slate-400"
+            >
+              Not sure? Start with a property listing <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </ForCountry>
         </div>
       </SheetContent>
     </Sheet>

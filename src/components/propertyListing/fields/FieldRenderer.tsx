@@ -163,7 +163,10 @@ export function FieldRenderer({ field: rawField, values }: Props) {
   const disabled = field.disabledIf ? evaluateCondition(values, field.disabledIf) : false;
   const required =
     field.required || (field.requiredWhen ? evaluateCondition(values, field.requiredWhen) : false);
-  const rules = required ? { required: `${field.label} is required` } : undefined;
+  const rules =
+    required || field.pattern
+      ? { ...(required ? { required: `${field.label} is required` } : {}), ...(field.pattern ? { pattern: field.pattern } : {}) }
+      : undefined;
   const error = get(form.formState.errors, field.id)?.message as string | undefined;
 
   const optDisabled = (o: Option) => (o.disabledIf ? evaluateCondition(values, o.disabledIf) : false);
@@ -550,9 +553,15 @@ export function FieldRenderer({ field: rawField, values }: Props) {
         <Controller
           name={field.id}
           control={form.control}
+          rules={rules}
           render={({ field: rhf }) => (
             <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm font-medium text-slate-800 transition hover:border-slate-300">
-              <Checkbox checked={!!rhf.value} onCheckedChange={rhf.onChange} disabled={disabled} />
+              <Checkbox
+                checked={!!rhf.value}
+                // A tick that is required counts as unanswered again when it is taken off.
+                onCheckedChange={(on) => rhf.onChange(required && on !== true ? "" : on)}
+                disabled={disabled}
+              />
               {field.shortLabel ? (
                 <>
                   <span className="sm:hidden">{field.shortLabel}</span>

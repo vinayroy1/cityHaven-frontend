@@ -2,9 +2,9 @@
 // sections/fields are currently visible and required. Replaces the old static
 // `stepValidations` map (which drifted out of sync with the rendered fields).
 
-import { evaluateCondition } from "./conditions";
+import { evaluateCondition, getValue } from "./conditions";
 import { isFieldShown, isSectionShown } from "./terms";
-import type { FormValues, StepConfig } from "./types";
+import type { FieldConfig, FormValues, StepConfig } from "./types";
 import { currencyLabel, listingCountry } from "./labels";
 
 export function requiredPathsForStep(step: StepConfig, values: FormValues): string[] {
@@ -24,6 +24,18 @@ export function requiredPathsForStep(step: StepConfig, values: FormValues): stri
     }
   }
   return paths;
+}
+
+/** A filled-in answer that isn't in the form it must have (a licence number without any digits). */
+export const isWrongFormat = (field: FieldConfig, values: FormValues): boolean =>
+  Boolean(field.pattern) && isFieldFilled(values, field.id) && !field.pattern!.value.test(String(getValue(values, field.id)));
+
+/** Shown questions, optional ones too, with an answer in the wrong form. */
+export function wrongFormatFields(step: StepConfig, values: FormValues): (RequiredFieldMeta & { message: string })[] {
+  return (step.sections ?? [])
+    .filter((s) => isSectionShown(s, values))
+    .flatMap((s) => s.fields.filter((f) => isFieldShown(f, values) && isWrongFormat(f, values)))
+    .map((f) => ({ id: f.id, label: f.label, message: f.pattern!.message }));
 }
 
 /** Visible `requireAny` sections with none of their visible fields filled; returns their first field (to focus). */

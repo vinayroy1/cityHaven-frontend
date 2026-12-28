@@ -5,6 +5,7 @@
 // `propertyDetails/visibility.ts`. Configs reference predicates via
 // `{ preset: "isResidential" }` so the verbose class logic lives in one place.
 
+import { getCountryProfile } from "@/config/countries";
 import type { Condition, FormValues } from "./types";
 
 export function getValue(obj: FormValues, path: string): unknown {
@@ -115,6 +116,7 @@ export const predicates: Record<string, Predicate> = {
   isRent,
   isSellOrRent: (v) => isSell(v) || isRent(v),
   postedAsAgent,
+  asksAdvertiserProof: (v) => getCountryProfile(str(getValue(v, "location.countryCode"))).legal.advertiserProof,
   hasBhkConfig,
 
   // ---- Area ----

@@ -3,6 +3,7 @@
  * Lists each top city page (/nearby/ae/dubai) and its indexable localities (/nearby/ae/dubai/jumeirah).
  * India stays in /nearby/sitemap.xml, untouched; a failure here never affects it.
  */
+import { countryInSitemap } from "@/config/featurePages";
 import { SITE_URL } from "@/constants/seo";
 import { getGuideCities, getGuideCityPage, guideCityKey } from "@/components/nearby/guideData";
 import { PREFIX_TO_COUNTRY } from "../../_views/prefix";
@@ -16,7 +17,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ file: s
   const { file } = await params;
   const prefix = file.replace(/\.xml$/, "").toLowerCase();
   const cc = Object.hasOwn(PREFIX_TO_COUNTRY, prefix) ? PREFIX_TO_COUNTRY[prefix] : undefined;
-  if (!file.endsWith(".xml") || !cc) return new Response("Not found", { status: 404 });
+  if (!file.endsWith(".xml") || !cc || !countryInSitemap(cc)) return new Response("Not found", { status: 404 });
 
   const cities = await getGuideCities(cc);
   // No data (or backend down): 503 so search engines retry instead of dropping the URLs.

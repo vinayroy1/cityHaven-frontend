@@ -16,7 +16,7 @@ import {
   type ListingCity,
 } from "@/constants/listingCities";
 import { ALL_LOCALITIES_COUNTRIES, getListingLocalities, LOCALITIES_PER_CITY } from "@/lib/seo/listingLocalities";
-import { isPathOn } from "@/config/featurePages";
+import { isPathInSitemap } from "@/config/featurePages";
 import { countryCodeFromName } from "@/lib/listingPlacePrefill";
 
 /**
@@ -131,7 +131,7 @@ export const LISTING_SITEMAP_FILES: readonly string[] = [
 type SitemapUrl = { path: string; priority: number };
 
 /** The city's country offers this page type (country registry `features`); India offers all, so its files are unchanged. */
-const offeredIn = (path: string, c: ListingCity) => isPathOn(path, countryCodeFromName(c.country));
+const offeredIn = (path: string, c: ListingCity) => isPathInSitemap(path, countryCodeFromName(c.country));
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 

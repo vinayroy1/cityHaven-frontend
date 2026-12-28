@@ -1,6 +1,6 @@
 // GENERATED from awasio-backend/src/config/countryRegistry.ts. Do not edit by hand:
 // change the backend file, then run `npm run countries:sync` in awasio-backend.
-// registry-sha256: 7c4d7c190e85430c98cc296f52783c6c39d795f8306d2c95bc6fe01cb08feb13
+// registry-sha256: 3123eeefc53dd7085359ef69d675184565b9654845b9018b0dfdc6246780c23c
 
 /**
  * Country registry: the MASTER copy. Everything that differs by country (money, phone,
@@ -83,6 +83,11 @@ export interface CountryProfile {
   legal: {
     /** RERA fields in the listing form (India only). */
     rera: boolean;
+    /**
+     * Property ads must say who is advertising: agents give their licence number, everyone else confirms they own
+     * the property or may advertise it, and the government ad permit number can be added. Off unless set.
+     */
+    advertiserProof: boolean;
     /** The rental agreement wizard has a jurisdiction pack for this country. */
     rentalAgreement: boolean;
     /** Rental agreements this long (months) or longer need registration; null = no such rule shown. */
@@ -101,6 +106,8 @@ export interface CountryProfile {
     ogLocale: string;
     /** Word for postal code in page titles and descriptions. */
     postalWord: string;
+    /** false = none of the country's pages are listed in the sitemaps (the pages themselves stay). */
+    sitemap: boolean;
   };
   payments: {
     /** Name of the sales tax shown on invoices; null where there is none. */
@@ -316,8 +323,8 @@ type CountryEntry = Omit<CountryProfile, "address" | "legal" | "seo" | "payments
   listing?: ListingSettings;
   address: Omit<CountryProfile["address"], "formRegionLabel" | "formRegionShort" | "cityData" | "closedLists" | "postalRequired" | "postalNumeric" | "postalMaxLength"> &
     Partial<CountryProfile["address"]>;
-  legal: Omit<CountryProfile["legal"], "rentalRegistrationMonths"> & Partial<CountryProfile["legal"]>;
-  seo: Omit<CountryProfile["seo"], "ogLocale" | "postalWord"> & Partial<CountryProfile["seo"]>;
+  legal: Omit<CountryProfile["legal"], "rentalRegistrationMonths" | "advertiserProof"> & Partial<CountryProfile["legal"]>;
+  seo: Omit<CountryProfile["seo"], "ogLocale" | "postalWord" | "sitemap"> & Partial<CountryProfile["seo"]>;
   payments: Omit<CountryProfile["payments"], "upi" | "gateways" | "planPricing"> & Partial<CountryProfile["payments"]>;
 };
 
@@ -337,8 +344,8 @@ function withDefaults(e: CountryEntry): CountryProfile {
       postalMaxLength: 10,
       ...e.address,
     },
-    legal: { rentalRegistrationMonths: null, ...e.legal },
-    seo: { ogLocale: "en", postalWord: "Postcode", ...e.seo },
+    legal: { rentalRegistrationMonths: null, advertiserProof: false, ...e.legal },
+    seo: { ogLocale: "en", postalWord: "Postcode", sitemap: true, ...e.seo },
     payments: { upi: false, gateways: [], planPricing: DEFAULT_PLAN_PRICING, ...e.payments },
     listing: listingWording(e.listing),
   };
@@ -486,7 +493,7 @@ const ENTRIES: Record<CountryCode, CountryEntry> = {
       postalLabel: "PO Box",
       postalPattern: /^\d{0,6}$/,
     },
-    legal: { rera: false, rentalAgreement: true },
+    legal: { rera: false, rentalAgreement: true, advertiserProof: true },
     features: FEATURE_SETS.world,
     seo: { urlPrefix: "ae", hreflang: "en-AE", defaultCity: "Dubai", popularCities: ["Dubai","Abu Dhabi","Sharjah","Ajman","Al Ain","Ras al-Khaimah","Fujairah"] },
     payments: { taxLabel: "VAT", planPricing: { whenNotSet: "convert", markup: 3 } },
@@ -613,8 +620,9 @@ const ENTRIES: Record<CountryCode, CountryEntry> = {
       postalPattern: /^\d{5}$/,
     },
     legal: { rera: false, rentalAgreement: false },
-    features: FEATURE_SETS.world,
-    seo: { urlPrefix: "sa", hreflang: "en-SA", defaultCity: "Riyadh", popularCities: ["Riyadh","Jeddah","Dammam","Mecca","Medina","Khobar","Dhahran"] },
+    // Saudi property ads need a government ad licence and a licensed platform, so homes, rooms and projects are closed.
+    features: { ...FEATURE_SETS.world, property: false, pg: false, flatmate: false, projects: false },
+    seo: { urlPrefix: "sa", hreflang: "en-SA", defaultCity: "Riyadh", popularCities: ["Riyadh","Jeddah","Dammam","Mecca","Medina","Khobar","Dhahran"], sitemap: false },
     payments: { taxLabel: "VAT", planPricing: { whenNotSet: "convert", markup: 3 } },
   },
   QA: {
@@ -779,6 +787,11 @@ export function getCountryProfile(code?: string | null): CountryProfile {
 /** Is this product open in the country? Use instead of `country === "IN"` checks. */
 export function hasFeature(code: string | null | undefined, feature: CountryFeature): boolean {
   return getCountryProfile(code).features[feature];
+}
+
+/** Countries where this product is closed: their rows stay in the database but are not shown or accepted. */
+export function countriesWithout(feature: CountryFeature): CountryCode[] {
+  return PROFILE_LIST.filter((c) => !c.features[feature]).map((c) => c.code);
 }
 
 export function countryByUrlPrefix(prefix?: string | null): CountryProfile | undefined {

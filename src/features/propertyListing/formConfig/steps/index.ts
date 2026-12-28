@@ -3,6 +3,7 @@ import { basicDetailsStep } from "./basicDetails";
 import { propertyProfileStep } from "./propertyProfile";
 import { pricingAmenitiesStep } from "./pricingAmenities";
 import { mediaReviewStep } from "./mediaReview";
+import { advertiserSection } from "./advertiser";
 
 /**
  * One page. Every question is kept; only where it sits changes:
@@ -57,6 +58,7 @@ const [photos, titleDesc] = [
 const laterSections = [
   ...(propertyProfileStep.sections ?? []),
   ...(pricingAmenitiesStep.sections ?? []),
+  advertiserSection,
   ...photos,
   ...titleDesc,
 ].map(splitSection);

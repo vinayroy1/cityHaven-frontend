@@ -1,4 +1,5 @@
 "use client";
+import { CountryClosedNotice, closedIn } from "@/components/country/CountryClosedNotice";
 import { saveErrorMessage, useListingFunnel } from "@/lib/listingFunnel";
 import { needsAccountToPost, requestListingSignup } from "@/lib/quickSignup";
 import { isStagedUrl } from "@/lib/deferredUpload";
@@ -545,7 +546,11 @@ export default function PostProjectClient({ prefill }: { prefill?: ListingPlaceP
     return g;
   }
 
+  // The picked country has no new projects (country registry `features`): a notice, and no Publish button.
+  const closed = closedIn("projects", countryCode);
+
   async function handleSubmit() {
+    if (closed) return;
     const missing = findGaps();
     if (missing.length) {
       setTried(true);
@@ -685,6 +690,7 @@ export default function PostProjectClient({ prefill }: { prefill?: ListingPlaceP
           </Section>
 
           <Section n={2} title="Where is it?" hint="Buyers search by city and area.">
+            <CountryClosedNotice feature="projects" countryCode={countryCode} className="mb-4" />
             <div className="grid gap-4 sm:grid-cols-2">
               <Field id="country" label="Country" required>
                 <SearchableSelect
@@ -889,37 +895,43 @@ export default function PostProjectClient({ prefill }: { prefill?: ListingPlaceP
             </Field>
           </Section>
 
-          <StepEndCard
-            innerRef={endRef}
-            step={1}
-            total={1}
-            isLast
-            title="All set? Publish your project"
-            hint="Anything missing is marked in red."
-            primary={{ label: isPublishing ? "Publishing…" : "Publish project", onClick: () => void handleSubmit(), busy: isPublishing }}
-          />
+          {!closed && (
+            <StepEndCard
+              innerRef={endRef}
+              step={1}
+              total={1}
+              isLast
+              title="All set? Publish your project"
+              hint="Anything missing is marked in red."
+              primary={{ label: isPublishing ? "Publishing…" : "Publish project", onClick: () => void handleSubmit(), busy: isPublishing }}
+            />
+          )}
         </div>
       </main>
 
       {/* Phones: the button stays at the bottom until the card above is on screen. */}
-      <div aria-hidden className="h-20 sm:hidden" />
-      <div
-        aria-hidden={endInView}
-        className={cn(
-          "fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 backdrop-blur transition-transform duration-200 sm:hidden dark:border-slate-800 dark:bg-slate-950/95",
-          endInView && "pointer-events-none translate-y-full",
-        )}
-      >
-        <button
-          type="button"
-          onClick={() => void handleSubmit()}
-          disabled={isPublishing}
-          tabIndex={endInView ? -1 : undefined}
-          className="h-11 w-full rounded-xl bg-rose-600 text-sm font-bold text-white shadow-xs hover:bg-rose-700 disabled:opacity-60"
-        >
-          {isPublishing ? "Publishing…" : "Publish project"}
-        </button>
-      </div>
+      {!closed && (
+        <>
+          <div aria-hidden className="h-20 sm:hidden" />
+          <div
+            aria-hidden={endInView}
+            className={cn(
+              "fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 backdrop-blur transition-transform duration-200 sm:hidden dark:border-slate-800 dark:bg-slate-950/95",
+              endInView && "pointer-events-none translate-y-full",
+            )}
+          >
+            <button
+              type="button"
+              onClick={() => void handleSubmit()}
+              disabled={isPublishing}
+              tabIndex={endInView ? -1 : undefined}
+              className="h-11 w-full rounded-xl bg-rose-600 text-sm font-bold text-white shadow-xs hover:bg-rose-700 disabled:opacity-60"
+            >
+              {isPublishing ? "Publishing…" : "Publish project"}
+            </button>
+          </div>
+        </>
+      )}
     </div>
     </GapsCtx.Provider>
   );

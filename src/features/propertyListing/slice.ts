@@ -48,6 +48,11 @@ export const initialPropertyListingFormValues: PropertyListingFormValues = {
     sendOwnerNotification: true,
     adminNotes: "",
   },
+  advertiser: {
+    licenceNumber: "",
+    permitNumber: "",
+    confirmed: "",
+  },
   location: {
     countryCode: "IN",
     cityId: "",

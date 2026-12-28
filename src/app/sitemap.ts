@@ -23,7 +23,7 @@ import { countrySegment, listingPath } from "@/lib/seo/countryPath";
 import { stayPath } from "@/features/stays/options";
 import { flatmatePath } from "@/features/flatmates/paths";
 import { panditProfilePath } from "@/features/pandit/options";
-import { isPathOn } from "@/config/featurePages";
+import { isPathInSitemap } from "@/config/featurePages";
 
 const CITY_CANONICAL_MAP: Record<string, string> = {
   delhi: "new-delhi",
@@ -311,6 +311,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // pages come from the clusters below like every other intent.
   const coworkingCityUrls = new Set<string>();
   for (const cluster of clusters) {
+    if (!isPathInSitemap("/coworking-space", cluster.countryCode)) continue;
     if (cluster.intent !== "coworking-space" || !cluster.city || cluster.count <= 0) continue;
     let citySlug = toSearchSlug(cluster.city);
     if (CITY_CANONICAL_MAP[citySlug]) citySlug = CITY_CANONICAL_MAP[citySlug];
@@ -330,6 +331,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   for (const cluster of clusters) {
     if (!cluster.city || !cluster.locality || cluster.count <= 0) continue;
+    if (!isPathInSitemap(`/${cluster.intent}`, cluster.countryCode)) continue;
 
     let citySlug = toSearchSlug(cluster.city);
     if (CITY_CANONICAL_MAP[citySlug]) {
@@ -353,7 +355,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }
 
   // 6. Verified Real Estate Advisor Profiles, plus one directory page per city that has advisors.
-  const advisorRows = await fetchAllAdvisors();
+  const advisorRows = (await fetchAllAdvisors()).filter((a) => isPathInSitemap("/agents", a.countryCode));
   const agentRoutes: MetadataRoute.Sitemap = advisorRows.map((a) => ({
     url: `${SITE_URL}${agentPath(a)}`,
     lastModified: now,
@@ -395,7 +397,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const lastMod = (r: SlugRow) => (r.updatedAt ? new Date(r.updatedAt) : now);
   const stayRoutes: MetadataRoute.Sitemap = [
     { url: `${SITE_URL}/stays`, lastModified: now, changeFrequency: "daily", priority: 0.8 },
-    ...stays.filter((r) => r.slug).map((r) => ({
+    ...stays.filter((r) => r.slug && isPathInSitemap("/stays", r.countryCode)).map((r) => ({
       url: `${SITE_URL}${stayPath({ slug: r.slug!, countryCode: r.countryCode })}`,
       lastModified: lastMod(r),
       changeFrequency: "weekly" as const,
@@ -404,8 +406,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ];
   // Construction companies: directory, one page per city that has listings, and each profile.
   // One entry per city page (country-prefixed outside India).
-  // Only countries that offer the feature (country registry `features`); India offers all.
-  const offered = (base: string) => (r: { countryCode?: string | null }) => isPathOn(base, r.countryCode);
+  // Only countries that offer the feature and are in the sitemap (country registry `features`, `seo.sitemap`).
+  const offered = (base: string) => (r: { countryCode?: string | null }) => isPathInSitemap(base, r.countryCode);
   const cityPages = (rows: SlugRow[], base: string) =>
     Array.from(new Set(rows.filter((r) => r.city && offered(base)(r)).map((r) => listingPath(base, r.city, null, r.countryCode))));
   const constructionCities = cityPages(construction, "/construction-companies");
@@ -451,14 +453,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "daily" as const,
       priority: 0.75,
     })),
-    ...interiors.filter((r) => r.slug && r.primaryCity).map((r) => ({
+    ...interiors.filter((r) => r.slug && r.primaryCity && offered("/interior-designers")(r)).map((r) => ({
       url: `${SITE_URL}${interiorProfilePath(r)}`,
       lastModified: lastMod(r),
       changeFrequency: "weekly" as const,
       priority: 0.75,
     })),
   ];
-  const flatmateDetailRoutes: MetadataRoute.Sitemap = flatmates.filter((r) => r.slug).map((r) => ({
+  const flatmateDetailRoutes: MetadataRoute.Sitemap = flatmates.filter((r) => r.slug && isPathInSitemap("/flatmates", r.countryCode)).map((r) => ({
     url: `${SITE_URL}${flatmatePath({ slug: r.slug!, countryCode: r.countryCode })}`,
     lastModified: lastMod(r),
     changeFrequency: "daily" as const,

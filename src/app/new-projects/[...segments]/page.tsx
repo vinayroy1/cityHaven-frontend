@@ -1,4 +1,5 @@
 import { projectKind } from "@/lib/projects/plots";
+import { FeatureOffPage, featureOffInUrl, featureOffMetadata } from "@/components/country/FeatureOffPage";
 import { formatPossession } from "@/lib/projects/possession";
 import { fitProjectDescription, fitProjectTitle } from "@/lib/seo/fitMeta";
 import { cdnImageUrl } from "@/config/cdn";
@@ -153,6 +154,8 @@ function statusCopy(status: ProjectStatusValue, label: string, count: number) {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { segments: rawSegments = [] } = await params;
+  const off = featureOffInUrl("/new-projects", rawSegments);
+  if (off) return featureOffMetadata(off.feature, off.countryCode);
   const { country, rest: withStatus } = splitCountry(rawSegments);
   const { status, rest: segments } = splitStatus(withStatus);
   if (!segments.length) return {};
@@ -273,6 +276,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function NewProjectsDynamicPage({ params }: Props) {
   const { segments: rawSegments = [] } = await params;
+  const off = featureOffInUrl("/new-projects", rawSegments);
+  if (off) return <><HeaderNav /><FeatureOffPage feature={off.feature} countryCode={off.countryCode} /></>;
   const { country, rest: withStatus } = splitCountry(rawSegments);
   const { status, rest: segments } = splitStatus(withStatus);
   if (!segments.length || segments.length > 3) {

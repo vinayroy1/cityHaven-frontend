@@ -163,6 +163,11 @@ export function mapApiToForm(flat: Flat): PropertyListingFormValues {
       locatedInsideSlug: resolvedLocatedInsideSlug,
       organizationId: s(flat.organizationId) || s(draftContext?.organizationId),
     },
+    advertiser: {
+      licenceNumber: s(flat.agentLicenceNumber),
+      permitNumber: s(flat.adPermitNumber),
+      confirmed: flat.advertiserConfirmed === true ? true : undefined,
+    },
     location: {
       countryCode: s(flat.countryCode) || "IN",
       cityId: s(flat.cityId),

@@ -1,4 +1,6 @@
 import { internalHeaders } from "@/components/nearby/guideData";
+import { HeaderNav } from "@/app/homePage/components/HeaderNav";
+import { FeatureOffPage, featureOffInUrl, featureOffMetadata } from "@/components/country/FeatureOffPage";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { SearchPageClient } from "@/app/propertySearch/SearchPageClient";
@@ -106,6 +108,8 @@ function applyApiFilters(url: URL, intent: IntentKey, vertical: SearchVertical |
 
 export async function metadataForIntentSearch({ params }: IntentSearchRouteProps): Promise<Metadata> {
   const { intent: intentSlug, segments: rawSegments = [] } = await params;
+  const off = featureOffInUrl(`/${intentSlug}`, rawSegments);
+  if (off) return featureOffMetadata(off.feature, off.countryCode);
   const { country, rest: segments } = splitCountry(rawSegments);
   const { intent, vertical, base } = resolveRoute(intentSlug);
   const location = parseLocation(segments);
@@ -181,6 +185,8 @@ export async function metadataForIntentSearch({ params }: IntentSearchRouteProps
 
 export async function IntentSearchRoute({ params }: IntentSearchRouteProps) {
   const { intent: intentSlug, segments: rawSegments = [] } = await params;
+  const off = featureOffInUrl(`/${intentSlug}`, rawSegments);
+  if (off) return <><HeaderNav /><FeatureOffPage feature={off.feature} countryCode={off.countryCode} /></>;
   // India has no country segment; other countries use their ISO code (/buy/ae/dubai/jvc).
   const { country, rest: segments } = splitCountry(rawSegments);
   const { intent, vertical, base: canonicalIntent } = resolveRoute(intentSlug);

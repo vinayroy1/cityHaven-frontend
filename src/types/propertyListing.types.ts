@@ -303,8 +303,17 @@ export interface PublishOptionsBlock {
   qcRequired?: boolean;
 }
 
+/** Who is advertising: asked where the country registry has legal.advertiserProof (the UAE). */
+export interface AdvertiserBlock {
+  licenceNumber?: string;
+  permitNumber?: string;
+  confirmed?: boolean | "";
+}
+
 export interface PropertyListingFormValues {
   context: PropertyContextBlock;
+  /** Missing on drafts saved before it was added. */
+  advertiser?: AdvertiserBlock;
   location: PropertyLocationBlock;
   details: PropertyDetailsBlock;
   pricing: PricingFinancialsBlock;

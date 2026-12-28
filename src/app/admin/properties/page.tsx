@@ -944,6 +944,18 @@ export default function AdminPropertyQcPage() {
                   <div className="text-slate-500 text-[10px]">Ownership Type</div>
                   <div className="font-semibold text-slate-800 dark:text-slate-200">{selectedProperty.postedAs} ({selectedProperty.ownerType})</div>
                 </div>
+                {(selectedProperty.agentLicenceNumber || selectedProperty.adPermitNumber || selectedProperty.advertiserConfirmed) && (
+                  <div>
+                    <div className="text-slate-500 text-[10px]">Permission to advertise</div>
+                    <div className="font-semibold text-slate-800 dark:text-slate-200">
+                      {[
+                        selectedProperty.agentLicenceNumber && `Licence ${selectedProperty.agentLicenceNumber}`,
+                        selectedProperty.adPermitNumber && `Permit ${selectedProperty.adPermitNumber}`,
+                        selectedProperty.advertiserConfirmed && "Poster confirmed the right to advertise",
+                      ].filter(Boolean).join(" · ")}
+                    </div>
+                  </div>
+                )}
                 <div>
                   <div className="text-slate-500 text-[10px]">Availability</div>
                   <div className="font-semibold text-emerald-600 dark:text-emerald-400">{selectedProperty.availabilityStatus || "Ready to move"}</div>

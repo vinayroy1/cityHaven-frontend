@@ -1,5 +1,6 @@
 "use client";
 
+import { CountryClosedNotice, closedIn } from "@/components/country/CountryClosedNotice";
 import { countryCodeFromName } from "@/lib/listingPlacePrefill";
 import { isPhotoUploadMessage, saveErrorMessage, takeFormCrash, useListingFunnel } from "@/lib/listingFunnel";
 import { needsAccountToPost, requestListingSignup, isCreditGateError } from "@/lib/quickSignup";
@@ -40,6 +41,7 @@ import { computeListingScore } from "@/features/propertyListing/formConfig/scori
 import { listingLayout } from "@/features/propertyListing/formConfig/layout";
 import {
   requiredPathsForStep,
+  wrongFormatFields,
   unmetAnySections,
   getRequiredFieldsForStep,
   estimateMinutesLeft,
@@ -316,6 +318,8 @@ export function PropertyListingFlow({
       ...src,
       location: { ...src.location, flatNumber: undefined, houseNumber: undefined, plotNumber: undefined, address: undefined },
       details: { ...src.details, floorNumber: undefined },
+      // The licence is the agent's; the permit and the confirmation belong to one property.
+      advertiser: { ...src.advertiser, permitNumber: "", confirmed: "" },
       pricing: { ...src.pricing, price: undefined, pricePerSqFt: undefined, priceInWords: undefined },
       availability: { ...src.availability, availableFrom: undefined },
       meta: {
@@ -620,6 +624,7 @@ export function PropertyListingFlow({
       ...unmetAnySections(page, v)
         .filter((m) => !empty.some((f) => f.id === m.id))
         .map((m) => ({ id: m.id, label: m.id.startsWith("details.") && /area/i.test(m.label) ? "Area" : m.label, message: m.label })),
+      ...wrongFormatFields(page, v),
     ];
   };
   // eslint-disable-next-line react-hooks/exhaustive-deps -- depends only on the page and its values
@@ -697,6 +702,7 @@ export function PropertyListingFlow({
   };
 
   const handlePublish = async () => {
+    if (closedIn("property", form.getValues("location.countryCode"))) return;
     if (isViewerInSelectedOrg) {
       toast.error("Viewer role cannot publish listings under this organization. Please switch to My Account or update your role.");
       return;
@@ -713,7 +719,7 @@ export function PropertyListingFlow({
     }
 
     // Everything missing is marked in one go (fields and photo), and the page goes to the first one.
-    const paths = requiredPathsForStep(page, form.getValues()) as FieldPath<PropertyListingFormValues>[];
+    const paths = [...requiredPathsForStep(page, form.getValues()), ...wrongFormatFields(page, form.getValues()).map((f) => f.id)] as FieldPath<PropertyListingFormValues>[];
     const valid = await form.trigger(paths);
     const missing = gapsIn(form.getValues());
     if (missing.length || !valid) {
@@ -948,6 +954,9 @@ export function PropertyListingFlow({
     toast.success("Draft saved.");
   };
   const primaryLabel = busy ? "Saving…" : propertyId ? "Update listing" : "Post listing";
+  // The picked country has no property ads (country registry `features`): a notice, and no Post button.
+  const listingCountry = values?.location?.countryCode;
+  const closed = closedIn("property", listingCountry);
   const primaryDisabled = busy || isViewerInSelectedOrg;
   const primaryClass =
     "bg-rose-600 font-bold text-white shadow-xs hover:bg-rose-700 dark:bg-rose-600 dark:text-white dark:hover:bg-rose-700";
@@ -962,7 +971,7 @@ export function PropertyListingFlow({
       id="listing-finish"
       className={cn(
         "rounded-2xl border-2 p-4 sm:p-5",
-        ready
+        ready && !closed
           ? "border-emerald-300 bg-emerald-50/70 dark:border-emerald-900/60 dark:bg-emerald-950/20"
           : "border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-900",
       )}
@@ -970,9 +979,9 @@ export function PropertyListingFlow({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <p className="text-base font-bold text-slate-900 dark:text-white">
-            {ready ? (propertyId ? "Ready to update" : "Your listing is ready") : `${left} ${left === 1 ? "detail" : "details"} left`}
+            {closed ? "Not available in this country yet" : ready ? (propertyId ? "Ready to update" : "Your listing is ready") : `${left} ${left === 1 ? "detail" : "details"} left`}
           </p>
-          {ready ? (
+          {closed ? null : ready ? (
             <p className="mt-0.5 text-sm text-slate-600 dark:text-slate-400">
               {guided && layout.questions.length > 0 ? (
                 <>
@@ -1003,9 +1012,11 @@ export function PropertyListingFlow({
           <Button type="button" variant="outline" onClick={saveDraftNow} className="h-11 flex-1 sm:flex-none">
             Save draft
           </Button>
-          <Button type="button" onClick={handlePublish} disabled={primaryDisabled} className={cn(primaryClass, "h-11 flex-[2] sm:flex-none sm:px-8")}>
-            {primaryLabel}
-          </Button>
+          {!closed && (
+            <Button type="button" onClick={handlePublish} disabled={primaryDisabled} className={cn(primaryClass, "h-11 flex-[2] sm:flex-none sm:px-8")}>
+              {primaryLabel}
+            </Button>
+          )}
         </div>
       </div>
     </div>
@@ -1063,7 +1074,7 @@ export function PropertyListingFlow({
               <div>
                 <h2 className="text-2xl font-bold text-slate-900 dark:text-white">{propertyId ? "Edit your listing" : page.title}</h2>
                 <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                  {ready ? "Everything required is filled in." : `${left} ${left === 1 ? "detail" : "details"} left · About ${minutesLeft} min`}
+                  {closed ? "Not available in this country yet." : ready ? "Everything required is filled in." : `${left} ${left === 1 ? "detail" : "details"} left · About ${minutesLeft} min`}
                 </p>
               </div>
               <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">0% commission</span>
@@ -1097,6 +1108,7 @@ export function PropertyListingFlow({
                 <div id="field-container-location.cityName" className="scroll-mt-24 space-y-3 rounded-2xl">
                   <h3 className="pt-1 text-base font-semibold text-slate-900 dark:text-white">Where is the property?</h3>
                   {adminMode && <AdminDeduplicationAlert />}
+                  <CountryClosedNotice feature="property" countryCode={listingCountry} />
                   <LocationStep key={locationKey} />
                 </div>
               </div>
@@ -1169,15 +1181,17 @@ export function PropertyListingFlow({
         )}
       >
         <div className="mx-auto flex max-w-6xl items-center justify-end lg:justify-between gap-2 px-3 py-2.5 sm:gap-3 sm:px-6 sm:py-3">
-          <span className={cn("mr-auto text-sm font-medium", ready ? "text-emerald-700 dark:text-emerald-400" : "text-slate-600 dark:text-slate-400")}>
-            {ready ? "Ready to post" : `${left} left`}
+          <span className={cn("mr-auto text-sm font-medium", ready && !closed ? "text-emerald-700 dark:text-emerald-400" : "text-slate-600 dark:text-slate-400")}>
+            {closed ? "Not available in this country yet" : ready ? "Ready to post" : `${left} left`}
           </span>
           <Button type="button" variant="outline" size="sm" className="h-10 px-3 sm:px-4" onClick={saveDraftNow}>
             Save draft
           </Button>
-          <Button type="button" size="sm" className={cn(primaryClass, "h-10 px-5 sm:px-6")} onClick={handlePublish} disabled={primaryDisabled}>
-            {primaryLabel}
-          </Button>
+          {!closed && (
+            <Button type="button" size="sm" className={cn(primaryClass, "h-10 px-5 sm:px-6")} onClick={handlePublish} disabled={primaryDisabled}>
+              {primaryLabel}
+            </Button>
+          )}
         </div>
       </div>
     </ShowMissingContext.Provider>

@@ -6,7 +6,7 @@ import { get, useFormContext } from "react-hook-form";
 import { cn } from "@/components/ui/utils";
 import { evaluateCondition } from "@/features/propertyListing/formConfig/conditions";
 import type { FormValues, SectionConfig } from "@/features/propertyListing/formConfig/types";
-import { isFieldFilled } from "@/features/propertyListing/formConfig/validation";
+import { isFieldFilled, isWrongFormat } from "@/features/propertyListing/formConfig/validation";
 import { isFieldShown, isSectionShown, localText } from "@/features/propertyListing/formConfig/terms";
 import { FieldRenderer } from "./fields/FieldRenderer";
 import { AREA_TYPE_IDS, AreaPicker } from "./AreaPicker";
@@ -39,7 +39,7 @@ export function SectionRenderer({
   const requiredFields = visibleFields.filter(
     (f) => f.required || (f.requiredWhen ? evaluateCondition(values, f.requiredWhen) : false),
   );
-  const missingInThisSection = requiredFields.filter((f) => !isFieldFilled(values, f.id));
+  const missingInThisSection = requiredFields.filter((f) => !isFieldFilled(values, f.id) || isWrongFormat(f, values));
   // "Any one of these" sections count as mandatory when their condition holds.
   const requireAnyOn = section.requireAny === true || (typeof section.requireAny === "object" && evaluateCondition(values, section.requireAny));
   const anyFilled = visibleFields.some((f) => isFieldFilled(values, f.id));
