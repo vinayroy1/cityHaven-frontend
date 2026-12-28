@@ -3,7 +3,7 @@
 import { StepTrack } from "@/components/listingEngine/StepTrack";
 import { StepEndCard, useInView } from "@/components/listingEngine/StepEndCard";
 import { reportPhotoError, saveErrorMessage, useListingFunnel } from "@/lib/listingFunnel";
-import { submitCopy, toastSubmitOutcome } from "@/lib/listingReview";
+import { submitCopy, toastSubmitOutcome, verifyToGoLive } from "@/lib/listingReview";
 import React from "react";
 import { registerBackHandler } from "@/lib/navigation/backNavigation";
 import { ArrowLeft, ArrowRight, Camera, CheckCircle2, Compass, Flame, Loader2, Send, User, Users, X } from "lucide-react";
@@ -21,8 +21,8 @@ import { groupWizardSections } from "@/components/common/wizardPages";
  */
 const PANDIT_PAGE_GROUPS = [["basics", "location", "services", "pricing", "photos", "contact"]] as const;
 import { cn } from "@/components/ui/utils";
-import { getStoredUserContact } from "@/lib/auth/storedUser";
-import { usePanditReviewPolicyQuery, useSaveMyPanditMutation, useSubmitMyPanditMutation } from "@/features/pandit/api";
+import { accountMobile, getStoredUserContact } from "@/lib/auth/storedUser";
+import { usePanditReviewPolicyQuery, useSaveMyPanditMutation, useSetMyPanditStatusMutation, useSubmitMyPanditMutation } from "@/features/pandit/api";
 import {
   ALL_SERVICE_OPTIONS,
   CONSULT_MODE_OPTIONS,
@@ -32,8 +32,7 @@ import {
   serviceLabel,
 } from "@/features/pandit/options";
 import type { ConsultMode, MyPandit, PanditSave, PanditSegment, RateCardItem } from "@/features/pandit/types";
-import { isCreditGateError, requestListingSignup } from "@/lib/quickSignup";
-import { getAuthToken } from "@/lib/auth/assistedSession";
+import { isCreditGateError, needsAccountToPost, requestListingSignup } from "@/lib/quickSignup";
 import { loginUrlForCurrentPage } from "@/lib/auth/loginRedirect";
 import { isValidAnyPhone } from "@/lib/money";
 
@@ -86,7 +85,7 @@ function initialForm(d: MyPandit | undefined): PanditSave {
     rateCard: p?.rateCard ?? [],
     gallery: p?.gallery ?? [],
     videos: p?.videos ?? [],
-    phone: p?.phone ?? me?.mobileNumber ?? "",
+    phone: p?.phone ?? accountMobile(),
     whatsapp: p?.whatsapp ?? "",
     email: p?.email ?? me?.email ?? "",
     showPhone: p?.showPhone ?? true,
@@ -116,6 +115,7 @@ export function PanditWizard({ data, onDone, onCreated, mode = "setup" }: { data
   const [save, { isLoading: saving }] = useSaveMyPanditMutation();
   const [endRef, endInView] = useInView();
   const [submit, { isLoading: submitting }] = useSubmitMyPanditMutation();
+  const [setStatus] = useSetMyPanditStatusMutation();
   const vastu = form.segment === "VASTU";
   // One page. Photos and Contact show only when editing from the dashboard
   // (Contact also when the account has no mobile to use).
@@ -221,14 +221,14 @@ export function PanditWizard({ data, onDone, onCreated, mode = "setup" }: { data
     }
     let f = form;
     if (mode === "setup") {
-      if (!getAuthToken()) {
-        const ok = await requestListingSignup("your listing", loginUrlForCurrentPage(), { name: form.displayName?.trim() || undefined });
+      if (needsAccountToPost()) {
+        const ok = await requestListingSignup("your listing", loginUrlForCurrentPage(), { name: form.displayName?.trim() || undefined }, true);
         if (!ok) return;
       }
       // People reach you on your account's number and email unless you typed others.
       const me = getStoredUserContact();
       const country = form as { country?: string };
-      const phone = form.phone && phoneOk(cleanPhone(form.phone), country) ? form.phone : me?.mobileNumber ?? "";
+      const phone = form.phone && phoneOk(cleanPhone(form.phone), country) ? form.phone : accountMobile();
       f = { ...form, phone, email: form.email?.trim() || me?.email || "" };
       setForm(f);
       if (!phoneOk(cleanPhone(phone), country)) {
@@ -252,7 +252,9 @@ export function PanditWizard({ data, onDone, onCreated, mode = "setup" }: { data
       return;
     }
     try {
-      toastSubmitOutcome(await submit(saved.profile!.id).unwrap());
+      const profileId = saved.profile!.id;
+      const res = await submit(profileId).unwrap();
+      toastSubmitOutcome(await verifyToGoLive(res.billing?.pausedForPayment, res, () => setStatus({ profileId, status: "PUBLISHED" }).unwrap()));
       funnel.published(saved.profile!.id);
       onDone?.();
     } catch (err) {

@@ -28,6 +28,9 @@ import { ProfileUpdateOtpDialog } from "@/components/profile/ProfileUpdateOtpDia
 import { PhoneInput } from "@/components/common/PhoneInput";
 import { splitStoredMobile, toStoredMobile } from "@/lib/money";
 import { getSelectedCountry } from "@/lib/country/countryStore";
+import { Button } from "@/components/ui/button";
+import { requestVerifyAccount } from "@/lib/quickSignup";
+import { useQuickSignupCredits } from "@/features/billing/useQuickSignupCredits";
 
 export function ProfileClient() {
   const [mounted, setMounted] = useState(false);
@@ -52,6 +55,11 @@ export function ProfileClient() {
   }, []);
 
   const { data: me, isLoading: isMeLoading, refetch: refetchMe } = useMeQuery(undefined, { skip: !token });
+
+  const { extraText } = useQuickSignupCredits();
+  const verifyEmail = async () => {
+    if (await requestVerifyAccount({ reason: "PROMPT" })) void refetchMe();
+  };
 
   const [updateProfile, { isLoading: isUpdating }] = useUpdateProfileMutation();
   const [requestOtp, { isLoading: isRequestingOtp }] = useRequestProfileOtpMutation();
@@ -302,6 +310,22 @@ export function ProfileClient() {
 
   return (
     <div className="space-y-6">
+      {me?.pendingVerification && (
+        <section className="flex flex-col gap-4 rounded-3xl border border-amber-300 bg-amber-50 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6 dark:border-amber-800/70 dark:bg-amber-950/30">
+          <div className="flex min-w-0 items-start gap-3">
+            <Mail className="mt-0.5 h-5 w-5 shrink-0 text-amber-700 dark:text-amber-400" aria-hidden />
+            <div className="min-w-0">
+              <h2 className="text-base font-bold text-slate-900 dark:text-white">Verify your email</h2>
+              <p className="mt-0.5 text-sm text-slate-700 dark:text-slate-300">
+                Get {extraText} more free credits and receive enquiries by email too.
+              </p>
+            </div>
+          </div>
+          <Button type="button" onClick={() => void verifyEmail()} className="h-11 shrink-0 rounded-xl bg-rose-600 px-5 font-bold text-white hover:bg-rose-700 dark:bg-rose-600 dark:hover:bg-rose-700">
+            Verify email
+          </Button>
+        </section>
+      )}
       <form onSubmit={handleSave} className="space-y-6">
         {/* Card 1: Avatar & Quick Info */}
         <div className="rounded-3xl border border-white/70 bg-white/90 p-5 sm:p-7 shadow-sm dark:border-slate-800 dark:bg-slate-900/90 backdrop-blur">
@@ -315,7 +339,7 @@ export function ProfileClient() {
           <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-5 dark:border-slate-800">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-900">
               <ShieldCheck className="h-3.5 w-3.5" />
-              <span>{me?.isVerified ? "Verified Account" : "Member"}</span>
+              <span>{me?.isVerified && !me.pendingVerification ? "Verified Account" : "Member"}</span>
             </span>
 
             <Link

@@ -1,6 +1,6 @@
 "use client";
 import { saveErrorMessage, useListingFunnel } from "@/lib/listingFunnel";
-import { requestListingSignup } from "@/lib/quickSignup";
+import { needsAccountToPost, requestListingSignup } from "@/lib/quickSignup";
 import { isStagedUrl } from "@/lib/deferredUpload";
 import { projectDetailPath } from "@/app/new-projects/lib/projectUrls";
 
@@ -30,6 +30,7 @@ import { PageBreadcrumbs } from "@/components/common/PageBreadcrumbs";
 import { PLOT_TYPES, PLOT_UNITS, defaultPlotUnit, isPlotType, plotAreaToSqft, type PlotUnit, type ProjectKind } from "@/lib/projects/plots";
 import { useBrowserDraft } from "@/lib/hooks/useBrowserDraft";
 import { getAuthToken } from "@/lib/auth/assistedSession";
+import { accountMobile } from "@/lib/auth/storedUser";
 import { LISTING_SEO } from "@/constants/listingSeo";
 import { prefillCountryCode, type ListingPlacePrefill } from "@/lib/listingPlacePrefill";
 
@@ -536,7 +537,9 @@ export default function PostProjectClient({ prefill }: { prefill?: ListingPlaceP
     if (images.length === 0) g.push({ id: "photos", msg: kind === "PLOTS" ? "Add at least 1 site photo or layout plan" : "Add at least 1 project photo or render" });
     else if (images.some((url) => !url.startsWith("http") && !isStagedUrl(url))) g.push({ id: "photos", msg: "Wait for the photos to finish loading" });
     else if (brochureFile && !brochureFile.uploadedToR2) g.push({ id: "photos", msg: "Wait for the brochure to finish loading, or add it again" });
-    if (salesPhone.replace(/\D/g, "").length < 8) g.push({ id: "phone", msg: "Enter the sales phone number" });
+    // Empty = the account's own number (logged out: the one given in the signup popup).
+    if (salesPhone.trim() ? salesPhone.replace(/\D/g, "").length < 8 : getAuthToken() && !accountMobile())
+      g.push({ id: "phone", msg: "Enter the sales phone number" });
     if (salesEmail.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(salesEmail.trim())) g.push({ id: "email", msg: "Check the email address" });
     if (extraSalesPhones.some((p) => p.trim() && p.replace(/\D/g, "").length < 8)) g.push({ id: "extra", msg: "Each extra sales number needs at least 8 digits" });
     return g;
@@ -550,10 +553,10 @@ export default function PostProjectClient({ prefill }: { prefill?: ListingPlaceP
       setTimeout(() => document.querySelector('[data-field-error="true"]')?.scrollIntoView({ behavior: "smooth", block: "center" }), 80);
       return;
     }
-    if (!getAuthToken()) {
+    if (needsAccountToPost()) {
       saveDraft();
       // Sign up in the popup here, then publish (login page only if the popup can't open).
-      if (await requestListingSignup("your project", `/login?redirect=${encodeURIComponent("/post-project")}`)) void handleSubmit();
+      if (await requestListingSignup("your project", `/login?redirect=${encodeURIComponent("/post-project")}`, { mobile: salesPhone.trim() || undefined, email: salesEmail.trim() || undefined, country: country.code }, true)) void handleSubmit();
       return;
     }
 
@@ -589,7 +592,7 @@ export default function PostProjectClient({ prefill }: { prefill?: ListingPlaceP
       highlights: [],
       images,
       brochureUrl: brochureFile?.url || brochureUrl,
-      salesPhone,
+      salesPhone: salesPhone.trim() || accountMobile(),
       salesPhones: extraSalesPhones.map((p) => p.trim()).filter(Boolean),
       salesEmail: salesEmail.trim(),
     };
@@ -821,9 +824,9 @@ export default function PostProjectClient({ prefill }: { prefill?: ListingPlaceP
             </Field>
           </Section>
 
-          <Section n={5} title="Sales contact" hint="Buyer enquiries come straight here.">
+          <Section n={5} title="Sales contact" hint="Optional. Leave it empty to get enquiries on your own number.">
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field id="phone" label="Sales phone / WhatsApp" required>
+              <Field id="phone" label="Sales phone / WhatsApp">
                 <input id="project-phone" type="tel" value={salesPhone} onChange={(e) => setSalesPhone(e.target.value)} placeholder={`${country.phoneCode} ${"X".repeat(country.phoneDigits)}`} className={inputBase} />
               </Field>
               <Field id="email" label="Sales email">

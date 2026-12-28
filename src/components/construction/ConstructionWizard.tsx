@@ -3,7 +3,7 @@
 import { StepTrack } from "@/components/listingEngine/StepTrack";
 import { StepEndCard, useInView } from "@/components/listingEngine/StepEndCard";
 import { saveErrorMessage, useListingFunnel } from "@/lib/listingFunnel";
-import { submitCopy, toastSubmitOutcome } from "@/lib/listingReview";
+import { submitCopy, toastSubmitOutcome, verifyToGoLive } from "@/lib/listingReview";
 import { SearchableSelect } from "@/components/propertyListing/SearchableSelect";
 import React from "react";
 import { registerBackHandler } from "@/lib/navigation/backNavigation";
@@ -12,9 +12,9 @@ import { toast } from "sonner";
 import { CountryStateSelects, countryFromName } from "@/components/propertyListing/CountryStateSelects";
 import { PropertyListingCitySelector } from "@/components/propertyListing/PropertyListingCitySelector";
 import { PropertyListingLocalitySelector } from "@/components/propertyListing/PropertyListingLocalitySelector";
-import { getStoredUserContact } from "@/lib/auth/storedUser";
+import { accountMobile, getStoredUserContact } from "@/lib/auth/storedUser";
 import { getAuthToken } from "@/lib/auth/assistedSession";
-import { requestListingSignup } from "@/lib/quickSignup";
+import { needsAccountToPost, requestListingSignup } from "@/lib/quickSignup";
 import { loginUrlForCurrentPage } from "@/lib/auth/loginRedirect";
 import { groupWizardSections, WizardPartHeading } from "@/components/common/wizardPages";
 
@@ -26,7 +26,7 @@ import { groupWizardSections, WizardPartHeading } from "@/components/common/wiza
  */
 const CONSTRUCTION_PAGE_GROUPS = [["basics", "location", "services", "pricing", "photos", "contact"]] as const;
 import { cn } from "@/components/ui/utils";
-import { useConstructionReviewPolicyQuery, useSaveMyConstructionMutation, useSubmitMyConstructionMutation } from "@/features/construction/api";
+import { useConstructionReviewPolicyQuery, useSaveMyConstructionMutation, useSetMyConstructionStatusMutation, useSubmitMyConstructionMutation } from "@/features/construction/api";
 import {
   BUILDING_TYPE_OPTIONS,
   CERTIFICATION_OPTIONS,
@@ -107,7 +107,7 @@ function initialForm(d: MyConstruction | undefined): ConstructionSave {
     materials: p?.materials ?? {},
     structuralWarrantyYears: p?.structuralWarrantyYears ?? null,
     waterproofingWarrantyYears: p?.waterproofingWarrantyYears ?? null,
-    phone: p?.phone ?? me?.mobileNumber ?? "",
+    phone: p?.phone ?? accountMobile(),
     whatsapp: p?.whatsapp ?? "",
     email: p?.email ?? me?.email ?? "",
     showPhone: p?.showPhone ?? true,
@@ -157,6 +157,7 @@ export function ConstructionWizard({ data, onDone, onCreated, mode = "setup" }: 
   const [save, { isLoading: saving }] = useSaveMyConstructionMutation();
   const [endRef, endInView] = useInView();
   const [submit, { isLoading: submitting }] = useSubmitMyConstructionMutation();
+  const [setStatus] = useSetMyConstructionStatusMutation();
   const infra = form.segment === "INFRA";
   // One page. Contact shows only when editing from the dashboard, or when the account has no mobile to use.
   const [needPhone, setNeedPhone] = React.useState(false);
@@ -267,14 +268,14 @@ export function ConstructionWizard({ data, onDone, onCreated, mode = "setup" }: 
     }
     let f = form;
     if (mode === "setup") {
-      if (!getAuthToken()) {
-        const ok = await requestListingSignup("your listing", loginUrlForCurrentPage(), { name: form.ownerName?.trim() || undefined });
+      if (needsAccountToPost()) {
+        const ok = await requestListingSignup("your listing", loginUrlForCurrentPage(), { name: form.ownerName?.trim() || undefined }, true);
         if (!ok) return;
       }
       // Customers reach you on your account's name, number and email unless you typed others.
       const me = getStoredUserContact();
       const country = form as { country?: string };
-      const phone = form.phone && phoneOk(cleanPhone(form.phone), country) ? form.phone : me?.mobileNumber ?? "";
+      const phone = form.phone && phoneOk(cleanPhone(form.phone), country) ? form.phone : accountMobile();
       const ownerName = (form.ownerName ?? "").trim().length >= 2 ? form.ownerName : me?.name || form.businessName || "";
       f = { ...form, phone, ownerName, email: form.email?.trim() || me?.email || "" };
       setForm(f);
@@ -299,7 +300,9 @@ export function ConstructionWizard({ data, onDone, onCreated, mode = "setup" }: 
       return;
     }
     try {
-      toastSubmitOutcome(await submit(saved.profile!.id).unwrap());
+      const profileId = saved.profile!.id;
+      const res = await submit(profileId).unwrap();
+      toastSubmitOutcome(await verifyToGoLive(res.billing?.pausedForPayment, res, () => setStatus({ profileId, status: "PUBLISHED" }).unwrap()));
       funnel.published(saved.profile!.id);
       onDone?.();
     } catch (err) {

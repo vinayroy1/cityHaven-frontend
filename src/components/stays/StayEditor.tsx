@@ -21,7 +21,10 @@ import type { Stay, StayInput, StayRoom } from "@/features/stays/types";
 import { getSelectedCountry } from "@/lib/country/countryStore";
 import { gateImageForUpload } from "@/lib/utils/imageCompression";
 import { prefillCountryCode, type ListingPlacePrefill } from "@/lib/listingPlacePrefill";
-import { isCreditGateError } from "@/lib/quickSignup";
+import { isCreditGateError, needsAccountToPost, requestListingSignup } from "@/lib/quickSignup";
+import { getAuthToken } from "@/lib/auth/assistedSession";
+import { accountMobile } from "@/lib/auth/storedUser";
+import { loginUrlForCurrentPage } from "@/lib/auth/loginRedirect";
 import { StepEndCard, useInView } from "@/components/listingEngine/StepEndCard";
 import { missingRing } from "@/components/propertyListing/showMissing";
 import { cn } from "@/components/ui/utils";
@@ -451,7 +454,8 @@ export function StayEditor({
         p.push({ id: `room-${i}-price`, msg: `Set a nightly price for "${r.name || `room ${i + 1}`}"`, note: "Required" });
       if (r.bookUrl && bookingUrlError("WEBSITE", r.bookUrl)) p.push({ id: `room-${i}-url`, msg: `Fix the booking link of "${r.name || `room ${i + 1}`}"` });
     });
-    if (!v.phone && !v.whatsapp) p.push({ id: "phone", msg: "Add a phone or WhatsApp number", note: "Required (or add WhatsApp)" });
+    // Empty = the account's own number (logged out: the one given in the signup popup). Staff always type the owner's.
+    if (!v.phone && !v.whatsapp && (onSaved || (getAuthToken() && !accountMobile()))) p.push({ id: "phone", msg: "Add a phone or WhatsApp number", note: "Required (or add WhatsApp)" });
     v.bookingLinks.forEach((l, i) => {
       const e = bookingUrlError(l.platform, l.url);
       if (e) p.push({ id: `link-${i}`, msg: e });
@@ -476,8 +480,20 @@ export function StayEditor({
       );
       return;
     }
+    const isNew = !stay?.id && !createdId.current;
+    if (!getAuthToken() || (publish && isNew && needsAccountToPost())) {
+      // Sign up in the popup here, then publish (a draft keeps the plain sign-up wording).
+      const prefillContact = { mobile: v.whatsapp || v.phone || undefined, email: v.email || undefined, country: country.code };
+      if (!(await requestListingSignup("your listing", loginUrlForCurrentPage(), prefillContact, publish))) return;
+    }
+    const phone = v.phone || (v.whatsapp || onSaved ? "" : accountMobile());
+    if (publish && !phone && !v.whatsapp) {
+      setTried(true);
+      toast.error("Add a phone or WhatsApp number");
+      return;
+    }
     try {
-      const saved = await save.mutateAsync({ id: stay?.id ?? createdId.current ?? undefined, body: toPayload(v, publish ? true : undefined) });
+      const saved = await save.mutateAsync({ id: stay?.id ?? createdId.current ?? undefined, body: toPayload({ ...v, phone }, publish ? true : undefined) });
       // The editor can stay open after a save (admin-assisted "Save draft"): later saves must update this stay, not create another.
       if (!stay?.id && saved?.id) createdId.current = saved.id;
       toast.success(publish ? "Your stay is live 🎉" : "Draft saved");
@@ -675,11 +691,11 @@ export function StayEditor({
         </label>
       </Card>
 
-      <Card n={6} title="Contact & booking links" hint="Guests reach you directly. Add your Booking.com, Agoda or website links so they can book there.">
+      <Card n={6} title="Contact & booking links" hint={`Guests reach you directly. ${onSaved ? "" : "Leave the phone empty to use your own number. "}Add your Booking.com, Agoda or website links so they can book there.`}>
         <div className="grid gap-3 sm:grid-cols-2">
           <Missing id="phone">
             <label className={`${label} block`}>
-              Phone<Req />
+              Phone{onSaved ? <Req /> : null}
               <input type="tel" className={`${input} mt-1`} value={v.phone ?? ""} onChange={(e) => set("phone", e.target.value)} placeholder={`${country.phoneCode} ${country.phoneExample}`} />
             </label>
           </Missing>

@@ -1,4 +1,5 @@
 import type { PredicateRegistry } from "@/lib/listingEngine/types";
+import { getAuthToken } from "@/lib/auth/assistedSession";
 import type { InteriorWizardValues } from "@/types/interior.types";
 
 type P = (v: InteriorWizardValues) => boolean;
@@ -15,6 +16,9 @@ const offersConsultation: P = (v) =>
 const whatsappDifferent: P = (v) => !v.contact?.whatsappSameAsPhone;
 const notAcceptingProjects: P = (v) => v.contact?.acceptingNewProjects === false;
 
+/** First-time setup, logged out: the signup popup at the end asks for name and number, so the form does not. */
+const contactAsked: P = () => !!getAuthToken();
+
 export const interiorPredicates: PredicateRegistry<InteriorWizardValues> = {
   isIndividual,
   isCompany,
@@ -26,6 +30,7 @@ export const interiorPredicates: PredicateRegistry<InteriorWizardValues> = {
   offersConsultation,
   whatsappDifferent,
   notAcceptingProjects,
+  contactAsked,
 };
 
 export type InteriorPredicateName = keyof typeof interiorPredicates;

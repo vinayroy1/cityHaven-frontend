@@ -258,6 +258,9 @@ export type VerticalConfig<V extends FormValues> = {
   /** true while saves should wait (e.g. logged out and the listing not created yet): edits stay in this
    *  browser and are saved at submit / publish, where sign-up is asked once. */
   deferSaves?: () => boolean;
-  submit: (values: V) => Promise<void>;
+  /** Runs once everything on the form is valid, before saving: sign-up when logged out. False stops the submit. */
+  beforeFinish?: (values: V, setValue: (path: string, value: unknown) => void) => Promise<boolean>;
+  /** `live`: published straight away, no review. */
+  submit: (values: V) => Promise<{ live: boolean } | void>;
   publish: (values: V) => Promise<void>;
 };

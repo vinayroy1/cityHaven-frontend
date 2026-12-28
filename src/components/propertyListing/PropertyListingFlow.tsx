@@ -2,9 +2,8 @@
 
 import { countryCodeFromName } from "@/lib/listingPlacePrefill";
 import { isPhotoUploadMessage, saveErrorMessage, takeFormCrash, useListingFunnel } from "@/lib/listingFunnel";
-import { requestListingSignup, isCreditGateError, isLoggedIn } from "@/lib/quickSignup";
+import { needsAccountToPost, requestListingSignup, isCreditGateError } from "@/lib/quickSignup";
 import type { CountryCode } from "@/config/countries";
-import { ListingContactCard, checkListingContact, loadListingContact, saveListingContact, type ListingContact, type ListingContactErrors } from "./ListingContactCard";
 import type { ListingPreset } from "@/constants/listingSeo";
 import type { ListingCity } from "@/constants/listingCities";
 
@@ -133,14 +132,11 @@ function placeLocation(
 }
 
 
-/** At least one photo (not a video, not a failed upload) is required to publish. */
-const PHOTO_FIELD = "media.mediaIds";
+/** Photos are optional; this only tells the funnel whether one was added (not a failed upload). */
 function hasPhoto(values: PropertyListingFormValues): boolean {
   const uploads = (values.meta?.draftState as { mediaUploads?: Array<{ type?: string; error?: string }> } | undefined)?.mediaUploads;
   return Array.isArray(uploads) && uploads.some((m) => !m.error && !String(m.type || "").startsWith("video"));
 }
-const PHOTO_ERROR = "Please add at least 1 photo of the property.";
-const CONTACT_ERROR = "Please add your name, mobile number and email.";
 /** How far down the page people get, for the funnel (one page, so these stand in for steps). */
 const FUNNEL_PARTS = ["Type", "Location", "Size & price", "Photos", "Ready to post"];
 
@@ -153,7 +149,6 @@ export function PropertyListingFlow({
   preset,
   cityContext,
   localityPrefill,
-  askContactOnStart = true,
 }: {
   propertyId?: string;
   adminMode?: boolean;
@@ -167,8 +162,6 @@ export function PropertyListingFlow({
   cityContext?: ListingCity;
   /** Locality landing pages (/rent-out-flat/pune/baner): also pre-fill the locality, pincode and map point. */
   localityPrefill?: { name: string; pincode?: string; lat?: number; lng?: number };
-  /** Ask logged-out posters for name, mobile and email above the Post button. Off on /post-property-free (people left on seeing it). */
-  askContactOnStart?: boolean;
 }) {
   const isAssisted = Boolean(assistedOwner);
   const router = useRouter();
@@ -611,33 +604,6 @@ export function PropertyListingFlow({
       setEndInView(false);
     };
   }, [endEl]);
-  // Logged-out posters give their name, mobile + email: pre-fills the signup popup at publish (only a
-  // password left) and lets the funnel show who stopped. Not saved on the listing.
-  const askContactAllowed = askContactOnStart && !adminMode && !isAssisted && !propertyId;
-  const [loggedIn, setLoggedIn] = useState(true);
-  useEffect(() => {
-    const sync = () => setLoggedIn(isLoggedIn());
-    sync();
-    window.addEventListener("auth-change", sync);
-    window.addEventListener("storage", sync);
-    return () => {
-      window.removeEventListener("auth-change", sync);
-      window.removeEventListener("storage", sync);
-    };
-  }, []);
-  const [contact, setContactState] = useState<ListingContact>({ name: "", mobile: "", email: "" });
-  const [contactErrors, setContactErrors] = useState<ListingContactErrors>({});
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- read once from this browser after mount
-    setContactState(loadListingContact());
-  }, []);
-  const setContact = (c: ListingContact) => {
-    setContactState(c);
-    saveListingContact(c);
-    setContactErrors({});
-  };
-  const askContact = askContactAllowed && !loggedIn;
-  const sentContactRef = useRef("");
   const contactCountry = () => String(form.getValues("location.countryCode") || "IN").toUpperCase() as CountryCode;
   const busy = submitState.isLoading || updateState.isLoading;
 
@@ -654,13 +620,11 @@ export function PropertyListingFlow({
       ...unmetAnySections(page, v)
         .filter((m) => !empty.some((f) => f.id === m.id))
         .map((m) => ({ id: m.id, label: m.id.startsWith("details.") && /area/i.test(m.label) ? "Area" : m.label, message: m.label })),
-      ...(hasPhoto(v) ? [] : [{ id: PHOTO_FIELD, label: "1 photo", message: PHOTO_ERROR }]),
     ];
   };
   // eslint-disable-next-line react-hooks/exhaustive-deps -- depends only on the page and its values
   const gaps = useMemo(() => gapsIn(values ?? form.getValues()), [page, values]);
-  const contactMissing = askContact && !("ok" in checkListingContact(contact, contactCountry()));
-  const left = gaps.length + (contactMissing ? 1 : 0);
+  const left = gaps.length;
   const minutesLeft = useMemo(() => estimateMinutesLeft(listingSteps, 0, values ?? {}), [values]);
   const ready = left === 0;
   // The quick questions appear once, when the listing is complete, and stay even if a required box is edited after.
@@ -669,7 +633,7 @@ export function PropertyListingFlow({
   const [outcomes, setOutcomes] = useState<QuestionOutcomes>({});
   const answeredCount = layout.questions.filter((q) => outcomes[q.id] === "answered").length;
   const strength = answeredCount === 0 ? "Good" : answeredCount < layout.questions.length ? "Very good" : "Excellent";
-  // Rooms, area, price…: anything missing that isn't type, location, photo or title.
+  // Rooms, area, price…: anything missing that isn't type, location or title.
   const partDone = (() => {
     const inFirst = new Set(layout.first.flatMap((sec) => sec.fields.map((f) => f.id)));
     const has = (test: (id: string) => boolean) => gaps.some((g) => test(g.id));
@@ -677,8 +641,8 @@ export function PropertyListingFlow({
     return [
       type,
       !has((id) => id.startsWith("location.")),
-      type && !has((id) => !inFirst.has(id) && !id.startsWith("location.") && id !== PHOTO_FIELD && id !== "meta.title"),
-      !has((id) => id === PHOTO_FIELD),
+      type && !has((id) => !inFirst.has(id) && !id.startsWith("location.") && id !== "meta.title"),
+      !gaps.length || hasPhoto(values ?? form.getValues()), // optional: nothing missing = ready to post
     ];
   })();
   // Everything else opens by itself after the last quick question (once: closing it again is respected).
@@ -698,8 +662,7 @@ export function PropertyListingFlow({
 
   // Keyed on the missing ids as text, so typing in a field doesn't give the context a new value (and
   // redraw every field that reads it) unless the set of missing fields actually changed.
-  // (The photo box says so itself.)
-  const missingKey = showMissing ? gaps.filter((f) => f.id !== PHOTO_FIELD).map((f) => f.id).join("|") : "";
+  const missingKey = showMissing ? gaps.map((f) => f.id).join("|") : "";
   const missingCtx = useMemo(
     () => ({ show: showMissing, ids: new Set(missingKey ? missingKey.split("|") : []) as ReadonlySet<string> }),
     [showMissing, missingKey],
@@ -723,11 +686,11 @@ export function PropertyListingFlow({
    * here; once signed in, `onSignedIn` carries on. Returns true when the caller should stop for now.
    */
   const redirectToLoginIfNeeded = (onSignedIn?: () => void) => {
-    if (adminMode || typeof window === "undefined" || localStorage.getItem(APP_CONFIG.AUTH.TOKEN_KEY)) return false;
+    if (adminMode || typeof window === "undefined" || !needsAccountToPost()) return false;
     persistDraft({ form: form.getValues() }, storageKey);
     // Login page (back to this page, where the saved draft restores) only if the popup can't open.
     const fallback = `/login?redirect=${encodeURIComponent(window.location.pathname || "/post-property-free")}`;
-    void requestListingSignup("your property", fallback, { name: contact.name.trim(), mobile: contact.mobile, email: contact.email, country: contactCountry() }).then((ok) => {
+    void requestListingSignup("your property", fallback, { country: contactCountry() }, true).then((ok) => {
       if (ok) onSignedIn?.();
     });
     return true;
@@ -749,34 +712,23 @@ export function PropertyListingFlow({
       }
     }
 
-    // Everything missing is marked in one go (fields, photo and contact), and the page goes to the first one.
+    // Everything missing is marked in one go (fields and photo), and the page goes to the first one.
     const paths = requiredPathsForStep(page, form.getValues()) as FieldPath<PropertyListingFormValues>[];
     const valid = await form.trigger(paths);
     const missing = gapsIn(form.getValues());
-    const contactCheck = askContactAllowed && !isLoggedIn() ? checkListingContact(contact, contactCountry()) : null;
-    const contactOk = !contactCheck || "ok" in contactCheck;
-    if (contactCheck && !("ok" in contactCheck)) setContactErrors(contactCheck);
-    if (missing.length || !contactOk || !valid) {
+    if (missing.length || !valid) {
       setShowMissing(true);
       const top = (id: string) => fieldBox(id)?.getBoundingClientRect().top ?? Infinity;
       const inOrder = [...missing].sort((a, b) => top(a.id) - top(b.id));
       if (inOrder.length) scrollToField(inOrder[0].id);
-      else if (!contactOk) document.getElementById("listing-contact")?.scrollIntoView({ behavior: "smooth", block: "center" });
-      const count = missing.length + (contactOk ? 0 : 1);
+      const count = missing.length;
       if (count === 0) toast.error("Please check the highlighted details.");
-      else if (count === 1) toast.error(contactOk ? (inOrder[0].message ?? `Please fill in: ${inOrder[0].label}`) : CONTACT_ERROR);
+      else if (count === 1) toast.error(inOrder[0].message ?? `Please fill in: ${inOrder[0].label}`);
       else {
-        const labels = [...inOrder.map((g) => g.label), ...(contactOk ? [] : ["Your contact details"])];
+        const labels = inOrder.map((g) => g.label);
         toast.error(`${count} details are missing: ${labels.slice(0, 3).join(", ")}${count > 3 ? ` (+${count - 3} more)` : ""}`);
       }
       return;
-    }
-    if (contactCheck && "ok" in contactCheck) {
-      const key = `${contactCheck.ok}|${contact.email.trim().toLowerCase()}`;
-      if (sentContactRef.current !== key) {
-        sentContactRef.current = key;
-        funnel.contact(contactCheck.ok, contact.email.trim(), contact.name.trim());
-      }
     }
     // Only once the listing is complete: nobody creates an account just to be told a photo is missing.
     if (redirectToLoginIfNeeded(() => void handlePublish())) return;
@@ -1044,15 +996,6 @@ export function PropertyListingFlow({
                 </button>
               ))}
               {gaps.length > 6 && <span className="self-center text-sm text-slate-500">+{gaps.length - 6} more</span>}
-              {contactMissing && gaps.length <= 6 && (
-                <button
-                  type="button"
-                  onClick={() => document.getElementById("listing-contact")?.scrollIntoView({ behavior: "smooth", block: "center" })}
-                  className="inline-flex min-h-9 items-center rounded-full border border-slate-300 bg-white px-3 text-sm font-medium text-slate-800 transition hover:border-rose-500 hover:text-rose-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
-                >
-                  Your contact details
-                </button>
-              )}
             </div>
           )}
         </div>
@@ -1180,7 +1123,6 @@ export function PropertyListingFlow({
                 )}
               </div>
 
-              {askContact && <ListingContactCard value={contact} onChange={setContact} country={contactCountry()} errors={contactErrors} />}
 
               {guided && unlocked && layout.questions.length > 0 && (
                 // A different kind of property has different questions: start them over.

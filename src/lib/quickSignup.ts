@@ -6,6 +6,7 @@
 import { reportLoginWall } from "@/lib/listingFunnel";
 import { requestBuyCredits } from "@/lib/buyCredits";
 import { APP_CONFIG } from "@/constants/app-config";
+import { isAssistedActive } from "@/lib/auth/assistedSession";
 import { getCountry, type CountryCode, isDefaultCountry } from "@/config/countries";
 
 export type QuickSignupRequest = {
@@ -15,14 +16,23 @@ export type QuickSignupRequest = {
   fallbackHref?: string;
   /** "listing": posting flows (email required, "continue" wording; verify can wait until publish). */
   purpose?: "contact" | "listing";
+  /** The form is complete and only the account is missing: "Your listing is ready" / "Post my listing" wording. */
+  ready?: boolean;
   /** Already typed on the form (e.g. listing step 1): filled into the popup so only a password remains. */
   prefill?: { name?: string; mobile?: string; email?: string; country?: CountryCode };
 };
 
-/** Signed out: open the signup popup for a posting flow. Resolves true once signed in. */
-export function requestListingSignup(what: string, fallbackHref: string, prefill?: QuickSignupRequest["prefill"]): Promise<boolean> {
+/** Posting needs an account with a verified email (not when staff list on an owner's behalf). */
+export const needsAccountToPost = () => !isAssistedActive() && (!isLoggedIn() || isPendingVerification());
+
+/**
+ * Signed out: open the signup popup for a posting flow. Resolves true once signed in. `ready` = the form is
+ * complete: also asks for the email code, and resolves true only when the listing can be posted.
+ */
+export function requestListingSignup(what: string, fallbackHref: string, prefill?: QuickSignupRequest["prefill"], ready = false): Promise<boolean> {
   if (!isLoggedIn()) reportLoginWall();
-  return requestQuickSignup({ what, fallbackHref, purpose: "listing", prefill });
+  else if (ready && isPendingVerification()) return requestVerifyAccount({ reason: "ACTION" });
+  return requestQuickSignup({ what, fallbackHref, purpose: "listing", prefill, ready });
 }
 export type VerifyRequest = { reason?: "DAILY_LIMIT" | "CREDITS" | "ACTION" | "PROMPT"; message?: string };
 

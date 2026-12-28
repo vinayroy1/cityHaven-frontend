@@ -1,7 +1,7 @@
 "use client";
 
 // A small, dismissible reminder for quick-signup accounts that haven't verified yet. Hidden on the
-// login and listing-form pages, and for the rest of the session once closed.
+// login, profile and listing-form pages, and for the rest of the session once closed.
 
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
@@ -11,7 +11,7 @@ import { isListingFlowPath } from "@/lib/listingFormPath";
 import { useQuickSignupCredits } from "@/features/billing/useQuickSignupCredits";
 
 const DISMISS_KEY = "awasio_verify_bar_dismissed";
-const HIDDEN_ON = ["/login", "/auth"];
+const HIDDEN_ON = ["/login", "/auth", "/dashboard/profile"]; // the profile has its own verify card
 
 export function VerifyAccountBar() {
   const pathname = usePathname();

@@ -179,11 +179,6 @@ export function MediaField({ field }: { field: FieldConfig }) {
 
   return (
     <div className="space-y-3">
-      <div>
-        <p className="text-sm font-medium text-slate-800">{field.label}</p>
-        {field.helpText && <p className="text-sm text-slate-500">{field.helpText}</p>}
-      </div>
-
       <label
         className={cn(
           "flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed px-4 py-10 text-center transition",
@@ -197,11 +192,7 @@ export function MediaField({ field }: { field: FieldConfig }) {
           <>
             <Loader2 className="h-7 w-7 text-rose-500 animate-spin" />
             <span className="text-sm font-semibold text-slate-800">
-              Optimizing photos ({compressProgress?.current} of {compressProgress?.total})...
-            </span>
-            <span className="text-sm text-rose-600 font-medium flex items-center gap-1">
-              <Sparkles className="h-3 w-3" />
-              Making them load fast for buyers
+              Adding photos ({compressProgress?.current} of {compressProgress?.total})...
             </span>
           </>
         ) : (
@@ -210,18 +201,13 @@ export function MediaField({ field }: { field: FieldConfig }) {
               <UploadCloud className="h-6 w-6" />
             </span>
             <span className="text-base font-bold text-slate-900 dark:text-white">Tap to add photos</span>
-            {!items.some((m) => !m.error && !m.type.startsWith("video")) && (
-              <span className="rounded-full bg-rose-600 px-3 py-1 text-xs font-bold text-white">Required · add at least 1 photo</span>
-            )}
-            <span className="text-sm text-slate-500">
-              JPG, PNG or WEBP · We optimise them automatically
-            </span>
           </>
         )}
         <input
           type="file"
           accept={IMAGE_ACCEPT}
           multiple
+          aria-label={field.label}
           disabled={isCompressing}
           className="hidden"
           onChange={(e) => {
@@ -324,12 +310,6 @@ export function MediaField({ field }: { field: FieldConfig }) {
             </div>
           ))}
         </div>
-      )}
-
-      {items.length > 0 && (
-        <p className="text-sm text-slate-500">
-          Tip: the cover photo is what buyers see first. Use a bright living-room or front view.
-        </p>
       )}
     </div>
   );

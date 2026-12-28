@@ -2,7 +2,7 @@
 import { isPhotoUploadMessage, reportPhotoError, saveErrorMessage, useListingFunnel } from "@/lib/listingFunnel";
 import { stageUpload } from "@/lib/deferredUpload";
 import { imagesOnly } from "@/lib/media/imageOnly";
-import { requestListingSignup, isCreditGateError } from "@/lib/quickSignup";
+import { needsAccountToPost, requestListingSignup, isCreditGateError } from "@/lib/quickSignup";
 import { flatmatePath } from "@/features/flatmates/paths";
 
 import { getAuthToken } from "@/lib/auth/assistedSession";
@@ -58,7 +58,6 @@ import type { FlatmateListingMode, FlatmateListingInput } from "@/types/flatmate
 import { useLocalityLandmarks } from "@/components/nearby/NearbyLandmarksCompact";
 import { registerBackHandler } from "@/lib/navigation/backNavigation";
 import { COUNTRY_LIST, getCountry, type CountryCode, isDefaultCountry, getCountryProfile } from "@/config/countries";
-import { ListingContactCard, checkListingContact, loadListingContact, saveListingContact, type ListingContactErrors } from "@/components/propertyListing/ListingContactCard";
 import { getSelectedCountry } from "@/lib/country/countryStore";
 import { SearchableSelect } from "@/components/propertyListing/SearchableSelect";
 import { gateImageForUpload } from "@/lib/utils/imageCompression";
@@ -163,9 +162,8 @@ export function FlatmateListingWizard({
   const [step1Tried, setStep1Tried] = useState(false);
   const [endRef, endInView] = useInView();
   // Funnel tracking (public posts only; staff-assisted posts pass onSaved).
-  const askContact = !loggedIn && !onSaved;
-  const [contactErrors, setContactErrors] = useState<ListingContactErrors>({});
-  const sentContactRef = React.useRef("");
+  // Logged out: name, number and email come from the signup popup, and the listing uses that account's contact.
+  const contactFromAccount = !loggedIn && !onSaved;
   const funnel = useListingFunnel("flatmate", { steps: FLATMATE_FUNNEL_STEPS, stepIndex: step - 1, disabled: Boolean(onSaved) });
 
   // Intercept back presses in Expo WebView or browser to decrement wizard step
@@ -262,21 +260,20 @@ export function FlatmateListingWizard({
   // Autofill logged-in user profile details, phone and email
   React.useEffect(() => {
     const storedUser = getStoredUserContact();
-    const typed = loggedIn ? null : loadListingContact();
 
     setDisplayName((prev) => {
       if (prev) return prev;
-      return flatmateProfile?.displayName || meData?.name || storedUser?.name || typed?.name || "";
+      return flatmateProfile?.displayName || meData?.name || storedUser?.name || "";
     });
 
     setPhone((prev) => {
       if (prev) return prev;
-      return meData?.mobileNumber || storedUser?.mobileNumber || typed?.mobile || "";
+      return meData?.mobileNumber || storedUser?.mobileNumber || "";
     });
 
     setEmail((prev) => {
       if (prev) return prev;
-      return meData?.email || storedUser?.email || typed?.email || "";
+      return meData?.email || storedUser?.email || "";
     });
 
     if (flatmateProfile) {
@@ -356,14 +353,14 @@ export function FlatmateListingWizard({
    * (login page, coming back to this step, only if the popup can't open).
    */
   const redirectToLoginIfNeeded = (_why: string, onSignedIn?: () => void) => {
-    if (getAuthToken()) return false;
+    if (!needsAccountToPost()) return false;
     saveDraft();
     void requestListingSignup("your listing", `/login?redirect=${encodeURIComponent("/flatmates/post")}`, {
       name: displayName.trim() || undefined,
       mobile: phone || undefined,
       email: email.trim() || undefined,
       country: country.code as CountryCode,
-    }).then((ok) => {
+    }, true).then((ok) => {
       if (ok) onSignedIn?.();
     });
     return true;
@@ -463,20 +460,6 @@ export function FlatmateListingWizard({
         requestAnimationFrame(() => document.getElementById(`fm-field-${gaps[0].id}`)?.scrollIntoView({ behavior: "smooth", block: "center" }));
         return false;
       }
-      if (askContact) {
-        const r = checkListingContact({ name: displayName, mobile: phone, email }, country.code as CountryCode);
-        if (!("ok" in r)) {
-          setContactErrors(r);
-          document.getElementById("listing-contact")?.scrollIntoView({ behavior: "smooth", block: "center" });
-          toast.error("Please add your name, mobile number and email.");
-          return false;
-        }
-        const key = `${r.ok}|${email.trim().toLowerCase()}`;
-        if (sentContactRef.current !== key) {
-          sentContactRef.current = key;
-          funnel.contact(r.ok, email.trim(), displayName.trim());
-        }
-      }
     }
     return true;
   };
@@ -487,16 +470,21 @@ export function FlatmateListingWizard({
 
   const handleSubmit = async () => {
     if (!checkRequired()) return;
-    const cleanPhone = phone.replace(/\D/g, "").slice(-10);
-    if (phone && cleanPhone.length !== 10) {
+    // Logged out: an old draft may still hold a number or email; the account's own is used instead.
+    const typedPhone = contactFromAccount ? "" : phone;
+    const typedEmail = contactFromAccount ? "" : email.trim();
+    const cleanPhone = typedPhone.replace(/\D/g, "").slice(-10);
+    if (typedPhone && cleanPhone.length !== 10) {
       toast.error("Please enter a valid 10-digit mobile number");
       return;
     }
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+    if (typedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(typedEmail)) {
       toast.error("Please enter a valid email address");
       return;
     }
     if (redirectToLoginIfNeeded("post your listing", () => void handleSubmit())) return;
+    // Nothing typed here: sending no number leaves the new account's own one untouched.
+    const posterName = displayName.trim() || (contactFromAccount ? getStoredUserContact()?.name ?? "" : "");
     try {
       const finalPhotos = mode === "HAVE_ROOM" || photos.length > 0
         ? photos
@@ -540,14 +528,14 @@ export function FlatmateListingWizard({
         petsAllowed,
         phone: cleanPhone || undefined,
         mobileNumber: cleanPhone || undefined,
-        email: email.trim() || undefined,
+        email: typedEmail || undefined,
         contact: {
-          name: displayName.trim() || undefined,
+          name: posterName || undefined,
           mobileNumber: cleanPhone || undefined,
-          email: email.trim() || undefined,
+          email: typedEmail || undefined,
         },
         profile: {
-          displayName: displayName || undefined,
+          displayName: posterName || undefined,
           // A room listing's photos are of the room, never the poster's profile picture (profile left as is).
           profilePhoto: mode === "HAVE_ROOM" ? undefined : (finalPhotos[0] || null),
           birthYear: birthYear ? Number(birthYear) : undefined,
@@ -575,7 +563,7 @@ export function FlatmateListingWizard({
             const userObj = JSON.parse(raw);
             if (displayName.trim()) userObj.name = displayName.trim();
             if (cleanPhone) userObj.mobileNumber = cleanPhone;
-            if (email.trim()) userObj.email = email.trim();
+            if (typedEmail) userObj.email = typedEmail;
             window.localStorage.setItem(APP_CONFIG.AUTH.USER_KEY, JSON.stringify(userObj));
           }
         } catch {
@@ -1249,25 +1237,8 @@ export function FlatmateListingWizard({
       {/* Contact last, just above Publish; the rest about you is optional and folded away. */}
       {step === 1 && (
         <div className="space-y-5 animate-in fade-in slide-in-from-bottom-2 duration-300 rounded-3xl border border-slate-200/90 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-          {/* The sign-up contact card carries its own "Your contact details" heading. */}
-          {!askContact && <h2 className="text-xl font-bold text-slate-900 dark:text-white">Your contact details</h2>}
-            {/* Contact: logged-out posters give name, mobile and email here (one card, no repeats). */}
-            {askContact ? (
-              <div id="fm-field-contact">
-            <ListingContactCard
-              value={{ name: displayName, mobile: phone, email }}
-              onChange={(c) => {
-                setDisplayName(c.name);
-                setPhone(c.mobile);
-                setEmail(c.email);
-                saveListingContact(c);
-                setContactErrors({});
-              }}
-              country={country.code as CountryCode}
-              errors={contactErrors}
-            />
-              </div>
-            ) : (
+          <h2 className="text-xl font-bold text-slate-900 dark:text-white">{contactFromAccount ? "About you" : "Your contact details"}</h2>
+            {!contactFromAccount && (
             <div className="rounded-2xl border border-rose-100 bg-rose-50/40 p-4 dark:border-rose-950/60 dark:bg-rose-950/20 space-y-3">
               <div className="flex items-center justify-between flex-wrap gap-2">
                 <div className="flex items-center gap-2">
@@ -1338,7 +1309,7 @@ export function FlatmateListingWizard({
               <div className="mt-4 space-y-4">
             {/* Profile fields */}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {!askContact && (
+              {!contactFromAccount && (
               <div className="space-y-1.5">
                 <label className="text-sm font-semibold text-slate-800 dark:text-slate-200">
                   Your name

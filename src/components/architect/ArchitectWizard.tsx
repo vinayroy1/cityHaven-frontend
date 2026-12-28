@@ -3,7 +3,7 @@
 import { StepTrack } from "@/components/listingEngine/StepTrack";
 import { StepEndCard, useInView } from "@/components/listingEngine/StepEndCard";
 import { saveErrorMessage, useListingFunnel } from "@/lib/listingFunnel";
-import { submitCopy, toastSubmitOutcome } from "@/lib/listingReview";
+import { submitCopy, toastSubmitOutcome, verifyToGoLive } from "@/lib/listingReview";
 import React from "react";
 import { registerBackHandler } from "@/lib/navigation/backNavigation";
 import { ArrowLeft, ArrowRight, CheckCircle2, Globe2, Loader2, PencilRuler, Plus, Send, ShieldCheck, Trash2, X } from "lucide-react";
@@ -11,7 +11,7 @@ import { toast } from "sonner";
 import { CountryStateSelects, countryFromName } from "@/components/propertyListing/CountryStateSelects";
 import { PropertyListingCitySelector } from "@/components/propertyListing/PropertyListingCitySelector";
 import { PropertyListingLocalitySelector } from "@/components/propertyListing/PropertyListingLocalitySelector";
-import { getStoredUserContact } from "@/lib/auth/storedUser";
+import { accountMobile, getStoredUserContact } from "@/lib/auth/storedUser";
 import { groupWizardSections, WizardPartHeading } from "@/components/common/wizardPages";
 
 /**
@@ -20,15 +20,14 @@ import { groupWizardSections, WizardPartHeading } from "@/components/common/wiza
  */
 const ARCHITECT_PAGE_GROUPS = [["basics", "location", "services", "pricing", "photos", "contact"]] as const;
 import { cn } from "@/components/ui/utils";
-import { useArchitectReviewPolicyQuery, useSaveMyArchitectMutation, useSubmitMyArchitectMutation } from "@/features/architect/api";
+import { useArchitectReviewPolicyQuery, useSaveMyArchitectMutation, useSetMyArchitectStatusMutation, useSubmitMyArchitectMutation } from "@/features/architect/api";
 import {
   architectFormCopy,
   UNIT_OPTIONS,
 } from "@/features/architect/options";
 import type { ArchitectPackage, ArchitectSave, MyArchitect } from "@/features/architect/types";
 import { ChipMulti, Field, PhotoUploader, TagInput, inputCls, primaryBtn, secondaryBtn, textareaCls, toInt } from "./ui";
-import { isCreditGateError, requestListingSignup } from "@/lib/quickSignup";
-import { getAuthToken } from "@/lib/auth/assistedSession";
+import { isCreditGateError, needsAccountToPost, requestListingSignup } from "@/lib/quickSignup";
 import { loginUrlForCurrentPage } from "@/lib/auth/loginRedirect";
 import { isValidAnyPhone } from "@/lib/money";
 import { getCountry, isDefaultCountry } from "@/config/countries";
@@ -87,7 +86,7 @@ function initialForm(d: MyArchitect | undefined): ArchitectSave {
       ? p.packages
       : architectFormCopy(isDefaultCountry((p as { country?: string } | null)?.country ? countryFromName((p as { country?: string }).country).code : getSelectedCountry())).packages.map((x) => ({ ...x, includes: [...x.includes] })),
     workGallery: p?.workGallery ?? [],
-    phone: p?.phone ?? me?.mobileNumber ?? "",
+    phone: p?.phone ?? accountMobile(),
     whatsapp: p?.whatsapp ?? "",
     email: p?.email ?? me?.email ?? "",
     showPhone: p?.showPhone ?? true,
@@ -144,6 +143,7 @@ function ArchitectWizardInner({ data, onDone, onCreated, mode = "setup" }: Wizar
   const [save, { isLoading: saving }] = useSaveMyArchitectMutation();
   const [endRef, endInView] = useInView();
   const [submit, { isLoading: submitting }] = useSubmitMyArchitectMutation();
+  const [setStatus] = useSetMyArchitectStatusMutation();
   // One page. Contact shows only when editing from the dashboard, or when the account has no mobile to use.
   const [needPhone, setNeedPhone] = React.useState(false);
   const showContact = mode === "edit" || needPhone;
@@ -248,14 +248,14 @@ function ArchitectWizardInner({ data, onDone, onCreated, mode = "setup" }: Wizar
     }
     let f = form;
     if (mode === "setup") {
-      if (!getAuthToken()) {
-        const ok = await requestListingSignup("your listing", loginUrlForCurrentPage(), { name: form.ownerName?.trim() || undefined });
+      if (needsAccountToPost()) {
+        const ok = await requestListingSignup("your listing", loginUrlForCurrentPage(), { name: form.ownerName?.trim() || undefined }, true);
         if (!ok) return;
       }
       // People reach you on your account's name, number and email unless you typed others.
       const me = getStoredUserContact();
       const country = form as { country?: string };
-      const phone = form.phone && phoneOk(cleanPhone(form.phone), country) ? form.phone : me?.mobileNumber ?? "";
+      const phone = form.phone && phoneOk(cleanPhone(form.phone), country) ? form.phone : accountMobile();
       f = { ...form, phone, ownerName: form.ownerName?.trim() || me?.name || "", email: form.email?.trim() || me?.email || "" };
       setForm(f);
       if (!phoneOk(cleanPhone(phone), country)) {
@@ -279,7 +279,9 @@ function ArchitectWizardInner({ data, onDone, onCreated, mode = "setup" }: Wizar
       return;
     }
     try {
-      toastSubmitOutcome(await submit(saved.profile!.id).unwrap());
+      const profileId = saved.profile!.id;
+      const res = await submit(profileId).unwrap();
+      toastSubmitOutcome(await verifyToGoLive(res.billing?.pausedForPayment, res, () => setStatus({ profileId, status: "PUBLISHED" }).unwrap()));
       funnel.published(saved.profile!.id);
       onDone?.();
     } catch (err) {

@@ -39,6 +39,8 @@ export const authApi = createApi({
       profileImage?: string | null;
       address?: string | null;
       isVerified?: boolean;
+      /** Quick-signup account whose email is not verified yet. */
+      pendingVerification?: boolean;
       kycVerified?: boolean;
       systemRole?: any;
       organizations?: any[];

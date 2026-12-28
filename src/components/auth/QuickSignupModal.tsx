@@ -106,6 +106,10 @@ export function QuickSignupModal() {
   // "listing": opened from a posting flow (email required, "continue" wording).
   const [purpose, setPurpose] = useState<"contact" | "listing">("contact");
   const forListing = purpose === "listing";
+  /** Form complete, this popup is the last step before the listing is posted. */
+  const [ready, setReady] = useState(false);
+  /** The code step right before posting: a listing needs a verified email, so there is no skip. */
+  const mustVerify = () => forListing && ready;
   const [verifyReason, setVerifyReason] = useState<VerifyRequest["reason"]>("PROMPT");
   const resolverRef = useRef<((ok: boolean) => void) | null>(null);
 
@@ -162,6 +166,7 @@ export function QuickSignupModal() {
         if (r.prefill?.email) setEmail(r.prefill.email);
         setWhat(r.what || "the contact");
         setPurpose(r.purpose || "contact");
+        setReady(Boolean(r.ready));
         setMode("signup");
       } else {
         const r = e.request as VerifyRequest;
@@ -187,7 +192,7 @@ export function QuickSignupModal() {
     if (name.trim().length < 2) return setError("Enter your full name.");
     if (!m) return setError(`Enter a valid ${getCountry(country).name} WhatsApp number (e.g. ${getCountry(country).phoneExample}).`);
     if (password.length < 6) return setError("Choose a password of at least 6 characters.");
-    if (forListing && !email.trim()) return setError("Enter your email. You'll verify it before your listing goes live.");
+    if (forListing && !email.trim()) return setError("Enter your email. We'll send a code to confirm it.");
     if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))
       return setError(forListing ? "Enter a valid email." : "Enter a valid email, or leave it empty.");
     setBusy(true);
@@ -246,6 +251,13 @@ export function QuickSignupModal() {
   };
 
   // ---- verify ----
+  /** Verified elsewhere (another device or tab): drop the stale "pending" mark kept in this browser. */
+  const alreadyVerified = () => {
+    window.localStorage.setItem(APP_CONFIG.AUTH.USER_KEY, JSON.stringify({ ...storedUser(), pendingVerification: false }));
+    window.dispatchEvent(new Event("auth-change"));
+    finish(true);
+  };
+
   const sendCode = async () => {
     setError(null);
     const e = email.trim().toLowerCase();
@@ -259,7 +271,7 @@ export function QuickSignupModal() {
       setOtp("");
       return;
     }
-    if (r.code === "ALREADY_VERIFIED") return finish(true);
+    if (r.code === "ALREADY_VERIFIED") return alreadyVerified();
     setError(r.message || "Couldn't send the code. Please try again.");
   };
 
@@ -279,7 +291,7 @@ export function QuickSignupModal() {
       toast.success(r.data.creditsAdded ? `Account verified. ${r.data.creditsAdded} free credits added!` : "Account verified.");
       return finish(true);
     }
-    if (r.code === "ALREADY_VERIFIED") return finish(true);
+    if (r.code === "ALREADY_VERIFIED") return alreadyVerified();
     // A wrong code is cancelled on the server: ask for a new one.
     if (/new (one|code)/i.test(r.message || "")) setCodeSentTo(null);
     setError(r.message || "Couldn't verify. Please try again.");
@@ -298,20 +310,22 @@ export function QuickSignupModal() {
   const submitLabel =
     mode === "signup"
       ? forListing
-        ? "Create account & continue"
+        ? ready ? "Post my listing" : "Create account & continue"
         : "Show contact"
       : mode === "login"
         ? forListing
-          ? "Log in & continue"
+          ? ready ? "Log in & post my listing" : "Log in & continue"
           : "Log in & show contact"
         : codeSentTo
-          ? forListing || verifyReason === "ACTION"
+          ? justSignedUp && mustVerify()
+            ? "Verify & post my listing"
+            : forListing || verifyReason === "ACTION"
             ? "Verify & continue"
             : `Verify & get ${totalText} credits`
           : "Send code";
 
   return (
-    <KeyboardSafeSheet open={open} onClose={() => finish(justSignedUp)} label={mode === "verify" ? "Verify your account" : "Sign up to view contact"}>
+    <KeyboardSafeSheet open={open} onClose={() => finish(justSignedUp && !mustVerify())} label={mode === "verify" ? "Verify your account" : forListing ? "Sign up to post your listing" : "Sign up to view contact"}>
       <form onSubmit={onSubmit} noValidate className="space-y-4">
         {/* Header */}
         <div className="flex items-start gap-3 pr-8">
@@ -320,17 +334,21 @@ export function QuickSignupModal() {
           </div>
           <div className="min-w-0">
             <h2 className="text-base font-bold text-slate-900 dark:text-white">
-              {mode === "signup" && (forListing ? `Sign up free to post ${what}` : `View ${what}, free`)}
+              {mode === "signup" && (forListing ? (ready ? "Your listing is ready. Where should customers contact you?" : `Sign up free to post ${what}`) : `View ${what}, free`)}
               {mode === "login" && "Welcome back"}
-              {mode === "verify" && (justSignedUp ? "Account created" : "Verify your account")}
+              {mode === "verify" && (justSignedUp ? (mustVerify() ? "Verify your email to post your listing" : "Account created") : "Verify your account")}
             </h2>
             <p className={cn(helpText, "mt-0.5")}>
-              {mode === "signup" && (forListing ? "Free account. Your details stay saved." : "Free account, takes 10 seconds.")}
+              {mode === "signup" && (forListing ? (ready ? "This also creates your free account. We'll email you a code to confirm." : "Free account. Your details stay saved.") : "Free account, takes 10 seconds.")}
               {mode === "login" && "This number already has an Awasio account. Enter your password to continue."}
               {mode === "verify" &&
                 (justSignedUp
                   ? forListing
-                    ? `We sent a 6-digit code to ${codeSentTo}. Verify now, or later: it's needed before your listing goes live.`
+                    ? ready
+                      ? codeSentTo
+                        ? `We sent a 6-digit code to ${codeSentTo}. Enter it and your listing is posted.`
+                        : "Send a new code to your email, then your listing is posted."
+                      : `We sent a 6-digit code to ${codeSentTo}. Verify now, or later: it's needed before your listing goes live.`
                     : `We sent a 6-digit code to ${codeSentTo}. Verify now to get ${totalText} free credits.`
                   : verifyCopy(totalText)[verifyReason || "PROMPT"])}
             </p>
@@ -506,7 +524,7 @@ export function QuickSignupModal() {
           </p>
         )}
         {mode === "verify" &&
-          (justSignedUp ? (
+          (justSignedUp && !mustVerify() ? (
             <Button
               type="button"
               variant="outline"

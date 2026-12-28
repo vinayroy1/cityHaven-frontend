@@ -48,18 +48,17 @@ export function SectionRenderer({
   // Price with its "negotiable" checkbox: one row on phones too (not the very narrowest), the checkbox only as wide as its text.
   const besidePrice = (i: number) => visibleFields[i]?.type === "checkbox" && Boolean(visibleFields[i - 1]?.halfWidth);
   const priceRow = visibleFields.some((_, i) => besidePrice(i));
-  // Photos live in meta.draftState (not the field value): at least one is required to publish.
+  // Photos live in meta.draftState (not the field value). Optional, but the box stays red until one is added.
   const isPhotoSection = visibleFields.some((f) => f.type === "media");
   const photoAdded = ((values as { meta?: { draftState?: { mediaUploads?: Array<{ type?: string; error?: string }> } } }).meta?.draftState?.mediaUploads ?? [])
     .some((m) => !m.error && !String(m.type || "").startsWith("video"));
 
-  const photoMissing = showMissing && isPhotoSection && !photoAdded;
   const anyMissing = showMissing && !isPhotoSection && requireAnyOn && !anyFilled;
   const missingIds = new Set([...missingInThisSection.map((f) => f.id), ...visibleFields.map((f) => f.id)].filter((id) => stepMissing.has(id) || (showMissing && missingInThisSection.some((f) => f.id === id))));
-  const sectionNote = photoMissing ? "Required: add at least 1 photo" : anyMissing ? "Required: fill at least one of these" : null;
+  const sectionNote = anyMissing ? "Required: fill at least one of these" : null;
 
   return (
-    <section className={cn(!bare && sectionCard, (photoMissing || anyMissing) && missingRing)}>
+    <section className={cn(!bare && sectionCard, anyMissing && missingRing)}>
       {(section.title || section.collapsible) && (
         <button
           type="button"
@@ -80,7 +79,7 @@ export function SectionRenderer({
                     </span>
                   ) : (
                     <span className="rounded-full border border-rose-200/90 bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300">
-                      Mandatory · min 1 photo
+                      Recommended
                     </span>
                   )
                 ) : requireAnyOn ? (

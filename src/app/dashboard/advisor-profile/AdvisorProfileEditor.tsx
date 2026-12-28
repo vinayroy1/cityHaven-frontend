@@ -60,7 +60,10 @@ import {
 import { CreditWalletModal } from "@/components/billing/CreditWalletModal";
 import { chip, fieldLabel, helpText, inputBase, panel, sectionCard } from "@/components/propertyListing/theme";
 import type { ListingPlacePrefill } from "@/lib/listingPlacePrefill";
-import { isCreditGateError } from "@/lib/quickSignup";
+import { isCreditGateError, needsAccountToPost, requestListingSignup } from "@/lib/quickSignup";
+import { getAuthToken } from "@/lib/auth/assistedSession";
+import { accountMobile, getStoredUserContact } from "@/lib/auth/storedUser";
+import { loginUrlForCurrentPage } from "@/lib/auth/loginRedirect";
 import { DISPLAY_LOCALE } from "@/lib/locale";
 
 const CITIES = ["Delhi", "Gurugram", "Noida", "Mumbai", "Bengaluru", "Pune", "Hyderabad"];
@@ -313,7 +316,8 @@ export function AdvisorProfileEditor({
     if (!profile.name?.trim()) g.push({ id: "name", msg: "Enter your full name" });
     if (!profile.role?.trim()) g.push({ id: "role", msg: "Enter your designation" });
     if (!profile.agency?.trim()) g.push({ id: "agency", msg: "Enter your agency or firm" });
-    if (!profile.phone?.trim()) g.push({ id: "phone", msg: "Enter your phone number" });
+    // Logged out: the signup popup asks for the number.
+    if (!profile.phone?.trim() && getAuthToken() && (serverAdvisor?.id || !accountMobile())) g.push({ id: "phone", msg: "Enter your phone number" });
     if (profile.reraRegistered && !profile.reraId?.trim()) g.push({ id: "rera", msg: "Enter your RERA number, or choose No" });
     if (!profile.city?.trim()) g.push({ id: "city", msg: "Choose your primary city" });
     if (!serverAdvisor?.id && (profile.area?.trim().length ?? 0) < 2) g.push({ id: "area", msg: "Add at least one locality you cover" });
@@ -342,6 +346,20 @@ export function AdvisorProfileEditor({
       setTimeout(() => document.querySelector('[data-field-error="true"]')?.scrollIntoView({ behavior: "smooth", block: "center" }), 80);
       return false;
     }
+    let phone = profile.phone?.trim() ?? "";
+    let email = profile.email?.trim() ?? "";
+    if (!getAuthToken() || (!serverAdvisor?.id && needsAccountToPost())) {
+      if (!(await requestListingSignup("your listing", loginUrlForCurrentPage(), { name: profile.name.trim(), mobile: phone || undefined, email: email || undefined }, true))) return false;
+    }
+    if (!serverAdvisor?.id) {
+      phone = phone || accountMobile();
+      email = email || getStoredUserContact()?.email || "";
+      setProfile((p) => ({ ...p, phone: p.phone?.trim() || phone, email: p.email?.trim() || email }));
+      if (!phone) {
+        showToast("Enter your phone number");
+        return false;
+      }
+    }
     const isHttpUrl = (v?: string) => !!v && /^https?:\/\//i.test(v);
     const body: CreateAdvisorInput = {
       name: profile.name.trim(),
@@ -353,8 +371,8 @@ export function AdvisorProfileEditor({
       city: profile.city,
       primaryArea: profile.area,
       avatar: isHttpUrl(profile.avatar) ? profile.avatar : undefined,
-      phone: profile.phone?.trim() || undefined,
-      email: profile.email?.trim() || undefined,
+      phone: phone || undefined,
+      email: email || undefined,
       reraRegistered: Boolean(profile.reraRegistered),
       reraId: profile.reraRegistered ? profile.reraId?.trim() || null : null,
       services: profile.services,
@@ -370,7 +388,7 @@ export function AdvisorProfileEditor({
         if (createdId != null) {
           const id = String(createdId);
           setCurrentAgentId(id);
-          setProfile(saveAgentProfile({ ...profile, id }));
+          setProfile(saveAgentProfile({ ...profile, phone, email, id }));
         }
       }
       return true;
@@ -477,7 +495,7 @@ export function AdvisorProfileEditor({
   const checklist: Array<{ label: string; done: boolean }> = [
     { label: "Name & role", done: !!profile.name?.trim() && !!profile.role?.trim() },
     { label: "Agency", done: !!profile.agency?.trim() },
-    { label: "Phone", done: !!profile.phone?.trim() },
+    { label: "Phone", done: !authed || !!profile.phone?.trim() },
     { label: "Photo", done: !!profile.avatar },
     { label: "City & localities", done: !!profile.city && localitiesList.length > 0 },
     { label: "Services", done: (profile.services?.length ?? 0) > 0 },
@@ -671,14 +689,14 @@ export function AdvisorProfileEditor({
                     </span>
                   {gapNote("agency")}
                   </label>
-                  <label {...gapBox("phone", "block space-y-1.5")}>
+                  {authed && <label {...gapBox("phone", "block space-y-1.5")}>
                     <span className={fieldLabel}>Phone (WhatsApp for site visits) *</span>
                     <span className="relative block">
                       <Phone className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                       <input type="tel" required value={profile.phone} onChange={(e) => handleFieldChange("phone", e.target.value)} className={inputBase + " pl-10"} placeholder={phoneExample} />
                     </span>
                   {gapNote("phone")}
-                  </label>
+                  </label>}
                   <div className="space-y-2 sm:col-span-2">
                     <p className={fieldLabel}>Are you RERA registered? *</p>
                     <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Are you RERA registered?">

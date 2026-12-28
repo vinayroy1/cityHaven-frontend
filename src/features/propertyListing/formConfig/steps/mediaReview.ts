@@ -10,13 +10,12 @@ export const mediaReviewStep: StepConfig = {
   sections: [
     {
       id: "media",
-      title: "Photos & video",
+      title: "Photos",
       fields: [
         {
           id: "media.mediaIds",
-          label: "Add photos and a video",
+          label: "Photos",
           type: "media",
-          helpText: "At least 1 photo is required. Listings with photos get up to 5× more responses.",
         },
       ],
     },

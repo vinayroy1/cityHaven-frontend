@@ -59,7 +59,13 @@ export function InteriorWizard({
     return (
       <div className="px-4 py-10">
         <SubmissionStatus
-          status={done === "published" ? InteriorListingStatus.PUBLISHED : profile?.status ?? InteriorListingStatus.SUBMITTED}
+          status={
+            done === "published"
+              ? InteriorListingStatus.PUBLISHED
+              : profile?.status === InteriorListingStatus.SUBMITTED && profile.statusReason === "PAYMENT_DUE"
+                ? InteriorListingStatus.PAUSED // approved, only the credits are missing: not "in review"
+                : profile?.status ?? InteriorListingStatus.SUBMITTED
+          }
           submittedAt={profile?.lastSubmittedAt}
           reviewNotes={profile?.reviewNotes}
           name={profile?.displayName || profile?.businessName}

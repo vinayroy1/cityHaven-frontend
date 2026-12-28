@@ -109,7 +109,6 @@ export async function PropertyListingLanding({
             <PropertyListingFlow
               preset={s.preset}
               cityContext={cityContext}
-              askContactOnStart={seoKey !== "property"}
               localityPrefill={
                 locality
                   ? {

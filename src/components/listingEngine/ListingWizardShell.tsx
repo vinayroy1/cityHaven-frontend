@@ -349,14 +349,18 @@ function ShellInner<V extends FormValues>({
         return;
       }
     }
+    if (vertical.beforeFinish) {
+      const setValue = (path: string, value: unknown) => form.setValue(path as never, value as never, { shouldDirty: true });
+      if (!(await vertical.beforeFinish(form.getValues(), setValue))) return;
+    }
     setBusy(kind);
     try {
       // Held saves (logged out) go now: the first one asks for sign-up, then everything is saved.
       if (!(await autosave.flush(true))) throw new Error(autosave.error || "Could not save your details. Please try again.");
       const v = form.getValues();
       if (kind === "submit") {
-        await vertical.submit(v);
-        toast.success("Submitted for review. We’ll let you know once it’s approved.");
+        const res = await vertical.submit(v);
+        toast.success(res?.live ? "Your listing is live." : "Submitted for review. We’ll let you know once it’s approved.");
         funnel.published();
         onSubmitted?.(v);
       } else {

@@ -1,4 +1,5 @@
 import type { StepConfig } from "@/lib/listingEngine/types";
+import { preset } from "@/lib/listingEngine/conditions";
 import { identityStep } from "./identity";
 import { locationStep } from "./location";
 import { servicesStep } from "./services";
@@ -80,6 +81,7 @@ const setupStepsSeparate: StepConfig[] = interiorSteps
             .filter((f) => !SETUP_HIDDEN_FIELDS.has(f.id))
             // Setup asks who answers enquiries (also pre-fills the sign-up popup's name).
             .map((f) => (f.id === "contact.contactName" ? { ...f, label: "Your name", required: true, placeholder: "Full name" } : f)),
+          ...(sec.id === "contactDetails" ? { visibleWhen: preset("contactAsked") } : {}),
           ...(SETUP_SECTION_PROPS[sec.id] ? { props: { ...sec.props, ...SETUP_SECTION_PROPS[sec.id] } } : {}),
         })),
     };

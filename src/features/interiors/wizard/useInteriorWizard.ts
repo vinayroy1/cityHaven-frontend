@@ -5,9 +5,12 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { getAuthToken } from "@/lib/auth/assistedSession";
-import { requestListingSignup } from "@/lib/quickSignup";
+import { needsAccountToPost, requestListingSignup } from "@/lib/quickSignup";
+import { verifyToGoLive } from "@/lib/listingReview";
 import { loginUrlForCurrentPage } from "@/lib/auth/loginRedirect";
 import type { ComponentType } from "react";
+import { accountMobile, getStoredUserContact } from "@/lib/auth/storedUser";
+import { toast } from "sonner";
 import { computeReadiness } from "@/lib/listingEngine/readiness";
 import type { CustomStepProps, ReadinessReport, VerticalConfig } from "@/lib/listingEngine/types";
 import type { InteriorProfile, InteriorWizardSection, InteriorWizardValues } from "@/types/interior.types";
@@ -27,6 +30,11 @@ import { interiorReadinessRules } from "./readiness";
 import { interiorStepSchemas, validateInteriorAll } from "./schema";
 import { createInteriorVertical, interiorStorageKey } from "./vertical";
 import type { ListingPlacePrefill } from "@/lib/listingPlacePrefill";
+
+/** Setup while logged out: the phone comes from the signup popup, so it isn't a missing item yet. */
+const setupReadinessRules = interiorReadinessRules.map((r) =>
+  r.id === "contactPhone" ? { ...r, check: (v: InteriorWizardValues) => !getAuthToken() || r.check(v) } : r,
+);
 
 /** Thrown by save/submit/publish; `fieldErrors` keys are form paths → `form.setError`. */
 export class InteriorSaveError extends Error {
@@ -75,8 +83,9 @@ export type UseInteriorWizardResult = {
 /**
  * The listing the posting page has created (startNew). Kept outside React state because several
  * section saves can run before the next render, and they must all share one create request.
+ * `placeUnsaved`: the page's own city / locality is in the form but was never edited, so no save sends it.
  */
-const creation: { id?: number; pending: Promise<number> | null } = { pending: null };
+const creation: { id?: number; pending: Promise<number> | null; placeUnsaved?: boolean } = { pending: null };
 
 export function useInteriorWizard(opts: UseInteriorWizardOptions = {}): UseInteriorWizardResult {
   // startNew (public posting page): no listing exists yet. It's created at the first section save,
@@ -87,6 +96,7 @@ export function useInteriorWizard(opts: UseInteriorWizardOptions = {}): UseInter
   useState(() => {
     creation.id = undefined;
     creation.pending = null;
+    creation.placeUnsaved = !!opts.startNew && !!opts.prefill;
   });
   // Scope every /interiors/me call (saves, publish, status, billing) to this listing.
   // Set during render so it is in place before any query or mutation fires.
@@ -122,7 +132,7 @@ export function useInteriorWizard(opts: UseInteriorWizardOptions = {}): UseInter
               name: c?.contactName?.trim() || undefined,
               mobile: c?.phone || undefined,
               email: c?.email?.trim() || undefined,
-            });
+            }, true);
             if (!ok) throw new InteriorSaveError("Sign up to save your listing.");
           }
           if (!creation.pending) {
@@ -141,7 +151,12 @@ export function useInteriorWizard(opts: UseInteriorWizardOptions = {}): UseInter
           await creation.pending;
         }
         if (notCreatedYet && creation.id) setActiveInteriorProfileId(creation.id);
+        if (creation.placeUnsaved && creation.id && section !== "location") {
+          await patchSection({ section: "location", data: formToProfilePayload("location", v), wizardStep }).unwrap();
+          creation.placeUnsaved = false;
+        }
         await patchSection({ section, data: formToProfilePayload(section, v), wizardStep }).unwrap();
+        if (section === "location") creation.placeUnsaved = false;
         // Locations added while signed out exist only on this device: send them once (tracked by draft id).
         for (const b of v.location?.branches ?? []) {
           if (b.serverId || syncedBranches.has(b.id)) continue;
@@ -166,12 +181,14 @@ export function useInteriorWizard(opts: UseInteriorWizardOptions = {}): UseInter
       const report = computeReadiness(interiorReadinessRules, v);
       if (!report.canSubmit) throw new InteriorSaveError("Complete the items marked “Required to submit” first.");
       try {
-        await submitProfile().unwrap();
+        const sent = await submitProfile().unwrap();
+        const saved = await verifyToGoLive(sent?.statusReason === "PAYMENT_DUE" && sent.status !== "PUBLISHED", sent, () => publishProfile().unwrap());
+        return { live: saved?.status === "PUBLISHED" };
       } catch (err) {
         throw toSaveError(err);
       }
     },
-    [submitProfile],
+    [submitProfile, publishProfile],
   );
 
   const publish = useCallback(
@@ -185,6 +202,34 @@ export function useInteriorWizard(opts: UseInteriorWizardOptions = {}): UseInter
       }
     },
     [publishProfile],
+  );
+
+  /** Everything is filled in: sign up if needed, then use the account's name, number and email unless others were typed. */
+  const beforeFinish = useCallback(
+    async (v: InteriorWizardValues, setValue: (path: string, value: unknown) => void) => {
+      if (!needsAccountToPost()) return true;
+      const c = v.contact;
+      const ok = await requestListingSignup(
+        "your listing",
+        loginUrlForCurrentPage(),
+        { name: c?.contactName?.trim() || undefined, mobile: c?.phone || undefined, email: c?.email?.trim() || undefined },
+        true,
+      );
+      // Filled in even when the code step was closed: the contact section shows once there is an account.
+      if (!getAuthToken()) return false;
+      const me = getStoredUserContact();
+      const phone = c?.phone || accountMobile();
+      if (!c?.contactName?.trim() && me?.name) setValue("contact.contactName", me.name);
+      if (!c?.email?.trim() && me?.email) setValue("contact.email", me.email);
+      if (!c?.phone && phone) setValue("contact.phone", phone);
+      if (!ok) return false;
+      if (!phone) {
+        toast.error("Add the phone number clients should call.");
+        return false;
+      }
+      return true;
+    },
+    [],
   );
 
   const { customComponents } = opts;
@@ -201,16 +246,17 @@ export function useInteriorWizard(opts: UseInteriorWizardOptions = {}): UseInter
         saveSection,
         // Logged out on the public page: nothing is created until submit / publish (sign-up asked there).
         deferSaves: () => notCreatedYet && !getAuthToken(),
+        beforeFinish,
         submit,
         publish,
         customComponents,
-        readinessRules: interiorReadinessRules,
+        readinessRules: notCreatedYet ? setupReadinessRules : interiorReadinessRules,
         // Keyed on the listing the page opened with, so creating it mid-way keeps the form's local state.
         storageKey: interiorStorageKey(opts.profileId),
         stepSchemas: interiorStepSchemas,
         prefill: profile ? undefined : opts.prefill,
       }),
-    [profile, values, isLoading, saveSection, submit, publish, customComponents, opts.profileId, opts.prefill],
+    [profile, values, isLoading, saveSection, beforeFinish, notCreatedYet, submit, publish, customComponents, opts.profileId, opts.prefill],
   );
 
   const getReadiness = useCallback((v: InteriorWizardValues) => computeReadiness(interiorReadinessRules, v), []);
