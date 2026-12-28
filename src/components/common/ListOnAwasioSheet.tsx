@@ -84,6 +84,7 @@ function TypeTile({ t, onPick }: { t: ListingType; onPick?: () => void }) {
 /** Every listing type as slim chips (icon + name) in 3 columns: the desktop home section. */
 export function ListingTypesGrid({ onPick }: { onPick?: () => void }) {
   const types = useListingTypes();
+  const router = useRouter();
   return (
     <ul className="grid grid-cols-3 gap-2">
       {types.all.map((t) => (
@@ -91,6 +92,7 @@ export function ListingTypesGrid({ onPick }: { onPick?: () => void }) {
           <Link
             href={t.href}
             prefetch={false}
+            onMouseEnter={() => router.prefetch(t.href)}
             onClick={onPick}
             title={t.hint}
             className="group flex items-center gap-2.5 rounded-xl border border-slate-200/80 bg-white p-1.5 pr-3 shadow-xs transition hover:-translate-y-0.5 hover:border-transparent hover:shadow-md dark:border-slate-800 dark:bg-slate-900"
@@ -121,12 +123,17 @@ export function ListOnAwasioSheet({ open, onOpenChange }: { open: boolean; onOpe
   const close = () => onOpenChange(false);
   const router = useRouter();
   const types = useListingTypes();
-  // Start loading the most-picked forms while the user is still choosing, so the page opens ready
-  // instead of on an empty "loading" box (the forms are large client bundles).
+  // Load every form while the user is still choosing, so any pick opens ready instead of being
+  // fetched again on each tap. The most-picked ones go first; the rest follow a moment later so
+  // they don't slow those down on a weak connection.
   React.useEffect(() => {
     if (!open) return;
     for (const t of types.popular) router.prefetch(t.href);
-  }, [open, router, types.popular]);
+    const timer = setTimeout(() => {
+      for (const t of types.services) router.prefetch(t.href);
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [open, router, types]);
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent

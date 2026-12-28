@@ -16,6 +16,7 @@ import { toInternalApiUrl } from "@/lib/api/internalApi";
 import type { PropertySearchItem } from "@/types/propertySearch.types";
 import type { FlatmateListing } from "@/types/flatmate.types";
 import { toResultCardProps } from "@/app/propertySearch/components/propertyCardAdapter";
+import { sizedImageUrl } from "@/app/homePage/lib/homeImage";
 import { searchRedirect } from "@/app/propertySearch/searchRedirect";
 
 export type IntentSearchRouteProps = {
@@ -301,7 +302,8 @@ export async function IntentSearchRoute({ params }: IntentSearchRouteProps) {
         <link
           rel="preload"
           as="image"
-          href={lcpImage}
+          // Same width as the result card, or the browser downloads the photo twice.
+          href={sizedImageUrl(lcpImage, 640)}
           fetchPriority="high"
         />
       )}
