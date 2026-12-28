@@ -4,6 +4,7 @@ import { ArrowLeft, UserCircle2, Mail, Phone, ShieldCheck, Bell, Building2, Hear
 import { HeaderNav } from "@/app/homePage/components/HeaderNav";
 import { PageHeader } from "../components/PageHeader";
 import { ProfileClient } from "./ProfileClient";
+import { MyListingsPanel } from "@/components/myListings/MyListingsPanel";
 
 export default function DashboardProfilePage() {
   return (
@@ -12,10 +13,13 @@ export default function DashboardProfilePage() {
       <div className="mx-auto flex max-w-4xl flex-col gap-6 px-4 py-8 sm:px-6">
         <PageHeader
           tag="Account"
-          title="Edit Profile"
-          subtitle="Manage your profile image, contact number, email address, and account preferences."
+          title="Edit my details"
+          subtitle="Your name, photo, phone and email."
           backHref="/dashboard"
         />
+
+        {/* People come here looking for their business page: show it first. */}
+        <MyListingsPanel />
 
         {/* Interactive Profile Editor */}
         <ProfileClient />

@@ -58,6 +58,8 @@ import dynamic from "next/dynamic";
 import { isListingFlowPath } from "@/lib/listingFormPath";
 import { usePendingPath } from "./NavigationProgress";
 import { Loader2 } from "lucide-react";
+import { MyListingsMenuRows } from "@/components/myListings/MyListingsPanel";
+import { useMyBusinessListings } from "@/components/myListings/useMyBusinessListings";
 import { useCountryCode } from "@/lib/country/useCountry";
 import { isPathOn } from "@/config/featurePages";
 
@@ -150,6 +152,7 @@ export function MobileBottomNav() {
   const { data: creditsData, refetch: refetchCredits } = useGetMyCreditsQuery(undefined, { skip: !isAuthed, refetchOnMountOrArgChange: 60 });
   useCreditsRefetchOnEvents(refetchCredits, isAuthed);
   const { data: leadSummary } = useGetLeadInboxSummaryQuery(undefined, { skip: !isAuthed });
+  const { listings: myBusinesses } = useMyBusinessListings({ enabled: isAuthed && drawerOpen });
   const newLeads = leadSummary?.total ?? 0;
   const { data: platformData } = useGetCreditPlatformConfigQuery();
   const signupBonus = useSignupBonus();
@@ -552,6 +555,32 @@ export function MobileBottomNav() {
                         <User className="h-3.5 w-3.5" />
                         <span>Login / Sign up</span>
                       </Link>
+                    </div>
+                  </div>
+                )}
+
+                {isAuthed && (
+                  <div>
+                    <p className="px-1 text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">My listings</p>
+                    <div className="mt-2 grid grid-cols-3 gap-2">
+                      {[
+                        { label: "Properties", href: "/dashboard/properties", Icon: Building2 },
+                        { label: "Flatmates", href: "/dashboard/flatmates", Icon: Users },
+                        { label: "My details", href: "/dashboard/profile", Icon: User },
+                      ].map(({ label, href, Icon }) => (
+                        <Link
+                          key={href}
+                          href={href}
+                          prefetch={false}
+                          onNavigate={closeAfterNavigation}
+                          className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-slate-200 px-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:text-slate-200 dark:hover:bg-slate-900"
+                        >
+                          <Icon className="h-4 w-4 shrink-0 text-rose-600" aria-hidden /> {label}
+                        </Link>
+                      ))}
+                    </div>
+                    <div className="mt-2">
+                      <MyListingsMenuRows listings={myBusinesses} onNavigate={closeAfterNavigation} />
                     </div>
                   </div>
                 )}

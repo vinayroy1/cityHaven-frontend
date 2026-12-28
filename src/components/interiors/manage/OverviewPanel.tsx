@@ -77,7 +77,7 @@ export function OverviewPanel() {
       <div className="grid gap-4 md:grid-cols-[300px_minmax(0,1fr)] md:items-start">
         <div>
           <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">Your listing</p>
-          <ListingCard item={profile} />
+          <ListingCard item={profile} onManagePage />
         </div>
         <div className="space-y-4">
           <ListingStatusCard profile={profile} readiness={readiness} />

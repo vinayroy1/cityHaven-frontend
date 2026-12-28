@@ -24,6 +24,7 @@ import { Ruler,
   Inbox,
   LogOut,
   MapPin,
+  Send,
   MessageSquare,
   Paintbrush,
   Hotel,
@@ -53,6 +54,8 @@ import { useCountryCode } from "@/lib/country/useCountry";
 import { isPathOn } from "@/config/featurePages";
 import { useMeQuery } from "@/features/auth/api";
 import { useGetLeadInboxSummaryQuery } from "@/features/leads/api";
+import { useMyBusinessListings } from "@/components/myListings/useMyBusinessListings";
+import { MyListingsMenuRows } from "@/components/myListings/MyListingsPanel";
 
 const CreditWalletModal = dynamic(
   () => import("@/components/billing/CreditWalletModal").then((m) => m.CreditWalletModal),
@@ -166,6 +169,8 @@ export function HeaderNav({ isMobileHidden = false, hideOnPhone = false }: Heade
   useCreditsRefetchOnEvents(refetchCredits, isAuthed);
   const { data: leadSummary } = useGetLeadInboxSummaryQuery(undefined, { skip: !isAuthed });
   const newLeads = leadSummary?.total ?? 0;
+  // Asked for only when the menu is opened, so ordinary page views cost nothing.
+  const { listings: myBusinesses } = useMyBusinessListings({ enabled: isAuthed && accountOpen });
   const { data: platformData } = useGetCreditPlatformConfigQuery();
   // The flag comes from a client-side query; it can already be cached on the first client render
   // (after a client navigation) while the server rendered without it. Gate it on hydration so the
@@ -322,7 +327,9 @@ export function HeaderNav({ isMobileHidden = false, hideOnPhone = false }: Heade
         purchaseEnabled
           ? { label: "Pricing & Plans", href: "/pricing", icon: CreditCard, badge: "PRO" }
           : { label: `Credits Wallet (${creditBalance})`, href: "#credits", icon: Zap, badge: "⚡ Free", onClick: () => setCreditModalOpen(true) },
-        { label: "My Profile", href: "/dashboard/profile", icon: User, badge: null },
+        { label: "Messages", href: "/dashboard/messages", icon: MessageSquare, badge: null },
+        { label: "My enquiries", href: "/dashboard/enquiries", icon: Send, badge: null },
+        { label: "Edit my details", href: "/dashboard/profile", icon: User, badge: null },
         { label: "Settings", href: "/dashboard/settings", icon: Settings, badge: null },
         { label: "EMI Calculator", href: "/emi-calculator", icon: Calculator, badge: null },
         { label: "Help & Support", href: "/contact", icon: CircleHelp, badge: null },
@@ -722,7 +729,7 @@ export function HeaderNav({ isMobileHidden = false, hideOnPhone = false }: Heade
 
               {/* Polished Account Dropdown */}
               {accountOpen && (
-                <div className="absolute right-0 top-12 z-50 w-64 max-w-[calc(100vw-24px)] max-h-[calc(100dvh-9rem-env(safe-area-inset-bottom))] sm:max-h-[calc(100dvh-5rem)] overflow-y-auto overscroll-contain origin-top-right animate-in fade-in zoom-in-95 rounded-2xl border border-slate-200/90 bg-white/95 p-1.5 shadow-2xl backdrop-blur-xl duration-150 dark:border-slate-800 dark:bg-slate-950/95">
+                <div className="absolute right-0 top-12 z-50 w-64 max-w-[calc(100vw-24px)] max-h-[calc(100dvh-9rem-env(safe-area-inset-bottom))] sm:max-h-[calc(100dvh-5rem)] overflow-y-auto overscroll-contain origin-top-right animate-in fade-in zoom-in-95 rounded-2xl border border-slate-200/90 bg-white p-1.5 shadow-2xl duration-150 dark:border-slate-800 dark:bg-slate-950">
                   {/* User Profile Header */}
                   <div className="rounded-xl bg-slate-50/80 p-3 dark:bg-slate-900/80">
                     <div className="flex items-center gap-3">
@@ -787,10 +794,10 @@ export function HeaderNav({ isMobileHidden = false, hideOnPhone = false }: Heade
                             type="button"
                             onClick={() => setBusinessOpen((v) => !v)}
                             aria-expanded={!collapsed}
-                            className="flex w-full items-center justify-between px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300"
+                            className="flex min-h-9 w-full items-center justify-between rounded-xl px-3 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-900"
                           >
                             {group.title}
-                            <ChevronDown className={`h-3 w-3 transition-transform ${collapsed ? "" : "rotate-180"}`} />
+                            <ChevronDown className={`h-4 w-4 text-slate-500 transition-transform ${collapsed ? "" : "rotate-180"}`} />
                           </button>
                         ) : (
                           <p className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">{group.title}</p>
@@ -834,6 +841,7 @@ export function HeaderNav({ isMobileHidden = false, hideOnPhone = false }: Heade
                                 </Link>
                               );
                             })}
+                            {group.title === "My listings" && <MyListingsMenuRows listings={myBusinesses} onNavigate={closeMenusAfterNavigation} />}
                           </div>
                         )}
                       </div>

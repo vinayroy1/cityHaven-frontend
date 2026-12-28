@@ -4,6 +4,7 @@ import Link from "next/link";
 import { BadgeCheck, CalendarClock, CheckCircle2, Compass, Flame, GraduationCap, IndianRupee, Languages, MapPin, PlayCircle, Star, Video } from "lucide-react";
 import { buildCanonical } from "@/constants/seo";
 import { HeaderNav } from "@/app/homePage/components/HeaderNav";
+import { OwnerEditBar } from "@/components/myListings/OwnerEditBar";
 import { FooterLinks } from "@/app/homePage/components/FooterLinks";
 import { PageBreadcrumbs } from "@/components/common/PageBreadcrumbs";
 import { DEFAULT_PANDIT_COVER } from "@/config/cdn";
@@ -94,6 +95,7 @@ export function PanditProfileView({ p }: { p: PanditProfile }) {
     <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <HeaderNav />
+      <OwnerEditBar kind="pandit" slug={p.slug} />
       <main className="flex-1 pb-24 sm:pb-0">
         <GalleryProvider>
           <section className="relative bg-gradient-to-br from-amber-700 via-orange-800 to-rose-900">

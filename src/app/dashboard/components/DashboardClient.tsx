@@ -19,8 +19,13 @@ import {
   Sparkles,
   Inbox,
   Send,
+  HardHat,
+  PencilRuler,
+  Flame,
+  Hotel,
 } from "lucide-react";
 import { PageHeader } from "./PageHeader";
+import { MyListingsPanel } from "@/components/myListings/MyListingsPanel";
 import { SectionCard } from "./SectionCard";
 import { StatPill } from "./StatPill";
 import { useMyPropertiesQuery } from "@/features/propertyListing/api";
@@ -148,6 +153,34 @@ export function DashboardClient() {
       iconClass: "bg-purple-50 text-purple-600 dark:bg-purple-950/60 dark:text-purple-400",
     },
     {
+      href: "/dashboard/construction-profile",
+      title: "Construction Business",
+      description: "Your company page, rates, completed projects and enquiries.",
+      icon: HardHat,
+      iconClass: "bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-400",
+    },
+    {
+      href: "/dashboard/architect-profile",
+      title: "Architect & Naksha",
+      description: "Your practice page, design rates, projects and enquiries.",
+      icon: PencilRuler,
+      iconClass: "bg-sky-50 text-sky-600 dark:bg-sky-950/60 dark:text-sky-400",
+    },
+    {
+      href: "/dashboard/pandit-profile",
+      title: "Pandit & Vastu",
+      description: "Your puja and vastu services, dakshina and enquiries.",
+      icon: Flame,
+      iconClass: "bg-orange-50 text-orange-600 dark:bg-orange-950/60 dark:text-orange-400",
+    },
+    {
+      href: "/dashboard/stays",
+      title: "Hotels & Stays",
+      description: "Your hotel, homestay or guest house, rooms and enquiries.",
+      icon: Hotel,
+      iconClass: "bg-teal-50 text-teal-600 dark:bg-teal-950/60 dark:text-teal-400",
+    },
+    {
       href: "/dashboard/favorites",
       title: "Saved Properties",
       description: "Quick access to your shortlisted homes and bookmarked properties.",
@@ -196,6 +229,8 @@ export function DashboardClient() {
           </div>
         }
       />
+
+      <MyListingsPanel />
 
       {/* Live Stats Overview Banner */}
       <SectionCard>

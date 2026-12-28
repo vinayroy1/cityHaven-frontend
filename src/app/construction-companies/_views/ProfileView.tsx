@@ -5,6 +5,7 @@ import { BadgeCheck, Building2, CalendarClock, CheckCircle2, FileBadge2, HardHat
 import { buildCanonical } from "@/constants/seo";
 import { DEFAULT_CONSTRUCTION_IMAGE } from "@/config/cdn";
 import { HeaderNav } from "@/app/homePage/components/HeaderNav";
+import { OwnerEditBar } from "@/components/myListings/OwnerEditBar";
 import { FooterLinks } from "@/app/homePage/components/FooterLinks";
 import { PageBreadcrumbs } from "@/components/common/PageBreadcrumbs";
 import { ContactButton, QuoteForm } from "@/components/construction/public/QuoteForm";
@@ -85,6 +86,7 @@ export function ConstructionProfileView({ p }: { p: ConstructionProfile }) {
     <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <HeaderNav />
+      <OwnerEditBar kind="construction" slug={p.slug} />
       <main className="flex-1 pb-24 sm:pb-0">
         <GalleryProvider>
         {/* Hero */}

@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Briefcase, Building2, Clock, ExternalLink, MapPin, MessageSquare, Pencil, Sparkles } from "lucide-react";
+import { Briefcase, Building2, Clock, ExternalLink, MapPin, MessageSquare, Pencil, SlidersHorizontal, Sparkles } from "lucide-react";
+import { manageHref } from "@/components/interiors/manage/sections";
 import { StatusBadge, effectiveStatus } from "@/components/interiors/manage/StatusBadge";
 import { InteriorListingStatus, type InteriorProfile } from "@/types/interior.types";
 import { cn } from "@/components/ui/utils";
@@ -39,7 +40,8 @@ function relativeTime(iso?: string | null) {
   return new Date(t).toLocaleDateString(DISPLAY_LOCALE, { day: "numeric", month: "short", year: "numeric" });
 }
 
-export function ListingCard({ item }: { item: InteriorProfile }) {
+/** `onManagePage`: already on the listing's manage page, so no Manage button. */
+export function ListingCard({ item, onManagePage = false }: { item: InteriorProfile; onManagePage?: boolean }) {
   // Routing conditions intentionally mirror the original page (raw status / isPublished).
   const isDraft = item.status === InteriorListingStatus.DRAFT;
   const isLive = !!item.isPublished && !!item.slug;
@@ -148,24 +150,38 @@ export function ListingCard({ item }: { item: InteriorProfile }) {
         {/* Actions */}
         <div className="mt-4 grid grid-cols-2 gap-2 border-t border-slate-100 pt-4 dark:border-slate-800">
           <Link
-            href={target}
+            href={isDraft ? target : manageHref("identity", item.id)}
             className="col-span-2 inline-flex h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-rose-600 px-4 text-sm font-bold text-white shadow-sm transition hover:bg-rose-700 active:scale-[0.98] dark:bg-rose-500 dark:hover:bg-rose-600"
           >
-            {isDraft ? <Pencil className="h-4 w-4" /> : null}
-            {isDraft ? "Continue setup" : "Manage"}
-            {!isDraft && <ArrowRight className="h-4 w-4" />}
+            <Pencil className="h-4 w-4" />
+            {isDraft ? "Continue setup" : "Edit listing"}
           </Link>
-          {canBoost && <ListingBoostButton profileId={item.id} boosted={!!boostedUntil} />}
+          {!isDraft && !onManagePage && (
+            <Link
+              href={target}
+              className={cn(
+                "inline-flex h-10 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-slate-200 bg-white px-3 text-sm font-bold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800",
+                !item.slug && "col-span-2",
+              )}
+            >
+              <SlidersHorizontal className="h-4 w-4 shrink-0" /> Manage
+            </Link>
+          )}
           {!isDraft && item.slug && (
             <Link
               href={publicUrl}
               className={cn(
                 "inline-flex h-10 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-slate-200 bg-white px-3 text-sm font-bold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800",
-                !canBoost && "col-span-2",
+                onManagePage && "col-span-2",
               )}
             >
               <ExternalLink className="h-4 w-4 shrink-0" /> <span className="truncate">{isLive ? "View page" : "Preview"}</span>
             </Link>
+          )}
+          {canBoost && (
+            <div className="col-span-2">
+              <ListingBoostButton profileId={item.id} boosted={!!boostedUntil} />
+            </div>
           )}
         </div>
       </div>

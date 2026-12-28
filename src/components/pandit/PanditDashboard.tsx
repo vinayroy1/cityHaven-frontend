@@ -220,7 +220,12 @@ function MyListings() {
                   <Link href={panditProfilePath(p)} target="_blank" className="inline-flex h-10 items-center justify-center gap-1 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800">
                     Preview <ExternalLink className="h-3.5 w-3.5" />
                   </Link>
-                  <Link href={`${BASE}?id=${p.id}`} className="inline-flex h-10 items-center justify-center rounded-xl bg-rose-600 text-sm font-bold text-white hover:bg-rose-700">Manage</Link>
+                  <Link href={`${BASE}?id=${p.id}`} className="inline-flex h-10 items-center justify-center rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800">
+                    Manage
+                  </Link>
+                  <Link href={`${BASE}?id=${p.id}&tab=edit`} className="inline-flex h-10 items-center justify-center rounded-xl bg-rose-600 text-sm font-bold text-white hover:bg-rose-700">
+                    {p.status === "DRAFT" ? "Finish" : "Edit"}
+                  </Link>
                 </>
               }
             />

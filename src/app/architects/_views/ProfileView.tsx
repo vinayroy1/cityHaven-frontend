@@ -4,6 +4,7 @@ import Link from "next/link";
 import { BadgeCheck, CalendarClock, CheckCircle2, Compass, Globe2, GraduationCap, IndianRupee, Languages, MapPin, PencilRuler, RefreshCcw, ShieldCheck, Stamp, Timer } from "lucide-react";
 import { buildCanonical, OG_IMAGE_URL } from "@/constants/seo";
 import { HeaderNav } from "@/app/homePage/components/HeaderNav";
+import { OwnerEditBar } from "@/components/myListings/OwnerEditBar";
 import { FooterLinks } from "@/app/homePage/components/FooterLinks";
 import { PageBreadcrumbs } from "@/components/common/PageBreadcrumbs";
 import { ContactButton, QuoteForm } from "@/components/architect/public/QuoteForm";
@@ -73,6 +74,7 @@ export function ArchitectProfileView({ p }: { p: ArchitectProfile }) {
     <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <HeaderNav />
+      <OwnerEditBar kind="architect" slug={p.slug} />
       <main className="flex-1 pb-24 sm:pb-0">
         <GalleryProvider>
         {/* Hero */}

@@ -2,6 +2,7 @@
 import { useEnquiryActionsEnabled } from "@/lib/featureFlags";
 
 import React, { useMemo, useState } from "react";
+import { OwnerEditBar } from "@/components/myListings/OwnerEditBar";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { ImageIcon } from "lucide-react";
@@ -139,6 +140,7 @@ export function ProfilePageClient({ slug, citySlug, initialProfile }: ProfilePag
           </Link>
         </div>
       )}
+      {!profile.isPreview && profile.slug && <OwnerEditBar kind="interior" slug={profile.slug} />}
       <ProfileBreadcrumbBar
         citySlug={citySlug}
         cityName={profile.primaryCity}
