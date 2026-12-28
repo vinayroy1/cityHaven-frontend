@@ -1,4 +1,5 @@
 "use client";
+import { ResultsArea } from "@/components/common/ResultsArea";
 import { EnquiryOnly } from "@/components/common/EnquiryOnly";
 
 import { FilterSelect } from "@/components/common/FilterSelect";
@@ -289,7 +290,7 @@ export function AgentsDirectoryClient({ initialCity = "", initialLocality = "", 
 
       {/* Directory Results */}
       <main className="mx-auto max-w-6xl px-4 pt-2.5 pb-8 sm:py-8 sm:px-6">
-        <CountryResultsBanner countryCode={initialCity ? country ?? "IN" : null} what="advisors" className="mb-3" />
+        <CountryResultsBanner countryCode={initialCity ? country ?? "IN" : null} what="advisors" />
         <div className="mb-2.5 sm:mb-6 flex items-center justify-between text-xs sm:text-sm">
           <p className="font-semibold text-slate-700 dark:text-slate-300">
             Showing <span className="font-bold text-slate-950 dark:text-white">{filteredAgents.length}</span> verified advisors
@@ -332,6 +333,7 @@ export function AgentsDirectoryClient({ initialCity = "", initialLocality = "", 
           </Link>
         </div>
 
+        <ResultsArea>
         {filteredAgents.length === 0 ? (
           <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center dark:border-slate-800 dark:bg-slate-900">
             <Compass className="mx-auto h-12 w-12 text-slate-300 dark:text-slate-600 mb-3" />
@@ -474,6 +476,7 @@ export function AgentsDirectoryClient({ initialCity = "", initialLocality = "", 
             ))}
           </div>
         )}
+        </ResultsArea>
 
         {hasMore && serverAgents.length > 0 && (
           <div ref={sentinelRef} className="mt-6 flex justify-center">

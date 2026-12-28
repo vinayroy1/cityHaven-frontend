@@ -1,3 +1,4 @@
+import { sizedImageUrl } from "@/app/homePage/lib/homeImage";
 import type { ReactNode } from "react";
 import { CARD_CONTACT_BUTTON, CARD_CONTACT_LABEL } from "@/components/common/cardContactStyle";
 import { EnquiryOnly } from "@/components/common/EnquiryOnly";
@@ -54,10 +55,12 @@ export function ArchitectCard({
           renderImage={(src, i) => (
             // eslint-disable-next-line @next/next/no-img-element
             <img
-              src={src}
+              src={sizedImageUrl(src, 640)}
               alt={`${p.businessName} house plan ${i + 1}`}
               className="h-full w-full object-cover"
               loading={priority && i === 0 ? "eager" : "lazy"}
+              fetchPriority={priority && i === 0 ? "high" : undefined}
+              decoding="async"
             />
           )}
         />

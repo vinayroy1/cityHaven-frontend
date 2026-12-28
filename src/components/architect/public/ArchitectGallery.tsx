@@ -1,5 +1,6 @@
 "use client";
 
+import { sizedImageUrl } from "@/app/homePage/lib/homeImage";
 import React from "react";
 import { Camera, PencilRuler } from "lucide-react";
 import { InteriorPhotoCarousel } from "@/components/interiors/InteriorPhotoCarousel";
@@ -42,7 +43,7 @@ export function HeroGallery({ images, title }: { images: string[]; title: string
         renderImage={(src, i) => (
           <button type="button" className="block h-full w-full cursor-zoom-in" aria-label={`Open photo ${i + 1}`} onClick={() => open({ images, index: images.indexOf(src), title })}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={src} alt={`${title} photo ${i + 1}`} className="h-full w-full object-cover opacity-70" />
+            <img src={sizedImageUrl(src, 1080)} alt={`${title} photo ${i + 1}`} className="h-full w-full object-cover opacity-70" />
           </button>
         )}
       />
@@ -57,7 +58,7 @@ export function PhotoGrid({ images, title }: { images: string[]; title: string }
       {images.map((u, i) => (
         <button key={u} type="button" onClick={() => open({ images, index: i, title })} className="overflow-hidden rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500" aria-label={`Open work photo ${i + 1}`}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={u} alt={`${title} work photo ${i + 1}`} className="aspect-square w-full cursor-zoom-in object-cover transition hover:scale-105" loading="lazy" />
+          <img src={sizedImageUrl(u, 640)} alt={`${title} work photo ${i + 1}`} className="aspect-square w-full cursor-zoom-in object-cover transition hover:scale-105" loading="lazy" />
         </button>
       ))}
     </div>
@@ -78,7 +79,7 @@ export function ProjectPhotos({ project }: { project: ArchitectProject }) {
         renderImage={(src, i) => (
           <button type="button" className="block h-full w-full cursor-zoom-in" aria-label={`Open ${project.title} photos`} onClick={() => open({ images, index: images.indexOf(src), title: project.title })}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={src} alt={`${project.title} photo ${i + 1}`} className="h-full w-full object-cover" loading="lazy" />
+            <img src={sizedImageUrl(src, 640)} alt={`${project.title} photo ${i + 1}`} className="h-full w-full object-cover" loading="lazy" />
           </button>
         )}
       />

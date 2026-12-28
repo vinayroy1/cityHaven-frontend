@@ -267,3 +267,8 @@ h1, h2, h3 { font-weight: 600; }
   }
   input::-webkit-date-and-time-value { text-align: left; }
 }
+
+/* The country notice sits where the signup bar does: other floating buttons move up for it too. */
+html:has([data-country-notice]) {
+  --signup-bar: 4.25rem;
+}

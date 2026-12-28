@@ -1,3 +1,4 @@
+import { sizedImageUrl } from "@/app/homePage/lib/homeImage";
 import type { ReactNode } from "react";
 import { DEFAULT_CONSTRUCTION_IMAGE } from "@/config/cdn";
 import { EnquiryOnly } from "@/components/common/EnquiryOnly";
@@ -80,10 +81,12 @@ export function ConstructionCard({
           renderImage={(src, i) => (
             // eslint-disable-next-line @next/next/no-img-element
             <img
-              src={src}
+              src={sizedImageUrl(src, 640)}
               alt={`${p.businessName} construction work ${i + 1}`}
               className="h-full w-full object-cover"
               loading={priority && i === 0 ? "eager" : "lazy"}
+              fetchPriority={priority && i === 0 ? "high" : undefined}
+              decoding="async"
             />
           )}
         />

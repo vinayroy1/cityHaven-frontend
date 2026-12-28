@@ -392,13 +392,6 @@ export function HomeExperience({
 
       <div className="bg-gradient-to-b from-slate-50/80 via-white to-white dark:from-slate-900/45 dark:via-slate-950 dark:to-slate-950">
       <main className="mx-auto max-w-6xl overflow-x-clip px-4 pt-2 pb-5 sm:pt-3 sm:pb-6 sm:px-6">
-        {citySparse && (
-          <CitySparseCard
-            city={selectedCity}
-            searchHref={buildSearchHref({ ...initialSearchState(), cityName: selectedCity })}
-          />
-        )}
-
         <HomeBannerCarousel />
         <HomeListOnAwasio />
 
@@ -410,6 +403,14 @@ export function HomeExperience({
           <FeaturedProjectsSection
             selectedCity={isGeoCity && !isExplicitCity ? "" : selectedCity}
             initialProjects={initialProjects}
+          />
+        )}
+
+        {/* Known only after the city is detected and searched: keep it below the first screen, never on top. */}
+        {citySparse && (
+          <CitySparseCard
+            city={selectedCity}
+            searchHref={buildSearchHref({ ...initialSearchState(), cityName: selectedCity })}
           />
         )}
 

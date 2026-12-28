@@ -1,4 +1,5 @@
 "use client";
+import { sizedImageUrl } from "@/app/homePage/lib/homeImage";
 import { stayPath } from "@/features/stays/options";
 
 import Link from "next/link";
@@ -79,7 +80,9 @@ export function StayCard({
             renderImage={(src, i) => (
               // eslint-disable-next-line @next/next/no-img-element
               <img
-                src={src}
+                src={sizedImageUrl(src, 640)}
+                fetchPriority={priority && i === 0 ? "high" : undefined}
+                decoding="async"
                 alt={stay.name}
                 loading={priority || i > 0 ? "eager" : "lazy"}
                 className="pointer-events-none h-full w-full object-cover transition duration-500 group-hover:scale-105"

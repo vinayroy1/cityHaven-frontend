@@ -1,5 +1,6 @@
 "use client";
 
+import { sizedImageUrl } from "@/app/homePage/lib/homeImage";
 import { useState } from "react";
 import { cn } from "@/components/ui/utils";
 
@@ -74,7 +75,7 @@ export function CompanyAvatar({
       <div className={cn("relative shrink-0 overflow-hidden", className)}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={logo}
+          src={sizedImageUrl(logo, 256)}
           alt={alt || `${name} logo`}
           className={imageClassName}
           loading="lazy"

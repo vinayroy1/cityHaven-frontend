@@ -1,5 +1,6 @@
 "use client";
 
+import { ResultsArea } from "@/components/common/ResultsArea";
 import { PagingLimitNote, pagingLimitOf } from "@/components/common/PagingLimitNote";
 import { FilterSelect } from "@/components/common/FilterSelect";
 import { useAutoLoadMore } from "@/lib/hooks/useAutoLoadMore";
@@ -314,7 +315,7 @@ export function StaysDirectory({
           </div>
         )}
 
-        <CountryResultsBanner countryCode={city ? urlCountry ?? "IN" : null} what="stays" className="mt-3" />
+        <CountryResultsBanner countryCode={city ? urlCountry ?? "IN" : null} what="stays" />
 
         {/* Results header */}
         <div id="stay-results" className="mt-3 flex scroll-mt-20 items-center justify-between gap-3 sm:mt-5 sm:items-end">
@@ -335,6 +336,7 @@ export function StaysDirectory({
             ]} />
         </div>
 
+        <ResultsArea>
         <div className="mt-3 grid grid-cols-1 gap-4 sm:mt-4 sm:grid-cols-2 lg:grid-cols-3">
           {q.isLoading && Array.from({ length: 6 }).map((_, i) => <StayCardSkeleton key={i} />)}
           {items.map((s, i) => (
@@ -354,6 +356,7 @@ export function StaysDirectory({
             </Link>
           </div>
         )}
+        </ResultsArea>
 
         {q.hasNextPage && (
           <div ref={sentinelRef} className="mt-6 text-center">

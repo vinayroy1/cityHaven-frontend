@@ -3,6 +3,9 @@ import { CLOUDFLARE_CDN_URL, cdnImageUrl } from "@/config/cdn";
 /** Widths Next's image optimizer accepts (default deviceSizes + imageSizes). */
 const OPTIMIZER_WIDTHS = [32, 48, 64, 96, 128, 256, 384, 640, 750, 828, 1080, 1200, 1920];
 
+/** Main photo of a detail page (GalleryStrip). Pages that preload it must ask for the same width. */
+export const GALLERY_HERO_WIDTH = 828;
+
 /**
  * Request a right-sized rendition of an image.
  * - Unsplash: `w`/`q` rewritten on their CDN.

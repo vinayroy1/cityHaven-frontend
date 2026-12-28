@@ -1,4 +1,5 @@
 "use client";
+import { sizedImageUrl } from "@/app/homePage/lib/homeImage";
 import { DISPLAY_LOCALE } from "@/lib/locale";
 import { cdnImageUrl } from "@/config/cdn";
 import { flatmatePath } from "@/features/flatmates/paths";
@@ -210,7 +211,7 @@ export function FlatmateCard({
             >
               {roomPhoto ? (
                 <img
-                  src={roomPhoto}
+                  src={sizedImageUrl(roomPhoto, 640)}
                   alt={listing.title}
                   className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105 pointer-events-none"
                   loading={hasInteracted || priority ? "eager" : "lazy"}
@@ -478,7 +479,7 @@ export function FlatmateCard({
               <div className="relative h-7 w-7 shrink-0 overflow-hidden rounded-full bg-gradient-to-tr from-rose-500 to-amber-500 font-bold text-white shadow-inner flex items-center justify-center text-[11px]">
                 {hostPhoto && isRealUserPhoto(hostPhoto) ? (
                   <img
-                    src={hostPhoto}
+                    src={sizedImageUrl(hostPhoto, 96)}
                     alt={profile?.displayName || "Host"}
                     className="h-full w-full object-cover"
                     loading="lazy"
@@ -569,7 +570,7 @@ export function FlatmateCard({
           {isRealUserPhoto(avatarPhoto) ? (
             <>
               <img
-                src={avatarPhoto!}
+                src={sizedImageUrl(avatarPhoto, 640)}
                 alt={profile?.displayName || listing.title}
                 loading={priority ? "eager" : "lazy"}
                 fetchPriority={priority ? "high" : "auto"}

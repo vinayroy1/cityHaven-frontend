@@ -40,6 +40,7 @@ import type { PropertySearchItem } from "@/types/propertySearch.types";
 import type { FlatmateListing } from "@/types/flatmate.types";
 import { setSelectedCountry, useCountry } from "@/lib/country/countryStore";
 import { displayWord } from "@/lib/countryWords";
+import { ResultsArea } from "@/components/common/ResultsArea";
 import { CountryResultsBanner, useUrlCountry } from "@/components/country/CountryResultsBanner";
 import { getCountry } from "@/config/countries";
 
@@ -385,16 +386,16 @@ function SearchPageView({
         </div>
 
         {/* City belongs to another country than the site's one: offer to switch the whole site. */}
-        <CountryResultsBanner countryCode={resultsCountry?.code} what="listings" className="mt-3" />
+        <CountryResultsBanner countryCode={resultsCountry?.code} what="listings" />
 
         <div className="mt-3 hidden empty:hidden sm:block">
           <AppliedChips state={state} onChange={commit} />
         </div>
 
         <div className="mt-0 flex gap-6 sm:mt-4">
-          <div className="min-w-0 flex-1">
+          <ResultsArea className="min-w-0 flex-1">
             <ResultsList results={results} />
-          </div>
+          </ResultsArea>
           <FilterRail state={state} onChange={commit} />
         </div>
       </div>

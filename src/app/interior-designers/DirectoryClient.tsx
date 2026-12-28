@@ -1,5 +1,6 @@
 "use client";
 
+import { ResultsArea } from "@/components/common/ResultsArea";
 import { useAutoLoadMore } from "@/lib/hooks/useAutoLoadMore";
 import React, { useState, useMemo } from "react";
 
@@ -417,7 +418,7 @@ export function DirectoryClient({ initialCity, initialState, initialData, initia
       </section>
 
       <main className="mx-auto max-w-7xl px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
-        <CountryResultsBanner countryCode={selectedCity ? country ?? "IN" : null} what="designers" className="mb-3" />
+        <CountryResultsBanner countryCode={selectedCity ? country ?? "IN" : null} what="designers" />
         {/* Active filters */}
         {activeChips.length > 0 && (
           <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -452,7 +453,7 @@ export function DirectoryClient({ initialCity, initialState, initialData, initia
         </div>
 
         {/* Content Area */}
-        <div className="mt-4">
+        <ResultsArea className="mt-4">
           {isLoading ? (
             <DesignerGridSkeleton />
           ) : (
@@ -513,7 +514,7 @@ export function DirectoryClient({ initialCity, initialState, initialData, initia
             </div>
           )}
           {!isLoading && filteredDesigners.length > 0 && <PagingLimitNote limit={pagingLimit} className="mt-8" />}
-        </div>
+        </ResultsArea>
       </main>
 
       {/* Inquiry Quote Modal */}

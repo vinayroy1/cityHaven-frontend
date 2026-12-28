@@ -408,7 +408,7 @@ export default function FlatmatesDiscoveryPage({
               </div>
 
 
-          <CountryResultsBanner countryCode={city ? initialCountry ?? "IN" : null} what="listings" className="mb-3" />
+          <CountryResultsBanner countryCode={city ? initialCountry ?? "IN" : null} what="listings" />
 
           {listings.length > 0 && (
             <div className="mb-3 px-0.5">
@@ -416,7 +416,8 @@ export default function FlatmatesDiscoveryPage({
             </div>
           )}
 
-          {/* Cards Grid */}
+          {/* Cards Grid. The key makes a new place's results a fresh list: a card that is in both lists would
+              otherwise move up from far below, which Google counts as the page jumping. */}
           {showSkeleton ? (
             <div className="flex flex-col gap-3 sm:gap-4">
               {Array.from({ length: 4 }, (_, i) => (
@@ -424,7 +425,7 @@ export default function FlatmatesDiscoveryPage({
               ))}
             </div>
           ) : listings.length > 0 ? (
-            <div className="flex flex-col gap-3 sm:gap-4">
+            <div key={`${listings[0].id}-${total}`} className="flex flex-col gap-3 sm:gap-4">
               {listings.map((item, idx) => (
                 <FlatmateSearchCard key={item.id} listing={item} priority={idx < 2} />
               ))}

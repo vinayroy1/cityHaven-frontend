@@ -1,3 +1,4 @@
+import { sizedImageUrl } from "@/app/homePage/lib/homeImage";
 import Link from "next/link";
 import { ArrowUpRight, Clock3, Eye } from "lucide-react";
 import type { BlogPost } from "@/types/blog.types";
@@ -10,7 +11,7 @@ export function BlogCard({ post, featured = false }: { post: BlogPost; featured?
     <article className={`group overflow-hidden rounded-2xl sm:rounded-3xl border border-slate-200/80 bg-white shadow-2xs transition duration-300 hover:-translate-y-1 hover:border-rose-200 hover:shadow-xl dark:border-slate-800 dark:bg-slate-900 dark:hover:border-rose-900/70 ${featured ? "grid md:grid-cols-[1.15fr_.85fr]" : "flex h-full flex-col"}`}>
       <Link href={`/blog/${post.slug}`} className={`relative block overflow-hidden bg-slate-100 dark:bg-slate-800 ${featured ? "aspect-[16/9] sm:aspect-auto sm:min-h-64 md:min-h-full" : "aspect-[16/10]"}`}>
         {post.coverImage ? (
-          <img src={post.coverImage} alt={post.coverImageAlt || post.title} className="h-full w-full object-cover transition duration-700 group-hover:scale-105" />
+          <img src={sizedImageUrl(post.coverImage, featured ? 1080 : 640)} decoding="async" alt={post.coverImageAlt || post.title} className="h-full w-full object-cover transition duration-700 group-hover:scale-105" />
         ) : (
           <div className={`absolute inset-0 bg-gradient-to-br ${categoryGradient(post.category?.slug)}`}>
             <div className="absolute inset-0 bg-[radial-gradient(circle_at_85%_15%,rgba(255,255,255,.28),transparent_40%),radial-gradient(circle_at_10%_90%,rgba(0,0,0,.25),transparent_45%)]" />

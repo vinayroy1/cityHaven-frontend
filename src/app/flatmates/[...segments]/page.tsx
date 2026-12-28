@@ -1,5 +1,6 @@
 "use client";
 
+import { sizedImageUrl } from "@/app/homePage/lib/homeImage";
 import { useAutoAdvance } from "@/components/common/useAutoAdvance";
 import { cdnImageUrl } from "@/config/cdn";
 import React from "react";
@@ -234,7 +235,7 @@ export default function FlatmateDetailPage() {
                         >
                           {isRealUserPhoto(heroPhoto) ? (
                             <img
-                              src={heroPhoto!}
+                              src={sizedImageUrl(heroPhoto, 384)}
                               alt={displayName}
                               fetchPriority="high"
                               decoding="async"
@@ -777,7 +778,7 @@ export default function FlatmateDetailPage() {
                     <div className="flex items-center gap-3">
                       <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-rose-500 to-amber-500 flex items-center justify-center text-white font-bold text-base shrink-0 overflow-hidden shadow-inner">
                         {profilePhoto ? (
-                          <img src={profilePhoto} alt={displayName} className="w-full h-full object-cover" />
+                          <img src={sizedImageUrl(profilePhoto, 128)} alt={displayName} className="w-full h-full object-cover" />
                         ) : (
                           <span>{(displayName || "R")[0]?.toUpperCase()}</span>
                         )}
@@ -847,7 +848,7 @@ function RoomPhotoGallery({ photos, title }: { photos: string[]; title: string }
         className="relative h-72 sm:h-96 w-full rounded-3xl overflow-hidden bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm select-none touch-pan-y group"
       >
         <img
-          src={photos[activeImage]}
+          src={sizedImageUrl(photos[activeImage], 1080)}
           alt={title}
           className="w-full h-full object-cover pointer-events-none transition duration-300"
           fetchPriority="high"
@@ -894,7 +895,7 @@ function RoomPhotoGallery({ photos, title }: { photos: string[]; title: string }
               }`}
             >
               <img
-                src={p}
+                src={sizedImageUrl(p, 256)}
                 alt={`Thumb ${idx}`}
                 className="w-full h-full object-cover"
                 loading="lazy"

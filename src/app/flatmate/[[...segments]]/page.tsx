@@ -1,4 +1,5 @@
 import { cdnImageUrl } from "@/config/cdn";
+import { sizedImageUrl } from "@/app/homePage/lib/homeImage";
 import { cache } from "react";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -116,7 +117,8 @@ export default async function FlatmateSearchPage({ params }: Props) {
   const getCardImage = (item?: FlatmateListing) => {
     if (!item) return null;
     const raw = item.mode === "HAVE_ROOM" ? item.photos?.[0] : item.profile?.profilePhoto || item.photos?.[0];
-    return raw ? normalizeR2Url(raw) : null;
+    // Same width as FlatmateSearchCard, or the browser downloads the photo twice.
+    return raw ? sizedImageUrl(normalizeR2Url(raw), 640) : null;
   };
   const lcpImage1 = getCardImage(initialData.items[0]);
   const lcpImage2 = getCardImage(initialData.items[1]);

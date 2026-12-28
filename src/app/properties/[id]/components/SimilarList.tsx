@@ -1,3 +1,4 @@
+import { sizedImageUrl } from "@/app/homePage/lib/homeImage";
 import React from "react";
 
 type SimilarItem = {
@@ -26,7 +27,7 @@ export function SimilarList({ items }: SimilarListProps) {
         {visible.map((item) => (
           <article key={item.id} className="flex gap-3 rounded-2xl border border-slate-100 bg-slate-50/60 p-3 dark:border-slate-800 dark:bg-slate-800/40">
             <div className="h-16 w-16 overflow-hidden rounded-xl">
-              <img src={item.image} alt={item.title} className="h-full w-full object-cover" />
+              <img src={sizedImageUrl(item.image, 256)} alt={item.title} className="h-full w-full object-cover" />
             </div>
             <div className="flex-1">
               <p className="text-sm font-semibold text-slate-900 dark:text-white">{item.title}</p>

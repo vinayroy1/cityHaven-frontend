@@ -1,3 +1,4 @@
+import { GALLERY_HERO_WIDTH, sizedImageUrl } from "@/app/homePage/lib/homeImage";
 import React, { cache } from "react";
 import { bedLabel, displayWord } from "@/lib/countryWords";
 import { CoworkingPlansCard } from "./components/CoworkingPlansCard";
@@ -914,7 +915,7 @@ export default async function PropertyDetailPage({ params }: { params: Promise<{
   return (
     <main className="min-h-screen bg-white text-zinc-900 [letter-spacing:0] dark:bg-slate-950 dark:text-slate-100 transition-colors duration-150">
       {heroImage && (
-        <link rel="preload" as="image" href={heroImage} fetchPriority="high" />
+        <link rel="preload" as="image" href={sizedImageUrl(heroImage, GALLERY_HERO_WIDTH)} fetchPriority="high" />
       )}
       <script
         type="application/ld+json"

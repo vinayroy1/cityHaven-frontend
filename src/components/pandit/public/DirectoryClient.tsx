@@ -1,5 +1,6 @@
 "use client";
 
+import { ResultsArea } from "@/components/common/ResultsArea";
 import { useAutoLoadMore } from "@/lib/hooks/useAutoLoadMore";
 import React from "react";
 import Link from "next/link";
@@ -354,6 +355,7 @@ export function DirectoryClient({
         {!view && isFetching ? "Loading…" : `${total} ${noun}${total === 1 ? "" : "s"}${city ? ` in ${locality ? `${locality}, ` : ""}${city}` : ""}`}
       </p>
 
+      <ResultsArea>
       {!view && isFetching ? (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {[0, 1, 2].map((i) => <div key={i} className="h-80 animate-pulse rounded-3xl bg-white dark:bg-slate-900" />)}
@@ -383,6 +385,7 @@ export function DirectoryClient({
           ))}
         </div>
       )}
+      </ResultsArea>
 
       {hasMore && (
         <div ref={sentinelRef} className="flex flex-col items-center gap-1.5">

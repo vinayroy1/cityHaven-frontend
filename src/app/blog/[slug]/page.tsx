@@ -1,3 +1,4 @@
+import { sizedImageUrl } from "@/app/homePage/lib/homeImage";
 import { SignupCreditCard } from "@/components/marketing/SignupCreditCard";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -147,7 +148,8 @@ export default async function BlogDetailPage({ params }: Props) {
           {post.coverImage && (
             <div className="mx-auto max-w-6xl px-3.5 pt-4 sm:px-6 sm:pt-8">
               <img
-                src={post.coverImage}
+                src={sizedImageUrl(post.coverImage, 1200)}
+                fetchPriority="high"
                 alt={post.coverImageAlt || post.title}
                 className="max-h-[300px] sm:max-h-[520px] w-full rounded-2xl sm:rounded-3xl object-cover shadow-xl"
               />

@@ -1,5 +1,6 @@
 "use client";
 
+import { ResultsArea } from "@/components/common/ResultsArea";
 import { useAutoLoadMore } from "@/lib/hooks/useAutoLoadMore";
 import React from "react";
 import Link from "next/link";
@@ -246,6 +247,7 @@ export function DirectoryClient({
         {loading ? "Loading…" : `${total} ${total === 1 ? "company" : "companies"}${city ? ` in ${locality ? `${locality}, ` : ""}${city}` : ""}`}
       </p>
 
+      <ResultsArea>
       {loading ? (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true" aria-label="Loading companies">
           {[0, 1, 2, 3, 4, 5].map((i) => (
@@ -289,6 +291,7 @@ export function DirectoryClient({
           ))}
         </div>
       )}
+      </ResultsArea>
 
       {view && items.length < total && (
         <div ref={sentinelRef} className="flex flex-col items-center gap-1.5">

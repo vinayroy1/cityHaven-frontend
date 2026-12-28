@@ -1,5 +1,6 @@
 "use client";
 
+import { GALLERY_HERO_WIDTH, sizedImageUrl } from "@/app/homePage/lib/homeImage";
 import { useAutoAdvance } from "./useAutoAdvance";
 import React, { useMemo, useState, useRef, useEffect } from "react";
 import { Camera, ChevronLeft, ChevronRight, LayoutGrid, Play, X } from "lucide-react";
@@ -28,7 +29,7 @@ function GalleryMedia({ src, alt, eager = false }: { src: string; alt: string; e
   }
   return (
     <img
-      src={src}
+      src={sizedImageUrl(src, 640)}
       alt={alt}
       loading={eager ? "eager" : "lazy"}
       fetchPriority={eager ? "high" : undefined}
@@ -141,7 +142,7 @@ export function GalleryStrip({ images, title = "Property gallery", alt = "Proper
           ) : (
             <img
               key={activeImage}
-              src={activeImage}
+              src={sizedImageUrl(activeImage, GALLERY_HERO_WIDTH)}
               alt={`${alt} photo ${activeIndex + 1}`}
               fetchPriority={activeIndex === 0 ? "high" : undefined}
               decoding="async"
@@ -253,7 +254,7 @@ export function GalleryStrip({ images, title = "Property gallery", alt = "Proper
             />
           ) : (
             <img
-              src={activeImage}
+              src={sizedImageUrl(activeImage, 1920)}
               alt={`${alt} photo ${activeIndex + 1}`}
               fetchPriority="high"
               decoding="async"

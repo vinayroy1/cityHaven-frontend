@@ -1,4 +1,5 @@
 "use client";
+import { sizedImageUrl } from "@/app/homePage/lib/homeImage";
 import { NumberInput } from "@/components/ui/number-input";
 import { useAutoAdvance } from "@/components/common/useAutoAdvance";
 import { CARD_ACTION, CARD_CONTACT_LABEL, CARD_WHATSAPP_LABEL } from "@/components/common/cardContactStyle";
@@ -61,7 +62,7 @@ function Gallery({ stay, onOpen }: { stay: Stay; onOpen: (i: number) => void }) 
       {/* One large photo that slides on its own, on every screen. */}
       <button type="button" onClick={() => onOpen(lead)} onMouseEnter={auto.onMouseEnter} onMouseLeave={auto.onMouseLeave} onTouchStart={auto.onTouchStart} className="relative col-span-4 row-span-2 overflow-hidden bg-slate-100 dark:bg-slate-800">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img key={photos[lead]} src={photos[lead]} alt="" className="h-full w-full animate-in fade-in object-cover duration-500" />
+        <img key={photos[lead]} src={sizedImageUrl(photos[lead], 1080)} alt="" className="h-full w-full animate-in fade-in object-cover duration-500" />
         {photos.length > 1 && (
           <span className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center gap-1.5">
             {photos.slice(0, 7).map((p, i) => <span key={p} className={`h-1.5 rounded-full bg-white shadow transition-all ${i === Math.min(lead, 6) ? "w-4" : "w-1.5 opacity-60"}`} />)}
@@ -135,7 +136,7 @@ function Lightbox({ photos, index, onClose }: { photos: string[]; index: number;
         }}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={photos[i]} alt="" className="max-h-full max-w-full rounded-xl object-contain" />
+        <img src={sizedImageUrl(photos[i], 1920)} alt="" className="max-h-full max-w-full rounded-xl object-contain" />
         {n > 1 && (
           <>
             <button type="button" onClick={() => go(-1)} aria-label="Previous photo" className={`${arrow} left-2 sm:left-4`}>
@@ -151,7 +152,7 @@ function Lightbox({ photos, index, onClose }: { photos: string[]; index: number;
         {photos.map((p, j) => (
           <button key={p} type="button" onClick={() => setI(j)} aria-label={`Photo ${j + 1}`} className={`h-14 w-20 shrink-0 overflow-hidden rounded-lg ${j === i ? "ring-2 ring-white" : "opacity-60"}`}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={p} alt="" className="h-full w-full object-cover" />
+            <img src={sizedImageUrl(p, 256)} alt="" className="h-full w-full object-cover" />
           </button>
         ))}
       </div>
@@ -396,7 +397,7 @@ export default function StayDetail({ slug }: { slug: string }) {
                         {r.photos[0] && (
                           <button type="button" onClick={() => setLightbox(Math.max(0, photos.indexOf(r.photos[0])))} className="h-40 shrink-0 overflow-hidden sm:h-auto sm:w-44">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src={r.photos[0]} alt={r.name} className="h-full w-full object-cover" loading="lazy" />
+                            <img src={sizedImageUrl(r.photos[0], 640)} alt={r.name} className="h-full w-full object-cover" loading="lazy" />
                           </button>
                         )}
                         <div className="flex min-w-0 flex-1 flex-col gap-3 p-4 sm:flex-row sm:items-start sm:justify-between">

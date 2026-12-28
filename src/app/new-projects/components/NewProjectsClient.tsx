@@ -1,4 +1,5 @@
 "use client";
+import { ResultsArea } from "@/components/common/ResultsArea";
 import { CARD_ACTION, CARD_CONTACT_BUTTON, CARD_CONTACT_LABEL } from "@/components/common/cardContactStyle";
 import { PagingLimitNote, pagingLimitOf } from "@/components/common/PagingLimitNote";
 import { formatMoneyShort } from "@/lib/money";
@@ -531,7 +532,9 @@ export function NewProjectsClient({
   // A city page shows the URL's country (unprefixed = India); with no city, the site's selected country.
   const urlCountry = initialCountry ?? "IN";
   const hasLocation = Boolean(searchFilters.city || searchFilters.locality);
-  const countryCode = hasLocation ? urlCountry : portalCountry;
+  // A detected / saved city is applied just before its URL opens: until then it is in the selected country, not the URL's.
+  const isUrlCity = appliedCity === initialCity;
+  const countryCode = hasLocation && isUrlCity ? urlCountry : portalCountry;
 
   useUrlCountry(initialCountry);
   const { data, isLoading, isFetching, isError, refetch } = useSearchProjectsQuery({ ...searchFilters, countryCode, page });
@@ -541,7 +544,7 @@ export function NewProjectsClient({
   const totalProjects = data?.total ?? initialTotal ?? projects.length;
   // Same as property search: a city link from another country shows its projects and offers to switch the site.
   const portal = getCountry(portalCountry);
-  const resultsCountry = hasLocation ? urlCountry : null;
+  const resultsCountry = hasLocation && isUrlCity ? urlCountry : null;
   const hasMore = projects.length < totalProjects;
   // Pages already in the list decide the next one, so a list restored from cache continues correctly.
   const loadMore = useCallback(() => {
@@ -748,7 +751,7 @@ export function NewProjectsClient({
 
       {/* Results Section */}
       <div className="mx-auto max-w-7xl px-3 py-3 sm:px-6 sm:py-6 lg:px-8">
-        <CountryResultsBanner countryCode={resultsCountry} what="projects" className="mb-3" />
+        <CountryResultsBanner countryCode={resultsCountry} what="projects" />
         {appliedCity && (
           <nav aria-label="Projects by status" className="no-scrollbar -mx-3 mb-3 flex gap-2 overflow-x-auto px-3 sm:mx-0 sm:mb-4 sm:flex-wrap sm:px-0">
             {[["ALL", "All projects"], ...Object.values(PROJECT_STATUS_SLUGS).map((v) => [v, PROJECT_STATUS_LABEL[v]])].map(([value, label]) => {
@@ -794,8 +797,9 @@ export function NewProjectsClient({
         </div>
 
         <div className="flex items-start gap-6">
-          <div className="min-w-0 flex-1">
-        {/* Project Cards Grid */}
+          <ResultsArea className="min-w-0 flex-1">
+        {/* Project Cards Grid. The key makes a new place's results a fresh list: a card that is in both lists
+            would otherwise move up from far below, which Google counts as the page jumping. */}
         {(isLoading || isFetching) && projects.length === 0 ? (
           <div className="flex min-h-64 items-center justify-center rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
             <Loader2 className="h-7 w-7 animate-spin text-rose-600" />
@@ -806,7 +810,7 @@ export function NewProjectsClient({
             <button type="button" onClick={() => refetch()} className="mt-4 rounded-full bg-rose-600 px-5 py-2 text-xs font-bold text-white">Try again</button>
           </div>
         ) : projects.length > 0 ? (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 xl:gap-4">
+          <div key={`${projects[0].id}-${totalProjects}`} className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 xl:gap-4">
             {projects.map((project, idx) => (
               <React.Fragment key={project.id}>
                 <ProjectGridCard
@@ -874,7 +878,7 @@ export function NewProjectsClient({
             </button>
           </div>
         )}
-          </div>
+          </ResultsArea>
           <ProjectFilterRail state={filterState} onChange={applyFilters} onReset={resetProjectFilters} />
         </div>
 

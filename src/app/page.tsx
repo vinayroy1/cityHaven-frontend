@@ -10,6 +10,7 @@ import { toInternalApiUrl } from "@/lib/api/internalApi";
 import { API_ENDPOINTS } from "@/constants/api-endpoints";
 import type { PropertySearchItem } from "@/types/propertySearch.types";
 import type { ProjectListing } from "@/types/project.types";
+import { APP_CONFIG } from "@/constants/app-config";
 import { sizedImageUrl } from "./homePage/lib/homeImage";
 
 // Computed on the server: the full agents dataset (~700 KB) never reaches the browser.
@@ -112,6 +113,9 @@ const FALLBACK_LCP_IMAGE =
   "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?w=640&auto=format&fit=crop&q=70";
 
 export const revalidate = 60;
+
+// Runs before the first paint: members never see the guest signup line (SignupBonusLine) flash.
+const MARK_MEMBER_SCRIPT = `try{if(localStorage.getItem(${JSON.stringify(APP_CONFIG.AUTH.TOKEN_KEY)}))document.documentElement.dataset.member="1"}catch(e){}`;
 
 const HOME_TITLE = "Awasio: Buy, Rent & Sell Property, PGs, Flatmates & New Projects";
 const HOME_DESCRIPTION =
@@ -226,6 +230,7 @@ export default async function RootPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }}
       />
+      <script dangerouslySetInnerHTML={{ __html: MARK_MEMBER_SCRIPT }} />
       <div className="min-h-screen overflow-x-clip bg-white text-slate-900 transition-colors duration-150 dark:bg-slate-950 dark:text-slate-100">
         <HeaderNav />
         <HomeExperience initialFreshListings={initialFreshListings} initialProjects={initialProjects} nearbySpotlight={nearbySpotlight} />

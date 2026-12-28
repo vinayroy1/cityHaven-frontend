@@ -8,18 +8,22 @@ import { formatCredits, useSignupBonus } from "@/features/contactVerify/useSignu
 
 const noopSubscribe = () => () => {};
 
-/** Hero nudge for guests: sign up free and get the welcome credits. Hidden once logged in. */
+/**
+ * Hero nudge for guests: sign up free and get the welcome credits. Hidden once logged in.
+ * It is in the server HTML so it doesn't push the page down when it appears. For members the small
+ * script in app/page.tsx marks <html data-member> before the first paint, which hides it until hydration.
+ */
 export function SignupBonusLine() {
   const bonus = useSignupBonus();
-  // Read the token only after hydration so the server HTML (no line) matches the first client render.
-  const isGuest = React.useSyncExternalStore(
+  // "unknown" only in the server HTML and the first client render, so the two match.
+  const visitor = React.useSyncExternalStore<"unknown" | "guest" | "member">(
     noopSubscribe,
-    () => !localStorage.getItem(APP_CONFIG.AUTH.TOKEN_KEY),
-    () => false,
+    () => (localStorage.getItem(APP_CONFIG.AUTH.TOKEN_KEY) ? "member" : "guest"),
+    () => "unknown",
   );
-  if (!isGuest || bonus <= 0) return null;
+  if (visitor === "member" || bonus <= 0) return null;
   return (
-    <div className="mt-3 flex flex-col items-center gap-1">
+    <div className={`mt-3 flex flex-col items-center gap-1 ${visitor === "unknown" ? "[html[data-member]_&]:hidden" : ""}`}>
       <Link
         href="/login?mode=signup&redirect=%2F"
         prefetch={false}

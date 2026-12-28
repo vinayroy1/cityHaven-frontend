@@ -7,15 +7,19 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowRight, MapPin, Sparkles } from "lucide-react";
-import { CATEGORY_META, fmtKm } from "@/components/nearby/nearbyCategories";
+import { CATEGORY_META, fmtKm, type CategoryKey } from "@/components/nearby/nearbyCategories";
+import { isPathOn } from "@/config/featurePages";
 import { useCountryCode } from "@/lib/country/useCountry";
 import type { SpotlightLocality } from "../lib/nearbySpotlight";
 
 const ROTATE_MS = 6000;
 
+/** Tiles for countries we have no example localities for. */
+const GENERIC_CATS: CategoryKey[] = ["metro", "hospital", "school", "mall", "bus", "airport"];
+
 export function NearbySpotlight({ byCountry }: { byCountry: Record<string, SpotlightLocality[]> }) {
   const country = useCountryCode();
-  // Only the selected portal country's localities; nothing (not India's) if we have none for it.
+  // Only the selected portal country's localities (never India's in another country).
   const localities = byCountry[country] ?? [];
   const [active, setActive] = useState(0);
   const [locked, setLocked] = useState(false);
@@ -32,8 +36,10 @@ export function NearbySpotlight({ byCountry }: { byCountry: Record<string, Spotl
     return () => clearInterval(t);
   }, [locked, localities.length]);
 
-  if (!localities.length) return null;
-  const loc = localities[Math.min(active, localities.length - 1)];
+  const loc = localities[Math.min(active, localities.length - 1)] as SpotlightLocality | undefined;
+  // No example localities: the same card without distances. Removing it would make the page jump
+  // when the visitor's country is detected.
+  if (!loc && !isPathOn("/nearby", country)) return null;
 
   return (
     <section className="mt-5 sm:mt-6" aria-labelledby="nearby-spotlight-title">
@@ -67,6 +73,7 @@ export function NearbySpotlight({ byCountry }: { byCountry: Record<string, Spotl
             {/* Locality tabs + score */}
             <div className="mt-3 flex items-center gap-2">
               <div className="-mx-1 flex min-w-0 flex-1 gap-1.5 overflow-x-auto px-1 py-0.5 [scrollbar-width:none]">
+                {!loc && <p className="py-1 text-xs text-slate-600 sm:text-[13px] dark:text-slate-400">Search any locality to see what&apos;s close to it.</p>}
                 {localities.map((l, i) => (
                   <button
                     key={l.slug}
@@ -92,10 +99,25 @@ export function NearbySpotlight({ byCountry }: { byCountry: Record<string, Spotl
 
             {/* Nearest landmarks */}
             <div
-              key={loc.slug}
+              key={loc?.slug ?? country}
               className="-mx-1 mt-3 flex gap-2 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none] sm:grid sm:grid-cols-3 sm:overflow-visible lg:grid-cols-6 animate-[spotlight-fade_0.4s_ease-out]"
             >
-              {loc.stops.map((s) => {
+              {!loc && GENERIC_CATS.map((cat) => {
+                const meta = CATEGORY_META[cat];
+                const Icon = meta.icon;
+                return (
+                  <div
+                    key={cat}
+                    className="h-[82px] w-[132px] shrink-0 rounded-xl border border-slate-200/80 bg-white/90 p-2.5 sm:w-auto dark:border-slate-800 dark:bg-slate-950/60"
+                  >
+                    <span className={`inline-flex h-6 w-6 items-center justify-center rounded-lg ${meta.dot}`}>
+                      <Icon className="h-3.5 w-3.5" />
+                    </span>
+                    <p className="mt-1.5 text-sm font-semibold text-slate-900 dark:text-white">{meta.label}</p>
+                  </div>
+                );
+              })}
+              {loc?.stops.map((s) => {
                 const meta = CATEGORY_META[s.cat];
                 const Icon = meta.icon;
                 return (
@@ -124,7 +146,7 @@ export function NearbySpotlight({ byCountry }: { byCountry: Record<string, Spotl
             </Link>
           </div>
 
-          <Radar loc={loc} />
+          {loc && <Radar loc={loc} />}
         </div>
       </div>
     </section>

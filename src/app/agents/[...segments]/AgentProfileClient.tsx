@@ -1,4 +1,5 @@
 "use client";
+import { sizedImageUrl } from "@/app/homePage/lib/homeImage";
 import { formatMoney } from "@/lib/money";
 import { usePhoneExample } from "@/lib/country/useCountry";
 import { useEnquiryActionsEnabled } from "@/lib/featureFlags";
@@ -133,7 +134,7 @@ export function AgentProfileClient({ agent: initialAgent, similarAgents }: Agent
       <div className="relative h-24 sm:h-64 w-full bg-slate-900 overflow-hidden">
         {agent.coverImage ? (
           <img
-            src={agent.coverImage}
+            src={sizedImageUrl(agent.coverImage, 1200)}
             alt={`${agent.name} real estate portfolio`}
             className="h-full w-full object-cover opacity-60 transition duration-700"
           />
@@ -350,7 +351,7 @@ export function AgentProfileClient({ agent: initialAgent, similarAgents }: Agent
                     <div>
                       <div className="relative aspect-[16/9] w-full overflow-hidden bg-slate-200">
                         <img
-                          src={prop.image}
+                          src={sizedImageUrl(prop.image, 640)}
                           alt={prop.title}
                           className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
                         />

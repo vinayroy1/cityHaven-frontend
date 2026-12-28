@@ -1,5 +1,6 @@
 "use client";
 
+import { sizedImageUrl } from "@/app/homePage/lib/homeImage";
 import React from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -262,7 +263,7 @@ export function FlatmateSearchCard({
         >
           {image ? (
             <img
-              src={image}
+              src={sizedImageUrl(image, 640)}
               alt={title}
               loading={priority || hasInteracted ? "eager" : "lazy"}
               fetchPriority={priority ? "high" : "auto"}
@@ -437,7 +438,7 @@ export function FlatmateSearchCard({
               <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-tr from-rose-500 to-amber-500 text-xs font-bold text-white ring-2 ring-white dark:ring-slate-900">
                 {realHost ? (
                   <img
-                    src={hostPhoto}
+                    src={sizedImageUrl(hostPhoto, 96)}
                     alt=""
                     className="h-full w-full object-cover"
                     loading="lazy"
