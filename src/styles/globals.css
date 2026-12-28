@@ -256,3 +256,14 @@ h1, h2, h3 { font-weight: 600; }
     appearance: textfield;
   }
 }
+
+/* iPhone / iPad: Safari's own date box ignores `width: 100%` and sticks out of its column. */
+@supports (-webkit-touch-callout: none) {
+  input:is([type="date"], [type="month"], [type="time"], [type="datetime-local"]) {
+    -webkit-appearance: none;
+    appearance: none;
+    min-width: 0;
+    max-width: 100%;
+  }
+  input::-webkit-date-and-time-value { text-align: left; }
+}
