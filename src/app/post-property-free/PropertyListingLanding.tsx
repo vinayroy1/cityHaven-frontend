@@ -18,6 +18,8 @@ import {
 import { siblingLocalities, getListingLocalities, type ListingLocality } from "@/lib/seo/listingLocalities";
 import { FooterLinks } from "@/app/homePage/components/FooterLinks";
 import { ListingInfoFold } from "@/components/seo/ListingInfoFold";
+import { PageCountry } from "@/components/country/PageCountry";
+import { countryCodeFromName } from "@/lib/listingPlacePrefill";
 
 /**
  * "Post property" page: the main hub (/post-property-free) and every category page (/rent-out-flat,
@@ -62,6 +64,7 @@ export async function PropertyListingLanding({
         : [{ label: "Post Property", href: LISTING_SEO.property.path }, { label: s.navLabel }];
   return (
     <div className="min-h-screen w-full max-w-full overflow-x-hidden bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 flex flex-col transition-colors duration-150">
+      {cityContext && <PageCountry code={countryCodeFromName(cityContext.country)} />}
       {/* Global Navigation Header */}
       <HeaderNav />
 

@@ -84,7 +84,7 @@ const AdminDeduplicationAlert = dynamic(
   () => import("./AdminDeduplicationAlert").then((m) => m.AdminDeduplicationAlert),
   { ssr: false },
 );
-import { getSelectedCountry, useCountryCode } from "@/lib/country/countryStore";
+import { getCountrySource, getSelectedCountry, useCountryCode } from "@/lib/country/countryStore";
 import { CreditCostNote } from "@/components/billing/CreditCostNote";
 
 const PG_SUBTYPES = ["pg-private-room", "pg-shared-room", "pg-bed"];
@@ -264,6 +264,8 @@ export function PropertyListingFlow({
     if (lastPortalRef.current === portalCountry) return;
     lastPortalRef.current = portalCountry;
     if (propertyId || duplicateOf) return;
+    // A city page's place stays unless the visitor picks another country (not when their account loads).
+    if (cityContext && getCountrySource() !== "manual") return;
     if ((form.getValues("location.countryCode") || "IN") === portalCountry) return;
     form.setValue("location", {
       ...form.getValues("location"),

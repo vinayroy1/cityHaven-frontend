@@ -11,6 +11,7 @@ import { getListingCity, type ListingCity } from "@/constants/listingCities";
 import type { ListingSeoKey } from "@/constants/listingSeo";
 import { resolveListingLocality, type ListingLocality } from "@/lib/seo/listingLocalities";
 import { getListingLocalityInsights } from "@/components/seo/ListingCityInsights";
+import { PageCountry } from "@/components/country/PageCountry";
 import { countryCodeFromName, type ListingPlacePrefill } from "@/lib/listingPlacePrefill";
 import { LISTING_SEO } from "@/constants/listingSeo";
 import { featureOffFor } from "@/config/featurePages";
@@ -52,7 +53,13 @@ export function listingPlaceRoute(seoKey: ListingSeoKey, Form: ListingForm) {
       const place = await resolvePlace(params);
       if (!place) notFound();
       const off = offHere(seoKey, place);
-      if (off) return <FeatureOffPage feature={off.feature} countryCode={off.countryCode} />;
+      if (off)
+        return (
+          <>
+            <PageCountry code={off.countryCode} />
+            <FeatureOffPage feature={off.feature} countryCode={off.countryCode} />
+          </>
+        );
       if (place.cityContext) {
         const c = place.cityContext;
         // Locality pages also fill the pincode and map point (same locality data as the page copy).
@@ -69,6 +76,7 @@ export function listingPlaceRoute(seoKey: ListingSeoKey, Form: ListingForm) {
       }
       return (
         <>
+          {place.cityContext && <PageCountry code={countryCodeFromName(place.cityContext.country)} />}
           {Form(place)}
           {/* Folds into one "Need help?" bar once the visitor starts the form (stays in the HTML for search). */}
           <ListingInfoFold>

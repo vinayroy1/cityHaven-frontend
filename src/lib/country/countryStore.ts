@@ -3,7 +3,7 @@ import { DEFAULT_COUNTRY, getCountry, isCountryCode, type CountryCode } from "@/
 /**
  * Portal-wide selected country.
  *
- * Priority: manual choice > saved profile > browser/IP location > India.
+ * Priority: manual choice > saved profile > the open page's own country > browser/IP location > India.
  * Stored in a cookie (readable by the server later) and mirrored in memory; client components
  * read it through useCountry(). India is the server snapshot, so Indian visitors see no change at all.
  */
@@ -26,8 +26,15 @@ function writeCookie(name: string, value: string) {
 }
 
 let current: CountryCode | null = null;
+/** Country of the open page (a US city's listing page). Never saved: it ends when the page closes. */
+let pageCountry: { code: CountryCode } | null = null;
 
 export function getSelectedCountry(): CountryCode {
+  return pageCountry?.code ?? visitorCountry();
+}
+
+/** The visitor's own country, whatever page is open. */
+function visitorCountry(): CountryCode {
   if (current) return current;
   const v = readCookie(COOKIE)?.toUpperCase();
   current = isCountryCode(v) ? v : DEFAULT_COUNTRY;
@@ -45,6 +52,27 @@ export function hasCountryDecision(): boolean {
   return s === "manual" || s === "profile";
 }
 
+const announce = (code: CountryCode) => window.dispatchEvent(new CustomEvent(EVENT, { detail: code }));
+
+/**
+ * Show a page's own country while it is open, unless the visitor or their account already decided one.
+ * Returns the function that ends it.
+ */
+export function showPageCountry(code: string): () => void {
+  const next = code?.toUpperCase();
+  if (typeof document === "undefined" || !isCountryCode(next) || hasCountryDecision()) return () => {};
+  const mine = { code: next };
+  const before = getSelectedCountry();
+  pageCountry = mine;
+  if (before !== next) announce(next);
+  return () => {
+    if (pageCountry !== mine) return; // already replaced by a pick, the account, or another page
+    pageCountry = null;
+    const after = getSelectedCountry();
+    if (after !== next) announce(after);
+  };
+}
+
 const RANK: Record<CountrySource, number> = { auto: 1, profile: 2, manual: 3 };
 
 /**
@@ -57,7 +85,10 @@ export function setSelectedCountry(code: string, source: CountrySource): boolean
   const prevSource = getCountrySource();
   if (prevSource && RANK[source] < RANK[prevSource]) return false;
 
-  const prev = getSelectedCountry();
+  const shownBefore = getSelectedCountry();
+  const prev = visitorCountry();
+  // A pick or the account's country beats the page's; a location guess doesn't.
+  if (source !== "auto") pageCountry = null;
   writeCookie(COOKIE, next);
   writeCookie(SOURCE_COOKIE, source);
   current = next;
@@ -69,9 +100,10 @@ export function setSelectedCountry(code: string, source: CountrySource): boolean
     } catch {
       /* ignore */
     }
-    window.dispatchEvent(new CustomEvent(EVENT, { detail: next }));
   }
-  return prev !== next;
+  const shown = getSelectedCountry();
+  if (shownBefore !== shown) announce(shown);
+  return shownBefore !== shown;
 }
 
 // Re-export hooks from the client-only module so existing imports continue to work in Client Components
