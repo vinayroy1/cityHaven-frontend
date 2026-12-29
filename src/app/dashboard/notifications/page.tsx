@@ -24,8 +24,6 @@ import {
 } from "@/features/notifications/api";
 import { PageHeader } from "../components/PageHeader";
 import { SectionCard } from "../components/SectionCard";
-import { StatPill } from "../components/StatPill";
-import { HeaderNav } from "@/app/homePage/components/HeaderNav";
 import { toast } from "sonner";
 import { DISPLAY_LOCALE } from "@/lib/locale";
 
@@ -98,14 +96,11 @@ export default function NotificationsPage() {
   };
 
   return (
-    <main className="min-h-screen bg-gradient-to-b from-rose-50 via-white to-amber-50 text-slate-900 transition-colors duration-150 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 dark:text-slate-100">
-      <HeaderNav />
-      <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-8 sm:px-6">
+    <main className="w-full">
+      <div className="mx-auto flex max-w-6xl flex-col gap-5 px-4 py-4 sm:px-6 sm:py-6">
         <PageHeader
-          tag="Inbox"
-          title="Notifications & Activity"
-          subtitle="Real-time alerts across your buyer leads, phone unlocks, site visits, and property updates."
-          backHref="/dashboard"
+          title="Notifications"
+          subtitle="New leads, visits and updates on your listings."
           actions={
             <div className="flex items-center gap-2">
               <button
@@ -130,38 +125,6 @@ export default function NotificationsPage() {
             </div>
           }
         />
-
-        {/* Dynamic Matrix */}
-        <SectionCard>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <StatPill
-              label="Unread Alerts"
-              value={String(unreadCount)}
-              hint={unreadCount === 0 ? "You're all caught up" : "Requires attention"}
-              tone={unreadCount > 0 ? "rose" : "slate"}
-            />
-            <StatPill
-              label="Buyer & Tenant Leads"
-              value={String(leadsCount)}
-              hint="Phone number unlocks"
-              tone="amber"
-              href="/dashboard/leads"
-            />
-            <StatPill
-              label="Visits & Walkthroughs"
-              value={String(visitsCount)}
-              hint="Appointments scheduled"
-              tone="emerald"
-              href="/dashboard/leads"
-            />
-            <StatPill
-              label="Total Notifications"
-              value={String(notifications.length)}
-              hint="Past 30 days"
-              tone="slate"
-            />
-          </div>
-        </SectionCard>
 
         {/* Filter Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 pb-3 dark:border-slate-800">
@@ -190,8 +153,7 @@ export default function NotificationsPage() {
 
         {/* Notification Feed */}
         <SectionCard
-          title="Activity Feed"
-          subtitle="Real-time alerts triggered by buyer actions, document verifications, and listing status changes."
+          title="Latest"
         >
           {isLoading ? (
             <div className="flex flex-col items-center justify-center py-12 text-slate-400">

@@ -36,8 +36,6 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { toast } from "sonner";
-import { HeaderNav } from "@/app/homePage/components/HeaderNav";
-import { BackButton } from "@/components/common/BackButton";
 import {
   useGetMyFlatmateListingsQuery,
   useGetMyFlatmateInterestsQuery,
@@ -141,28 +139,19 @@ export default function DashboardFlatmatesPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 flex flex-col transition-colors duration-150">
-      <HeaderNav />
+    <div className="flex flex-col">
 
-      <main className="flex-1 py-8 px-4 sm:px-6 lg:px-8">
+      <main className="flex-1 px-4 py-4 sm:px-6 sm:py-6">
         <div className="mx-auto max-w-6xl space-y-6">
-          {/* Back Navigation */}
-          <div>
-            <BackButton fallbackHref="/dashboard" label="Back to Dashboard" variant="ghost" size="sm" />
-          </div>
 
           {/* Dashboard Header Bar */}
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-200/80 dark:border-slate-800 pb-5">
             <div className="space-y-1">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 text-xs font-bold w-fit">
-                <Users className="w-3.5 h-3.5" />
-                <span>Roommate Hub & Control Center</span>
-              </div>
-              <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
-                My Flatmates & Co-Living
+              <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
+                Flatmates & rooms
               </h1>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Manage your seeker profiles, room postings, edit details, pause or reactivate listings, and connect with interested roommates.
+                Rooms you offer and flatmates you are looking for.
               </p>
             </div>
 
@@ -172,7 +161,7 @@ export default function DashboardFlatmatesPage() {
                 className="inline-flex items-center gap-1.5 rounded-full bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs px-5 py-2.5 shadow-md shadow-rose-600/20 transition active:scale-95"
               >
                 <PlusCircle className="w-4 h-4" />
-                <span>Post Flatmate Need</span>
+                <span>Post a room or need</span>
               </Link>
             </div>
           </div>

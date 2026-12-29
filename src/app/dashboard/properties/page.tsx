@@ -50,9 +50,7 @@ import {
 import { useOrgListingsInfinite } from "@/features/propertyListing/useQueries";
 import { useOrganizationPropertiesQuery, useMyOrganizationsQuery } from "@/features/organizations/api";
 import { useGetBillingSummaryQuery } from "@/features/contactVerify/api";
-import { HeaderNav } from "@/app/homePage/components/HeaderNav";
 import { CreditBoostButton } from "@/components/billing/CreditBoostButton";
-import { BackButton } from "@/components/common/BackButton";
 
 import { APP_CONFIG } from "@/constants/app-config";
 import { formatMoney, formatMoneyShort } from "@/lib/money";
@@ -312,8 +310,7 @@ function PropertiesContent() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 flex flex-col transition-colors duration-150">
-      <HeaderNav />
+    <div className="flex flex-col">
 
       {/* Toast Notification */}
       {toastMessage && (
@@ -334,25 +331,17 @@ function PropertiesContent() {
 
       <main className="flex-1">
         <div className="mx-auto w-full max-w-6xl px-3 sm:px-6 py-3 sm:py-8">
-          {/* Back Navigation */}
-          <div className="mb-2 sm:mb-4">
-            <BackButton fallbackHref="/dashboard" label="Back to Dashboard" variant="ghost" size="sm" />
-          </div>
 
           {/* Header Banner */}
           <div className="mb-3 sm:mb-6 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <div className="flex items-center gap-1.5 text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-rose-600 dark:text-rose-400">
-                <Building2 className="h-3.5 w-3.5" />
-                <span>Inventory & Billing Scope</span>
-              </div>
-              <h1 className="mt-0.5 text-xl font-black tracking-tight text-slate-950 dark:text-white sm:text-3xl">
-                {scope === "org" ? "Organization Listings" : "My Personal Properties"}
+              <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
+                {scope === "org" ? "Team properties" : "My properties"}
               </h1>
               <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400 hidden sm:block">
                 {scope === "org"
-                  ? "Properties listed under your active organization workspace. Publishing charges the organization package."
-                  : "Properties owned personally. Publishing charges your personal subscription package."}
+                  ? "Listed by your team. Posting uses the team's credits."
+                  : "Edit, boost or pause your listings."}
               </p>
             </div>
 
@@ -379,8 +368,7 @@ function PropertiesContent() {
                 >
                   <Building2 className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
                   <span>
-                    <span className="inline sm:hidden">Org</span>
-                    <span className="hidden sm:inline">Organization</span>
+                    Team
                   </span>
                 </button>
               </div>
@@ -1232,7 +1220,7 @@ function PropertiesContent() {
 
 export default function DashboardPropertiesPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-slate-50 p-8 text-center text-sm text-slate-500 dark:bg-slate-950 dark:text-slate-400">Loading properties...</div>}>
+    <Suspense fallback={<div className="p-8 text-center text-sm text-slate-500 dark:text-slate-400">Loading properties...</div>}>
       <PropertiesContent />
     </Suspense>
   );

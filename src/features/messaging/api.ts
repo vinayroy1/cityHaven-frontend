@@ -72,7 +72,7 @@ export const messagingApi = createApi({
   endpoints: (builder) => ({
     getMyConversations: builder.query<ApiConversation[], void>({
       query: () => ({
-        url: API_ENDPOINTS.messaging.conversations,
+        url: API_ENDPOINTS.messaging.myConversations,
         method: "GET",
       }),
       transformResponse: (response: any) => {

@@ -1,7 +1,6 @@
 "use client";
 
 import { useParams } from "next/navigation";
-import { HeaderNav } from "@/app/homePage/components/HeaderNav";
 import { StayEditor } from "@/components/stays/StayEditor";
 import { useMyStays } from "@/features/stays/api";
 
@@ -10,8 +9,7 @@ export default function EditStayPage() {
   const { data, isLoading } = useMyStays();
   const stay = data?.find((s) => String(s.id) === id);
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950">
-      <HeaderNav />
+    <div className="w-full">
       {isLoading ? (
         <div className="mx-auto max-w-3xl space-y-3 px-4 py-6">
           <div className="h-28 animate-pulse rounded-3xl bg-slate-200 dark:bg-slate-800" />

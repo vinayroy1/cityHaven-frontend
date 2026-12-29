@@ -28,7 +28,6 @@ import {
 import { PageHeader } from "../components/PageHeader";
 import { SectionCard } from "../components/SectionCard";
 import { StatPill } from "../components/StatPill";
-import { HeaderNav } from "@/app/homePage/components/HeaderNav";
 import {
   useGetMyDocumentsQuery,
   useGetDocumentStatsQuery,
@@ -251,7 +250,7 @@ export default function DocumentsPage() {
   return (
     <Suspense
       fallback={
-        <main className="min-h-screen bg-slate-50 flex items-center justify-center p-8">
+        <main className="flex items-center justify-center p-8">
           <Loader2 className="h-8 w-8 animate-spin text-rose-500" />
         </main>
       }
@@ -454,15 +453,12 @@ function DocumentsContent() {
   };
 
   return (
-    <main className="min-h-screen bg-gradient-to-b from-rose-50 via-white to-amber-50 text-slate-900 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 dark:text-slate-100 transition-colors duration-150">
-      <HeaderNav />
-      <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-8 sm:px-6">
+    <main className="w-full">
+      <div className="mx-auto flex max-w-6xl flex-col gap-5 px-4 py-4 sm:px-6 sm:py-6">
         {/* Page Header */}
         <PageHeader
-          tag="Documents"
-          title="Property Documents & Proofs"
-          subtitle="Securely organize property title deeds, society NOCs, utility bills, and verification records."
-          backHref="/dashboard"
+          title="Documents"
+          subtitle="Ownership papers, NOCs, bills and other proofs for your properties."
           actions={
             <button
               onClick={() => setIsUploadOpen(true)}
@@ -476,7 +472,7 @@ function DocumentsContent() {
 
         {/* Live Metrics / Summary Bar */}
         <SectionCard>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
             <StatPill
               label="Total documents"
               value={isStatsLoading ? "…" : String(stats?.totalDocuments ?? documents.length)}

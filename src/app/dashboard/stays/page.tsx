@@ -3,7 +3,6 @@ import { stayPath } from "@/features/stays/options";
 
 import Link from "next/link";
 import { BedDouble, Eye, MessageSquare, MousePointerClick, Pencil, Phone, Plus } from "lucide-react";
-import { HeaderNav } from "@/app/homePage/components/HeaderNav";
 import { stayPriceLabel } from "@/components/stays/StayCard";
 import { useMyStayEnquiries, useMyStays } from "@/features/stays/api";
 import { stayTypeLabel } from "@/features/stays/options";
@@ -19,12 +18,11 @@ export default function MyStaysPage() {
   const { data: enquiries } = useMyStayEnquiries();
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-28 dark:bg-slate-950">
-      <HeaderNav />
-      <main className="mx-auto max-w-5xl px-4 pt-6">
+    <div className="w-full">
+      <main className="mx-auto max-w-5xl px-4 py-4 sm:px-6 sm:py-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-black text-slate-900 dark:text-white">My stays</h1>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Hotels & stays</h1>
             <p className="text-sm text-slate-500">Hotels, guest houses, lodges & dharamshalas you manage.</p>
           </div>
           <Link href="/dashboard/stays/new" className="inline-flex items-center gap-1.5 rounded-full bg-rose-600 px-4 py-2 text-sm font-bold text-white">

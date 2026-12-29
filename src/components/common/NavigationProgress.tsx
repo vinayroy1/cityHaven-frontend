@@ -129,6 +129,8 @@ export function NavigationProgress() {
   }, [pending]);
 
   if (!pending) return null;
+  // Inside the dashboard the frame keeps its menu and shows the placeholder in the content area itself.
+  if (pathname?.startsWith("/dashboard") && pending.startsWith("/dashboard")) return null;
   // Cover the old page content (not the header or bottom tabs) with a skeleton
   // shaped like the destination, so the tap feels like an instant screen change.
   const header = typeof document !== "undefined" ? document.querySelector("header") : null;

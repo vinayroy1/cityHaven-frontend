@@ -2,7 +2,9 @@
 
 import { useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Sofa } from "lucide-react";
+import Link from "next/link";
+import { ArrowLeft, Sofa } from "lucide-react";
+import { BackButton } from "@/components/common/BackButton";
 import { InteriorWizardSkeleton } from "@/components/interiors/skeletons";
 import { ListingWizardShell } from "@/components/listingEngine";
 import { useInteriorWizard } from "@/features/interiors/wizard/useInteriorWizard";
@@ -11,7 +13,6 @@ import { interiorCustomComponents } from "./index";
 import { renderInteriorPreview } from "./InteriorPreview";
 import { SubmissionStatus } from "./SubmissionStatus";
 import { PageBreadcrumbs } from "@/components/common/PageBreadcrumbs";
-import { BackButton } from "@/components/common/BackButton";
 
 import type { ListingPlacePrefill } from "@/lib/listingPlacePrefill";
 import { useInteriorReviewPolicyQuery } from "@/features/interiors/api";
@@ -25,7 +26,7 @@ export function InteriorWizard({
   belowSiteHeader = false,
 }: {
   startNew?: boolean;
-  /** The page renders the sticky site header above the wizard (desktop). */
+  /** Inside the dashboard, whose frame puts the sticky site header above the wizard (desktop). */
   belowSiteHeader?: boolean;
   /** City / locality page: where the new listing starts. */
   prefill?: ListingPlacePrefill;
@@ -81,12 +82,18 @@ export function InteriorWizard({
   const listingName = profile?.displayName || profile?.businessName || "New listing";
   const topNav = (
     <div className="flex min-w-0 items-center gap-2">
-      <BackButton
-        variant="icon"
-        fallbackHref={exitHref}
-        ariaLabel="Exit setup"
-        className="sm:hidden"
-      />
+      {belowSiteHeader ? (
+        <Link
+          href="/dashboard/interior-profile"
+          prefetch={false}
+          aria-label="Exit setup"
+          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 sm:hidden dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200"
+        >
+          <ArrowLeft aria-hidden className="h-4 w-4" />
+        </Link>
+      ) : (
+        <BackButton variant="icon" fallbackHref="/" ariaLabel="Exit setup" className="sm:hidden" />
+      )}
       <PageBreadcrumbs
         items={[
           { label: "Dashboard", href: "/dashboard" },

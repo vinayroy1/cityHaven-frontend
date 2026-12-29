@@ -58,6 +58,8 @@ import dynamic from "next/dynamic";
 import { isListingFlowPath } from "@/lib/listingFormPath";
 import { usePendingPath } from "./NavigationProgress";
 import { Loader2 } from "lucide-react";
+import { ACCOUNT_ITEMS, ACTIVITY_ITEMS, CUSTOMER_ITEMS, LISTING_ITEMS } from "@/components/dashboard/dashboardNav";
+import { useBottomBarTaken } from "@/lib/navigation/bottomBar";
 import { MyListingsMenuRows } from "@/components/myListings/MyListingsPanel";
 import { useMyBusinessListings } from "@/components/myListings/useMyBusinessListings";
 import { useCountryCode } from "@/lib/country/useCountry";
@@ -78,7 +80,11 @@ interface UserProfile {
 
 // Routes where the bottom bar should be hidden (form steppers, auth flows): their fixed
 // "Save & continue" bar sits where this nav does, and the nav would cover it.
-// Listing flows (posting forms + dashboard editors) hide it too: see isListingFlowPath.
+// Listing flows hide it too: see isListingFlowPath and useOwnBottomBar.
+/** Account pages worth a place in the phone menu; the rest are one tap away on the dashboard. */
+const ACCOUNT_LINKS = [...CUSTOMER_ITEMS, ...ACTIVITY_ITEMS, ...ACCOUNT_ITEMS].filter((i) =>
+  ["/dashboard/notifications", "/dashboard/enquiries", "/dashboard/profile", "/dashboard/settings"].includes(i.href),
+);
 const HIDDEN_ROUTES = ["/login", "/auth"];
 
 interface CategoryLink {
@@ -132,6 +138,7 @@ export function MobileBottomNav() {
   const siteCountry = useCountryCode();
   const offered = (item: { href: string }) => isPathOn(item.href, siteCountry);
   const pathname = usePathname();
+  const barTaken = useBottomBarTaken();
   // Highlight the tapped tab immediately, before the new route has rendered.
   const pendingPath = usePendingPath();
   const [postSheetOpen, setPostSheetOpen] = React.useState(false);
@@ -240,14 +247,14 @@ export function MobileBottomNav() {
   };
 
   // Hide on excluded full-screen paths
-  const shouldHide = HIDDEN_ROUTES.some((route) => pathname?.startsWith(route)) || isListingFlowPath(pathname);
+  const shouldHide = HIDDEN_ROUTES.some((route) => pathname?.startsWith(route)) || isListingFlowPath(pathname) || barTaken;
   if (shouldHide) return null;
 
   const activePath = pendingPath ?? pathname;
   const navigating = pendingPath !== null;
   const isHomeActive = activePath === "/";
   const isSearchActive = activePath?.startsWith("/propertySearch") || activePath?.startsWith("/search/") || ["/buy", "/rent", "/pg", "/flatmate", "/commercial", "/plot"].some((route) => activePath === route || activePath?.startsWith(`${route}/`));
-  const isSavedActive = activePath === "/favorites";
+  const isSavedActive = activePath === "/favorites" || activePath === "/dashboard/favorites";
 
   // Post opens a chooser of every listing type (property, hotel, flatmate, interiors, …).
   // Each landing page handles sign-in itself.
@@ -506,7 +513,7 @@ export function MobileBottomNav() {
                         <Link
                           href="/dashboard/leads"
                           onNavigate={closeAfterNavigation}
-                          className="relative rounded-full border border-slate-300 bg-white px-3 py-1 text-center text-xs font-semibold text-slate-800 shadow-2xs hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-850 dark:text-white"
+                          className="relative rounded-full border border-slate-300 bg-white px-3 py-2.5 text-center text-xs font-semibold text-slate-800 shadow-2xs hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800"
                         >
                           Leads
                           {newLeads > 0 && (
@@ -518,7 +525,7 @@ export function MobileBottomNav() {
                         <Link
                           href="/dashboard"
                           onNavigate={closeAfterNavigation}
-                          className="rounded-full border border-slate-300 bg-white px-3 py-1 text-center text-xs font-semibold text-slate-800 shadow-2xs hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-850 dark:text-white"
+                          className="rounded-full border border-slate-300 bg-white px-3 py-2.5 text-center text-xs font-semibold text-slate-800 shadow-2xs hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800"
                         >
                           Dashboard
                         </Link>
@@ -561,19 +568,15 @@ export function MobileBottomNav() {
 
                 {isAuthed && (
                   <div>
-                    <p className="px-1 text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">My listings</p>
-                    <div className="mt-2 grid grid-cols-3 gap-2">
-                      {[
-                        { label: "Properties", href: "/dashboard/properties", Icon: Building2 },
-                        { label: "Flatmates", href: "/dashboard/flatmates", Icon: Users },
-                        { label: "My details", href: "/dashboard/profile", Icon: User },
-                      ].map(({ label, href, Icon }) => (
+                    <p className="px-1 text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">My account</p>
+                    <div className="mt-2 grid grid-cols-2 gap-2">
+                      {[...LISTING_ITEMS, ...ACCOUNT_LINKS].filter((i) => !i.feature || offered({ href: i.feature })).map(({ label, href, icon: Icon }) => (
                         <Link
                           key={href}
                           href={href}
                           prefetch={false}
                           onNavigate={closeAfterNavigation}
-                          className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-slate-200 px-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:text-slate-200 dark:hover:bg-slate-900"
+                          className="flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:text-slate-200 dark:hover:bg-slate-900"
                         >
                           <Icon className="h-4 w-4 shrink-0 text-rose-600" aria-hidden /> {label}
                         </Link>

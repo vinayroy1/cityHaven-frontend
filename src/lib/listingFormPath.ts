@@ -1,4 +1,5 @@
 import { LISTING_FORM_ROUTES } from "@/constants/listingFormRoutes";
+import { isDashboardFormPath } from "@/lib/dashboardFormPath";
 
 /** Public posting forms (property category pages and the other listing types). */
 export const PUBLIC_POST_ROUTES = [
@@ -16,21 +17,9 @@ export const PUBLIC_POST_ROUTES = [
 export const isListingFormPath = (pathname: string | null | undefined) =>
   !!pathname && PUBLIC_POST_ROUTES.some((r) => pathname === r || pathname.startsWith(`${r}/`));
 
-/** Signed-in editors for a listing (create / edit / manage). Same full-screen form treatment as posting. */
-export const LISTING_EDITOR_ROUTES = [
-  "/dashboard/interior-profile",
-  "/dashboard/pandit-profile",
-  "/dashboard/architect-profile",
-  "/dashboard/construction-profile",
-  "/dashboard/advisor-profile",
-];
-
 /**
- * Every listing flow: public posting forms plus the dashboard editors (and /dashboard/stays/<new|id>).
- * The mobile bottom nav and promo bars stay off these pages so the form's own Save / Continue bar
- * always sits at the bottom of the screen, the same way in every flow.
+ * Full-screen listing forms: public posting forms, plus the interior setup and the stay editor in the dashboard.
+ * The bottom bar and promo bars stay off these pages so the form's own Save / Continue bar sits at the bottom.
+ * Other dashboard pages keep the bottom bar; a form shown inside one hides it with useOwnBottomBar().
  */
-export const isListingFlowPath = (pathname: string | null | undefined) =>
-  isListingFormPath(pathname) ||
-  (!!pathname &&
-    (LISTING_EDITOR_ROUTES.some((r) => pathname === r || pathname.startsWith(`${r}/`)) || /^\/dashboard\/stays\/[^/]+/.test(pathname)));
+export const isListingFlowPath = (pathname: string | null | undefined) => isListingFormPath(pathname) || isDashboardFormPath(pathname);

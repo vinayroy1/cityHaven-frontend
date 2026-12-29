@@ -141,6 +141,8 @@ export const API_ENDPOINTS = {
   },
   messaging: {
     conversations: `${BASE}/conversations`,
+    /** Listing them needs /me: plain /conversations is answered by the leads "/:id" route with an error. */
+    myConversations: `${BASE}/me/conversations`,
     conversation: (id: number | string) => `${BASE}/conversations/${id}`,
     messages: (id: number | string) => `${BASE}/conversations/${id}/messages`,
     blocks: `${BASE}/me/blocks`,

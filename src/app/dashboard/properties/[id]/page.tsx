@@ -5,10 +5,8 @@ import React from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { Edit3, MapPin, Trash2, FileSignature, ExternalLink, Plus } from "lucide-react";
-import { BackButton } from "@/components/common/BackButton";
 import { useDeletePropertyMutation, useGetPropertyQuery } from "@/features/propertyListing/api";
 import { useGetMyDocumentsQuery } from "@/features/documents/api";
-import { HeaderNav } from "@/app/homePage/components/HeaderNav";
 
 export default function ManagePropertyPage() {
   const params = useParams();
@@ -30,11 +28,9 @@ export default function ManagePropertyPage() {
   const item = data || {};
 
   return (
-    <main className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-150">
-      <HeaderNav />
-      <div className="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-8 sm:px-6">
-        <div className="flex items-center justify-between">
-          <BackButton fallbackHref="/dashboard/properties" label="Back" variant="pill" />
+    <main className="w-full">
+      <div className="mx-auto flex max-w-5xl flex-col gap-5 px-4 py-4 sm:px-6 sm:py-6">
+        <div className="flex items-center justify-end">
           <div className="flex gap-2">
             <Link
               href={`/post-property-free?id=${propertyId}`}

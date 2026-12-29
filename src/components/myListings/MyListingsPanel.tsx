@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { ExternalLink, Pencil, Store } from "lucide-react";
 import { cn } from "@/components/ui/utils";
@@ -19,39 +20,48 @@ export function ListingThumb({ listing, className }: { listing: MyBusinessListin
   );
 }
 
+const PANEL_LIMIT = 5;
+
 /** "Your business listings" with an Edit button on each. Nothing is shown to people who have none. */
-export function MyListingsPanel({ className }: { className?: string }) {
+export function MyListingsPanel({ className, showAll = false }: { className?: string; /** Start with the whole list open. */ showAll?: boolean }) {
   const signedIn = useSignedIn();
   const { listings } = useMyBusinessListings({ enabled: signedIn });
+  const [all, setAll] = useState(showAll);
   if (!listings.length) return null;
+  const shown = all ? listings : listings.slice(0, PANEL_LIMIT);
   return (
-    <section aria-labelledby="my-business-listings" className={cn("rounded-3xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5 dark:border-slate-800 dark:bg-slate-900", className)}>
-      <h2 id="my-business-listings" className="text-base font-bold text-slate-900 dark:text-white">Your business listings</h2>
-      <ul className="mt-2 divide-y divide-slate-100 dark:divide-slate-800">
-        {listings.map((l) => (
-          <li key={l.key} className="flex flex-col gap-3 py-3 last:pb-0 sm:flex-row sm:items-center">
-            <Link href={l.manageHref} prefetch={false} className="flex min-w-0 flex-1 items-center gap-3">
-              <ListingThumb listing={l} />
-              <span className="min-w-0">
-                <span className="block break-words text-sm font-semibold text-slate-900 dark:text-white">{l.name}</span>
-                <span className="block text-xs text-slate-500 dark:text-slate-400">
-                  {l.kindLabel} · <span className={l.isLive ? "font-semibold text-emerald-700 dark:text-emerald-400" : "font-semibold text-amber-700 dark:text-amber-400"}>{businessStatusLabel(l.status)}</span>
+    <section id="my-business-listings" aria-labelledby="my-business-listings-title" className={cn("scroll-mt-20", className)}>
+      <h2 id="my-business-listings-title" className="mb-2 text-base font-bold text-slate-900 dark:text-white">Your business listings</h2>
+      <div className="rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+        <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+          {shown.map((l) => (
+            <li key={l.key} className="flex items-center gap-2 px-3 py-2.5 sm:px-4">
+              <Link href={l.manageHref} prefetch={false} className="flex min-w-0 flex-1 items-center gap-3">
+                <ListingThumb listing={l} className="h-11 w-11" />
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-semibold text-slate-900 dark:text-white">{l.name}</span>
+                  <span className="block text-xs text-slate-600 dark:text-slate-400">
+                    {l.kindLabel} · <span className={l.isLive ? "font-semibold text-emerald-700 dark:text-emerald-400" : "font-semibold text-amber-700 dark:text-amber-400"}>{businessStatusLabel(l.status)}</span>
+                  </span>
                 </span>
-              </span>
-            </Link>
-            <span className="flex shrink-0 gap-2">
+              </Link>
               {l.viewHref && (
-                <Link href={l.viewHref} prefetch={false} className="inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-300 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 sm:flex-none dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800">
-                  <ExternalLink className="h-4 w-4" aria-hidden /> {l.isLive ? "View" : "Preview"}
+                <Link href={l.viewHref} prefetch={false} aria-label={`${l.isLive ? "View" : "Preview"} ${l.name}`} className="inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 sm:px-3 dark:text-slate-300 dark:hover:bg-slate-800">
+                  <ExternalLink className="h-4 w-4" aria-hidden /> <span className="hidden sm:inline">{l.isLive ? "View" : "Preview"}</span>
                 </Link>
               )}
-              <Link href={l.editHref} prefetch={false} aria-label={`${l.isDraft ? "Finish" : "Edit"} ${l.name}`} className="inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-rose-600 px-5 text-sm font-bold text-white hover:bg-rose-700 sm:flex-none">
-                <Pencil className="h-4 w-4" aria-hidden /> {l.isDraft ? "Finish listing" : "Edit"}
+              <Link href={l.editHref} prefetch={false} aria-label={`${l.isDraft ? "Finish" : "Edit"} ${l.name}`} className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-rose-50 px-3.5 text-sm font-bold text-rose-700 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-300">
+                <Pencil className="h-4 w-4" aria-hidden /> {l.isDraft ? "Finish" : "Edit"}
               </Link>
-            </span>
-          </li>
-        ))}
-      </ul>
+            </li>
+          ))}
+        </ul>
+        {listings.length > PANEL_LIMIT && (
+          <button type="button" onClick={() => setAll((v) => !v)} className="min-h-11 w-full border-t border-slate-100 text-sm font-bold text-rose-700 hover:bg-slate-50 dark:border-slate-800 dark:text-rose-300 dark:hover:bg-slate-800">
+            {all ? "Show fewer" : `Show all ${listings.length}`}
+          </button>
+        )}
+      </div>
     </section>
   );
 }

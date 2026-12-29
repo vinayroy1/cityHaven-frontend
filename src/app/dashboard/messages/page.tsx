@@ -16,10 +16,8 @@ import {
   Inbox,
   Image as ImageIcon,
 } from "lucide-react";
-import { HeaderNav } from "@/app/homePage/components/HeaderNav";
 import { PageHeader } from "../components/PageHeader";
 import { SectionCard } from "../components/SectionCard";
-import { StatPill } from "../components/StatPill";
 import { useMeQuery } from "@/features/auth/api";
 import {
   useGetMyConversationsQuery,
@@ -97,7 +95,8 @@ export default function MessagesPage() {
 
   // Auto scroll to latest message
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    // Within the chat box only: an empty chat must not pull the page down past its title.
+    if (messages.length) messagesEndRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }, [messages]);
 
   const handleSend = async (e?: React.FormEvent) => {
@@ -130,14 +129,11 @@ export default function MessagesPage() {
   );
 
   return (
-    <main className="min-h-screen bg-gradient-to-b from-rose-50 via-white to-amber-50 text-slate-900 transition-colors duration-150 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 dark:text-slate-100">
-      <HeaderNav />
-      <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-8 sm:px-6">
+    <main className="w-full">
+      <div className="mx-auto flex max-w-6xl flex-col gap-5 px-4 py-4 sm:px-6 sm:py-6">
         <PageHeader
-          tag="Direct Messages"
-          title="Inbox & Enquiries"
-          subtitle="Real-time buyer inquiries, property chats, and tenant negotiations."
-          backHref="/dashboard"
+          title="Messages"
+          subtitle="Your chats with buyers, tenants and owners."
           actions={
             <div className="flex items-center gap-2">
               <button
@@ -151,37 +147,6 @@ export default function MessagesPage() {
             </div>
           }
         />
-
-        {/* Dynamic Matrix */}
-        <SectionCard>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <StatPill
-              label="Active Conversations"
-              value={String(conversations.length)}
-              hint="All chat threads"
-              tone="rose"
-            />
-            <StatPill
-              label="Current Thread Messages"
-              value={String(messages.length)}
-              hint="In active conversation"
-              tone="amber"
-            />
-            <StatPill
-              label="Assigned Leads"
-              value="CRM Sync"
-              hint="Phone numbers unlocked"
-              tone="emerald"
-              href="/dashboard/leads"
-            />
-            <StatPill
-              label="Direct Chat Status"
-              value="Encrypted"
-              hint="Private direct messages"
-              tone="slate"
-            />
-          </div>
-        </SectionCard>
 
         {/* Main Messenger Workspace */}
         <div className="grid gap-4 lg:grid-cols-[0.85fr_1.15fr] min-h-[580px]">

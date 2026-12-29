@@ -2,8 +2,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
-import { ArrowLeft, ExternalLink } from "lucide-react";
-import { PageBreadcrumbs, type BreadcrumbTrailItem } from "@/components/common/PageBreadcrumbs";
+import { ExternalLink } from "lucide-react";
 import { cn } from "@/components/ui/utils";
 import { InteriorListingStatus } from "@/types/interior.types";
 import { EDIT_SECTIONS, MANAGE_SECTIONS, MANAGE_TABS, manageHref, tabForSection, type ManageSectionId, type ManageTab } from "./sections";
@@ -33,15 +32,6 @@ export function InteriorManageLayout({ children }: { children: ReactNode }) {
   const name = profile.displayName || profile.businessName || "Your listing";
   const isLive = profile.status === InteriorListingStatus.PUBLISHED || (!profile.status && profile.isPublished);
 
-  const sectionLabel = MANAGE_SECTIONS.find((s) => s.id === current)?.label ?? "Overview";
-  const crumbs: BreadcrumbTrailItem[] = [
-    { label: "Dashboard", href: "/dashboard" },
-    { label: "Interior listings", href: "/dashboard/interior-profile" },
-    current === "overview"
-      ? { label: name }
-      : { label: name, href: manageHref("overview", profile.id) },
-    ...(current === "overview" ? [] : [{ label: sectionLabel }]),
-  ];
 
   const dot = (id: ManageSectionId) => {
     const step = MANAGE_SECTIONS.find((s) => s.id === id)?.stepId;
@@ -57,16 +47,10 @@ export function InteriorManageLayout({ children }: { children: ReactNode }) {
     t === "edit" ? manageHref(editSections[0]?.id ?? "identity", profile.id) : manageHref(t === "overview" ? "overview" : t, profile.id);
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 py-5 sm:px-6 sm:py-8">
+    <div className="mx-auto w-full max-w-5xl px-4 pb-6 pt-3 sm:px-6">
       <header className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <div className="hidden sm:block">
-            <PageBreadcrumbs items={crumbs} includeHome={false} renderJsonLd={false} />
-          </div>
-          <Link href="/dashboard/interior-profile" className="inline-flex items-center gap-1 text-sm font-semibold text-slate-600 hover:text-rose-600 sm:hidden dark:text-slate-300">
-            <ArrowLeft className="h-4 w-4" /> All listings
-          </Link>
-          <div className="mt-1 flex min-w-0 flex-wrap items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
             <h1 className="truncate text-xl font-black tracking-tight text-slate-950 sm:text-2xl dark:text-white">{name}</h1>
             <StatusBadge profile={profile} />
           </div>

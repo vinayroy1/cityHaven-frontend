@@ -30,8 +30,6 @@ import {
   Users,
 } from "lucide-react";
 import { APP_CONFIG } from "@/constants/app-config";
-import { HeaderNav } from "@/app/homePage/components/HeaderNav";
-import { BackButton } from "@/components/common/BackButton";
 import { OrgSettingsPanel } from "./OrgSettingsPanel";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { OrgVerificationPanel } from "./OrgVerificationPanel";
@@ -380,15 +378,10 @@ function OrganizationDashboardContent() {
   }
 
   return (
-    <main className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-150">
-      <HeaderNav />
+    <main className="w-full">
       <div className="mx-auto flex max-w-7xl flex-col gap-3 sm:gap-5 px-3 sm:px-6 lg:px-8 py-3 sm:py-6">
-        <div>
-          <BackButton fallbackHref="/dashboard" label="Back to Dashboard" variant="ghost" size="sm" />
-        </div>
 
-        <div className="flex items-center justify-between gap-2">
-          <BackButton fallbackHref="/dashboard" label="Dashboard" variant="ghost" size="sm" />
+        <div className="flex items-center justify-end gap-2">
           <button
             type="button"
             onClick={refreshAll}
@@ -401,7 +394,7 @@ function OrganizationDashboardContent() {
         </div>
         {organizations.length === 0 && !isOrgLoading && (
           <div>
-            <h1 className="text-xl font-black tracking-tight text-slate-950 sm:text-3xl dark:text-white">Organization workspace</h1>
+            <h1 className="text-xl font-black tracking-tight text-slate-950 sm:text-3xl dark:text-white">Team</h1>
             <p className="mt-1 text-xs text-slate-600 sm:text-sm dark:text-slate-400">Bring your team together: shared credits, team listings and roles.</p>
           </div>
         )}
@@ -416,7 +409,7 @@ function OrganizationDashboardContent() {
         {isOrgLoading ? (
           <div className="flex min-h-[300px] flex-col items-center justify-center gap-3 rounded-2xl border border-slate-200 bg-white p-8 dark:border-slate-800 dark:bg-slate-900">
             <Loader2 className="h-6 w-6 animate-spin text-rose-600" />
-            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Loading organization workspace...</p>
+            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Loading your team…</p>
           </div>
         ) : organizations.length === 0 ? (
           <div className="mx-auto w-full max-w-2xl py-2 sm:py-6">
@@ -427,7 +420,7 @@ function OrganizationDashboardContent() {
                 </div>
                 <div>
                   <h2 className="text-lg sm:text-xl font-black text-slate-950 dark:text-white">
-                    Create Your Organization Workspace
+                    Create your team
                   </h2>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
                     Collaborate with your team, share contact unlock credits, and publish listings under your company brand.
@@ -1387,7 +1380,7 @@ function OrganizationDashboardContent() {
 
 export default function OrganizationDashboardPage() {
   return (
-    <React.Suspense fallback={<div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center p-8 text-center text-sm text-slate-500 dark:text-slate-400">Loading organization workspace...</div>}>
+    <React.Suspense fallback={<div className="flex items-center justify-center p-8">Loading your team…</div>}>
       <OrganizationDashboardContent />
     </React.Suspense>
   );

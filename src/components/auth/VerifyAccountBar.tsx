@@ -8,6 +8,7 @@ import { usePathname } from "next/navigation";
 import { Gift, X } from "lucide-react";
 import { isPendingVerification, requestVerifyAccount, verifyCodeSentTo } from "@/lib/quickSignup";
 import { isListingFlowPath } from "@/lib/listingFormPath";
+import { useBottomBarTaken } from "@/lib/navigation/bottomBar";
 import { useQuickSignupCredits } from "@/features/billing/useQuickSignupCredits";
 
 const DISMISS_KEY = "awasio_verify_bar_dismissed";
@@ -15,6 +16,7 @@ const HIDDEN_ON = ["/login", "/auth", "/dashboard/profile"]; // the profile has 
 
 export function VerifyAccountBar() {
   const pathname = usePathname();
+  const barTaken = useBottomBarTaken();
   const [pending, setPending] = useState(false);
   const [dismissed, setDismissed] = useState(true);
   const [codeTo, setCodeTo] = useState<string | null>(null);
@@ -35,7 +37,7 @@ export function VerifyAccountBar() {
     };
   }, []);
 
-  if (!pending || dismissed || HIDDEN_ON.some((r) => pathname?.startsWith(r)) || isListingFlowPath(pathname)) return null;
+  if (!pending || dismissed || HIDDEN_ON.some((r) => pathname?.startsWith(r)) || isListingFlowPath(pathname) || barTaken) return null;
 
   const close = () => {
     window.sessionStorage.setItem(DISMISS_KEY, "1");

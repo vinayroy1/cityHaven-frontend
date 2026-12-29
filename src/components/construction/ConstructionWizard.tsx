@@ -1,5 +1,6 @@
 "use client";
 
+import { useOwnBottomBar } from "@/lib/navigation/bottomBar";
 import { StepTrack } from "@/components/listingEngine/StepTrack";
 import { StepEndCard, useInView } from "@/components/listingEngine/StepEndCard";
 import { saveErrorMessage, useListingFunnel } from "@/lib/listingFunnel";
@@ -165,6 +166,7 @@ function ConstructionWizardInner({ data, onDone, onCreated, mode = "setup" }: Wi
   // Currency and number style of the business's country (India: rupees, 12,34,567).
   const cur = countryFromName((form as { country?: string }).country);
   const tx = constructionFormCopy(cur.code);
+  useOwnBottomBar();
   const [stepIdx, setStepIdx] = React.useState(0);
   const [errors, setErrors] = React.useState<Record<string, string>>({});
   const [save, { isLoading: saving }] = useSaveMyConstructionMutation();

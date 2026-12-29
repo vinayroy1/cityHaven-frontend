@@ -20,16 +20,13 @@ import { Ruler,
   Home,
   Info,
   Key,
-  LayoutDashboard,
   Inbox,
   LogOut,
   MapPin,
-  Send,
   MessageSquare,
   Paintbrush,
   Hotel,
   PlusCircle,
-  Settings,
   Shield,
   ShieldCheck,
   Sparkles,
@@ -55,6 +52,7 @@ import { isPathOn } from "@/config/featurePages";
 import { useMeQuery } from "@/features/auth/api";
 import { useGetLeadInboxSummaryQuery } from "@/features/leads/api";
 import { useMyBusinessListings } from "@/components/myListings/useMyBusinessListings";
+import { ACCOUNT_ITEMS, ACTIVITY_ITEMS, BUSINESS_ITEMS, CUSTOMER_ITEMS, DASHBOARD_HOME, LISTING_ITEMS, type DashboardItem } from "@/components/dashboard/dashboardNav";
 import { MyListingsMenuRows } from "@/components/myListings/MyListingsPanel";
 
 const CreditWalletModal = dynamic(
@@ -76,7 +74,7 @@ const primaryNavLinks = [
   { label: "Buy", href: "/buy", icon: Home },
   { label: "Rent", href: "/rent", icon: Key },
   { label: "New Projects", href: "/new-projects", icon: Sparkles },
-  { label: "Interiors", href: "/interior-designers", icon: Paintbrush },
+  { label: "Interiors", href: "/interior-designers", icon: Paintbrush, xlOnly: true },
   // Lower-priority links collapse into "More" on narrower desktops so the bar never overflows.
   { label: "PG / Coliving", href: "/pg", icon: BedDouble, xlOnly: true },
   { label: "Commercial", href: "/commercial", icon: Building2, xxlOnly: true },
@@ -294,45 +292,28 @@ export function HeaderNav({ isMobileHidden = false, hideOnPhone = false }: Heade
     return activePath === href || (href !== "/" && activePath.startsWith(href));
   };
 
-  type AccountItem = { label: string; href: string; icon: React.ComponentType<{ className?: string }>; badge: string | null; onClick?: () => void };
+  type AccountItem = Pick<DashboardItem, "label" | "href" | "icon"> & { badge?: string | null; onClick?: () => void };
   /** Shown as three tiles at the top of the account menu. */
   const accountQuickItems: AccountItem[] = [
-    { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard, badge: null },
+    DASHBOARD_HOME,
     { label: "Leads", href: "/dashboard/leads", icon: Inbox, badge: newLeads > 0 ? (newLeads > 99 ? "99+" : String(newLeads)) : null },
-    { label: "Saved", href: "/favorites", icon: Heart, badge: null },
+    { label: "Saved", href: "/favorites", icon: Heart },
   ];
+  const plain = ({ label, href, icon }: DashboardItem): AccountItem => ({ label, href, icon });
+  const inCountry = (i: DashboardItem) => !i.feature || isPathOn(i.feature, siteCountry);
   const accountMenuGroups: { title: string; collapsible?: boolean; items: AccountItem[] }[] = [
-    {
-      title: "My listings",
-      items: [
-        { label: "Properties", href: "/dashboard/properties", icon: Building2, badge: null },
-        { label: "Flatmates", href: "/dashboard/flatmates", icon: Users, badge: null },
-        { label: "Hotels & Stays", href: "/dashboard/stays", icon: Hotel, badge: null },
-      ],
-    },
-    {
-      title: "Business profiles",
-      collapsible: true,
-      items: [
-        { label: "Interior Designer", href: "/dashboard/interior-profile", icon: Paintbrush, badge: null },
-        { label: "Construction Business", href: "/dashboard/construction-profile", icon: HardHat, badge: null },
-        { label: "Architect & Naksha", href: "/dashboard/architect-profile", icon: PencilRuler, badge: null },
-        { label: "Pandit & Vastu", href: "/dashboard/pandit-profile", icon: Flame, badge: null },
-        { label: "Organization", href: "/dashboard/organization", icon: ShieldCheck, badge: null },
-      ],
-    },
+    { title: "My listings", items: LISTING_ITEMS.filter(inCountry).map(plain) },
+    { title: "Business profiles", collapsible: true, items: BUSINESS_ITEMS.filter(inCountry).map(plain) },
     {
       title: "Account",
       items: [
         purchaseEnabled
-          ? { label: "Pricing & Plans", href: "/pricing", icon: CreditCard, badge: "PRO" }
-          : { label: `Credits Wallet (${creditBalance})`, href: "#credits", icon: Zap, badge: "⚡ Free", onClick: () => setCreditModalOpen(true) },
-        { label: "Messages", href: "/dashboard/messages", icon: MessageSquare, badge: null },
-        { label: "My enquiries", href: "/dashboard/enquiries", icon: Send, badge: null },
-        { label: "Edit my details", href: "/dashboard/profile", icon: User, badge: null },
-        { label: "Settings", href: "/dashboard/settings", icon: Settings, badge: null },
-        { label: "EMI Calculator", href: "/emi-calculator", icon: Calculator, badge: null },
-        { label: "Help & Support", href: "/contact", icon: CircleHelp, badge: null },
+          ? { label: "Plans & credits", href: "/pricing", icon: CreditCard, badge: "PRO" }
+          : { label: `Credits (${creditBalance})`, href: "#credits", icon: Zap, onClick: () => setCreditModalOpen(true) },
+        ...[...CUSTOMER_ITEMS, ...ACTIVITY_ITEMS, ...ACCOUNT_ITEMS]
+          .filter((i) => ["/dashboard/notifications", "/dashboard/enquiries", "/dashboard/profile", "/dashboard/settings"].includes(i.href))
+          .map(plain),
+        { label: "Help & support", href: "/contact", icon: CircleHelp },
       ],
     },
   ];
@@ -643,7 +624,7 @@ export function HeaderNav({ isMobileHidden = false, hideOnPhone = false }: Heade
           <Link
             href="/favorites"
             prefetch={false}
-            className="group relative hidden sm:flex h-9 w-9 items-center justify-center rounded-full border border-slate-200/80 bg-white/70 text-slate-600 shadow-2xs backdrop-blur-sm transition-all duration-200 hover:border-rose-300 hover:bg-rose-50/60 hover:text-rose-600 active:scale-95 dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-300 dark:hover:border-rose-900/50 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
+            className="group relative hidden sm:flex lg:hidden xl:flex h-9 w-9 items-center justify-center rounded-full border border-slate-200/80 bg-white/70 text-slate-600 shadow-2xs backdrop-blur-sm transition-all duration-200 hover:border-rose-300 hover:bg-rose-50/60 hover:text-rose-600 active:scale-95 dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-300 dark:hover:border-rose-900/50 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
             aria-label="Saved properties"
             title="Saved properties"
           >
@@ -806,7 +787,7 @@ export function HeaderNav({ isMobileHidden = false, hideOnPhone = false }: Heade
                           <div className="space-y-0.5">
                             {group.items.map((item) => {
                               const Icon = item.icon;
-                              const cls = `flex w-full items-center justify-between rounded-xl px-3 py-1.5 text-xs font-medium transition ${
+                              const cls = `flex w-full items-center justify-between rounded-xl px-3 min-h-9 text-xs font-medium transition ${
                                 isLinkActive(item.href)
                                   ? "bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300"
                                   : "text-slate-700 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-850 dark:hover:text-white"

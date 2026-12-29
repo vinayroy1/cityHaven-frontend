@@ -7,7 +7,6 @@ import { agentPath } from "@/features/advisors/paths";
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import {
-  ArrowLeft,
   AlertTriangle,
   ArrowRight,
   Building2,
@@ -30,7 +29,6 @@ import {
 import { cn } from "@/components/ui/utils";
 import { missingRing } from "@/components/propertyListing/showMissing";
 import { HeaderNav } from "@/app/homePage/components/HeaderNav";
-import { BackButton } from "@/components/common/BackButton";
 import { PageBreadcrumbs } from "@/components/common/PageBreadcrumbs";
 import { useAuthed } from "@/lib/hooks/useAuthed";
 import {
@@ -521,8 +519,8 @@ export function AdvisorProfileEditor({
   const liveHref = agentPath({ id: serverAdvisor?.id ?? profile.id, slug: serverAdvisor?.slug, countryCode: serverAdvisor?.countryCode });
 
   return (
-    <main data-listing-form className={`${embedded ? "" : "min-h-screen bg-gradient-to-b from-rose-50/50 via-white to-amber-50/40 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950"} w-full overflow-x-hidden text-slate-900 transition-colors duration-150 dark:text-slate-100`}>
-      {!embedded && <HeaderNav />}
+    <main data-listing-form className={`${!publicPage ? "" : "min-h-screen bg-gradient-to-b from-rose-50/50 via-white to-amber-50/40 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950"} w-full overflow-x-hidden text-slate-900 transition-colors duration-150 dark:text-slate-100`}>
+      {publicPage && <HeaderNav />}
 
       {toastMessage && (
         <div className="fixed bottom-24 right-4 z-50 flex max-w-[90vw] items-center gap-2 rounded-2xl border border-slate-800 bg-slate-950/95 px-4 py-3 text-sm font-medium text-white shadow-2xl backdrop-blur-md animate-in fade-in slide-in-from-bottom-3 duration-200 sm:bottom-6 sm:right-6">
@@ -534,16 +532,11 @@ export function AdvisorProfileEditor({
       <div className="mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-5 px-4 pb-28 pt-4 sm:px-6 sm:pt-6 lg:pb-12">
         {/* Page header */}
         <header className="flex flex-col gap-4">
-          {!embedded && !publicPage && (
-            <div>
-              <BackButton fallbackHref="/dashboard" label="Back to Dashboard" variant="ghost" size="sm" />
-            </div>
-          )}
           {publicPage && <PageBreadcrumbs items={[{ label: "Become a property advisor" }]} renderJsonLd={false} />}
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl dark:text-white">{publicPage && !serverAdvisor ? "Create your free property advisor profile" : "Advisor profile"}</h1>
+                <h1 className="text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl dark:text-white">{publicPage && !serverAdvisor ? "Create your free property advisor profile" : "Agent profile"}</h1>
                 <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${statusPill}`}>
                   <ShieldCheck className="h-3.5 w-3.5" />
                   {statusText}
@@ -859,11 +852,7 @@ export function AdvisorProfileEditor({
               </section>
 
               {/* Actions */}
-              <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <Link href="/dashboard" className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white">
-                  <ArrowLeft className="h-4 w-4" />
-                  Back to dashboard
-                </Link>
+              <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-end">
                 <div className="grid grid-cols-[auto_1fr] gap-2 sm:flex sm:items-center">
                   <button type="button" onClick={handleSave} disabled={isSavingRemote} className="h-12 sm:h-11 rounded-xl border border-slate-200 bg-white px-5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
                     Save draft

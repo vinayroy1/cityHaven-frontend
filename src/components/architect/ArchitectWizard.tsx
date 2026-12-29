@@ -1,5 +1,6 @@
 "use client";
 
+import { useOwnBottomBar } from "@/lib/navigation/bottomBar";
 import { StepTrack } from "@/components/listingEngine/StepTrack";
 import { StepEndCard, useInView } from "@/components/listingEngine/StepEndCard";
 import { saveErrorMessage, useListingFunnel } from "@/lib/listingFunnel";
@@ -138,6 +139,7 @@ function ArchitectWizardInner({ data, onDone, onCreated, mode = "setup" }: Wizar
   // Wording follows the business's country: COA / naksha / vastu / GST only for India.
   const india = isDefaultCountry(cur.code);
   const tx = architectFormCopy(india);
+  useOwnBottomBar();
   const [stepIdx, setStepIdx] = React.useState(0);
   const [errors, setErrors] = React.useState<Record<string, string>>({});
   const [save, { isLoading: saving }] = useSaveMyArchitectMutation();

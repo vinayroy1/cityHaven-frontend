@@ -1,1 +1,5 @@
-export { default } from "@/app/favorites/page";
+import { FavoritesContent } from "@/app/favorites/FavoritesContent";
+
+export default function DashboardFavoritesPage() {
+  return <FavoritesContent />;
+}

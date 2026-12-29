@@ -1,210 +1,89 @@
 "use client";
 
-import { formatMoney } from "@/lib/money";
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Heart, MapPin, MessageCircle, PhoneCall, RefreshCw } from "lucide-react";
-import { useFavoritesInfinite, useEnquiriesInfinite, useVisitsInfinite } from "@/features/propertyListing/useQueries";
-import { HeaderNav } from "@/app/homePage/components/HeaderNav";
-import { BackButton } from "@/components/common/BackButton";
+import { ArrowRight, CalendarDays, Loader2, MapPin, MessageCircle, RefreshCw } from "lucide-react";
+import { cn } from "@/components/ui/utils";
+import { useEnquiriesInfinite, useVisitsInfinite } from "@/features/propertyListing/useQueries";
+import { DISPLAY_LOCALE } from "@/lib/locale";
+import { PageHeader } from "../components/PageHeader";
 
+type Row = { id: number; propertyId?: number; status?: string; updatedAt?: string; scheduledAt?: string; property?: { title?: string; cityName?: string } };
+
+const day = (s: string) => new Date(s).toLocaleDateString(DISPLAY_LOCALE, { day: "numeric", month: "short", year: "numeric" });
+const dayTime = (s: string) => new Date(s).toLocaleString(DISPLAY_LOCALE, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+const plain = (s: string) => s.charAt(0) + s.slice(1).toLowerCase().replace(/_/g, " ");
+
+/** The homes this person contacted and the visits they booked. Saved homes have their own page. */
 export default function EnquiriesPage() {
-  const [filter, setFilter] = useState<"saved" | "enquiries" | "visits">("saved");
-  const favQuery = useFavoritesInfinite();
-  const enquiriesQuery = useEnquiriesInfinite();
-  const visitsQuery = useVisitsInfinite();
-
-  const savedItems = useMemo(() => favQuery.items ?? [], [favQuery.items]);
-  const enquiryItems = useMemo(() => enquiriesQuery.items ?? [], [enquiriesQuery.items]);
-  const visitItems = useMemo(() => visitsQuery.items ?? [], [visitsQuery.items]);
-
-  const isLoading =
-    (filter === "saved" && favQuery.isFetching) || (filter === "enquiries" && enquiriesQuery.isFetching) || (filter === "visits" && visitsQuery.isFetching);
-
-  const renderSaved = () => {
-    if (isLoading) return <div className="p-6 text-sm text-slate-600">Loading saved homes…</div>;
-    if (!savedItems.length) return <div className="p-6 text-sm text-slate-600">No saved homes yet. Start browsing and tap the heart to save.</div>;
-    return (
-      <div className="divide-y divide-slate-100">
-        {savedItems.map((item: any) => (
-          <div key={item.id} className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="space-y-1">
-              <div className="flex items-center gap-2">
-                <Heart className="h-4 w-4 text-rose-500" />
-                <p className="text-base font-semibold text-slate-900">{item.title || "Untitled property"}</p>
-              </div>
-              <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600">
-                {item.cityName && (
-                  <span className="inline-flex items-center gap-1">
-                    <MapPin className="h-3.5 w-3.5" />
-                    {item.cityName}
-                  </span>
-                )}
-                {item.status && <span>{item.status}</span>}
-                {item.price ? <span>{formatMoney(item.price, (item as { currencyCode?: string | null; countryCode?: string | null }).currencyCode ?? (item as { currencyCode?: string | null; countryCode?: string | null }).countryCode)}</span> : null}
-              </div>
-            </div>
-            <div className="flex flex-wrap items-center gap-2 text-sm">
-              <Link
-                href={`/properties/${item.id}`}
-                className="inline-flex items-center gap-1 rounded-full border border-slate-200 px-3 py-1.5 text-slate-800 transition hover:-translate-y-0.5"
-              >
-                View
-              </Link>
-              <button
-                type="button"
-                className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-3 py-1.5 text-rose-700 transition hover:-translate-y-0.5"
-              >
-                Remove
-              </button>
-            </div>
-          </div>
-        ))}
-      </div>
-    );
-  };
-
-  const renderEnquiries = () => {
-    if (isLoading) return <div className="p-6 text-sm text-slate-600">Loading enquiries…</div>;
-    if (!enquiryItems.length) return <div className="p-6 text-sm text-slate-600">No enquiries yet. Contact a property to see it here.</div>;
-    return (
-      <div className="divide-y divide-slate-100">
-        {enquiryItems.map((item: any) => (
-          <div key={item.id} className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="space-y-1">
-              <div className="flex items-center gap-2">
-                <MessageCircle className="h-4 w-4 text-sky-600" />
-                <p className="text-base font-semibold text-slate-900">{item.property?.title || "Property enquiry"}</p>
-              </div>
-              <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600">
-                {item.property?.cityName && (
-                  <span className="inline-flex items-center gap-1">
-                    <MapPin className="h-3.5 w-3.5" />
-                    {item.property.cityName}
-                  </span>
-                )}
-                <span className="font-semibold text-slate-800">{item.status ?? "Awaiting response"}</span>
-                {item.updatedAt ? <span>Updated {new Date(item.updatedAt).toLocaleDateString()}</span> : null}
-              </div>
-            </div>
-            <div className="flex flex-wrap items-center gap-2 text-sm">
-              <Link
-                href={`/properties/${item.propertyId ?? item.id}`}
-                className="inline-flex items-center gap-1 rounded-full border border-slate-200 px-3 py-1.5 text-slate-800 transition hover:-translate-y-0.5"
-              >
-                View
-              </Link>
-              <button
-                type="button"
-                className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-3 py-1.5 text-sky-700 transition hover:-translate-y-0.5"
-              >
-                Follow up
-              </button>
-            </div>
-          </div>
-        ))}
-      </div>
-    );
-  };
-
-  const renderVisits = () => {
-    if (isLoading) return <div className="p-6 text-sm text-slate-600">Loading visits…</div>;
-    if (!visitItems.length) return <div className="p-6 text-sm text-slate-600">No visits scheduled yet.</div>;
-    return (
-      <div className="divide-y divide-slate-100">
-        {visitItems.map((item: any) => (
-          <div key={item.id} className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="space-y-1">
-              <div className="flex items-center gap-2">
-                <MessageCircle className="h-4 w-4 text-emerald-600" />
-                <p className="text-base font-semibold text-slate-900">{item.property?.title || "Property visit"}</p>
-              </div>
-              <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600">
-                {item.property?.cityName && (
-                  <span className="inline-flex items-center gap-1">
-                    <MapPin className="h-3.5 w-3.5" />
-                    {item.property.cityName}
-                  </span>
-                )}
-                {item.scheduledAt ? <span>Scheduled {new Date(item.scheduledAt).toLocaleString()}</span> : null}
-              </div>
-            </div>
-            <div className="flex flex-wrap items-center gap-2 text-sm">
-              <Link
-                href={`/properties/${item.propertyId ?? item.id}`}
-                className="inline-flex items-center gap-1 rounded-full border border-slate-200 px-3 py-1.5 text-slate-800 transition hover:-translate-y-0.5"
-              >
-                View
-              </Link>
-              <button
-                type="button"
-                className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-emerald-700 transition hover:-translate-y-0.5"
-              >
-                Call back <PhoneCall className="h-4 w-4" />
-              </button>
-            </div>
-          </div>
-        ))}
-      </div>
-    );
-  };
+  const [tab, setTab] = useState<"enquiries" | "visits">("enquiries");
+  const enquiries = useEnquiriesInfinite();
+  const visits = useVisitsInfinite();
+  const query = tab === "enquiries" ? enquiries : visits;
+  const items = (query.items ?? []) as Row[];
+  const Icon = tab === "enquiries" ? MessageCircle : CalendarDays;
 
   return (
-    <main className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-150">
-      <HeaderNav />
-      <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-8 sm:px-6">
-        <div>
-          <BackButton fallbackHref="/dashboard" label="Back to Dashboard" variant="ghost" size="sm" />
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">Customer workspace</p>
-            <h1 className="text-2xl font-semibold">Saved homes, enquiries, and visits</h1>
-          </div>
+    <main className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 py-4 sm:px-6 sm:py-6">
+      <PageHeader
+        title="My enquiries"
+        subtitle="Homes you contacted and visits you booked."
+        actions={
           <button
             type="button"
-            onClick={() => {
-              if (filter === "saved") favQuery.refetch();
-              if (filter === "enquiries") enquiriesQuery.refetch();
-              if (filter === "visits") visitsQuery.refetch();
-            }}
-            className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-800 shadow-sm"
+            onClick={() => void query.refetch()}
+            aria-label="Refresh"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
           >
-            <RefreshCw className="h-4 w-4" /> Refresh
+            <RefreshCw className={cn("h-4 w-4", query.isFetching && "animate-spin")} />
           </button>
-        </div>
-
-        <div className="flex flex-wrap gap-2 text-sm font-semibold">
+        }
+      />
+      <div className="flex gap-2" role="group" aria-label="Show">
+        {([["enquiries", "Enquiries"], ["visits", "Visits"]] as const).map(([id, label]) => (
           <button
+            key={id}
             type="button"
-            onClick={() => setFilter("saved")}
-            className={`rounded-full border px-3 py-1.5 transition ${filter === "saved" ? "border-slate-900 bg-slate-900 text-white" : "border-slate-200 bg-white text-slate-800"}`}
+            aria-pressed={tab === id}
+            onClick={() => setTab(id)}
+            className={cn(
+              "min-h-11 rounded-full px-5 text-sm font-semibold transition",
+              tab === id ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900" : "border border-slate-200 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300",
+            )}
           >
-            Saved
+            {label}
           </button>
-          <button
-            type="button"
-            onClick={() => setFilter("enquiries")}
-            className={`rounded-full border px-3 py-1.5 transition ${filter === "enquiries" ? "border-slate-900 bg-slate-900 text-white" : "border-slate-200 bg-white text-slate-800"}`}
-          >
-            Enquiries
-          </button>
-          <button
-            type="button"
-            onClick={() => setFilter("visits")}
-            className={`rounded-full border px-3 py-1.5 transition ${filter === "visits" ? "border-slate-900 bg-slate-900 text-white" : "border-slate-200 bg-white text-slate-800"}`}
-          >
-            Visits
-          </button>
-        </div>
-
-        <div className="rounded-2xl border border-slate-200 bg-white shadow-sm">
-          {filter === "saved" && renderSaved()}
-          {filter === "enquiries" && renderEnquiries()}
-          {filter === "visits" && renderVisits()}
-        </div>
+        ))}
       </div>
+      <section className="rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+        {query.isFetching && !items.length ? (
+          <p className="flex items-center justify-center gap-2 p-10 text-sm text-slate-600 dark:text-slate-400"><Loader2 className="h-4 w-4 animate-spin" /> Loading…</p>
+        ) : !items.length ? (
+          <div className="p-10 text-center">
+            <p className="text-sm text-slate-600 dark:text-slate-400">{tab === "enquiries" ? "You haven't contacted any owner yet." : "You haven't booked a visit yet."}</p>
+            <Link href="/buy" className="mt-4 inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-rose-600 px-5 text-sm font-bold text-white hover:bg-rose-700">Browse homes</Link>
+          </div>
+        ) : (
+          <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+            {items.map((item) => (
+              <li key={item.id}>
+                <Link href={`/properties/${item.propertyId ?? item.id}`} className="flex min-h-16 items-center gap-3 p-4 hover:bg-slate-50 dark:hover:bg-slate-800/60">
+                  <Icon aria-hidden className="h-5 w-5 shrink-0 text-rose-600" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-semibold text-slate-900 dark:text-white">{item.property?.title || (tab === "enquiries" ? "Property enquiry" : "Property visit")}</span>
+                    <span className="mt-0.5 flex flex-wrap gap-x-3 text-xs text-slate-600 dark:text-slate-400">
+                      {item.property?.cityName && <span className="inline-flex items-center gap-1"><MapPin aria-hidden className="h-3.5 w-3.5" />{item.property.cityName}</span>}
+                      {item.status && <span>{plain(item.status)}</span>}
+                      {tab === "visits" && item.scheduledAt ? <span>Visit on {dayTime(item.scheduledAt)}</span> : item.updatedAt ? <span>{day(item.updatedAt)}</span> : null}
+                    </span>
+                  </span>
+                  <ArrowRight aria-hidden className="h-4 w-4 shrink-0 text-slate-400" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </main>
   );
 }

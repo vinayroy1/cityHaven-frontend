@@ -17,11 +17,9 @@ import {
   Loader2,
   Trash2,
 } from "lucide-react";
-import { HeaderNav } from "@/app/homePage/components/HeaderNav";
 import { PageHeader } from "../components/PageHeader";
 import { useMeQuery, useChangePasswordMutation, useLogoutMutation, useDeleteAccountMutation } from "@/features/auth/api";
 import { toast } from "sonner";
-import { BackButton } from "@/components/common/BackButton";
 
 const NOTIF_PREFS_KEY = "awasio:notification-preferences";
 
@@ -135,14 +133,11 @@ export default function DashboardSettingsPage() {
   };
 
   return (
-    <main className="min-h-screen bg-gradient-to-b from-rose-50 via-white to-amber-50 text-slate-900 transition-colors duration-150 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 dark:text-slate-100">
-      <HeaderNav />
-      <div className="mx-auto flex max-w-4xl flex-col gap-6 px-4 py-8 sm:px-6">
+    <main className="w-full">
+      <div className="mx-auto flex max-w-4xl flex-col gap-5 px-4 py-4 sm:px-6 sm:py-6">
         <PageHeader
-          tag="Account Controls"
-          title="Settings & Security"
-          subtitle="Manage your communication channels, change password, and control session security."
-          backHref="/dashboard"
+          title="Settings"
+          subtitle="Alerts, password and signing out."
         />
 
         {/* Account Profile Card */}

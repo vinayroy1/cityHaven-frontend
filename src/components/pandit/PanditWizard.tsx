@@ -1,5 +1,6 @@
 "use client";
 
+import { useOwnBottomBar } from "@/lib/navigation/bottomBar";
 import { StepTrack } from "@/components/listingEngine/StepTrack";
 import { StepEndCard, useInView } from "@/components/listingEngine/StepEndCard";
 import { reportPhotoError, saveErrorMessage, useListingFunnel } from "@/lib/listingFunnel";
@@ -110,6 +111,7 @@ export function PanditWizard({ data, onDone, onCreated, mode = "setup" }: { data
   const [form, setForm] = React.useState<PanditSave>(() => initialForm(data));
   // Currency and number style of the business's country (India: rupees, 12,34,567).
   const cur = countryFromName((form as { country?: string }).country);
+  useOwnBottomBar();
   const [stepIdx, setStepIdx] = React.useState(0);
   const [errors, setErrors] = React.useState<Record<string, string>>({});
   const [save, { isLoading: saving }] = useSaveMyPanditMutation();

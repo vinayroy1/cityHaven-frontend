@@ -22,8 +22,6 @@ import { InteriorListingsGridSkeleton, InteriorListingStatsSkeleton } from "@/co
 import { ListingCard, listingLeads } from "@/components/interiors/listings/ListingCard";
 import { InteriorListingStatus } from "@/types/interior.types";
 import { cn } from "@/components/ui/utils";
-import { PageBreadcrumbs } from "@/components/common/PageBreadcrumbs";
-import { BackButton } from "@/components/common/BackButton";
 
 const IN_PROGRESS = new Set<InteriorListingStatus>([
   InteriorListingStatus.DRAFT,
@@ -87,20 +85,11 @@ export default function MyInteriorListingsPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
-      <div className="mx-auto w-full max-w-6xl overflow-x-hidden px-4 pb-28 pt-4 sm:px-6 sm:pb-10 sm:pt-8">
+    <div className="w-full">
+      <div className="mx-auto w-full max-w-6xl overflow-x-hidden px-4 pb-6 pt-3 sm:px-6 sm:py-6">
         {/* Header */}
         <div className="mb-5 flex flex-col gap-3 sm:mb-6 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
-            <div className="mb-2 flex min-w-0 items-center gap-2">
-              <BackButton variant="icon" fallbackHref="/dashboard" ariaLabel="Back to dashboard" className="sm:hidden" />
-              <PageBreadcrumbs
-                items={[{ label: "Dashboard", href: "/dashboard" }, { label: "Interior listings" }]}
-                includeHome={false}
-                renderJsonLd={false}
-                className="min-w-0"
-              />
-            </div>
             <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-rose-600 dark:text-rose-400 sm:text-xs">
               <Paintbrush className="h-3.5 w-3.5" />
               <span>Interior business</span>
@@ -120,7 +109,7 @@ export default function MyInteriorListingsPage() {
               >
                 <RefreshCw className={cn("h-4 w-4", isFetching && "animate-spin")} />
               </button>
-              <AddButton onClick={handleStartNewListing} busy={isCreating} label="Add listing" className="hidden sm:inline-flex" />
+              <AddButton onClick={handleStartNewListing} busy={isCreating} label="Add listing" className="w-full sm:w-auto" />
             </div>
           )}
         </div>
@@ -199,11 +188,6 @@ export default function MyInteriorListingsPage() {
               {listings.map((item) => (
                 <ListingCard key={item.id} item={item} />
               ))}
-            </div>
-
-            {/* Mobile sticky CTA */}
-            <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 backdrop-blur dark:border-slate-800 dark:bg-slate-950/95 sm:hidden">
-              <AddButton onClick={handleStartNewListing} busy={isCreating} label="Add listing" className="w-full" />
             </div>
           </>
         )}

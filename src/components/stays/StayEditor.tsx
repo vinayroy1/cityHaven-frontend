@@ -8,7 +8,7 @@ import React, { createContext, useContext, useMemo, useRef, useState, useSyncExt
 import { TimePicker } from "@/components/common/TimePicker";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, ArrowLeft, Bath, BedDouble, Copy, ExternalLink, HeartHandshake, ImagePlus, IndianRupee, PhoneCall, Link2, Loader2, Plus, ShieldCheck, Snowflake, Sparkles, Star, Trash2, Wind, X } from "lucide-react";
+import { AlertTriangle, Bath, BedDouble, Copy, ExternalLink, HeartHandshake, ImagePlus, IndianRupee, PhoneCall, Link2, Loader2, Plus, ShieldCheck, Snowflake, Sparkles, Star, Trash2, Wind, X } from "lucide-react";
 import { toast } from "sonner";
 import { PropertyListingCitySelector } from "@/components/propertyListing/PropertyListingCitySelector";
 import { PropertyListingLocalitySelector } from "@/components/propertyListing/PropertyListingLocalitySelector";
@@ -518,9 +518,6 @@ export function StayEditor({
   return (
     <MissingCtx.Provider value={missing}>
     <div data-listing-form className="mx-auto max-w-3xl space-y-4 overflow-x-clip px-3 pb-40 pt-4 sm:px-4">
-      <Link href="/dashboard/stays" className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-rose-600 dark:text-slate-300">
-        <ArrowLeft className="h-4 w-4" /> My stays
-      </Link>
       <div className="rounded-3xl bg-gradient-to-br from-rose-600 to-amber-500 p-5 text-white">
         <p className="text-[13px] font-bold uppercase tracking-wider text-white/80">{stay ? "Edit stay" : "List a stay — free"}</p>
         <h1 className="mt-1 text-2xl font-black">{v.name || (dharamshala ? "Your hotel, guest house or dharamshala" : "Your hotel or guest house")}</h1>
