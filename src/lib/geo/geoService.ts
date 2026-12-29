@@ -141,9 +141,9 @@ export async function detectUserLocation(): Promise<UserLocationProfile> {
       const res = await fetch("/api/geo/detect", { cache: "no-store" });
       if (res.ok) {
         const data = await res.json();
-        if (data && data.city) {
+        if (data?.city || data?.country) {
           const profile: UserLocationProfile = {
-            city: data.city,
+            city: data.city || "",
             region: data.region,
             country: data.country || DEFAULT_COUNTRY,
             latitude: data.latitude,
@@ -151,7 +151,8 @@ export async function detectUserLocation(): Promise<UserLocationProfile> {
             source: data.source === "default" ? "default" : "ip",
             timestamp: Date.now(),
           };
-          saveLocation(profile);
+          // Only the country is known: use it now, and look for the city again on the next visit.
+          if (profile.city) saveLocation(profile);
           return profile;
         }
       }

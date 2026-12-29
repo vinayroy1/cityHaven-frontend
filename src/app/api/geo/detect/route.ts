@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 export interface GeoDetectionResult {
+  /** Empty when only the country is known. */
   city: string;
   region?: string;
   country: string;
@@ -18,113 +19,98 @@ const DEFAULT_FALLBACK: GeoDetectionResult = {
   source: "default",
 };
 
+/** Two-letter country from an edge header; null for Cloudflare's "XX" (unknown) and "T1" (Tor). */
+function edgeCountry(value: string | null): string | null {
+  const code = value?.trim().toUpperCase() ?? "";
+  return /^[A-Z]{2}$/.test(code) && code !== "XX" ? code : null;
+}
+
+/** Cloudflare sends header text as UTF-8, which Node reads as Latin-1 ("ZÃ¼rich"). */
+function utf8Header(value: string | null): string {
+  if (!value) return "";
+  const text = Buffer.from(value, "latin1").toString("utf8");
+  return (text.includes("\uFFFD") ? value : text).trim();
+}
+
+const cityName = (city: string) => (city === "New Delhi" ? "Delhi" : city);
+
+function coordinate(value: unknown): number | undefined {
+  if (value === null || value === undefined || value === "") return undefined;
+  const n = Number(value);
+  return Number.isFinite(n) ? n : undefined;
+}
+
+/** Client IP for the lookup services; "" on localhost (they then use this machine's public IP). */
+function lookupIp(headers: Headers): string {
+  const ip = headers.get("x-forwarded-for")?.split(",")[0].trim() || headers.get("x-real-ip") || "";
+  const local = ip === "127.0.0.1" || ip === "::1" || ["192.168.", "10.", "172."].some((p) => ip.startsWith(p));
+  return local ? "" : ip;
+}
+
+async function fetchJson(url: string) {
+  try {
+    const res = await fetch(url, { signal: AbortSignal.timeout(1500), cache: "no-store" });
+    return res.ok ? await res.json() : null;
+  } catch {
+    return null;
+  }
+}
+
+/** City (and country) of an IP from the free lookup services. */
+async function lookupByIp(ip: string): Promise<GeoDetectionResult | null> {
+  const a = await fetchJson(ip ? `http://ip-api.com/json/${ip}` : "http://ip-api.com/json");
+  if (a?.status === "success" && a.city && a.countryCode) {
+    return {
+      city: cityName(a.city),
+      region: a.regionName,
+      country: a.countryCode,
+      latitude: coordinate(a.lat),
+      longitude: coordinate(a.lon),
+      source: "ip_lookup",
+    };
+  }
+  const b = await fetchJson(ip ? `https://ipapi.co/${ip}/json/` : "https://ipapi.co/json/");
+  if (b?.city && b.country_code && !b.error) {
+    return {
+      city: cityName(b.city),
+      region: b.region,
+      country: b.country_code,
+      latitude: coordinate(b.latitude),
+      longitude: coordinate(b.longitude),
+      source: "ip_lookup",
+    };
+  }
+  return null;
+}
+
+/**
+ * Where the visitor is. The country always comes from Cloudflare when it sends one (it does on every request).
+ * The city comes from Cloudflare too once "Add visitor location headers" is on there; until then from an IP
+ * lookup, which can fail without making a visitor abroad look Indian.
+ */
 export async function GET(req: NextRequest) {
   try {
-    const headers = req.headers;
+    const { headers } = req;
+    const country = edgeCountry(headers.get("cf-ipcountry"));
+    const city = cityName(utf8Header(headers.get("cf-ipcity")));
 
-    // 1. Cloudflare Edge Geo Headers
-    const cfCity = headers.get("cf-ipcity");
-    const cfCountry = headers.get("cf-ipcountry");
-    const cfLat = Number(headers.get("cf-iplatitude"));
-    const cfLng = Number(headers.get("cf-iplongitude"));
-
-    if (cfCity && cfCountry) {
+    if (country && city) {
       return NextResponse.json({
-        city: cfCity,
-        region: headers.get("cf-region") || undefined,
-        country: cfCountry,
-        latitude: Number.isFinite(cfLat) ? cfLat : undefined,
-        longitude: Number.isFinite(cfLng) ? cfLng : undefined,
+        city,
+        region: utf8Header(headers.get("cf-region")) || undefined,
+        country,
+        latitude: coordinate(headers.get("cf-iplatitude")),
+        longitude: coordinate(headers.get("cf-iplongitude")),
         source: "headers",
       } satisfies GeoDetectionResult);
     }
 
-    // 2. Vercel / Edge Provider Headers
-    const vercelCity = headers.get("x-vercel-ip-city");
-    const vercelCountry = headers.get("x-vercel-ip-country");
-    const vercelLat = Number(headers.get("x-vercel-ip-latitude"));
-    const vercelLng = Number(headers.get("x-vercel-ip-longitude"));
-
-    if (vercelCity && vercelCountry) {
-      return NextResponse.json({
-        city: decodeURIComponent(vercelCity),
-        region: headers.get("x-vercel-ip-country-region") || undefined,
-        country: vercelCountry,
-        latitude: Number.isFinite(vercelLat) ? vercelLat : undefined,
-        longitude: Number.isFinite(vercelLng) ? vercelLng : undefined,
-        source: "headers",
-      } satisfies GeoDetectionResult);
+    const found = await lookupByIp(lookupIp(headers));
+    // A lookup that places the visitor in another country than Cloudflare has the wrong city too.
+    if (found && (!country || found.country === country)) return NextResponse.json(found);
+    if (country && country !== DEFAULT_FALLBACK.country) {
+      return NextResponse.json({ city: "", country, source: "headers" } satisfies GeoDetectionResult);
     }
-
-    // 3. Inspect Client IP for local development or non-edge proxy
-    const forwardedFor = headers.get("x-forwarded-for");
-    const realIp = headers.get("x-real-ip");
-    const clientIp = (forwardedFor ? forwardedFor.split(",")[0].trim() : realIp) || "";
-
-    const isLocalhost =
-      !clientIp ||
-      clientIp === "127.0.0.1" ||
-      clientIp === "::1" ||
-      clientIp.startsWith("192.168.") ||
-      clientIp.startsWith("10.") ||
-      clientIp.startsWith("172.");
-
-    // IP Lookup pipeline: works on localhost using public IP lookup as well as client IP
-    const targetIp = isLocalhost ? "" : clientIp;
-    
-    // 3a. Primary Provider: ip-api.com (Reliable, high limit, returns exact Indian cities)
-    try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 1500);
-      const url = targetIp ? `http://ip-api.com/json/${targetIp}` : "http://ip-api.com/json";
-      const ipRes = await fetch(url, { signal: controller.signal, cache: "no-store" });
-      clearTimeout(timeoutId);
-
-      if (ipRes.ok) {
-        const data = await ipRes.json();
-        if (data && data.status === "success" && data.city) {
-          const rawCity = data.city === "New Delhi" ? "Delhi" : data.city;
-          return NextResponse.json({
-            city: rawCity,
-            region: data.regionName,
-            country: data.countryCode || "IN",
-            latitude: Number.isFinite(Number(data.lat)) ? Number(data.lat) : undefined,
-            longitude: Number.isFinite(Number(data.lon)) ? Number(data.lon) : undefined,
-            source: "ip_lookup",
-          } satisfies GeoDetectionResult);
-        }
-      }
-    } catch {
-      // Try secondary provider
-    }
-
-    // 3b. Secondary Provider: ipapi.co fallback
-    try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 1500);
-      const url = targetIp ? `https://ipapi.co/${targetIp}/json/` : "https://ipapi.co/json/";
-      const ipRes = await fetch(url, { signal: controller.signal, cache: "no-store" });
-      clearTimeout(timeoutId);
-
-      if (ipRes.ok) {
-        const data = await ipRes.json();
-        if (data && data.city && !data.error) {
-          const rawCity = data.city === "New Delhi" ? "Delhi" : data.city;
-          return NextResponse.json({
-            city: rawCity,
-            region: data.region,
-            country: data.country_code || "IN",
-            latitude: Number.isFinite(Number(data.latitude)) ? Number(data.latitude) : undefined,
-            longitude: Number.isFinite(Number(data.longitude)) ? Number(data.longitude) : undefined,
-            source: "ip_lookup",
-          } satisfies GeoDetectionResult);
-        }
-      }
-    } catch {
-      // Fall through to default fallback
-    }
-
-    // 4. Default regional fallback
     return NextResponse.json(DEFAULT_FALLBACK);
   } catch {
     return NextResponse.json(DEFAULT_FALLBACK);
