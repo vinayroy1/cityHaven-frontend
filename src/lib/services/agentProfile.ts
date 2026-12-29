@@ -125,20 +125,6 @@ export function saveAgentProfile(data: Partial<AgentProfileData> & { id: string 
   return updated;
 }
 
-export function submitAgentForVerification(id: string): AgentProfileData {
-  const current = getAgentProfile(id);
-  const updated: AgentProfileData = {
-    ...current,
-    status: "PENDING_VERIFICATION",
-    submittedAt: new Date().toISOString(),
-    rejectionReason: undefined,
-  };
-  const map = getStorageMap();
-  map[id] = updated;
-  saveStorageMap(map);
-  return updated;
-}
-
 export function setAgentVerificationStatus(
   id: string,
   status: "VERIFIED" | "REJECTED" | "DRAFT" | "PENDING_VERIFICATION",

@@ -50,6 +50,8 @@ export type InteriorVerticalDeps = {
   saveSection: (section: InteriorWizardSection, values: InteriorWizardValues) => Promise<void>;
   deferSaves?: () => boolean;
   beforeFinish?: VerticalConfig<InteriorWizardValues>["beforeFinish"];
+  waitingForm?: VerticalConfig<InteriorWizardValues>["waitingForm"];
+  restoreWaiting?: VerticalConfig<InteriorWizardValues>["restoreWaiting"];
   submit: VerticalConfig<InteriorWizardValues>["submit"];
   publish: (values: InteriorWizardValues) => Promise<void>;
   customComponents?: Record<string, ComponentType<CustomStepProps<InteriorWizardValues>>>;
@@ -101,6 +103,8 @@ export function createInteriorVertical(deps: Partial<InteriorVerticalDeps> = {})
       : notWired("saveSection"),
     deferSaves: deps.deferSaves,
     beforeFinish: deps.beforeFinish,
+    waitingForm: deps.waitingForm,
+    restoreWaiting: deps.restoreWaiting,
     submit: deps.submit ?? notWired("submit"),
     publish: deps.publish ?? notWired("publish"),
   };

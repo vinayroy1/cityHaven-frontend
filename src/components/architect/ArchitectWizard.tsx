@@ -4,7 +4,7 @@ import { useOwnBottomBar } from "@/lib/navigation/bottomBar";
 import { StepTrack } from "@/components/listingEngine/StepTrack";
 import { StepEndCard, useInView } from "@/components/listingEngine/StepEndCard";
 import { saveErrorMessage, useListingFunnel } from "@/lib/listingFunnel";
-import { submitCopy, toastSubmitOutcome, verifyToGoLive } from "@/lib/listingReview";
+import { PUBLISH_COPY, toastSubmitOutcome, verifyToGoLive } from "@/lib/listingReview";
 import React from "react";
 import { registerBackHandler } from "@/lib/navigation/backNavigation";
 import { ArrowLeft, ArrowRight, CheckCircle2, Globe2, Loader2, PencilRuler, Plus, Send, ShieldCheck, Trash2, X } from "lucide-react";
@@ -21,14 +21,16 @@ import { groupWizardSections, WizardPartHeading } from "@/components/common/wiza
  */
 const ARCHITECT_PAGE_GROUPS = [["basics", "location", "services", "pricing", "photos", "contact"]] as const;
 import { cn } from "@/components/ui/utils";
-import { useArchitectReviewPolicyQuery, useSaveMyArchitectMutation, useSetMyArchitectStatusMutation, useSubmitMyArchitectMutation } from "@/features/architect/api";
+import { useSaveMyArchitectMutation, useSetMyArchitectStatusMutation, useSubmitMyArchitectMutation } from "@/features/architect/api";
 import {
   architectFormCopy,
   UNIT_OPTIONS,
 } from "@/features/architect/options";
 import type { ArchitectPackage, ArchitectSave, MyArchitect } from "@/features/architect/types";
 import { ChipMulti, Field, PhotoUploader, TagInput, inputCls, primaryBtn, secondaryBtn, textareaCls, toInt } from "./ui";
-import { isCreditGateError, needsAccountToPost, requestListingSignup } from "@/lib/quickSignup";
+import { isCreditGateError, needsAccountToPost } from "@/lib/quickSignup";
+import { listingPosted, signUpToPost, useWaitingListing } from "@/lib/waitingListing";
+import { isAssistedActive } from "@/lib/auth/assistedSession";
 import { loginUrlForCurrentPage } from "@/lib/auth/loginRedirect";
 import { isValidAnyPhone } from "@/lib/money";
 import { getCountry, isDefaultCountry } from "@/config/countries";
@@ -119,7 +121,7 @@ function stepErrors(step: StepId, f: ArchitectSave): Record<string, string> {
 }
 
 /**
- * `setup`: first-time flow ending in "Submit for approval".
+ * `setup`: first-time flow ending in "Publish listing".
  * `edit`: same steps for a submitted / live listing; the last step just saves.
  */
 type WizardProps = { data: MyArchitect | undefined; onDone?: () => void; onCreated?: (id: number) => void; mode?: "setup" | "edit" };
@@ -252,7 +254,7 @@ function ArchitectWizardInner({ data, onDone, onCreated, mode = "setup" }: Wizar
     let f = form;
     if (mode === "setup") {
       if (needsAccountToPost()) {
-        const ok = await requestListingSignup("your listing", loginUrlForCurrentPage(), { name: form.ownerName?.trim() || undefined }, true);
+        const ok = await signUpToPost("architect", form, { fallbackHref: loginUrlForCurrentPage(), prefill: { name: form.ownerName?.trim() || undefined } });
         if (!ok) return;
       }
       // People reach you on your account's name, number and email unless you typed others.
@@ -269,6 +271,7 @@ function ArchitectWizardInner({ data, onDone, onCreated, mode = "setup" }: Wizar
     }
     const saved = await persist(f);
     if (!saved) return;
+    if (mode === "setup") listingPosted(); // on the server now, as a draft at least
     if (mode === "edit") {
       toast.success("Changes saved");
       onDone?.();
@@ -294,9 +297,14 @@ function ArchitectWizardInner({ data, onDone, onCreated, mode = "setup" }: Wizar
     }
   };
 
-  // Signed out there is no profile yet: COA architects are always reviewed, others follow the admin setting.
-  const { data: policy } = useArchitectReviewPolicyQuery(undefined, { skip: data?.reviewRequired !== undefined });
-  const copy = submitCopy(data?.reviewRequired ?? (isArchitect ? true : policy?.reviewRequired));
+  // Signed up but left before entering the email code: the form comes back and is posted.
+  useWaitingListing("architect", {
+    enabled: mode === "setup" && !data?.profile?.id && !isAssistedActive(),
+    values: form,
+    restore: (v) => setForm(v),
+    post: () => void finish(),
+  });
+
   const busy = saving || submitting;
 
   return (
@@ -691,7 +699,7 @@ function ArchitectWizardInner({ data, onDone, onCreated, mode = "setup" }: Wizar
         primary={
           stepIdx < steps.length - 1
             ? { label: has("photos") && !(form.workGallery ?? []).length ? "Skip for now" : "Save & continue", onClick: () => void next(), busy: saving, disabled: busy }
-            : { label: mode === "edit" ? "Save changes" : copy.button, onClick: () => void finish(), busy, disabled: busy }
+            : { label: mode === "edit" ? "Save changes" : PUBLISH_COPY.button, onClick: () => void finish(), busy, disabled: busy }
         }
       />
       <div aria-hidden className="h-24 sm:hidden" />
@@ -709,12 +717,12 @@ function ArchitectWizardInner({ data, onDone, onCreated, mode = "setup" }: Wizar
           </button>
         ) : (
           <button type="button" className={cn(primaryBtn, "flex-1 sm:flex-none")} onClick={() => void finish()} disabled={busy}>
-            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />} {mode === "edit" ? "Save changes" : copy.button}
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />} {mode === "edit" ? "Save changes" : PUBLISH_COPY.button}
           </button>
         )}
       </div>
       <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-xs text-slate-500">
-        <PencilRuler className="h-3.5 w-3.5" /> {copy.note}
+        <PencilRuler className="h-3.5 w-3.5" /> {PUBLISH_COPY.note}
       </p>
     </div>
   );

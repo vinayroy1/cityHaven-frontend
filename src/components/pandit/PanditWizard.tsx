@@ -4,7 +4,7 @@ import { useOwnBottomBar } from "@/lib/navigation/bottomBar";
 import { StepTrack } from "@/components/listingEngine/StepTrack";
 import { StepEndCard, useInView } from "@/components/listingEngine/StepEndCard";
 import { reportPhotoError, saveErrorMessage, useListingFunnel } from "@/lib/listingFunnel";
-import { submitCopy, toastSubmitOutcome, verifyToGoLive } from "@/lib/listingReview";
+import { PUBLISH_COPY, toastSubmitOutcome, verifyToGoLive } from "@/lib/listingReview";
 import React from "react";
 import { registerBackHandler } from "@/lib/navigation/backNavigation";
 import { ArrowLeft, ArrowRight, Camera, CheckCircle2, Compass, Flame, Loader2, Send, User, Users, X } from "lucide-react";
@@ -23,7 +23,7 @@ import { groupWizardSections } from "@/components/common/wizardPages";
 const PANDIT_PAGE_GROUPS = [["basics", "location", "services", "pricing", "photos", "contact"]] as const;
 import { cn } from "@/components/ui/utils";
 import { accountMobile, getStoredUserContact } from "@/lib/auth/storedUser";
-import { usePanditReviewPolicyQuery, useSaveMyPanditMutation, useSetMyPanditStatusMutation, useSubmitMyPanditMutation } from "@/features/pandit/api";
+import { useSaveMyPanditMutation, useSetMyPanditStatusMutation, useSubmitMyPanditMutation } from "@/features/pandit/api";
 import {
   ALL_SERVICE_OPTIONS,
   CONSULT_MODE_OPTIONS,
@@ -33,7 +33,9 @@ import {
   serviceLabel,
 } from "@/features/pandit/options";
 import type { ConsultMode, MyPandit, PanditSave, PanditSegment, RateCardItem } from "@/features/pandit/types";
-import { isCreditGateError, needsAccountToPost, requestListingSignup } from "@/lib/quickSignup";
+import { isCreditGateError, needsAccountToPost } from "@/lib/quickSignup";
+import { listingPosted, signUpToPost, useWaitingListing } from "@/lib/waitingListing";
+import { isAssistedActive } from "@/lib/auth/assistedSession";
 import { loginUrlForCurrentPage } from "@/lib/auth/loginRedirect";
 import { isValidAnyPhone } from "@/lib/money";
 
@@ -106,7 +108,7 @@ function stepErrors(step: StepId, f: PanditSave): Record<string, string> {
   return e;
 }
 
-/** `setup`: first-time flow ending in "Submit for approval". `edit`: same steps; the last step just saves. */
+/** `setup`: first-time flow ending in "Publish listing". `edit`: same steps; the last step just saves. */
 export function PanditWizard({ data, onDone, onCreated, mode = "setup" }: { data: MyPandit | undefined; onDone?: () => void; onCreated?: (id: number) => void; mode?: "setup" | "edit" }) {
   const [form, setForm] = React.useState<PanditSave>(() => initialForm(data));
   // Currency and number style of the business's country (India: rupees, 12,34,567).
@@ -225,7 +227,7 @@ export function PanditWizard({ data, onDone, onCreated, mode = "setup" }: { data
     let f = form;
     if (mode === "setup") {
       if (needsAccountToPost()) {
-        const ok = await requestListingSignup("your listing", loginUrlForCurrentPage(), { name: form.displayName?.trim() || undefined }, true);
+        const ok = await signUpToPost("pandit", form, { fallbackHref: loginUrlForCurrentPage(), prefill: { name: form.displayName?.trim() || undefined } });
         if (!ok) return;
       }
       // People reach you on your account's number and email unless you typed others.
@@ -242,6 +244,7 @@ export function PanditWizard({ data, onDone, onCreated, mode = "setup" }: { data
     }
     const saved = await persist(f);
     if (!saved) return;
+    if (mode === "setup") listingPosted(); // on the server now, as a draft at least
     if (mode === "edit") {
       toast.success("Changes saved");
       onDone?.();
@@ -267,6 +270,14 @@ export function PanditWizard({ data, onDone, onCreated, mode = "setup" }: { data
     }
   };
 
+  // Signed up but left before entering the email code: the form comes back and is posted.
+  useWaitingListing("pandit", {
+    enabled: mode === "setup" && !data?.profile?.id && !isAssistedActive(),
+    values: form,
+    restore: (v) => setForm(v),
+    post: () => void finish(),
+  });
+
   const toggleService = (v: string) => {
     const list = form.services ?? [];
     set("services", list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
@@ -280,8 +291,6 @@ export function PanditWizard({ data, onDone, onCreated, mode = "setup" }: { data
   };
 
   const groups = SERVICE_GROUPS.filter((g) => (vastu ? g.key === "vastu" || g.key === "other" : g.key !== "vastu"));
-  const { data: policy } = usePanditReviewPolicyQuery(undefined, { skip: data?.reviewRequired !== undefined });
-  const copy = submitCopy(data?.reviewRequired ?? policy?.reviewRequired);
   const busy = saving || submitting;
 
   return (
@@ -603,7 +612,7 @@ export function PanditWizard({ data, onDone, onCreated, mode = "setup" }: { data
         primary={
           stepIdx < STEPS.length - 1
             ? { label: step.id === "photos" && !(form.gallery ?? []).length ? "Skip for now" : "Save & continue", onClick: () => void next(), busy: saving, disabled: busy }
-            : { label: mode === "edit" ? "Save changes" : copy.button, onClick: () => void finish(), busy, disabled: busy }
+            : { label: mode === "edit" ? "Save changes" : PUBLISH_COPY.button, onClick: () => void finish(), busy, disabled: busy }
         }
       />
       <div aria-hidden className="h-24 sm:hidden" />
@@ -619,12 +628,12 @@ export function PanditWizard({ data, onDone, onCreated, mode = "setup" }: { data
           </button>
         ) : (
           <button type="button" className={cn(primaryBtn, "flex-1 sm:flex-none")} onClick={() => void finish()} disabled={busy}>
-            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />} {mode === "edit" ? "Save changes" : copy.button}
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />} {mode === "edit" ? "Save changes" : PUBLISH_COPY.button}
           </button>
         )}
       </div>
       <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-xs text-slate-500">
-        <Flame className="h-3.5 w-3.5" /> {copy.note}
+        <Flame className="h-3.5 w-3.5" /> {PUBLISH_COPY.note}
       </p>
     </div>
   );

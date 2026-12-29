@@ -1,5 +1,6 @@
 "use client";
 
+import { listingPosted, useWaitingListing } from "@/lib/waitingListing";
 import { useListingFunnel, type ListingFormKind } from "@/lib/listingFunnel";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -47,7 +48,8 @@ export type ListingWizardShellProps<V extends FormValues> = {
   exitHref?: string;
   /** Optional navigation (breadcrumb / back) rendered above the wizard. */
   topNav?: React.ReactNode;
-  onSubmitted?: (values: V) => void;
+  /** `live`: it is on the site already. */
+  onSubmitted?: (values: V, live: boolean) => void;
   onPublished?: (values: V) => void;
   /** custom uploader (tests / other storage); default presigns through the API. */
   upload?: Uploader;
@@ -124,7 +126,7 @@ function ShellInner<V extends FormValues>({
   onPublished,
   syncUrl = true,
   debounceMs,
-  submitLabel = "Submit for review",
+  submitLabel = "Publish listing",
   publishLabel = "Publish",
   layout = "rail",
   bannerIcon,
@@ -357,12 +359,13 @@ function ShellInner<V extends FormValues>({
     try {
       // Held saves (logged out) go now: the first one asks for sign-up, then everything is saved.
       if (!(await autosave.flush(true))) throw new Error(autosave.error || "Could not save your details. Please try again.");
+      listingPosted(); // on the server now, as a draft at least
       const v = form.getValues();
       if (kind === "submit") {
         const res = await vertical.submit(v);
-        toast.success(res?.live ? "Your listing is live." : "Submitted for review. We’ll let you know once it’s approved.");
+        toast.success(res?.live ? "Your listing is live." : "Your listing is submitted.");
         funnel.published();
-        onSubmitted?.(v);
+        onSubmitted?.(v, Boolean(res?.live));
       } else {
         await vertical.publish(v);
         toast.success("Your listing is live.");
@@ -389,6 +392,18 @@ function ShellInner<V extends FormValues>({
     steps.forEach((s) => autosave.markDirty(s.id));
     setResume(null);
   };
+  // Signed up but left before entering the email code: the form comes back and is posted.
+  useWaitingListing<V>(vertical.waitingForm ?? "interior", {
+    enabled: hydrated && Boolean(vertical.waitingForm),
+    values,
+    restore: (kept) => {
+      const v = vertical.restoreWaiting?.(kept) ?? kept;
+      form.reset(v);
+      sectionIds.forEach((id) => autosave.markDirty(id));
+      setResume(null);
+    },
+    post: () => void finish("submit"),
+  });
   const discard = () => {
     storage.clear();
     setResume(null);

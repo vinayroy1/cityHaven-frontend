@@ -9,17 +9,39 @@ import { toast } from "sonner";
 import { reportPhotoAdded, reportPhotoError } from "@/lib/listingFunnel";
 
 type StagedUpload = () => Promise<string>;
+/** Where a photo goes, so it can still be uploaded after a reload (lib/waitingListing keeps the file). */
+export type StagedTarget = {
+  fileName: string;
+  contentType: string;
+  category?: string;
+  subFolder?: string;
+  entityId?: number | string;
+  /** Which presign endpoint; default the shared one. */
+  endpoint?: "projects";
+  /** The original file was staged: shrink it before uploading. */
+  shrink?: boolean;
+};
+export type StagedPhoto = { url: string; file: Blob; target: StagedTarget };
+
 const staged = new Map<string, StagedUpload>();
+const files = new Map<string, StagedPhoto>();
 const done = new Map<string, string>(); // blob URL -> public URL, so a retried save doesn't upload twice
 
 export const isStagedUrl = (v: unknown): v is string =>
   typeof v === "string" && v.startsWith("blob:");
 
 /** Keep `file` in the browser; returns a preview URL that `upload` replaces when the form is saved. */
-export function stageUpload(file: Blob, upload: StagedUpload): string {
+export function stageUpload(file: Blob, upload: StagedUpload, target?: StagedTarget): string {
+  const url = restageUpload(file, upload, target);
+  if (file.type.startsWith("image/")) reportPhotoAdded();
+  return url;
+}
+
+/** Same, for a photo picked before a reload: it was already counted when it was picked. */
+export function restageUpload(file: Blob, upload: StagedUpload, target?: StagedTarget): string {
   const url = URL.createObjectURL(file);
   staged.set(url, upload);
-  if (file.type.startsWith("image/")) reportPhotoAdded();
+  if (target) files.set(url, { url, file, target });
   return url;
 }
 
@@ -34,7 +56,8 @@ export function deferUpload<A extends unknown[]>(
     Promise.resolve(stageUpload(file, () => upload(file, ...rest)));
 }
 
-function walk(value: unknown, visit: (s: string) => string): unknown {
+/** Copy of `value` with every text in it passed through `visit`. */
+export function walk(value: unknown, visit: (s: string) => string): unknown {
   if (typeof value === "string") return visit(value);
   if (Array.isArray(value)) return value.map((v) => walk(v, visit));
   if (
@@ -58,6 +81,20 @@ export function hasStagedUploads(body: unknown): boolean {
   });
   return found;
 }
+
+/** The photos in `value` that are still only in this browser. */
+export function stagedPhotosIn(value: unknown): StagedPhoto[] {
+  const found = new Map<string, StagedPhoto>();
+  walk(value, (s) => {
+    const f = isStagedUrl(s) && !done.has(s) ? files.get(s) : undefined;
+    if (f) found.set(s, f);
+    return s;
+  });
+  return [...found.values()];
+}
+
+/** `value` with the public URL of every photo that has been uploaded already. */
+export const withUploadedUrls = <T,>(value: T): T => walk(value, (s) => done.get(s) ?? s) as T;
 
 /** Upload every staged photo in `body` (3 at a time, with a progress toast) and return the body with public URLs. */
 export async function uploadStagedInBody<T>(body: T): Promise<T> {

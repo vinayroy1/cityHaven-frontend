@@ -27,7 +27,7 @@ const faqs = (where: string) => [
   },
   {
     q: "Are the pandits and vastu consultants verified?",
-    a: "Every listing is reviewed by the Awasio team before it goes live. Ratings come only from people who contacted them through Awasio.",
+    a: "Pandits and consultants add their own details, so check their experience and ask questions before you book. Ratings come only from people who contacted them through Awasio.",
   },
 ];
 

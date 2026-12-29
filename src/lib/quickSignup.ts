@@ -31,10 +31,11 @@ export const needsAccountToPost = () => !isAssistedActive() && (!isLoggedIn() ||
  */
 export function requestListingSignup(what: string, fallbackHref: string, prefill?: QuickSignupRequest["prefill"], ready = false): Promise<boolean> {
   if (!isLoggedIn()) reportLoginWall();
-  else if (ready && isPendingVerification()) return requestVerifyAccount({ reason: "ACTION" });
+  else if (ready && isPendingVerification()) return requestVerifyAccount({ reason: "LISTING" });
   return requestQuickSignup({ what, fallbackHref, purpose: "listing", prefill, ready });
 }
-export type VerifyRequest = { reason?: "DAILY_LIMIT" | "CREDITS" | "ACTION" | "PROMPT"; message?: string };
+export type VerifyRequest = { /** "LISTING": a finished listing is posted as soon as the code is in. */
+  reason?: "DAILY_LIMIT" | "CREDITS" | "ACTION" | "PROMPT" | "LISTING"; message?: string };
 
 type Pending = { resolve: (ok: boolean) => void };
 type OpenEvent =
@@ -42,11 +43,27 @@ type OpenEvent =
   | { kind: "verify"; request: VerifyRequest; pending: Pending };
 
 const OPEN_EVENT = "awasio:quick-signup-open";
+const MOUNTED_EVENT = "awasio:quick-signup-mounted";
 let mounted = false;
 
 /** Called by the popup when it mounts / unmounts. */
 export function markQuickSignupMounted(on: boolean) {
   mounted = on;
+  if (on) window.dispatchEvent(new Event(MOUNTED_EVENT));
+}
+
+/** Right after a page load the popup's code may still be on its way: give it a few seconds. */
+function whenMounted(): Promise<boolean> {
+  if (mounted) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    const finish = () => {
+      clearTimeout(t);
+      window.removeEventListener(MOUNTED_EVENT, finish);
+      resolve(mounted);
+    };
+    const t = setTimeout(finish, 10_000);
+    window.addEventListener(MOUNTED_EVENT, finish);
+  });
 }
 
 export function onQuickSignupOpen(handler: (e: OpenEvent) => void) {
@@ -75,8 +92,8 @@ export function requestQuickSignup(request: QuickSignupRequest = {}): Promise<bo
 }
 
 /** Resolves true once the account is verified (email code + password). */
-export function requestVerifyAccount(request: VerifyRequest = {}): Promise<boolean> {
-  if (!mounted) return Promise.resolve(false);
+export async function requestVerifyAccount(request: VerifyRequest = {}): Promise<boolean> {
+  if (!(await whenMounted())) return false;
   return open({ kind: "verify", request });
 }
 

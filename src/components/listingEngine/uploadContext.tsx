@@ -52,7 +52,7 @@ export function PresignUploadProvider({
         });
         if (!put.ok) throw new Error("Upload failed. Please try again.");
         return res.publicUrl;
-      });
+      }, { fileName: file.name, contentType: file.type || "application/octet-stream", category: opts.category, subFolder: opts.subFolder, entityId: opts.entityId });
     },
     [presign],
   );

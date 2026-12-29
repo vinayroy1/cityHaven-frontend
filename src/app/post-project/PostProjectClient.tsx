@@ -1,7 +1,8 @@
 "use client";
 import { CountryClosedNotice, closedIn } from "@/components/country/CountryClosedNotice";
 import { saveErrorMessage, useListingFunnel } from "@/lib/listingFunnel";
-import { needsAccountToPost, requestListingSignup } from "@/lib/quickSignup";
+import { needsAccountToPost } from "@/lib/quickSignup";
+import { listingPosted, signUpToPost, useWaitingListing } from "@/lib/waitingListing";
 import { isStagedUrl } from "@/lib/deferredUpload";
 import { projectDetailPath } from "@/app/new-projects/lib/projectUrls";
 
@@ -419,10 +420,8 @@ export default function PostProjectClient({ prefill }: { prefill?: ListingPlaceP
 
   // Logged-out builders can fill the whole form: it's kept in the browser through login / signup
   // (also if an upload bounces them there) and restored when they come back. Same as /propertyListing.
-  const { save: saveDraft, clear: clearDraft } = useBrowserDraft(
-    PROJECT_DRAFT_KEY,
-    { name, kind, pickedUnit, developerName, reraId, countryCode, status, possessionDate, selectedState, city, locality, siteAddress, pincode, latitude, longitude, totalLandArea, totalTowers, totalUnits, configurations, selectedAmenities, images, brochureUrl, brochureFile, salesPhone, extraSalesPhones, salesEmail },
-    {
+  const draft = { name, kind, pickedUnit, developerName, reraId, countryCode, status, possessionDate, selectedState, city, locality, siteAddress, pincode, latitude, longitude, totalLandArea, totalTowers, totalUnits, configurations, selectedAmenities, images, brochureUrl, brochureFile, salesPhone, extraSalesPhones, salesEmail };
+  const draftSetters: { [K in keyof typeof draft]: (v: (typeof draft)[K]) => void } = {
       name: setName,
       kind: (v) => setKind(v || "HOMES"),
       pickedUnit: (v) => setPickedUnit(v || ""),
@@ -455,8 +454,8 @@ export default function PostProjectClient({ prefill }: { prefill?: ListingPlaceP
       salesPhone: setSalesPhone,
       salesEmail: setSalesEmail,
       extraSalesPhones: setExtraSalesPhones,
-    },
-  );
+  };
+  const { save: saveDraft, clear: clearDraft } = useBrowserDraft(PROJECT_DRAFT_KEY, draft, draftSetters);
 
   // Only what fits the chosen kind counts; the rest is kept, so switching back loses nothing.
   const rows = configurations.filter((c) => kind === "BOTH" || isPlotType(c.bhkType) === (kind === "PLOTS"));
@@ -563,7 +562,12 @@ export default function PostProjectClient({ prefill }: { prefill?: ListingPlaceP
     if (needsAccountToPost()) {
       saveDraft();
       // Sign up in the popup here, then publish (login page only if the popup can't open).
-      if (await requestListingSignup("your project", `/login?redirect=${encodeURIComponent("/post-project")}`, { mobile: salesPhone.trim() || undefined, email: salesEmail.trim() || undefined, country: country.code }, true)) void handleSubmit();
+      const ok = await signUpToPost("project", draft, {
+        what: "your project",
+        fallbackHref: `/login?redirect=${encodeURIComponent("/post-project")}`,
+        prefill: { mobile: salesPhone.trim() || undefined, email: salesEmail.trim() || undefined, country: country.code },
+      });
+      if (ok) void handleSubmit();
       return;
     }
 
@@ -607,6 +611,7 @@ export default function PostProjectClient({ prefill }: { prefill?: ListingPlaceP
     try {
       const created = await createProject(newProject).unwrap();
       clearDraft();
+      listingPosted();
       funnel.published(created.id);
       toast.success("Project submitted successfully.");
       router.push(created.slug ? projectDetailPath(created) : `/new-projects/${created.id}`);
@@ -615,6 +620,20 @@ export default function PostProjectClient({ prefill }: { prefill?: ListingPlaceP
       funnel.publishError(saveErrorMessage(err, "Could not submit the project."));
     }
   }
+
+  // Signed up but left before entering the email code: the form comes back and is posted.
+  const [mediaKey, setMediaKey] = useState(0);
+  useWaitingListing("project", {
+    enabled: true,
+    values: draft,
+    restore: (v) => {
+      for (const k of Object.keys(draftSetters) as (keyof typeof draft)[]) {
+        if (v[k] !== undefined) (draftSetters[k] as (x: unknown) => void)(v[k]);
+      }
+      setMediaKey((n) => n + 1); // the photo box reads its photos when it opens
+    },
+    post: () => void handleSubmit(),
+  });
 
   const gapMap = new Map(tried ? findGaps().map((g) => [g.id, g.msg] as [string, string]) : []);
 
@@ -821,6 +840,7 @@ export default function PostProjectClient({ prefill }: { prefill?: ListingPlaceP
           <Section n={4} title="Photos and brochure" hint={`At least 1 ${kind === "PLOTS" ? "site photo or layout plan" : "photo or render"} is needed. The first one is the cover.`}>
             <Field id="photos">
               <ProjectMediaUpload
+                key={mediaKey}
                 images={images}
                 onImagesChange={setImages}
                 brochureUrl={brochureUrl}

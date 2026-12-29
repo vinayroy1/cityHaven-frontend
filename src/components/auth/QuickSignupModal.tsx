@@ -9,7 +9,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { BadgeCheck, Gift, Loader2, LockKeyhole, MessageCircle, Phone } from "lucide-react";
 import { KeyboardSafeSheet } from "@/components/ui/keyboard-safe-sheet";
@@ -29,6 +29,7 @@ import {
   type QuickSignupRequest,
   type VerifyRequest,
 } from "@/lib/quickSignup";
+import { claimForAccount, ownWaitingListing } from "@/lib/waitingListing/store";
 import { useActionPrice } from "@/features/billing/useActionPrice";
 import { useQuickSignupCredits } from "@/features/billing/useQuickSignupCredits";
 
@@ -67,6 +68,7 @@ function saveSession(s: Session) {
   window.localStorage.setItem(APP_CONFIG.AUTH.TOKEN_KEY, s.accessToken);
   window.localStorage.setItem(APP_CONFIG.AUTH.REFRESH_TOKEN_KEY, s.refreshToken);
   window.localStorage.setItem(APP_CONFIG.AUTH.USER_KEY, JSON.stringify(s.user));
+  claimForAccount(); // a listing waiting for this account
   window.dispatchEvent(new Event("auth-change"));
 }
 
@@ -90,6 +92,7 @@ const verifyCopy = (totalText: string): Record<NonNullable<VerifyRequest["reason
   CREDITS: "Your starter credits are used up. Verify to add the rest of your free credits.",
   ACTION: "Verify your account to continue. It takes a minute.",
   PROMPT: `Verify your email to unlock your full ${totalText} free credits.`,
+  LISTING: "Your listing is saved. Enter the code from your email and it is posted.",
 });
 
 export function QuickSignupModal() {
@@ -97,6 +100,7 @@ export function QuickSignupModal() {
   const unlock = useActionPrice("CONTACT_UNLOCK", { credits: 20, days: 0 }).credits;
   const starterContacts = Math.floor(starter / Math.max(1, unlock));
   const pathname = usePathname();
+  const router = useRouter();
   const siteCountry = useCountryCode();
   const [country, setCountry] = useState<CountryCode>(siteCountry);
   const siteCountryRef = useRef(siteCountry);
@@ -244,6 +248,15 @@ export function QuickSignupModal() {
     setBusy(false);
     if (r.ok && r.data) {
       saveSession(r.data);
+      if (mustVerify() && r.data.user.pendingVerification) {
+        // An account that never entered its code: still needed before the listing can be posted.
+        setEmail(r.data.user.email || "");
+        setCodeSentTo(null);
+        setOtp("");
+        setJustSignedUp(true);
+        setMode("verify");
+        return;
+      }
       return finish(true);
     }
     setNoPassword(r.code === "PASSWORD_NOT_SET");
@@ -251,11 +264,32 @@ export function QuickSignupModal() {
   };
 
   // ---- verify ----
+  /** Verified away from the form (reminder card, profile, a contact): on to the listing that waited for it. */
+  const verified = () => {
+    finish(true);
+    const waiting = ownWaitingListing();
+    if (!waiting || waiting.path.split("?")[0] === window.location.pathname) return; // the form itself posts it
+    if (verifyReason === "PROMPT" && !justSignedUp) return router.push(waiting.path);
+    toast.info("Your listing is ready to post.", { action: { label: "Post it", onClick: () => router.push(waiting.path) }, duration: 10_000 });
+  };
+
+  // The code was entered in another tab: this one carries on too.
+  useEffect(() => {
+    if (!open || mode !== "verify") return;
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== APP_CONFIG.AUTH.USER_KEY || !e.newValue) return;
+      const u = storedUser();
+      if (u?.id && !u.pendingVerification) finish(true);
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, [open, mode, finish]);
+
   /** Verified elsewhere (another device or tab): drop the stale "pending" mark kept in this browser. */
   const alreadyVerified = () => {
     window.localStorage.setItem(APP_CONFIG.AUTH.USER_KEY, JSON.stringify({ ...storedUser(), pendingVerification: false }));
     window.dispatchEvent(new Event("auth-change"));
-    finish(true);
+    verified();
   };
 
   const sendCode = async () => {
@@ -289,7 +323,7 @@ export function QuickSignupModal() {
       window.localStorage.setItem(APP_CONFIG.AUTH.USER_KEY, JSON.stringify({ ...storedUser(), ...r.data.user }));
       window.dispatchEvent(new Event("auth-change"));
       toast.success(r.data.creditsAdded ? `Account verified. ${r.data.creditsAdded} free credits added!` : "Account verified.");
-      return finish(true);
+      return verified();
     }
     if (r.code === "ALREADY_VERIFIED") return alreadyVerified();
     // A wrong code is cancelled on the server: ask for a new one.
@@ -317,7 +351,7 @@ export function QuickSignupModal() {
           ? ready ? "Log in & post my listing" : "Log in & continue"
           : "Log in & show contact"
         : codeSentTo
-          ? justSignedUp && mustVerify()
+          ? (justSignedUp && mustVerify()) || verifyReason === "LISTING"
             ? "Verify & post my listing"
             : forListing || verifyReason === "ACTION"
             ? "Verify & continue"
@@ -336,7 +370,7 @@ export function QuickSignupModal() {
             <h2 className="text-base font-bold text-slate-900 dark:text-white">
               {mode === "signup" && (forListing ? (ready ? "Your listing is ready. Where should customers contact you?" : `Sign up free to post ${what}`) : `View ${what}, free`)}
               {mode === "login" && "Welcome back"}
-              {mode === "verify" && (justSignedUp ? (mustVerify() ? "Verify your email to post your listing" : "Account created") : "Verify your account")}
+              {mode === "verify" && (justSignedUp ? (mustVerify() ? "Verify your email to post your listing" : "Account created") : verifyReason === "LISTING" ? "Verify your email to post your listing" : "Verify your account")}
             </h2>
             <p className={cn(helpText, "mt-0.5")}>
               {mode === "signup" && (forListing ? (ready ? "This also creates your free account. We'll email you a code to confirm." : "Free account. Your details stay saved.") : "Free account, takes 10 seconds.")}
@@ -454,7 +488,7 @@ export function QuickSignupModal() {
 
         {mode === "verify" && (
           <>
-{!justSignedUp && (
+            {!justSignedUp && verifyReason !== "LISTING" && (
             <div className="flex items-center gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">
               <Gift className="h-4 w-4 shrink-0" /> Get {extraText} more free credits when you verify
             </div>

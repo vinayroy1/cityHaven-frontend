@@ -3,10 +3,11 @@ import { CountryClosedNotice, closedIn } from "@/components/country/CountryClose
 import { isPhotoUploadMessage, reportPhotoError, saveErrorMessage, useListingFunnel } from "@/lib/listingFunnel";
 import { stageUpload } from "@/lib/deferredUpload";
 import { imagesOnly } from "@/lib/media/imageOnly";
-import { needsAccountToPost, requestListingSignup, isCreditGateError } from "@/lib/quickSignup";
+import { listingPosted, signUpToPost, useWaitingListing } from "@/lib/waitingListing";
+import { needsAccountToPost, isCreditGateError } from "@/lib/quickSignup";
 import { flatmatePath } from "@/features/flatmates/paths";
 
-import { getAuthToken } from "@/lib/auth/assistedSession";
+import { getAuthToken, isAssistedActive } from "@/lib/auth/assistedSession";
 import React, { useState } from "react";
 import { missingRing } from "@/components/propertyListing/showMissing";
 import { cn } from "@/components/ui/utils";
@@ -357,12 +358,15 @@ export function FlatmateListingWizard({
   const redirectToLoginIfNeeded = (_why: string, onSignedIn?: () => void) => {
     if (!needsAccountToPost()) return false;
     saveDraft();
-    void requestListingSignup("your listing", `/login?redirect=${encodeURIComponent("/flatmates/post")}`, {
-      name: displayName.trim() || undefined,
-      mobile: phone || undefined,
-      email: email.trim() || undefined,
-      country: country.code as CountryCode,
-    }, true).then((ok) => {
+    void signUpToPost("flatmate", draft, {
+      fallbackHref: `/login?redirect=${encodeURIComponent("/flatmates/post")}`,
+      prefill: {
+        name: displayName.trim() || undefined,
+        mobile: phone || undefined,
+        email: email.trim() || undefined,
+        country: country.code as CountryCode,
+      },
+    }).then((ok) => {
       if (ok) onSignedIn?.();
     });
     return true;
@@ -405,7 +409,7 @@ export function FlatmateListingWizard({
           const response = await fetch(presigned.uploadUrl, { method: "PUT", headers: { "Content-Type": up.type }, body: up });
           if (!response.ok) throw new Error(`Could not upload ${file.name}`);
           return presigned.publicUrl;
-        }),
+        }, { fileName: file.name, contentType: file.type, category: "flatmates", subFolder, shrink: true }),
       );
       setPhotos((current) => (mode === "HAVE_ROOM" ? [...current, ...uploaded].slice(0, maxAllowed) : uploaded));
       toast.success(
@@ -559,6 +563,7 @@ export function FlatmateListingWizard({
 
       const res = await createListing(payload).unwrap();
       clearDraft();
+      listingPosted();
       funnel.published((res as { id?: number })?.id);
 
       // Update local storage user if phone/email/name changed (not for staff-assisted posts)
@@ -589,6 +594,20 @@ export function FlatmateListingWizard({
       if (!isPhotoUploadMessage(msg)) toast.error(msg);
     }
   };
+
+  // Signed up but left before entering the email code: the form comes back and is posted.
+  useWaitingListing("flatmate", {
+    enabled: !onSaved && !isAssistedActive(),
+    values: draft,
+    restore: (v) => {
+      for (const k of Object.keys(draftSetters) as (keyof typeof draft)[]) {
+        if (v[k] !== undefined) (draftSetters[k] as (x: unknown) => void)(v[k]);
+      }
+      // Posted signed out, the name came from the account.
+      if (!v.displayName) setDisplayName(getStoredUserContact()?.name ?? "");
+    },
+    post: () => void handleSubmit(),
+  });
 
   return (
     <div data-listing-form className="mx-auto max-w-4xl py-1 sm:py-6">

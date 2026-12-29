@@ -4,7 +4,7 @@ import { useOwnBottomBar } from "@/lib/navigation/bottomBar";
 import { StepTrack } from "@/components/listingEngine/StepTrack";
 import { StepEndCard, useInView } from "@/components/listingEngine/StepEndCard";
 import { saveErrorMessage, useListingFunnel } from "@/lib/listingFunnel";
-import { submitCopy, toastSubmitOutcome, verifyToGoLive } from "@/lib/listingReview";
+import { PUBLISH_COPY, toastSubmitOutcome, verifyToGoLive } from "@/lib/listingReview";
 import { SearchableSelect } from "@/components/propertyListing/SearchableSelect";
 import React from "react";
 import { registerBackHandler } from "@/lib/navigation/backNavigation";
@@ -14,8 +14,9 @@ import { CountryStateSelects, countryCodeToSave, countryFromName, savedCountryNa
 import { PropertyListingCitySelector } from "@/components/propertyListing/PropertyListingCitySelector";
 import { PropertyListingLocalitySelector } from "@/components/propertyListing/PropertyListingLocalitySelector";
 import { accountMobile, getStoredUserContact } from "@/lib/auth/storedUser";
-import { getAuthToken } from "@/lib/auth/assistedSession";
-import { needsAccountToPost, requestListingSignup } from "@/lib/quickSignup";
+import { getAuthToken, isAssistedActive } from "@/lib/auth/assistedSession";
+import { needsAccountToPost } from "@/lib/quickSignup";
+import { listingPosted, signUpToPost, useWaitingListing } from "@/lib/waitingListing";
 import { loginUrlForCurrentPage } from "@/lib/auth/loginRedirect";
 import { groupWizardSections, WizardPartHeading } from "@/components/common/wizardPages";
 
@@ -27,7 +28,7 @@ import { groupWizardSections, WizardPartHeading } from "@/components/common/wiza
  */
 const CONSTRUCTION_PAGE_GROUPS = [["basics", "location", "services", "pricing", "photos", "contact"]] as const;
 import { cn } from "@/components/ui/utils";
-import { useConstructionReviewPolicyQuery, useSaveMyConstructionMutation, useSetMyConstructionStatusMutation, useSubmitMyConstructionMutation } from "@/features/construction/api";
+import { useSaveMyConstructionMutation, useSetMyConstructionStatusMutation, useSubmitMyConstructionMutation } from "@/features/construction/api";
 import {
   BUILDING_TYPE_OPTIONS,
   CERTIFICATION_OPTIONS,
@@ -144,7 +145,7 @@ function stepErrors(step: StepId, f: ConstructionSave): Record<string, string> {
 }
 
 /**
- * `setup`: first-time flow ending in "Submit for approval".
+ * `setup`: first-time flow ending in "Publish listing".
  * `edit`: same steps for a submitted / live listing; the last step just saves.
  */
 /** A value saved in crore / lakh, shown in the country's unit (x per stored unit). */
@@ -285,7 +286,7 @@ function ConstructionWizardInner({ data, onDone, onCreated, mode = "setup" }: Wi
     let f = form;
     if (mode === "setup") {
       if (needsAccountToPost()) {
-        const ok = await requestListingSignup("your listing", loginUrlForCurrentPage(), { name: form.ownerName?.trim() || undefined }, true);
+        const ok = await signUpToPost("construction", form, { fallbackHref: loginUrlForCurrentPage(), prefill: { name: form.ownerName?.trim() || undefined } });
         if (!ok) return;
       }
       // Customers reach you on your account's name, number and email unless you typed others.
@@ -303,6 +304,7 @@ function ConstructionWizardInner({ data, onDone, onCreated, mode = "setup" }: Wi
     }
     const saved = await persist(f);
     if (!saved) return;
+    if (mode === "setup") listingPosted(); // on the server now, as a draft at least
     if (mode === "edit") {
       toast.success("Changes saved");
       onDone?.();
@@ -328,8 +330,14 @@ function ConstructionWizardInner({ data, onDone, onCreated, mode = "setup" }: Wi
     }
   };
 
-  const { data: policy } = useConstructionReviewPolicyQuery(undefined, { skip: data?.reviewRequired !== undefined });
-  const copy = submitCopy(data?.reviewRequired ?? policy?.reviewRequired);
+  // Signed up but left before entering the email code: the form comes back and is posted.
+  useWaitingListing("construction", {
+    enabled: mode === "setup" && !data?.profile?.id && !isAssistedActive(),
+    values: form,
+    restore: (v) => setForm(v),
+    post: () => void finish(),
+  });
+
   const busy = saving || submitting;
 
   return (
@@ -742,7 +750,7 @@ function ConstructionWizardInner({ data, onDone, onCreated, mode = "setup" }: Wi
         primary={
           stepIdx < steps.length - 1
             ? { label: has("photos") && !(form.workGallery ?? []).length ? "Skip for now" : "Save & continue", onClick: () => void next(), busy: saving, disabled: busy }
-            : { label: mode === "edit" ? "Save changes" : copy.button, onClick: () => void finish(), busy, disabled: busy }
+            : { label: mode === "edit" ? "Save changes" : PUBLISH_COPY.button, onClick: () => void finish(), busy, disabled: busy }
         }
       />
       <div aria-hidden className="h-24 sm:hidden" />
@@ -760,12 +768,12 @@ function ConstructionWizardInner({ data, onDone, onCreated, mode = "setup" }: Wi
           </button>
         ) : (
           <button type="button" className={cn(primaryBtn, "flex-1 sm:flex-none")} onClick={() => void finish()} disabled={busy}>
-            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />} {mode === "edit" ? "Save changes" : copy.button}
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />} {mode === "edit" ? "Save changes" : PUBLISH_COPY.button}
           </button>
         )}
       </div>
       <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-xs text-slate-500">
-        <HardHat className="h-3.5 w-3.5" /> {copy.note}
+        <HardHat className="h-3.5 w-3.5" /> {PUBLISH_COPY.note}
       </p>
     </div>
   );

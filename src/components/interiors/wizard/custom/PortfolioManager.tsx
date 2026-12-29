@@ -119,7 +119,7 @@ export default function PortfolioManager({ values, form, props }: CustomStepProp
   const status = (p: InteriorProjectDraft): Status => {
     if (!p.serverId) return { label: "Draft", tone: "slate" };
     const s = profile?.projects?.find((x) => x.id === p.serverId);
-    return s?.isApproved ? { label: "Approved", tone: "green" } : { label: "In review", tone: "amber" };
+    return s && !s.isApproved ? { label: "Hidden", tone: "amber" } : { label: "Added", tone: "green" };
   };
 
   const persist = async (draft: InteriorProjectDraft) => {

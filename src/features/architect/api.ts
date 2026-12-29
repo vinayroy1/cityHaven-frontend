@@ -35,10 +35,6 @@ export const architectApi = createApi({
   keepUnusedDataFor: 300,
   tagTypes: ["Mine", "Leads", "List"],
   endpoints: (b) => ({
-    architectReviewPolicy: b.query<{ reviewRequired: boolean }, void>({
-      query: () => ({ url: API_ENDPOINTS.architect.reviewPolicy }),
-      transformResponse: unwrap<{ reviewRequired: boolean }>,
-    }),
     searchArchitect: b.query<ArchitectSearchResponse, ArchitectSearchParams | void>({
       query: (p) => ({ url: `${API_ENDPOINTS.architect.search}${qs(p || {})}` }),
       transformResponse: unwrap<ArchitectSearchResponse>,
@@ -138,7 +134,6 @@ export const {
   useMyArchitectListQuery,
   useMyArchitectQuery,
   useSaveMyArchitectMutation,
-  useArchitectReviewPolicyQuery,
   useSubmitMyArchitectMutation,
   useSetMyArchitectStatusMutation,
   useSaveArchitectProjectMutation,

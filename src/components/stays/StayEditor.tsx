@@ -24,6 +24,7 @@ import { prefillCountryCode, type ListingPlacePrefill } from "@/lib/listingPlace
 import { isCreditGateError, needsAccountToPost, requestListingSignup } from "@/lib/quickSignup";
 import { getAuthToken } from "@/lib/auth/assistedSession";
 import { accountMobile } from "@/lib/auth/storedUser";
+import { listingPosted, signUpToPost, useWaitingListing } from "@/lib/waitingListing";
 import { loginUrlForCurrentPage } from "@/lib/auth/loginRedirect";
 import { StepEndCard, useInView } from "@/components/listingEngine/StepEndCard";
 import { missingRing } from "@/components/propertyListing/showMissing";
@@ -184,7 +185,7 @@ function usePhotoUpload() {
             const r = await fetch(p.uploadUrl, { method: "PUT", headers: { "Content-Type": up.type }, body: up });
             if (!r.ok) throw new Error("Upload failed");
             return p.publicUrl;
-          }),
+          }, { fileName: file.name, contentType: file.type, category: "stays", subFolder: sub, shrink: true }),
         );
       }
       if (!out.length) toast.error("Couldn't upload photos. Try JPG or PNG.");
@@ -489,7 +490,10 @@ export function StayEditor({
     if (!getAuthToken() || (publish && isNew && needsAccountToPost())) {
       // Sign up in the popup here, then publish (a draft keeps the plain sign-up wording).
       const prefillContact = { mobile: v.whatsapp || v.phone || undefined, email: v.email || undefined, country: country.code };
-      if (!(await requestListingSignup("your listing", loginUrlForCurrentPage(), prefillContact, publish))) return;
+      const ok = publish
+        ? await signUpToPost("stay", v, { fallbackHref: loginUrlForCurrentPage(), prefill: prefillContact })
+        : await requestListingSignup("your listing", loginUrlForCurrentPage(), prefillContact);
+      if (!ok) return;
     }
     const phone = v.phone || (v.whatsapp || onSaved ? "" : accountMobile());
     if (publish && !phone && !v.whatsapp) {
@@ -502,6 +506,7 @@ export function StayEditor({
       // The editor can stay open after a save (admin-assisted "Save draft"): later saves must update this stay, not create another.
       if (!stay?.id && saved?.id) createdId.current = saved.id;
       toast.success(publish ? "Your stay is live 🎉" : "Draft saved");
+      if (!stay) listingPosted();
       if (publish) funnel.published(saved?.id);
       else funnel.draftSaved();
       if (onSaved) onSaved(saved, publish);
@@ -512,6 +517,9 @@ export function StayEditor({
       toast.error(stayErrorMessage(e));
     }
   };
+
+  // Signed up but left before entering the email code: the form comes back and is posted.
+  useWaitingListing("stay", { enabled: !stay && !onSaved, values: v, restore: setV, post: () => void submit(true) });
 
   const typeInfo = STAY_TYPES.find((t) => t.value === v.type)!;
 

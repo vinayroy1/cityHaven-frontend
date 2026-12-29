@@ -75,7 +75,7 @@ export function MediaField({ field }: { field: FieldConfig }) {
         const res = await fetch(presigned.uploadUrl, { method: "PUT", headers: { "Content-Type": type }, body: file });
         if (!res.ok) throw new Error("Upload failed");
         return presigned.publicUrl;
-      });
+      }, { fileName, contentType: type, category: "properties", subFolder: "photos" });
       setItems((prev) =>
         // Shown from the staged URL too: a restored draft drops any photo holding a blob: URL that isn't staged.
         prev.map((i) => (i.localId === localId ? { ...i, preview: previewUrl, uploading: false, uploaded: true, uploadedUrl: previewUrl, error: undefined } : i)),

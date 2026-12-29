@@ -43,12 +43,12 @@ export function PublishSuccess({
         {live ? <CheckCircle2 className="h-8 w-8" /> : <Clock className="h-8 w-8" />}
       </div>
       <h2 className="mt-4 text-xl font-bold text-slate-900 dark:text-white">
-        {live ? "Your listing is live! 🎉" : "Listing submitted for review"}
+        {live ? "Your listing is live! 🎉" : "Listing saved, not live yet"}
       </h2>
       <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
         {live
           ? "Tenants and buyers can now find it. Share it to get your first enquiries faster."
-          : "Our team will check it shortly. It goes live as soon as it's approved – we'll notify you."}
+          : "Open My listings to see it or change it."}
       </p>
 
       {completeness != null && completeness < 80 && (

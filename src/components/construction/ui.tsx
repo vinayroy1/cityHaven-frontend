@@ -234,7 +234,7 @@ export function useConstructionUpload() {
         }).catch(() => null);
         if (!res?.ok) throw new Error("Upload failed. Please try again.");
         return p.publicUrl;
-      });
+      }, { fileName: file.name, contentType: file.type, category: "construction", entityId, subFolder });
     },
     [presign],
   );

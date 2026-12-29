@@ -37,7 +37,6 @@ import {
   getCurrentAgentId,
   saveAgentProfile,
   setCurrentAgentId,
-  submitAgentForVerification,
   updateAgentSubscription,
   type AgentProfileData,
 } from "@/lib/services/agentProfile";
@@ -59,9 +58,10 @@ import {
 import { CreditWalletModal } from "@/components/billing/CreditWalletModal";
 import { chip, fieldLabel, helpText, inputBase, panel, sectionCard } from "@/components/propertyListing/theme";
 import { prefillCountryCode, type ListingPlacePrefill } from "@/lib/listingPlacePrefill";
-import { isCreditGateError, needsAccountToPost, requestListingSignup } from "@/lib/quickSignup";
+import { isCreditGateError, needsAccountToPost } from "@/lib/quickSignup";
 import { getAuthToken } from "@/lib/auth/assistedSession";
 import { accountMobile, getStoredUserContact } from "@/lib/auth/storedUser";
+import { listingPosted, signUpToPost, useWaitingListing } from "@/lib/waitingListing";
 import { loginUrlForCurrentPage } from "@/lib/auth/loginRedirect";
 import { DISPLAY_LOCALE } from "@/lib/locale";
 
@@ -353,7 +353,8 @@ export function AdvisorProfileEditor({
     let phone = profile.phone?.trim() ?? "";
     let email = profile.email?.trim() ?? "";
     if (!getAuthToken() || (!serverAdvisor?.id && needsAccountToPost())) {
-      if (!(await requestListingSignup("your listing", loginUrlForCurrentPage(), { name: profile.name.trim(), mobile: phone || undefined, email: email || undefined }, true))) return false;
+      const prefillContact = { name: profile.name.trim(), mobile: phone || undefined, email: email || undefined };
+      if (!(await signUpToPost("advisor", profile, { fallbackHref: loginUrlForCurrentPage(), prefill: prefillContact }))) return false;
     }
     if (!serverAdvisor?.id) {
       phone = phone || accountMobile();
@@ -387,6 +388,7 @@ export function AdvisorProfileEditor({
         await updateAdvisor(body).unwrap();
       } else {
         const created = await createAdvisor({ ...body, countryCode: advisorCountry }).unwrap();
+        listingPosted();
         funnel.published((created as { id?: number | string })?.id);
         const createdId = (created as unknown as { data?: { id?: number | string } })?.data?.id ?? created?.id;
         if (createdId != null) {
@@ -408,18 +410,13 @@ export function AdvisorProfileEditor({
 
   const handleSave = async () => {
     saveAgentProfile(profile);
-    if (await persistRemote()) showToast("Profile details saved successfully.");
+    const isNew = !serverAdvisor?.id;
+    if (await persistRemote()) showToast(isNew ? "Your profile is live!" : "Profile details saved successfully.");
   };
 
-  const handleSubmitVerification = async (e: React.FormEvent) => {
-    e.preventDefault();
-    // Save pending edits first so they are not lost on submit.
-    saveAgentProfile(profile);
-    if (!(await persistRemote())) return;
-    const updated = submitAgentForVerification(getCurrentAgentId());
-    setProfile(updated);
-    showToast("Submitted advisor profile for verification!");
-  };
+  // Signed up but left before entering the email code: the form comes back and is posted.
+  useWaitingListing("advisor", { enabled: publicPage, values: profile, restore: setProfile, post: () => void handleSave() });
+
 
 
 
@@ -510,11 +507,11 @@ export function AdvisorProfileEditor({
   const statusPill =
     profile.status === "VERIFIED"
       ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
-      : profile.status === "PENDING_VERIFICATION"
-      ? "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-300"
+      : serverAdvisor?.id
+      ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
       : "border-slate-200 bg-slate-100 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300";
   const statusText =
-    profile.status === "VERIFIED" ? (rera ? "RERA verified" : "Verified") : profile.status === "PENDING_VERIFICATION" ? "Verification pending" : "Draft";
+    profile.status === "VERIFIED" ? (rera ? "RERA verified" : "Verified") : serverAdvisor?.id ? "Live" : "Not published yet";
 
   const liveHref = agentPath({ id: serverAdvisor?.id ?? profile.id, slug: serverAdvisor?.slug, countryCode: serverAdvisor?.countryCode });
 
@@ -543,10 +540,11 @@ export function AdvisorProfileEditor({
                 </span>
               </div>
               <p className="mt-1 text-sm text-slate-600 sm:text-base dark:text-slate-400">
-                This is what buyers see on your public advisor page. {rera ? "Complete it and submit for RERA verification." : "Complete it and submit it for a check."}
+                This is what buyers see on your public advisor page. It goes live as soon as you publish.
               </p>
             </div>
             <div className="hidden shrink-0 items-center gap-2 sm:flex">
+              {serverAdvisor?.id && (
               <Link
                 href={liveHref}
                 target="_blank"
@@ -555,6 +553,7 @@ export function AdvisorProfileEditor({
                 View live profile
                 <ArrowRight className="h-4 w-4" />
               </Link>
+              )}
               <button
                 type="button"
                 onClick={handleSave}
@@ -595,7 +594,10 @@ export function AdvisorProfileEditor({
 
         {activeTab === "profile" && (
           <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
-            <form id="advisor-profile-form" onSubmit={handleSubmitVerification} noValidate className="order-2 min-w-0 space-y-5 lg:order-1">
+            <form id="advisor-profile-form" onSubmit={(e) => {
+              e.preventDefault();
+              void handleSave();
+            }} noValidate className="order-2 min-w-0 space-y-5 lg:order-1">
               {/* Section 1 */}
               <section className={sectionCard + " space-y-5"}>
                 <SectionHeader
@@ -853,13 +855,10 @@ export function AdvisorProfileEditor({
 
               {/* Actions */}
               <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-end">
-                <div className="grid grid-cols-[auto_1fr] gap-2 sm:flex sm:items-center">
-                  <button type="button" onClick={handleSave} disabled={isSavingRemote} className="h-12 sm:h-11 rounded-xl border border-slate-200 bg-white px-5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
-                    Save draft
-                  </button>
+                <div className="grid gap-2 sm:flex sm:items-center">
                   <button type="submit" disabled={isSavingRemote} className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-rose-600 px-5 sm:h-11 text-sm font-semibold text-white shadow-sm transition hover:bg-rose-700 disabled:opacity-60">
                     <Send className="h-4 w-4" />
-                    Submit for verification
+                    {serverAdvisor?.id ? "Save changes" : "Publish profile"}
                   </button>
                 </div>
               </div>
@@ -898,6 +897,7 @@ export function AdvisorProfileEditor({
                     ))}
                   </ul>
                 </div>
+                {serverAdvisor?.id && (
                 <Link
                   href={liveHref}
                   target="_blank"
@@ -906,6 +906,7 @@ export function AdvisorProfileEditor({
                   View live profile
                   <ArrowRight className="h-4 w-4" />
                 </Link>
+                )}
               </div>
             </aside>
           </div>

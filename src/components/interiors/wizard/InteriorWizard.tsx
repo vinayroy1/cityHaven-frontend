@@ -15,9 +15,6 @@ import { SubmissionStatus } from "./SubmissionStatus";
 import { PageBreadcrumbs } from "@/components/common/PageBreadcrumbs";
 
 import type { ListingPlacePrefill } from "@/lib/listingPlacePrefill";
-import { useInteriorReviewPolicyQuery } from "@/features/interiors/api";
-
-const UNDER_REVIEW = new Set<InteriorListingStatus | undefined>([InteriorListingStatus.SUBMITTED, InteriorListingStatus.IN_REVIEW]);
 
 /** Interior designer onboarding: 3 phases / 9 steps on the shared listing engine. */
 export function InteriorWizard({
@@ -41,9 +38,6 @@ export function InteriorWizard({
     customComponents: interiorCustomComponents,
     prefill,
   });
-  // Signed out there is no profile yet: ask the server whether new listings need approval.
-  const { data: policy } = useInteriorReviewPolicyQuery(undefined, { skip: profile?.reviewRequired !== undefined });
-  const reviewOff = (profile?.reviewRequired ?? policy?.reviewRequired) === false;
   const [done, setDone] = useState<"submitted" | "published" | null>(null);
   const config = useMemo(() => ({ ...vertical, renderPreview: renderInteriorPreview }), [vertical]);
 
@@ -56,7 +50,7 @@ export function InteriorWizard({
       </div>
     );
   }
-  if (done || UNDER_REVIEW.has(profile?.status)) {
+  if (done) {
     return (
       <div className="px-4 py-10">
         <SubmissionStatus
@@ -64,12 +58,10 @@ export function InteriorWizard({
             done === "published"
               ? InteriorListingStatus.PUBLISHED
               : profile?.status === InteriorListingStatus.SUBMITTED && profile.statusReason === "PAYMENT_DUE"
-                ? InteriorListingStatus.PAUSED // approved, only the credits are missing: not "in review"
+                ? InteriorListingStatus.PAUSED // only the credits are missing
                 : profile?.status ?? InteriorListingStatus.SUBMITTED
           }
-          submittedAt={profile?.lastSubmittedAt}
           reviewNotes={profile?.reviewNotes}
-          name={profile?.displayName || profile?.businessName}
         />
       </div>
     );
@@ -118,9 +110,9 @@ export function InteriorWizard({
       heading={profile?.id ? `Set up ${listingName}` : "List your interior studio on Awasio"}
       subheading="About 3 minutes. Saved as you go — add more details later from your dashboard."
       exitHref={exitHref}
-      submitLabel={reviewOff ? "Publish listing" : "Submit for review"}
-      publishLabel={reviewOff ? "Publish listing" : "Submit & publish"}
-      onSubmitted={() => setDone("submitted")}
+      submitLabel="Publish listing"
+      publishLabel="Publish listing"
+      onSubmitted={(_v, live) => setDone(live ? "published" : "submitted")}
       onPublished={() => setDone("published")}
     />
   );

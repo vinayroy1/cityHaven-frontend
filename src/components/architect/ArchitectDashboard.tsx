@@ -1,11 +1,10 @@
 "use client";
 
-import { submitCopy, toastSubmitOutcome } from "@/lib/listingReview";
-import { UnderReviewHero } from "@/components/common/UnderReviewHero";
+import { PUBLISH_COPY, toastSubmitOutcome } from "@/lib/listingReview";
 import React from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, PenLine, Plus, AlertTriangle, CheckCircle2, CircleDot, Clock, ExternalLink, ImagePlus, Loader2, Pause, Play, PencilRuler, RefreshCw } from "lucide-react";
+import { ArrowLeft, Plus, AlertTriangle, CheckCircle2, CircleDot, Clock, ExternalLink, Loader2, Pause, Play, PencilRuler, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/components/ui/utils";
 import { type ListingId, useMyArchitectListQuery, useMyArchitectQuery, useSetMyArchitectStatusMutation, useSubmitMyArchitectMutation } from "@/features/architect/api";
@@ -40,21 +39,21 @@ function StatusCard({ data }: { data: MyArchitect }) {
     DRAFT: {
       tone: "border-slate-200 bg-white",
       icon: <CircleDot className="h-5 w-5 text-slate-500" />,
-      title: "Draft: not submitted yet",
+      title: "Draft: not published yet",
       body: data.readiness.canSubmit
-        ? data.reviewRequired === false ? "Everything required is filled in. Publish to go live." : "Everything required is filled in. Submit for approval to go live."
-        : data.reviewRequired === false ? "Finish the required details, then publish." : "Finish the required details, then submit for approval.",
+        ? "Everything required is filled in. Publish to go live."
+        : "Finish the required details, then publish.",
       action: data.readiness.canSubmit ? (
         <button type="button" className={primaryBtn} disabled={submitting} onClick={() => void submit(p.id).unwrap().then(toastSubmitOutcome).catch((e) => err(e, "Couldn't submit"))}>
-          {submitting && <Loader2 className="h-4 w-4 animate-spin" />} {submitCopy(data.reviewRequired).button}
+          {submitting && <Loader2 className="h-4 w-4 animate-spin" />} {PUBLISH_COPY.button}
         </button>
       ) : undefined,
     },
     SUBMITTED: {
       tone: "border-amber-200 bg-amber-50/70 dark:border-amber-900 dark:bg-amber-950/30",
       icon: <Clock className="h-5 w-5 text-amber-600" />,
-      title: "In review",
-      body: "Our team usually reviews new architect listings within 24 hours. You'll get a notification.",
+      title: "Submitted",
+      body: "Your listing goes live shortly.",
     },
     CHANGES_REQUESTED: {
       tone: "border-amber-200 bg-amber-50/70 dark:border-amber-900 dark:bg-amber-950/30",
@@ -83,7 +82,7 @@ function StatusCard({ data }: { data: MyArchitect }) {
       icon: <Pause className="h-5 w-5 text-slate-500" />,
       title: data.billing?.pausedForPayment ? "Paused: payment due" : "Paused",
       body: data.billing?.pausedForPayment
-        ? `Your listing is approved. Add ${data.billing.monthlyCredits} credits to go live for ${data.billing.periodDays} days.`
+        ? `Your listing is ready. Add ${data.billing.monthlyCredits} credits to go live for ${data.billing.periodDays} days.`
         : "People can't see your listing while it's paused.",
       action: (
         <div className="flex flex-wrap gap-2">
@@ -122,19 +121,6 @@ function Overview({ data, goTab }: { data: MyArchitect; goTab: (t: Tab) => void 
   const stepTab = (step: string): Tab => (step === "projects" ? "projects" : "edit");
   return (
     <div className="space-y-4">
-      {p.status === "SUBMITTED" && (
-        <UnderReviewHero
-          accent="sky"
-          noun="design profile"
-          name={p.businessName}
-          submittedAt={p.submittedAt}
-          checks={p.providerType === "ARCHITECT" ? ["COA registration number", "Profile & qualification", "Services & pricing", "Contact verification"] : ["Profile & qualification", "Services & pricing", "Portfolio images", "Contact verification"]}
-          actions={[
-            { label: "Add designs to your portfolio", hint: "Plans with plot size and facing get far more enquiries.", onClick: () => goTab("projects"), icon: ImagePlus },
-            { label: "Polish your listing", hint: "Sharpen your services, specialisations and about section.", onClick: () => goTab("edit"), icon: PenLine },
-          ]}
-        />
-      )}
       <div className="grid gap-4 md:grid-cols-[300px_1fr] md:items-start">
         <div>
           <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">Your listing</p>
@@ -248,7 +234,7 @@ function MyListings() {
 
 const STATUS_LABEL: Record<string, string> = {
   DRAFT: "Draft",
-  SUBMITTED: "In review",
+  SUBMITTED: "Submitted",
   CHANGES_REQUESTED: "Changes requested",
   PUBLISHED: "Live",
   PAUSED: "Paused",

@@ -85,7 +85,7 @@ const statusConfig: Record<
     icon: Clock,
   },
   UNDER_REVIEW: {
-    label: "Under Review",
+    label: "Not live yet",
     bg: "bg-amber-50 dark:bg-amber-950/60",
     text: "text-amber-700 dark:text-amber-300",
     border: "border-amber-200 dark:border-amber-800",
@@ -200,9 +200,8 @@ function PropertiesContent() {
     const total = rawList.length;
     const active = rawList.filter((item: any) => item.status === "ACTIVE").length;
     const inactive = rawList.filter((item: any) => item.status === "INACTIVE").length;
-    const underReview = rawList.filter((item: any) => item.status === "UNDER_REVIEW").length;
     const drafts = rawList.filter((item: any) => item.status === "DRAFT" || !item.status).length;
-    return { total, active, inactive, underReview, drafts };
+    return { total, active, inactive, drafts };
   }, [rawList]);
 
   // Filtered list
@@ -496,18 +495,6 @@ function PropertiesContent() {
 
             <button
               type="button"
-              onClick={() => setStatusFilter("UNDER_REVIEW")}
-              className={`flex flex-col items-start rounded-xl sm:rounded-2xl border p-2 sm:p-4 text-left transition shadow-2xs min-w-[75px] sm:min-w-0 shrink-0 sm:shrink ${
-                statusFilter === "UNDER_REVIEW" ? "border-amber-500 bg-amber-50/50 ring-2 ring-amber-500/20 dark:border-amber-600 dark:bg-amber-950/40" : "border-amber-200 bg-amber-50/20 dark:border-amber-900/60 dark:bg-amber-950/20"
-              }`}
-            >
-              <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400">Review</span>
-              <span className="mt-0.5 sm:mt-1 text-base sm:text-2xl font-black text-amber-800 dark:text-amber-300">{stats.underReview}</span>
-              <span className="hidden sm:block mt-1 text-[11px] text-amber-600 dark:text-amber-500">Verification</span>
-            </button>
-
-            <button
-              type="button"
               onClick={() => setStatusFilter("DRAFT")}
               className={`flex flex-col items-start rounded-xl sm:rounded-2xl border p-2 sm:p-4 text-left transition shadow-2xs min-w-[75px] sm:min-w-0 shrink-0 sm:shrink ${
                 statusFilter === "DRAFT" ? "border-slate-500 bg-slate-100 ring-2 ring-slate-500/20 dark:border-slate-600 dark:bg-slate-800" : "border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-900"
@@ -541,7 +528,6 @@ function PropertiesContent() {
                     { key: "ALL", label: "All" },
                     { key: "ACTIVE", label: "Active" },
                     { key: "INACTIVE", label: "Inactive" },
-                    { key: "UNDER_REVIEW", label: "In Review" },
                     { key: "DRAFT", label: "Drafts" },
                     { key: "REJECTED", label: "Changes Needed" },
                   ] as const

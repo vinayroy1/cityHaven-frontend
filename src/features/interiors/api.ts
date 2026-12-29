@@ -118,10 +118,6 @@ export const interiorsApi = createApi({
     "InteriorBilling",
   ],
   endpoints: (builder) => ({
-    interiorReviewPolicy: builder.query<{ reviewRequired: boolean }, void>({
-      query: () => ({ url: API_ENDPOINTS.interiors.reviewPolicy }),
-      transformResponse: (response: ApiEnvelope<{ reviewRequired: boolean }>) => response.data,
-    }),
     searchInteriorDesigners: builder.query<InteriorSearchResponse, InteriorSearchParams | void>({
       query: (params) => {
         const qs = queryString(params || undefined);
@@ -542,7 +538,6 @@ export const {
   useUnlockInteriorInquiryMutation,
   usePatchMyInteriorSectionMutation,
   useGetMyInteriorReadinessQuery,
-  useInteriorReviewPolicyQuery,
   useSubmitMyInteriorProfileMutation,
   useUpdateMyInteriorStatusMutation,
   useGetMyInteriorBillingQuery,

@@ -1,11 +1,10 @@
 "use client";
 
-import { submitCopy, toastSubmitOutcome } from "@/lib/listingReview";
-import { UnderReviewHero } from "@/components/common/UnderReviewHero";
+import { PUBLISH_COPY, toastSubmitOutcome } from "@/lib/listingReview";
 import React from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { AlertTriangle, ArrowLeft, CheckCircle2, CircleDot, Clock, ExternalLink, Flame, Inbox, Loader2, PenLine, Pause, Play, Plus, RefreshCw } from "lucide-react";
+import { AlertTriangle, ArrowLeft, CheckCircle2, CircleDot, Clock, ExternalLink, Flame, Loader2, Pause, Play, Plus, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/components/ui/utils";
 import { ConstructionSkeleton } from "@/components/construction/ConstructionSkeleton";
@@ -29,7 +28,7 @@ const BASE = "/dashboard/pandit-profile";
 const fmtDate = (s?: string | null) => (s ? new Date(s).toLocaleDateString(DISPLAY_LOCALE, { day: "numeric", month: "short", year: "numeric" }) : "");
 const errMsg = (e: unknown, fallback: string) => toast.error((e as { data?: { message?: string } })?.data?.message || fallback);
 
-const STATUS_LABEL: Record<string, string> = { DRAFT: "Draft", SUBMITTED: "In review", CHANGES_REQUESTED: "Changes requested", PUBLISHED: "Live", PAUSED: "Paused", REJECTED: "Rejected", ARCHIVED: "Archived" };
+const STATUS_LABEL: Record<string, string> = { DRAFT: "Draft", SUBMITTED: "Submitted", CHANGES_REQUESTED: "Changes requested", PUBLISHED: "Live", PAUSED: "Paused", REJECTED: "Rejected", ARCHIVED: "Archived" };
 const STATUS_TONE: Record<string, string> = {
   DRAFT: "bg-white text-slate-700",
   SUBMITTED: "bg-sky-100 text-sky-800",
@@ -48,17 +47,17 @@ function StatusCard({ data }: { data: MyPandit }) {
     DRAFT: {
       tone: "border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900",
       icon: <CircleDot className="h-5 w-5 text-slate-500" />,
-      title: "Draft: not submitted yet",
+      title: "Draft: not published yet",
       body: data.readiness.canSubmit
-        ? data.reviewRequired === false ? "Everything required is filled in. Publish to go live." : "Everything required is filled in. Submit for approval to go live."
-        : data.reviewRequired === false ? "Finish the required details, then publish." : "Finish the required details, then submit for approval.",
+        ? "Everything required is filled in. Publish to go live."
+        : "Finish the required details, then publish.",
       action: data.readiness.canSubmit ? (
         <button type="button" className={primaryBtn} disabled={submitting} onClick={() => void submit(p.id).unwrap().then(toastSubmitOutcome).catch((e) => errMsg(e, "Couldn't submit"))}>
-          {submitting && <Loader2 className="h-4 w-4 animate-spin" />} {submitCopy(data.reviewRequired).button}
+          {submitting && <Loader2 className="h-4 w-4 animate-spin" />} {PUBLISH_COPY.button}
         </button>
       ) : undefined,
     },
-    SUBMITTED: { tone: "border-amber-200 bg-amber-50/70 dark:border-amber-900 dark:bg-amber-950/30", icon: <Clock className="h-5 w-5 text-amber-600" />, title: "In review", body: "Our team usually reviews new listings within 24 hours. You'll get a notification." },
+    SUBMITTED: { tone: "border-amber-200 bg-amber-50/70 dark:border-amber-900 dark:bg-amber-950/30", icon: <Clock className="h-5 w-5 text-amber-600" />, title: "Submitted", body: "Your listing goes live shortly." },
     CHANGES_REQUESTED: { tone: "border-amber-200 bg-amber-50/70 dark:border-amber-900 dark:bg-amber-950/30", icon: <AlertTriangle className="h-5 w-5 text-amber-600" />, title: "Changes requested", body: <span className="whitespace-pre-line">{p.reviewNotes || "Please update your listing and submit again."}</span> },
     PUBLISHED: {
       tone: "border-emerald-200 bg-emerald-50/70 dark:border-emerald-900 dark:bg-emerald-950/30",
@@ -78,7 +77,7 @@ function StatusCard({ data }: { data: MyPandit }) {
       tone: "border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900",
       icon: <Pause className="h-5 w-5 text-slate-500" />,
       title: data.billing?.pausedForPayment ? "Paused: payment due" : "Paused",
-      body: data.billing?.pausedForPayment ? `Your listing is approved. Add ${data.billing.monthlyCredits} credits to go live for ${data.billing.periodDays} days.` : "People can't see your listing while it's paused.",
+      body: data.billing?.pausedForPayment ? `Your listing is ready. Add ${data.billing.monthlyCredits} credits to go live for ${data.billing.periodDays} days.` : "People can't see your listing while it's paused.",
       action: (
         <div className="flex flex-wrap gap-2">
           {data.billing?.pausedForPayment && <Link href="/pricing" className={secondaryBtn}>View plans</Link>}
@@ -110,19 +109,6 @@ function Overview({ data, goTab }: { data: MyPandit; goTab: (t: Tab) => void }) 
   const todo = data.readiness.items.filter((i) => !i.done);
   return (
     <div className="space-y-4">
-      {p.status === "SUBMITTED" && (
-        <UnderReviewHero
-          accent="orange"
-          noun="pandit profile"
-          name={p.displayName}
-          submittedAt={p.submittedAt}
-          checks={["Name, photo & contact", "Pujas & services offered", "Languages & areas served", "Experience & dakshina"]}
-          actions={[
-            { label: "Polish your profile", hint: "Add more pujas, languages and a warm introduction.", onClick: () => goTab("edit"), icon: PenLine },
-            { label: "Prepare for enquiries", hint: "Families will call or WhatsApp you directly once you're live.", onClick: () => goTab("leads"), icon: Inbox },
-          ]}
-        />
-      )}
       <div className="grid gap-4 md:grid-cols-[300px_1fr] md:items-start">
         <div>
           <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">Your listing</p>

@@ -119,7 +119,7 @@ export function ProjectMediaUpload({
         const res = await fetch(presigned.uploadUrl, { method: "PUT", headers: { "Content-Type": "image/webp" }, body: fileBlob });
         if (!res.ok || !presigned.publicUrl) throw new Error(`Upload failed for ${fileName}`);
         return presigned.publicUrl;
-      });
+      }, { fileName, contentType: "image/webp", subFolder: "photos", endpoint: "projects" });
       pendingBlobsRef.current.delete(localId);
       const next = itemsRef.current.map((item) =>
         item.id === localId ? { ...item, url, uploading: false, uploadedToR2: true, uploadError: false } : item,
@@ -156,7 +156,7 @@ export function ProjectMediaUpload({
           const res = await fetch(presigned.uploadUrl, { method: "PUT", headers: { "Content-Type": type }, body: file });
           if (!res.ok || !presigned.publicUrl) throw new Error("Brochure upload failed");
           return presigned.publicUrl;
-        });
+        }, { fileName: file.name, contentType: type, subFolder: "brochures", endpoint: "projects" });
         pendingBrochureRef.current = null;
         const staged: UploadedBrochure = { name: file.name, size: file.size, url, type, uploading: false, uploadedToR2: true, uploadError: false };
         setBrochureFile(staged);

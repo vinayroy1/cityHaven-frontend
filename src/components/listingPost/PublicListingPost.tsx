@@ -75,7 +75,8 @@ export function PublicListingPost<D extends OwnerData>({
       },
     } as D;
   }, [rawCurrent, cityContext, prefill]);
-  const createdId = typeof id === "number" ? id : null;
+  // A ref: the wizard creates and finishes in one press, before it sees a new render.
+  const createdId = React.useRef<number | null>(null);
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
@@ -91,8 +92,11 @@ export function PublicListingPost<D extends OwnerData>({
         </div>
         <Wizard
           data={current}
-          onCreated={(newId) => setId(newId)}
-          onDone={() => router.push(createdId ? manageHref(createdId) : manageHref(current.profile?.id ?? 0))}
+          onCreated={(newId) => {
+            createdId.current = newId;
+            setId(newId);
+          }}
+          onDone={() => router.push(manageHref(createdId.current ?? current.profile?.id ?? 0))}
         />
       </div>
     </div>

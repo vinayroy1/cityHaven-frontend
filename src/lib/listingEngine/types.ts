@@ -9,6 +9,7 @@
 import type { ComponentType, ReactNode } from "react";
 import type { UseFormReturn } from "react-hook-form";
 import type { ZodType } from "zod";
+import type { ListingFormKind } from "@/lib/listingFunnel";
 
 export type Primitive = string | number | boolean | null | undefined;
 
@@ -260,6 +261,10 @@ export type VerticalConfig<V extends FormValues> = {
   deferSaves?: () => boolean;
   /** Runs once everything on the form is valid, before saving: sign-up when logged out. False stops the submit. */
   beforeFinish?: (values: V, setValue: (path: string, value: unknown) => void) => Promise<boolean>;
+  /** New public listing: kept under this name while its owner still has to sign up or enter the email code. */
+  waitingForm?: ListingFormKind;
+  /** A kept listing on its way back into the form (e.g. contact details from the account made since). */
+  restoreWaiting?: (values: V) => V;
   /** `live`: published straight away, no review. */
   submit: (values: V) => Promise<{ live: boolean } | void>;
   publish: (values: V) => Promise<void>;

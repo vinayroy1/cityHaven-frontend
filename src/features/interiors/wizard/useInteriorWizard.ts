@@ -7,6 +7,7 @@ import { useCallback, useMemo, useState } from "react";
 import { getAuthToken } from "@/lib/auth/assistedSession";
 import { needsAccountToPost, requestListingSignup } from "@/lib/quickSignup";
 import { verifyToGoLive } from "@/lib/listingReview";
+import { signUpToPost } from "@/lib/waitingListing";
 import { loginUrlForCurrentPage } from "@/lib/auth/loginRedirect";
 import type { ComponentType } from "react";
 import { accountMobile, getStoredUserContact } from "@/lib/auth/storedUser";
@@ -35,6 +36,21 @@ import type { ListingPlacePrefill } from "@/lib/listingPlacePrefill";
 const setupReadinessRules = interiorReadinessRules.map((r) =>
   r.id === "contactPhone" ? { ...r, check: (v: InteriorWizardValues) => !getAuthToken() || r.check(v) } : r,
 );
+
+/** The account's name, number and email where none were typed. */
+function withAccountContact(v: InteriorWizardValues): InteriorWizardValues {
+  const me = getStoredUserContact();
+  const c = v.contact;
+  return {
+    ...v,
+    contact: {
+      ...c,
+      contactName: c?.contactName?.trim() ? c.contactName : me?.name || "",
+      email: c?.email?.trim() ? c.email : me?.email || "",
+      phone: c?.phone || accountMobile(),
+    },
+  };
+}
 
 /** Thrown by save/submit/publish; `fieldErrors` keys are form paths → `form.setError`. */
 export class InteriorSaveError extends Error {
@@ -103,8 +119,12 @@ export function useInteriorWizard(opts: UseInteriorWizardOptions = {}): UseInter
   setActiveInteriorProfileId(profileId);
   const notCreatedYet = !!opts.startNew && !profileId;
   const profileQuery = useGetMyInteriorProfileQuery(profileId, { skip: notCreatedYet });
-  const { data: profile, isError, refetch } = profileQuery;
-  const isLoading = notCreatedYet ? false : profileQuery.isLoading;
+  const { data: profile, refetch } = profileQuery;
+  // A listing this page has just created is already on screen: waiting for (or failing) its first read must not
+  // replace the filled form with a loader, which would close it and open it again empty.
+  const onScreen = notCreatedYet || createdId !== undefined;
+  const isLoading = !onScreen && profileQuery.isLoading;
+  const isError = !onScreen && profileQuery.isError;
   const [createListing] = useCreateInteriorListingMutation();
   const { data: serverReadiness } = useGetMyInteriorReadinessQuery(undefined, { skip: !profile });
   const [patchSection, { isLoading: isSaving }] = usePatchMyInteriorSectionMutation();
@@ -209,19 +229,17 @@ export function useInteriorWizard(opts: UseInteriorWizardOptions = {}): UseInter
     async (v: InteriorWizardValues, setValue: (path: string, value: unknown) => void) => {
       if (!needsAccountToPost()) return true;
       const c = v.contact;
-      const ok = await requestListingSignup(
-        "your listing",
-        loginUrlForCurrentPage(),
-        { name: c?.contactName?.trim() || undefined, mobile: c?.phone || undefined, email: c?.email?.trim() || undefined },
-        true,
-      );
+      const ok = await signUpToPost("interior", v, {
+        fallbackHref: loginUrlForCurrentPage(),
+        prefill: { name: c?.contactName?.trim() || undefined, mobile: c?.phone || undefined, email: c?.email?.trim() || undefined },
+      });
       // Filled in even when the code step was closed: the contact section shows once there is an account.
       if (!getAuthToken()) return false;
-      const me = getStoredUserContact();
-      const phone = c?.phone || accountMobile();
-      if (!c?.contactName?.trim() && me?.name) setValue("contact.contactName", me.name);
-      if (!c?.email?.trim() && me?.email) setValue("contact.email", me.email);
-      if (!c?.phone && phone) setValue("contact.phone", phone);
+      const filled = withAccountContact(v);
+      const phone = filled.contact.phone;
+      for (const k of ["contactName", "email", "phone"] as const) {
+        if (filled.contact[k] !== c?.[k]) setValue(`contact.${k}`, filled.contact[k]);
+      }
       if (!ok) return false;
       if (!phone) {
         toast.error("Add the phone number clients should call.");
@@ -244,9 +262,12 @@ export function useInteriorWizard(opts: UseInteriorWizardOptions = {}): UseInter
           wizardStep: profile?.wizardStep ? profile.wizardStep - 1 : null,
         }),
         saveSection,
-        // Logged out on the public page: nothing is created until submit / publish (sign-up asked there).
-        deferSaves: () => notCreatedYet && !getAuthToken(),
+        // No account, or its email code is still missing: nothing is created until submit / publish, which asks for both.
+        deferSaves: () => notCreatedYet && needsAccountToPost(),
         beforeFinish,
+        // New listing on the public page: kept in the browser while the email code is missing.
+        waitingForm: opts.startNew ? "interior" : undefined,
+        restoreWaiting: withAccountContact,
         submit,
         publish,
         customComponents,
@@ -256,7 +277,7 @@ export function useInteriorWizard(opts: UseInteriorWizardOptions = {}): UseInter
         stepSchemas: interiorStepSchemas,
         prefill: profile ? undefined : opts.prefill,
       }),
-    [profile, values, isLoading, saveSection, beforeFinish, notCreatedYet, submit, publish, customComponents, opts.profileId, opts.prefill],
+    [profile, values, isLoading, saveSection, beforeFinish, notCreatedYet, submit, publish, customComponents, opts.profileId, opts.prefill, opts.startNew],
   );
 
   const getReadiness = useCallback((v: InteriorWizardValues) => computeReadiness(interiorReadinessRules, v), []);

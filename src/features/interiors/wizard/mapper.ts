@@ -48,6 +48,12 @@ const asPayload = (o: Record<string, any>) => o as Payload;
 
 const str = (v: unknown): string => (typeof v === "string" ? v : v == null ? "" : String(v));
 const nul = (v: string | null | undefined): string | null => (v && v.trim() ? v : null);
+/** Links typed the usual way ("www.studio.com", "instagram.com/studio"): the API wants the full address. */
+export const fullUrl = (v: string | null | undefined): string | null => {
+  const s = v?.trim();
+  if (!s) return null;
+  return /^https?:\/\//i.test(s) ? s : `https://${s.replace(/^\/+/, "")}`;
+};
 const num = (v: unknown): number | null => {
   if (v === null || v === undefined || v === "") return null;
   const n = typeof v === "number" ? v : Number(v);
@@ -137,11 +143,11 @@ export function formToProfilePayload(section: InteriorWizardSection, values: Int
         logo: nul(i.logo),
         coverBanner: nul(i.coverBanner),
         slug: i.slug.trim() || undefined,
-        website: nul(i.website),
-        instagram: nul(i.instagram),
-        facebook: nul(i.facebook),
-        linkedin: nul(i.linkedin),
-        youtube: nul(i.youtube),
+        website: fullUrl(i.website),
+        instagram: fullUrl(i.instagram),
+        facebook: fullUrl(i.facebook),
+        linkedin: fullUrl(i.linkedin),
+        youtube: fullUrl(i.youtube),
       });
     }
     case "location": {

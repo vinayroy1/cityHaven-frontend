@@ -80,7 +80,7 @@ export default function MyInteriorListingsPage() {
   const statTiles = [
     { label: "Total", value: stats.total, hint: "All listings", icon: LayoutGrid, cls: "text-slate-900 dark:text-white", iconCls: "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300" },
     { label: "Live", value: stats.live, hint: "Visible to clients", icon: CheckCircle2, cls: "text-emerald-700 dark:text-emerald-300", iconCls: "bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400" },
-    { label: "In progress", value: stats.inProgress, hint: "Drafts & in review", icon: FileEdit, cls: "text-amber-700 dark:text-amber-300", iconCls: "bg-amber-50 text-amber-600 dark:bg-amber-950/50 dark:text-amber-400" },
+    { label: "In progress", value: stats.inProgress, hint: "Drafts", icon: FileEdit, cls: "text-amber-700 dark:text-amber-300", iconCls: "bg-amber-50 text-amber-600 dark:bg-amber-950/50 dark:text-amber-400" },
     { label: "Leads", value: stats.leads, hint: "Client enquiries", icon: MessageSquare, cls: "text-rose-700 dark:text-rose-300", iconCls: "bg-rose-50 text-rose-600 dark:bg-rose-950/50 dark:text-rose-400" },
   ];
 

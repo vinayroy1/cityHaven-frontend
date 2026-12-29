@@ -27,15 +27,15 @@ const isPaymentRequired = (e: unknown) => (e as { status?: number })?.status ===
 type Pending = { kind: "PAUSED" | "TEMP_UNAVAILABLE" | "ARCHIVED" } | null;
 
 const HELP: Partial<Record<S, string>> = {
-  DRAFT: "Not visible to clients yet. Finish the next steps below and submit.",
-  SUBMITTED: "Thanks! Our team will review your listing, usually within 1–2 working days.",
-  IN_REVIEW: "Our team is reviewing your listing. You can keep editing; changes are included in the review.",
-  CHANGES_REQUESTED: "The reviewer asked for a few changes. Fix them and re-submit.",
+  DRAFT: "Not visible to clients yet. Finish the next steps below and publish.",
+  SUBMITTED: "Your listing goes live shortly.",
+  IN_REVIEW: "Your listing goes live shortly. You can keep editing.",
+  CHANGES_REQUESTED: "A few changes are needed. Fix them and publish again.",
   PUBLISHED: "Your listing is live and visible in search.",
   PAUSED: "Your listing is hidden from search. Existing leads stay available.",
   TEMP_UNAVAILABLE: "Clients can see your profile but are told you are not taking new projects right now.",
   ARCHIVED: "Your listing is archived and hidden. You can restore it at any time.",
-  REJECTED: "Your listing was not approved. Review the notes, update it, and re-submit.",
+  REJECTED: "Your listing was not approved. Read the notes, update it, and publish again.",
 };
 
 const todayIso = () => new Date().toISOString().slice(0, 10);
@@ -77,8 +77,7 @@ export function ListingStatusCard({ profile, readiness }: { profile: InteriorPro
     try {
       const res = (await submit().unwrap()) as { status?: string } | undefined;
       if (res?.status === S.PUBLISHED) toast.success("🎉 You're live! Homeowners can now find you.");
-      else if (profile.reviewRequired === false) toast.success("Approved! Check the next step below to go live.");
-      else toast.success("Submitted for review.");
+      else toast.success("Saved. Check the next step below to go live.");
     } catch (e) {
       toast.error(errorMessage(e, "Could not submit. Check the next steps below."));
     }
@@ -116,7 +115,7 @@ export function ListingStatusCard({ profile, readiness }: { profile: InteriorPro
         {paymentDue && status === S.PAUSED
           ? "Paused because the monthly listing fee couldn't be charged. Top up your credits, then resume."
           : paymentDue
-            ? `Approved! Publish to go live${goLiveCost ? ` — ${goLiveCost} credits for ${billing?.periodDays ?? 30} days` : ""}.`
+            ? `Ready. Publish to go live${goLiveCost ? ` — ${goLiveCost} credits for ${billing?.periodDays ?? 30} days` : ""}.`
             : HELP[status]}
       </p>
       {needsCredits && (
@@ -133,7 +132,7 @@ export function ListingStatusCard({ profile, readiness }: { profile: InteriorPro
       )}
       {(status === S.CHANGES_REQUESTED || status === S.REJECTED) && profile.reviewNotes && (
         <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
-          <p className="font-semibold">Reviewer notes</p>
+          <p className="font-semibold">What to change</p>
           <p className="mt-0.5 whitespace-pre-line">{profile.reviewNotes}</p>
         </div>
       )}
@@ -143,7 +142,7 @@ export function ListingStatusCard({ profile, readiness }: { profile: InteriorPro
           <button type="button" className={primary} disabled={busy || !readiness.canSubmit} onClick={doSubmit}
             title={readiness.canSubmit ? undefined : "Finish the steps marked 'Needed to go live' first"}>
             {submitting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
-            {profile.reviewRequired === false ? "Publish listing" : status === S.DRAFT ? "Submit for review" : "Re-submit for review"}
+            Publish listing
           </button>
         )}
         {publishReady && (

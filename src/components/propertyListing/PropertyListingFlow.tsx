@@ -3,7 +3,8 @@
 import { CountryClosedNotice, closedIn } from "@/components/country/CountryClosedNotice";
 import { countryCodeFromName } from "@/lib/listingPlacePrefill";
 import { isPhotoUploadMessage, saveErrorMessage, takeFormCrash, useListingFunnel } from "@/lib/listingFunnel";
-import { needsAccountToPost, requestListingSignup, isCreditGateError } from "@/lib/quickSignup";
+import { listingPosted, signUpToPost, useWaitingListing } from "@/lib/waitingListing";
+import { needsAccountToPost, isCreditGateError } from "@/lib/quickSignup";
 import type { CountryCode } from "@/config/countries";
 import type { ListingPreset } from "@/constants/listingSeo";
 import type { ListingCity } from "@/constants/listingCities";
@@ -695,7 +696,7 @@ export function PropertyListingFlow({
     persistDraft({ form: form.getValues() }, storageKey);
     // Login page (back to this page, where the saved draft restores) only if the popup can't open.
     const fallback = `/login?redirect=${encodeURIComponent(window.location.pathname || "/post-property-free")}`;
-    void requestListingSignup("your property", fallback, { country: contactCountry() }, true).then((ok) => {
+    void signUpToPost("property", form.getValues(), { what: "your property", fallbackHref: fallback, prefill: { country: contactCountry() } }).then((ok) => {
       if (ok) onSignedIn?.();
     });
     return true;
@@ -819,6 +820,7 @@ export function PropertyListingFlow({
         // Listing exists on the server now: drop every local copy of the form.
         doneRef.current = true;
         clearPersistedDraft(storageKey);
+        listingPosted();
         dispatch(resetDraft());
         if (isAssisted) {
           clearPersistedDraft(storageKey);
@@ -863,6 +865,30 @@ export function PropertyListingFlow({
       if (!isPhotoUploadMessage(msg)) toast.error(msg);
     }
   };
+
+  // Signed up but left before entering the email code: the form comes back and is posted.
+  useWaitingListing("property", {
+    enabled: !propertyId && !duplicateOf && !adminMode && !isAssisted,
+    values: values as PropertyListingFormValues,
+    restore: (v) => {
+      prevClassificationRef.current = {
+        listingType: v.context?.listingType,
+        resCom: v.context?.resCom,
+        subType: v.context?.propertySubTypeSlug,
+      };
+      pendingHydrationRef.current = prevClassificationRef.current;
+      isTitleCustomRef.current = Boolean(v.meta?.title) && v.meta?.title !== suggestTitle(v);
+      isDescCustomRef.current = Boolean(v.meta?.description) && v.meta?.description !== suggestDescription(v);
+      form.reset(v);
+      setLocationKey((k) => k + 1);
+      setFormKey((k) => k + 1);
+      dispatch(hydrateDraft(v));
+      persistDraft({ form: v }, storageKey);
+      setResume(null);
+      setDraftOffer(null);
+    },
+    post: () => void handlePublish(),
+  });
 
   const continueOfferedDraft = () => {
     if (!draftOffer?.form) return;

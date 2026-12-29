@@ -131,8 +131,6 @@ export interface MyArchitect {
   profile: ArchitectProfile | null;
   readiness: { canSubmit: boolean; pct: number; items: ReadinessItem[] };
   billing: { monthlyCredits: number; periodDays: number; paidUntil: string | null; isPaid: boolean; pausedForPayment: boolean } | null;
-  /** Admin switch: false = submitting publishes straight away (always true for COA architects). */
-  reviewRequired?: boolean;
 }
 
 export type ArchitectSave = Partial<

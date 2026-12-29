@@ -68,6 +68,12 @@ export function useInteriorUpload(): (
         if (!res || !res.ok)
           throw new Error("Upload failed. Please try again.");
         return presigned.publicUrl;
+      }, {
+        fileName: file.name,
+        contentType: file.type || "application/octet-stream",
+        category: "interiors",
+        entityId: profileId ?? "draft",
+        subFolder,
       });
     },
     [getPresignedUploadUrl, profileId],

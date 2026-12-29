@@ -31,8 +31,8 @@ export type MyBusinessListing = {
 
 const STATUS_LABEL: Record<string, string> = {
   DRAFT: "Draft",
-  SUBMITTED: "In review",
-  IN_REVIEW: "In review",
+  SUBMITTED: "Submitted",
+  IN_REVIEW: "Submitted",
   CHANGES_REQUESTED: "Changes needed",
   PUBLISHED: "Live",
   PAUSED: "Paused",
