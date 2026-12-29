@@ -107,6 +107,8 @@ export function PlanCountryPricesAdmin() {
               India uses each plan&apos;s own price. Another country uses its own price when you set one; otherwise{" "}
               {rule.whenNotSet === "hide"
                 ? "paid plans are not offered there."
+                : rule.sameAs
+                ? `the same price as ${getCountryProfile(rule.sameAs).name}, charged in ${getCountryProfile(rule.sameAs).money.currency}.`
                 : `India's price converted at today's rate${rule.markup !== 1 ? ` × ${rule.markup}` : ""}.`}
             </p>
           </div>

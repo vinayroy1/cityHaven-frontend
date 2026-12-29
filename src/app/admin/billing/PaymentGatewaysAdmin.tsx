@@ -73,7 +73,7 @@ export function PaymentGatewaysAdmin() {
           <Landmark className="h-6 w-6 text-sky-600" />
           <div>
             <h2 className="font-bold text-slate-950 dark:text-white">Payment gateways</h2>
-            <p className="text-xs text-slate-500">Lower number is tried first; when it is off, has no keys or is outside its limits, the next one takes the payment. Keys are set on the server, never here.</p>
+            <p className="text-xs text-slate-500">Lower number is tried first; when it is off, has no keys or is outside its limits (in rupees, for payments in rupees only), the next one takes the payment. Keys are set on the server, never here.</p>
           </div>
         </div>
         <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 dark:bg-slate-950 dark:text-slate-300">

@@ -268,15 +268,19 @@ export function PaymentProcessingModal({
 
             {/* Payment Method Badges */}
             <div className="mt-6 flex flex-wrap items-center justify-center gap-2 text-[11px] font-medium text-slate-500 dark:text-slate-400">
-              <span className="flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 dark:bg-slate-800">
-                <Smartphone className="h-3 w-3 text-emerald-500" /> UPI (GPay, PhonePe, Paytm)
-              </span>
+              {planCurrency === "INR" && (
+                <span className="flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 dark:bg-slate-800">
+                  <Smartphone className="h-3 w-3 text-emerald-500" /> UPI (GPay, PhonePe, Paytm)
+                </span>
+              )}
               <span className="flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 dark:bg-slate-800">
                 <CreditCard className="h-3 w-3 text-indigo-500" /> All Cards
               </span>
-              <span className="flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 dark:bg-slate-800">
-                <Shield className="h-3 w-3 text-amber-500" /> NetBanking
-              </span>
+              {planCurrency === "INR" && (
+                <span className="flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 dark:bg-slate-800">
+                  <Shield className="h-3 w-3 text-amber-500" /> NetBanking
+                </span>
+              )}
             </div>
           </div>
         )}

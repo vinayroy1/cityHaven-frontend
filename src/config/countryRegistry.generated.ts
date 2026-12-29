@@ -1,6 +1,6 @@
 // GENERATED from awasio-backend/src/config/countryRegistry.ts. Do not edit by hand:
 // change the backend file, then run `npm run countries:sync` in awasio-backend.
-// registry-sha256: 454cf88b978e7c42c01ec589ad32b0526f53a280f8c6e4b67e4c617f17d5b6bf
+// registry-sha256: dc5e9383008afabc112482e64aaa2109dac909d1a9e42c2b0e9c11f36ee47faa
 
 /**
  * Country registry: the MASTER copy. Everything that differs by country (money, phone,
@@ -126,7 +126,12 @@ export interface CountryProfile {
      * (markup 1.5 = 50% dearer than India); "hide" = paid plans are not offered here.
      * India's own plan prices are the base and are never converted.
      */
-    planPricing: { whenNotSet: "convert" | "hide"; markup: number };
+    planPricing: {
+      whenNotSet: "convert" | "hide";
+      markup: number;
+      /** Show and charge this country's prices, in its currency (Kuwait pays the UAE price in AED). A price an admin set for the country itself still wins. */
+      sameAs?: CountryCode;
+    };
   };
   /** Words the listing forms use in this country (see ListingWording). */
   listing: ListingWording;
@@ -455,7 +460,7 @@ const ENTRIES: Record<CountryCode, CountryEntry> = {
     legal: { rera: false, rentalAgreement: true },
     features: FEATURE_SETS.world,
     seo: { urlPrefix: "np", hreflang: "en-NP", defaultCity: "Kathmandu", popularCities: ["Kathmandu","Lalitpur","Bhaktapur","Pokhara","Biratnagar","Bharatpur","Butwal","Birgunj"] },
-    payments: { taxLabel: "VAT", planPricing: { whenNotSet: "convert", markup: 1.5 } },
+    payments: { taxLabel: "VAT", gateways: ["razorpay"], planPricing: { whenNotSet: "convert", markup: 1.5 } },
   },
   BD: {
     code: "BD",
@@ -473,7 +478,7 @@ const ENTRIES: Record<CountryCode, CountryEntry> = {
     legal: { rera: false, rentalAgreement: true },
     features: FEATURE_SETS.world,
     seo: { urlPrefix: "bd", hreflang: "en-BD", defaultCity: "Dhaka", popularCities: ["Dhaka","Chattogram","Khulna","Rajshahi","Sylhet","Gazipur","Narayanganj","Cumilla"] },
-    payments: { taxLabel: "VAT", planPricing: { whenNotSet: "convert", markup: 1.5 } },
+    payments: { taxLabel: "VAT", gateways: ["razorpay"], planPricing: { whenNotSet: "convert", markup: 1.5 } },
   },
   LK: {
     code: "LK",
@@ -491,7 +496,7 @@ const ENTRIES: Record<CountryCode, CountryEntry> = {
     legal: { rera: false, rentalAgreement: true },
     features: FEATURE_SETS.world,
     seo: { urlPrefix: "lk", hreflang: "en-LK", defaultCity: "Colombo", popularCities: ["Colombo","Negombo","Kandy","Galle","Moratuwa","Dehiwala-Mount Lavinia","Jaffna","Kurunegala"] },
-    payments: { taxLabel: "VAT", planPricing: { whenNotSet: "convert", markup: 1.5 } },
+    payments: { taxLabel: "VAT", gateways: ["razorpay"], planPricing: { whenNotSet: "convert", markup: 1.5 } },
   },
   AE: {
     code: "AE",
@@ -509,7 +514,7 @@ const ENTRIES: Record<CountryCode, CountryEntry> = {
     legal: { rera: false, rentalAgreement: true, advertiserProof: true },
     features: FEATURE_SETS.world,
     seo: { urlPrefix: "ae", hreflang: "en-AE", defaultCity: "Dubai", popularCities: ["Dubai","Abu Dhabi","Sharjah","Ajman","Al Ain","Ras al-Khaimah","Fujairah"] },
-    payments: { taxLabel: "VAT", planPricing: { whenNotSet: "convert", markup: 3 } },
+    payments: { taxLabel: "VAT", gateways: ["razorpay"], planPricing: { whenNotSet: "convert", markup: 3 } },
   },
   AU: {
     code: "AU",
@@ -527,7 +532,7 @@ const ENTRIES: Record<CountryCode, CountryEntry> = {
     legal: { rera: false, rentalAgreement: true },
     features: FEATURE_SETS.world,
     seo: { urlPrefix: "au", hreflang: "en-AU", defaultCity: "Sydney", popularCities: ["Sydney","Melbourne","Brisbane","Perth","Adelaide","Gold Coast","Canberra"] },
-    payments: { taxLabel: "GST", planPricing: { whenNotSet: "convert", markup: 5 } },
+    payments: { taxLabel: "GST", gateways: ["razorpay"], planPricing: { whenNotSet: "convert", markup: 5 } },
   },
   GB: {
     code: "GB",
@@ -545,7 +550,7 @@ const ENTRIES: Record<CountryCode, CountryEntry> = {
     legal: { rera: false, rentalAgreement: true },
     features: FEATURE_SETS.world,
     seo: { urlPrefix: "uk", hreflang: "en-GB", defaultCity: "London", popularCities: ["London","Manchester","Birmingham","Leeds","Glasgow","Edinburgh","Bristol","Leicester"], ogLocale: "en_GB" },
-    payments: { taxLabel: "VAT", planPricing: { whenNotSet: "convert", markup: 25 } },
+    payments: { taxLabel: "VAT", gateways: ["razorpay"], planPricing: { whenNotSet: "convert", markup: 25 } },
   },
   SG: {
     code: "SG",
@@ -563,7 +568,7 @@ const ENTRIES: Record<CountryCode, CountryEntry> = {
     legal: { rera: false, rentalAgreement: true },
     features: FEATURE_SETS.world,
     seo: { urlPrefix: "sg", hreflang: "en-SG", defaultCity: "Singapore", popularCities: ["Singapore"] },
-    payments: { taxLabel: "GST", planPricing: { whenNotSet: "convert", markup: 5 } },
+    payments: { taxLabel: "GST", gateways: ["razorpay"], planPricing: { whenNotSet: "convert", markup: 5 } },
   },
   IE: {
     code: "IE",
@@ -581,7 +586,7 @@ const ENTRIES: Record<CountryCode, CountryEntry> = {
     legal: { rera: false, rentalAgreement: true },
     features: FEATURE_SETS.world,
     seo: { urlPrefix: "ie", hreflang: "en-IE", defaultCity: "Dublin", popularCities: ["Dublin","Cork","Galway","Limerick","Waterford"] },
-    payments: { taxLabel: "VAT", planPricing: { whenNotSet: "convert", markup: 5 } },
+    payments: { taxLabel: "VAT", gateways: ["razorpay"], planPricing: { whenNotSet: "convert", markup: 5 } },
   },
   NZ: {
     code: "NZ",
@@ -599,7 +604,7 @@ const ENTRIES: Record<CountryCode, CountryEntry> = {
     legal: { rera: false, rentalAgreement: true },
     features: FEATURE_SETS.world,
     seo: { urlPrefix: "nz", hreflang: "en-NZ", defaultCity: "Auckland", popularCities: ["Auckland","Wellington","Christchurch","Hamilton","Tauranga","Dunedin"] },
-    payments: { taxLabel: "GST", planPricing: { whenNotSet: "convert", markup: 5 } },
+    payments: { taxLabel: "GST", gateways: ["razorpay"], planPricing: { whenNotSet: "convert", markup: 5 } },
   },
   MY: {
     code: "MY",
@@ -617,7 +622,7 @@ const ENTRIES: Record<CountryCode, CountryEntry> = {
     legal: { rera: false, rentalAgreement: false },
     features: FEATURE_SETS.world,
     seo: { urlPrefix: "my", hreflang: "en-MY", defaultCity: "Kuala Lumpur", popularCities: ["Kuala Lumpur","Johor Bahru","George Town","Petaling Jaya","Shah Alam","Ipoh","Kota Kinabalu","Kuching"] },
-    payments: { taxLabel: "SST", planPricing: { whenNotSet: "convert", markup: 3 } },
+    payments: { taxLabel: "SST", gateways: ["razorpay"], planPricing: { whenNotSet: "convert", markup: 3 } },
   },
   SA: {
     code: "SA",
@@ -636,6 +641,7 @@ const ENTRIES: Record<CountryCode, CountryEntry> = {
     // Saudi property ads need a government ad licence and a licensed platform, so homes, rooms and projects are closed.
     features: { ...FEATURE_SETS.world, property: false, pg: false, flatmate: false, projects: false },
     seo: { urlPrefix: "sa", hreflang: "en-SA", defaultCity: "Riyadh", popularCities: ["Riyadh","Jeddah","Dammam","Mecca","Medina","Khobar","Dhahran"], sitemap: false },
+    // No gateway on purpose: property, room and project ads are switched off here, so nothing is sold.
     payments: { taxLabel: "VAT", planPricing: { whenNotSet: "convert", markup: 3 } },
   },
   QA: {
@@ -654,7 +660,7 @@ const ENTRIES: Record<CountryCode, CountryEntry> = {
     legal: { rera: false, rentalAgreement: false },
     features: FEATURE_SETS.world,
     seo: { urlPrefix: "qa", hreflang: "en-QA", defaultCity: "Doha", popularCities: ["Doha","Al Wakrah","Al Rayyan","Lusail"] },
-    payments: { taxLabel: null, planPricing: { whenNotSet: "convert", markup: 3 } },
+    payments: { taxLabel: null, gateways: ["razorpay"], planPricing: { whenNotSet: "convert", markup: 3 } },
   },
   KW: {
     code: "KW",
@@ -672,7 +678,7 @@ const ENTRIES: Record<CountryCode, CountryEntry> = {
     legal: { rera: false, rentalAgreement: false },
     features: FEATURE_SETS.world,
     seo: { urlPrefix: "kw", hreflang: "en-KW", defaultCity: "Kuwait City", popularCities: ["Kuwait City","Salmiya","Hawalli","Farwaniya","Jahra"] },
-    payments: { taxLabel: null, planPricing: { whenNotSet: "convert", markup: 3 } },
+    payments: { taxLabel: null, gateways: ["razorpay"], planPricing: { whenNotSet: "convert", markup: 3, sameAs: "AE" } },
   },
   OM: {
     code: "OM",
@@ -690,7 +696,7 @@ const ENTRIES: Record<CountryCode, CountryEntry> = {
     legal: { rera: false, rentalAgreement: false },
     features: FEATURE_SETS.world,
     seo: { urlPrefix: "om", hreflang: "en-OM", defaultCity: "Muscat", popularCities: ["Muscat","Seeb","Salalah","Sohar","Nizwa"] },
-    payments: { taxLabel: "VAT", planPricing: { whenNotSet: "convert", markup: 3 } },
+    payments: { taxLabel: "VAT", gateways: ["razorpay"], planPricing: { whenNotSet: "convert", markup: 3, sameAs: "AE" } },
   },
   BH: {
     code: "BH",
@@ -708,7 +714,7 @@ const ENTRIES: Record<CountryCode, CountryEntry> = {
     legal: { rera: false, rentalAgreement: false },
     features: FEATURE_SETS.world,
     seo: { urlPrefix: "bh", hreflang: "en-BH", defaultCity: "Manama", popularCities: ["Manama","Riffa","Muharraq","Hamad Town","Isa Town"] },
-    payments: { taxLabel: "VAT", planPricing: { whenNotSet: "convert", markup: 3 } },
+    payments: { taxLabel: "VAT", gateways: ["razorpay"], planPricing: { whenNotSet: "convert", markup: 3, sameAs: "AE" } },
   },
   US: {
     code: "US",
@@ -729,7 +735,7 @@ const ENTRIES: Record<CountryCode, CountryEntry> = {
     listing: { packs: ["no-india-questions", "us-terms"] },
     features: FEATURE_SETS.world,
     seo: { urlPrefix: "us", hreflang: "en-US", defaultCity: "New York City", popularCities: ["New York City","Los Angeles","Chicago","Houston","Miami","San Francisco","Seattle","Austin"], ogLocale: "en_US" },
-    payments: { taxLabel: "Sales tax", planPricing: { whenNotSet: "convert", markup: 25 } },
+    payments: { taxLabel: "Sales tax", gateways: ["razorpay"], planPricing: { whenNotSet: "convert", markup: 25 } },
   },
   CH: {
     code: "CH",
@@ -747,7 +753,7 @@ const ENTRIES: Record<CountryCode, CountryEntry> = {
     legal: { rera: false, rentalAgreement: false },
     features: FEATURE_SETS.world,
     seo: { urlPrefix: "ch", hreflang: "en-CH", defaultCity: "Zürich", popularCities: ["Zürich","Geneva","Basel","Lausanne","Bern","Winterthur","Luzern","Lugano"] },
-    payments: { taxLabel: "VAT", planPricing: { whenNotSet: "convert", markup: 5 } },
+    payments: { taxLabel: "VAT", gateways: ["razorpay"], planPricing: { whenNotSet: "convert", markup: 5 } },
   },
   CA: {
     code: "CA",
@@ -772,7 +778,7 @@ const ENTRIES: Record<CountryCode, CountryEntry> = {
     listing: { packs: ["no-india-questions", "us-terms"] },
     features: FEATURE_SETS.world,
     seo: { urlPrefix: "ca", hreflang: "en-CA", defaultCity: "Toronto", popularCities: ["Toronto","Montreal","Vancouver","Calgary","Edmonton","Ottawa","Mississauga","Winnipeg"], ogLocale: "en_CA", postalWord: "Postal code" },
-    payments: { taxLabel: "GST/HST", planPricing: { whenNotSet: "convert", markup: 25 } },
+    payments: { taxLabel: "GST/HST", gateways: ["razorpay"], planPricing: { whenNotSet: "convert", markup: 25 } },
   },
 };
 

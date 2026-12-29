@@ -10,7 +10,7 @@ export interface RazorpayCheckoutData {
   kind: "razorpay";
   keyId: string;
   razorpayOrderId: string;
-  /** In paise. */
+  /** In the smallest unit of the currency (paise, cents, fils). */
   amount: number;
   currency: string;
   description: string;
