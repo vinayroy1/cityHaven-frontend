@@ -85,7 +85,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
             >
               <Link
                 href={parent.href}
-                prefetch={false}
+                prefetch={true}
                 className="-ml-1 inline-flex min-h-11 min-w-0 items-center gap-1.5 rounded-xl px-2 text-sm font-semibold text-slate-700 hover:text-rose-600 dark:text-slate-200"
               >
                 <ArrowLeft aria-hidden className="h-4 w-4 shrink-0" />

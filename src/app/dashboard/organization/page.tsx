@@ -1,5 +1,6 @@
 "use client";
 
+import { FRESHEN } from "@/lib/api/dashboardCache";
 import { formatMoney } from "@/lib/money";
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -150,7 +151,7 @@ function OrganizationDashboardContent() {
     isFetching: isOrgFetching,
     error: orgError,
     refetch: refetchOrgs,
-  } = useMyOrganizationsQuery(undefined, { skip: hasToken !== true });
+  } = useMyOrganizationsQuery(undefined, { skip: hasToken !== true, ...FRESHEN });
 
   const selectedOrg = useMemo(
     () => organizations.find((org) => org.id === selectedOrgId) || organizations[0],
@@ -168,15 +169,16 @@ function OrganizationDashboardContent() {
     isFetching: isMembersFetching,
     error: membersError,
     refetch: refetchMembers,
-  } = useOrganizationMembersQuery(selectedOrg?.id ?? 0, { skip: !selectedOrg?.id });
+  } = useOrganizationMembersQuery(selectedOrg?.id ?? 0, { skip: !selectedOrg?.id, ...FRESHEN });
 
   const {
     data: invitations = [],
     isFetching: isInvitationsFetching,
     refetch: refetchInvitations,
-  } = useOrganizationInvitationsQuery(selectedOrg?.id ?? 0, { skip: !selectedOrg?.id || !canManageTeam });
+  } = useOrganizationInvitationsQuery(selectedOrg?.id ?? 0, { skip: !selectedOrg?.id || !canManageTeam, ...FRESHEN });
 
   const { data: activity = [], refetch: refetchActivity } = useOrganizationActivityQuery(selectedOrg?.id ?? 0, {
+    ...FRESHEN,
     skip: !selectedOrg?.id || !canManageTeam,
   });
 
@@ -184,7 +186,7 @@ function OrganizationDashboardContent() {
     data: orgProperties = [],
     isFetching: isPropertiesFetching,
     refetch: refetchProperties,
-  } = useOrganizationPropertiesQuery(selectedOrg?.id ?? 0, { skip: !selectedOrg?.id });
+  } = useOrganizationPropertiesQuery(selectedOrg?.id ?? 0, { skip: !selectedOrg?.id, ...FRESHEN });
 
   // Billing summary & Credit transactions ledger
   const { data: billingSummaryData, refetch: refetchBilling } = useGetBillingSummaryQuery(

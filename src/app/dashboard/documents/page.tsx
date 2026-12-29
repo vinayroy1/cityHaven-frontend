@@ -1,5 +1,6 @@
 "use client";
 
+import { FRESHEN } from "@/lib/api/dashboardCache";
 import React, { useState, useId, useRef, useEffect, Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -288,9 +289,9 @@ function DocumentsContent() {
   const [activeTemplateKey, setActiveTemplateKey] = useState<string | null>(null);
 
   // RTK Query hooks
-  const { data: documents = [], isLoading: isDocsLoading, refetch: refetchDocs } = useGetMyDocumentsQuery();
-  const { data: stats, isLoading: isStatsLoading, refetch: refetchStats } = useGetDocumentStatsQuery();
-  const { data: propertiesData } = useMyPropertiesQuery();
+  const { data: documents = [], isLoading: isDocsLoading, refetch: refetchDocs } = useGetMyDocumentsQuery(undefined, FRESHEN);
+  const { data: stats, isLoading: isStatsLoading, refetch: refetchStats } = useGetDocumentStatsQuery(undefined, FRESHEN);
+  const { data: propertiesData } = useMyPropertiesQuery(undefined, FRESHEN);
   const [getPresignedUrl] = useGetPresignedDocUploadUrlMutation();
   const [createDocument] = useCreateDocumentMutation();
   const [deleteDocument, { isLoading: isDeleting }] = useDeleteDocumentMutation();

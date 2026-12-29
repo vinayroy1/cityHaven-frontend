@@ -1,5 +1,6 @@
 "use client";
 
+import { FRESHEN } from "@/lib/api/dashboardCache";
 import { DEFAULT_COUNTRY, isDefaultCountry } from "@/config/countries";
 import { useCountryCode } from "@/lib/country/useCountry";
 import { useActionPrice } from "@/features/billing/useActionPrice";
@@ -132,7 +133,7 @@ function PropertiesContent() {
 
   const { data: myData, isLoading: isMyLoading, isFetching: isMyFetching, refetch } = useMyPropertiesQuery(
     undefined,
-    { skip: hasToken !== true }
+    { skip: hasToken !== true, ...FRESHEN }
   );
 
   const { data: myOrganizations = [] } = useMyOrganizationsQuery(undefined, { skip: hasToken !== true });
@@ -145,14 +146,15 @@ function PropertiesContent() {
     refetch: refetchOrgProperties,
   } = useOrganizationPropertiesQuery(effectiveOrgId ?? 0, {
     skip: hasToken !== true || scope !== "org" || !effectiveOrgId,
+    ...FRESHEN,
   });
 
-  const orgQuery = useOrgListingsInfinite({ orgId: effectiveOrgId, assignedToMe: false });
+  const orgQuery = useOrgListingsInfinite({ orgId: effectiveOrgId, assignedToMe: false }, { enabled: scope === "org" });
   const [deleteProperty, { isLoading: isDeleting }] = useDeletePropertyMutation();
   const [updatePropertyStatus, { isLoading: isUpdatingStatus }] = useUpdatePropertyStatusMutation();
 
   const { data: billingSummaryData, refetch: refetchBillingSummary } = useGetBillingSummaryQuery(
-    { target: scope === "org" ? "ORG" : "USER", organizationId: effectiveOrgId },
+    { target: scope === "org" ? "ORG" : "USER", organizationId: scope === "org" ? effectiveOrgId : undefined },
     { skip: hasToken !== true }
   );
   const billingSummary = billingSummaryData?.data;

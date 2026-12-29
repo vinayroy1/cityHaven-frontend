@@ -6,6 +6,7 @@ import type { PropertyListingFormValues } from "@/types/propertyListing.types";
 import type { PropertySearchParams, PropertySearchResponse } from "@/types/propertySearch.types";
 import { mapFormToApiPayload } from "./mapper";
 import { updatePayload, withoutHiddenAnswers } from "./cleanAnswers";
+import { KEEP_LIST } from "@/lib/api/dashboardCache";
 import { baseQueryWithReauth } from "@/lib/api/baseQueryWithReauth";
 
 type PaginatedResponse<T> = {
@@ -62,6 +63,7 @@ export const propertyListingApi = createApi({
       invalidatesTags: (_res, _err, args) => [{ type: "Property", id: args.id }, "Property"],
     }),
     myProperties: builder.query<any, { cursor?: number; pageSize?: number; status?: string } | void>({
+      keepUnusedDataFor: KEEP_LIST,
       query: (params) => ({
         url: API_ENDPOINTS.propertyListing.my,
         method: "GET",
@@ -89,6 +91,7 @@ export const propertyListingApi = createApi({
       providesTags: ["Property"],
     }),
     myFavorites: builder.query<PaginatedResponse<any>, { cursor?: number; pageSize?: number } | void>({
+      keepUnusedDataFor: KEEP_LIST,
       query: (params) => ({
         url: API_ENDPOINTS.propertyListing.favorites,
         method: "GET",

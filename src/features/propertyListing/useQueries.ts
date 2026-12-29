@@ -42,9 +42,13 @@ export function useMyPropertiesInfinite(params?: { pageSize?: number; status?: s
   };
 }
 
-export function useOrgListingsInfinite(params?: { orgId?: number | string; assignedToMe?: boolean; status?: string; cityId?: number; listingType?: string }) {
+export function useOrgListingsInfinite(
+  params?: { orgId?: number | string; assignedToMe?: boolean; status?: string; cityId?: number; listingType?: string },
+  options?: { enabled?: boolean },
+) {
   const query = useInfiniteQuery<CursorPage<any>, Error>({
     queryKey: ["orgListings", params],
+    enabled: options?.enabled ?? true,
     queryFn: ({ pageParam }) =>
       apiFetch<CursorPage<any>>({
         url: API_ENDPOINTS.propertyListing.org,

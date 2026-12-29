@@ -2,6 +2,7 @@
 
 import { createApi } from "@reduxjs/toolkit/query/react";
 import { API_ENDPOINTS } from "@/constants/api-endpoints";
+import { KEEP_LIST } from "@/lib/api/dashboardCache";
 import { baseQueryWithReauth } from "@/lib/api/baseQueryWithReauth";
 
 export interface ApiLead {
@@ -93,11 +94,13 @@ export const leadsApi = createApi({
   tagTypes: ["Leads", "Visits", "LeadSummary", "ResponseStats"],
   endpoints: (builder) => ({
     getLeadInboxSummary: builder.query<LeadInboxSummary, void>({
+      keepUnusedDataFor: KEEP_LIST,
       query: () => ({ url: API_ENDPOINTS.leads.inboxSummary, method: "GET" }),
       transformResponse: (response: { data: LeadInboxSummary }) => response.data,
       providesTags: ["LeadSummary"],
     }),
     getMyResponseStats: builder.query<ResponseStats, void>({
+      keepUnusedDataFor: KEEP_LIST,
       query: () => ({ url: API_ENDPOINTS.leads.responseStats, method: "GET" }),
       transformResponse: (response: { data: ResponseStats }) => response.data,
       providesTags: ["ResponseStats"],
@@ -116,6 +119,7 @@ export const leadsApi = createApi({
       invalidatesTags: ["LeadSummary"],
     }),
     getAssignedLeads: builder.query<ApiLead[], GetAssignedLeadsParams | void>({
+      keepUnusedDataFor: KEEP_LIST,
       query: (params) => ({
         url: API_ENDPOINTS.leads.assigned,
         method: "GET",
@@ -131,6 +135,7 @@ export const leadsApi = createApi({
       providesTags: ["Leads"],
     }),
     getMyVisits: builder.query<ApiPropertyVisit[], void>({
+      keepUnusedDataFor: KEEP_LIST,
       query: () => ({
         url: API_ENDPOINTS.leads.visits,
         method: "GET",

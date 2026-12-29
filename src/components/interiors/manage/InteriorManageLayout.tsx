@@ -72,6 +72,7 @@ export function InteriorManageLayout({ children }: { children: ReactNode }) {
           <Link
             key={t.id}
             href={tabHref(t.id)}
+            prefetch={true}
             aria-current={tab === t.id ? "page" : undefined}
             className={cn(
               "shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition",
@@ -92,6 +93,7 @@ export function InteriorManageLayout({ children }: { children: ReactNode }) {
               <Link
                 key={s.id}
                 href={manageHref(s.id, profile.id)}
+                prefetch={true}
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-1.5 text-xs font-semibold transition",

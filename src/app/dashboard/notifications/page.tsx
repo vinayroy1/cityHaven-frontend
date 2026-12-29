@@ -1,5 +1,6 @@
 "use client";
 
+import { FRESHEN } from "@/lib/api/dashboardCache";
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import {
@@ -48,7 +49,7 @@ function formatRelativeTime(dateString: string): string {
 }
 
 export default function NotificationsPage() {
-  const { data: notifications = [], isLoading, isFetching, refetch } = useGetNotificationsQuery();
+  const { data: notifications = [], isLoading, isFetching, refetch } = useGetNotificationsQuery(undefined, FRESHEN);
   const [markRead] = useMarkNotificationReadMutation();
   const [markAllRead, { isLoading: isMarkingAll }] = useMarkAllNotificationsReadMutation();
 

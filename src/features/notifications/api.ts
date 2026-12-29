@@ -2,6 +2,7 @@
 
 import { createApi } from "@reduxjs/toolkit/query/react";
 import { API_ENDPOINTS } from "@/constants/api-endpoints";
+import { KEEP_LIST } from "@/lib/api/dashboardCache";
 import { baseQueryWithReauth } from "@/lib/api/baseQueryWithReauth";
 
 export type NotificationCategory = "LEADS" | "BILLING" | "LISTINGS" | "ACCOUNT" | "GENERAL";
@@ -48,6 +49,7 @@ export const notificationsApi = createApi({
   endpoints: (builder) => ({
     /** Legacy full list (newest 100). */
     getNotifications: builder.query<ApiNotification[], void>({
+      keepUnusedDataFor: KEEP_LIST,
       query: () => ({ url: API_ENDPOINTS.notifications.list, method: "GET" }),
       transformResponse: (response: unknown) => {
         const list = unwrap<unknown>(response);

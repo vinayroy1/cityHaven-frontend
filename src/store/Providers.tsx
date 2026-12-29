@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo } from "react";
 import { Provider } from "react-redux";
+import { useQueryClient } from "@tanstack/react-query";
 import type { PropsWithChildren } from "react";
 import { ALL_APIS, makeStore } from "./store";
 import { contactVerifyApi } from "@/features/contactVerify/api";
@@ -10,6 +11,7 @@ import { CREDITS_CHANGED_EVENT } from "@/lib/creditsEvents";
 
 export function StoreProvider({ children }: PropsWithChildren) {
   const store = useMemo(() => makeStore(), []);
+  const queryClient = useQueryClient();
 
   useEffect(() => {
     // The signed-in user changed (login, signup, logout, another tab): drop every cached per-user
@@ -29,6 +31,7 @@ export function StoreProvider({ children }: PropsWithChildren) {
       if (next === user) return;
       user = next;
       for (const api of ALL_APIS) store.dispatch(api.util.resetApiState());
+      queryClient.removeQueries({ type: "inactive" });
     };
     const onStorage = (e: StorageEvent) => {
       if (e.key === null || e.key === APP_CONFIG.AUTH.TOKEN_KEY || e.key === APP_CONFIG.AUTH.USER_KEY) onAuthChange();
@@ -46,7 +49,7 @@ export function StoreProvider({ children }: PropsWithChildren) {
       window.removeEventListener("storage", onStorage);
       window.removeEventListener(CREDITS_CHANGED_EVENT, onCredits);
     };
-  }, [store]);
+  }, [store, queryClient]);
 
   return <Provider store={store}>{children}</Provider>;
 }

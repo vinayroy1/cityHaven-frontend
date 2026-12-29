@@ -1,5 +1,6 @@
 "use client";
 
+import { FRESHEN } from "@/lib/api/dashboardCache";
 import { formatMoney } from "@/lib/money";
 import React, { useState, useMemo } from "react";
 import Link from "next/link";
@@ -64,8 +65,8 @@ export default function DashboardFlatmatesPage() {
   const [deletingListing, setDeletingListing] = useState<FlatmateListing | null>(null);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
 
-  const { data: listings = [], isLoading: isLoadingListings, refetch: refetchListings } = useGetMyFlatmateListingsQuery();
-  const { data: interestsData, isLoading: isLoadingInterests, refetch: refetchInterests } = useGetMyFlatmateInterestsQuery();
+  const { data: listings = [], isLoading: isLoadingListings, refetch: refetchListings } = useGetMyFlatmateListingsQuery(undefined, FRESHEN);
+  const { data: interestsData, isLoading: isLoadingInterests, refetch: refetchInterests } = useGetMyFlatmateInterestsQuery(undefined, FRESHEN);
 
   const [updateListing, { isLoading: isUpdatingListing }] =
     flatmatesApi.endpoints.updateFlatmateListing.useMutation();

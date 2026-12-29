@@ -7,6 +7,7 @@ import { ChevronDown, ExternalLink, Loader2 } from "lucide-react";
 import { cn } from "@/components/ui/utils";
 import { usePendingPath } from "@/components/common/NavigationProgress";
 import { DASHBOARD_HOME, dashboardItemFor, type DashboardGroup, type DashboardItem } from "./dashboardNav";
+import { useWarmSection } from "./useWarmSection";
 import { countLabel } from "./useDashboardMenu";
 
 type MenuProps = { groups: DashboardGroup[]; more: DashboardItem[]; newLeads: number; onNavigate?: () => void; /** Bigger rows, two per line. */ touch?: boolean };
@@ -15,6 +16,7 @@ type MenuProps = { groups: DashboardGroup[]; more: DashboardItem[]; newLeads: nu
 export function DashboardMenu({ groups, more, newLeads, onNavigate, touch = false }: MenuProps) {
   const pathname = usePathname() ?? "";
   const pending = usePendingPath();
+  const warm = useWarmSection();
   const current = dashboardItemFor(pending ?? pathname)?.href;
   const [moreOpen, setMoreOpen] = React.useState(false);
   const showMore = moreOpen || more.some((i) => i.href === current);
@@ -27,7 +29,10 @@ export function DashboardMenu({ groups, more, newLeads, onNavigate, touch = fals
       <li key={item.href} className="min-w-0">
         <Link
           href={item.href}
-          prefetch={false}
+          // `true` loads the whole page ahead, not only up to its loading screen. These pages are the same for everyone and small.
+          prefetch={true}
+          onPointerEnter={() => warm(item.href)}
+          onFocus={() => warm(item.href)}
           rel="nofollow"
           onNavigate={onNavigate}
           aria-current={active ? "page" : undefined}

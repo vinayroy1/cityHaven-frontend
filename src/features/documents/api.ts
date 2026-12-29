@@ -2,6 +2,7 @@
 
 import { createApi } from "@reduxjs/toolkit/query/react";
 import { API_ENDPOINTS } from "@/constants/api-endpoints";
+import { KEEP_LIST } from "@/lib/api/dashboardCache";
 import { baseQueryWithReauth } from "@/lib/api/baseQueryWithReauth";
 
 export type DocumentType =
@@ -66,6 +67,7 @@ export const documentsApi = createApi({
   tagTypes: ["Documents", "DocumentStats"],
   endpoints: (builder) => ({
     getMyDocuments: builder.query<PropertyDocument[], GetMyDocumentsParams | void>({
+      keepUnusedDataFor: KEEP_LIST,
       query: (params) => ({
         url: API_ENDPOINTS.documents.list,
         method: "GET",
@@ -80,6 +82,7 @@ export const documentsApi = createApi({
     }),
 
     getDocumentStats: builder.query<DocumentStats, void>({
+      keepUnusedDataFor: KEEP_LIST,
       query: () => ({
         url: API_ENDPOINTS.documents.stats,
         method: "GET",

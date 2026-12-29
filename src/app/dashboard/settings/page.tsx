@@ -108,14 +108,20 @@ export default function DashboardSettingsPage() {
     }
   };
 
+  /** The event drops everything loaded for this person from memory. */
+  const signOutHere = () => {
+    localStorage.clear();
+    window.dispatchEvent(new Event("auth-change"));
+  };
+
   const handleLogout = async () => {
     try {
       await logout().unwrap();
-      localStorage.clear();
+      signOutHere();
       toast.success("Logged out successfully");
       router.push("/login");
     } catch {
-      localStorage.clear();
+      signOutHere();
       router.push("/login");
     }
   };
@@ -124,7 +130,7 @@ export default function DashboardSettingsPage() {
     if (deleteConfirm !== "DELETE") return;
     try {
       await deleteAccount({ confirm: "DELETE" }).unwrap();
-      localStorage.clear();
+      signOutHere();
       toast.success("Your account has been deleted");
       router.push("/");
     } catch (err: any) {

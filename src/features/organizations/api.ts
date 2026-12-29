@@ -2,6 +2,7 @@
 
 import { createApi } from "@reduxjs/toolkit/query/react";
 import { API_ENDPOINTS } from "@/constants/api-endpoints";
+import { KEEP_LIST } from "@/lib/api/dashboardCache";
 import { baseQueryWithReauth } from "@/lib/api/baseQueryWithReauth";
 
 export type OrganizationRole = "OWNER" | "ADMIN" | "MANAGER" | "AGENT" | "VIEWER";
@@ -143,6 +144,7 @@ export const organizationsApi = createApi({
   tagTypes: ["OrganizationRegistration", "Organization", "OrganizationMember", "OrganizationProperty", "OrganizationInvitation", "OrganizationActivity"],
   endpoints: (builder) => ({
     myOrganizations: builder.query<Organization[], void>({
+      keepUnusedDataFor: KEEP_LIST,
       query: () => ({ url: API_ENDPOINTS.organizations.my, method: "GET" }),
       transformResponse: (response: { data?: Organization[] } | Organization[]) => unwrap<Organization[]>(response) ?? [],
       providesTags: ["Organization"],
@@ -179,6 +181,7 @@ export const organizationsApi = createApi({
       invalidatesTags: ["Organization"],
     }),
     organizationMembers: builder.query<OrganizationMember[], number | string>({
+      keepUnusedDataFor: KEEP_LIST,
       query: (orgId) => ({ url: API_ENDPOINTS.organizations.members(orgId), method: "GET" }),
       transformResponse: (response: { data?: OrganizationMember[] } | OrganizationMember[]) =>
         unwrap<OrganizationMember[]>(response) ?? [],
@@ -212,12 +215,14 @@ export const organizationsApi = createApi({
       invalidatesTags: (_result, _error, args) => [{ type: "OrganizationMember", id: args.orgId }, "Organization"],
     }),
     organizationProperties: builder.query<OrganizationPropertySummary[], number | string>({
+      keepUnusedDataFor: KEEP_LIST,
       query: (orgId) => ({ url: API_ENDPOINTS.organizations.properties(orgId), method: "GET" }),
       transformResponse: (response: { data?: OrganizationPropertySummary[] } | OrganizationPropertySummary[]) =>
         unwrap<OrganizationPropertySummary[]>(response) ?? [],
       providesTags: (_result, _error, orgId) => [{ type: "OrganizationProperty", id: orgId }],
     }),
     organizationInvitations: builder.query<OrganizationInvitation[], number | string>({
+      keepUnusedDataFor: KEEP_LIST,
       query: (orgId) => ({ url: API_ENDPOINTS.organizations.invitations(orgId), method: "GET" }),
       transformResponse: (response: { data?: OrganizationInvitation[] } | OrganizationInvitation[]) =>
         unwrap<OrganizationInvitation[]>(response) ?? [],
@@ -268,6 +273,7 @@ export const organizationsApi = createApi({
       ],
     }),
     organizationActivity: builder.query<OrganizationActivity[], number | string>({
+      keepUnusedDataFor: KEEP_LIST,
       query: (orgId) => ({ url: API_ENDPOINTS.organizations.activity(orgId), method: "GET" }),
       transformResponse: (response: { data?: OrganizationActivity[] } | OrganizationActivity[]) =>
         unwrap<OrganizationActivity[]>(response) ?? [],

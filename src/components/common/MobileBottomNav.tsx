@@ -512,6 +512,7 @@ export function MobileBottomNav() {
                         </button>
                         <Link
                           href="/dashboard/leads"
+                          prefetch={true}
                           onNavigate={closeAfterNavigation}
                           className="relative rounded-full border border-slate-300 bg-white px-3 py-2.5 text-center text-xs font-semibold text-slate-800 shadow-2xs hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800"
                         >
@@ -524,6 +525,7 @@ export function MobileBottomNav() {
                         </Link>
                         <Link
                           href="/dashboard"
+                          prefetch={true}
                           onNavigate={closeAfterNavigation}
                           className="rounded-full border border-slate-300 bg-white px-3 py-2.5 text-center text-xs font-semibold text-slate-800 shadow-2xs hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800"
                         >
@@ -574,7 +576,7 @@ export function MobileBottomNav() {
                         <Link
                           key={href}
                           href={href}
-                          prefetch={false}
+                          prefetch={true}
                           onNavigate={closeAfterNavigation}
                           className="flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:text-slate-200 dark:hover:bg-slate-900"
                         >

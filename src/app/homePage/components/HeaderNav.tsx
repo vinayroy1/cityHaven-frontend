@@ -745,7 +745,7 @@ export function HeaderNav({ isMobileHidden = false, hideOnPhone = false }: Heade
                         <Link
                           key={item.href}
                           href={item.href}
-                          prefetch={false}
+                          prefetch={item.href.startsWith("/dashboard")}
                           rel={item.href.startsWith("/dashboard") ? "nofollow" : undefined}
                           onNavigate={closeMenusAfterNavigation}
                           className={`relative flex flex-col items-center gap-1 rounded-xl border px-1 py-2 text-[11px] font-semibold transition ${
@@ -813,7 +813,7 @@ export function HeaderNav({ isMobileHidden = false, hideOnPhone = false }: Heade
                                 <Link
                                   key={item.href}
                                   href={item.href}
-                                  prefetch={false}
+                                  prefetch={item.href.startsWith("/dashboard")}
                                   rel={item.href.startsWith("/dashboard") ? "nofollow" : undefined}
                                   onNavigate={closeMenusAfterNavigation}
                                   className={cls}

@@ -36,7 +36,7 @@ export function MyListingsPanel({ className, showAll = false }: { className?: st
         <ul className="divide-y divide-slate-100 dark:divide-slate-800">
           {shown.map((l) => (
             <li key={l.key} className="flex items-center gap-2 px-3 py-2.5 sm:px-4">
-              <Link href={l.manageHref} prefetch={false} className="flex min-w-0 flex-1 items-center gap-3">
+              <Link href={l.manageHref} prefetch={true} className="flex min-w-0 flex-1 items-center gap-3">
                 <ListingThumb listing={l} className="h-11 w-11" />
                 <span className="min-w-0">
                   <span className="block truncate text-sm font-semibold text-slate-900 dark:text-white">{l.name}</span>

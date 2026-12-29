@@ -3,6 +3,8 @@
  * Owner's single Leads inbox: property enquiries, site visits, flatmate requests and interior
  * enquiries in one list, split into New / In progress / Closed.
  */
+import { FRESHEN } from "@/lib/api/dashboardCache";
+import { INTERIOR_LEADS_ARGS, LEADS_ARGS } from "@/components/dashboard/useWarmSection";
 import { moneyPrefix } from "@/lib/money";
 import { useCountryCode } from "@/lib/country/useCountry";
 import Link from "next/link";
@@ -85,11 +87,11 @@ export function LeadInbox() {
 
   const { data: me } = useMeQuery();
   const myId = (me as { id?: number } | undefined)?.id;
-  const leadsQ = useGetAssignedLeadsQuery({ pageSize: 100 });
-  const visitsQ = useGetMyVisitsQuery();
-  const flatQ = useGetMyFlatmateInterestsQuery();
-  const intQ = useGetMyInteriorInquiriesQuery({ scope: "all", limit: 50 });
-  const summaryQ = useGetLeadInboxSummaryQuery();
+  const leadsQ = useGetAssignedLeadsQuery(LEADS_ARGS, FRESHEN);
+  const visitsQ = useGetMyVisitsQuery(undefined, FRESHEN);
+  const flatQ = useGetMyFlatmateInterestsQuery(undefined, FRESHEN);
+  const intQ = useGetMyInteriorInquiriesQuery(INTERIOR_LEADS_ARGS, FRESHEN);
+  const summaryQ = useGetLeadInboxSummaryQuery(undefined, FRESHEN);
   const { data: credits } = useGetMyCreditsQuery();
   const balance = credits?.data?.credits;
 
@@ -99,7 +101,7 @@ export function LeadInbox() {
   const [setIntStatus] = useUpdateInteriorInquiryStatusMutation();
   const [unlock, { isLoading: unlocking }] = useUnlockInteriorInquiryMutation();
   const [busy, setBusy] = useState<string | null>(null);
-  const { data: stats } = useGetMyResponseStatsQuery();
+  const { data: stats } = useGetMyResponseStatsQuery(undefined, FRESHEN);
   const [touch] = useTouchInboxLeadMutation();
   const [saveMeta] = useUpdateInboxLeadMetaMutation();
   // Local edits so notes/follow-ups show instantly without refetching all four lists.

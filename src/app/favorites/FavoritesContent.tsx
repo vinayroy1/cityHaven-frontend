@@ -1,5 +1,6 @@
 "use client";
 
+import { FRESHEN } from "@/lib/api/dashboardCache";
 import { formatMoney } from "@/lib/money";
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
@@ -32,7 +33,7 @@ import { DISPLAY_LOCALE } from "@/lib/locale";
 /** Saved homes, without a page frame: shown at /favorites and inside the dashboard. */
 export function FavoritesContent() {
   const router = useRouter();
-  const { data, isLoading, isFetching, refetch } = useMyFavoritesQuery();
+  const { data, isLoading, isFetching, refetch } = useMyFavoritesQuery(undefined, FRESHEN);
   const [removeFavorite, { isLoading: isRemoving }] = useRemoveFavoriteMutation();
   const [searchTerm, setSearchTerm] = useState("");
   const [typeFilter, setTypeFilter] = useState<"ALL" | "BUY" | "RENT" | "PG" | "COMMERCIAL">("ALL");

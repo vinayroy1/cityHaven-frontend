@@ -2,6 +2,7 @@
 
 import { createApi } from "@reduxjs/toolkit/query/react";
 import { API_ENDPOINTS } from "@/constants/api-endpoints";
+import { KEEP_LIST } from "@/lib/api/dashboardCache";
 import { baseQueryWithReauth } from "@/lib/api/baseQueryWithReauth";
 import type {
   FlatmateListing,
@@ -65,6 +66,7 @@ export const flatmatesApi = createApi({
     }),
 
     getMyFlatmateListings: builder.query<FlatmateListing[], void>({
+      keepUnusedDataFor: KEEP_LIST,
       query: () => ({
         url: API_ENDPOINTS.flatmates.myListings,
         method: "GET",
@@ -135,6 +137,7 @@ export const flatmatesApi = createApi({
     }),
 
     getMyFlatmateInterests: builder.query<FlatmateInterestsResponse, void>({
+      keepUnusedDataFor: KEEP_LIST,
       query: () => ({
         url: API_ENDPOINTS.flatmates.myInterests,
         method: "GET",
