@@ -748,8 +748,31 @@ export function LocationStep() {
 
       {/* One card with every location field: country, state, city, locality, pincode, address. */}
       <div className="rounded-2xl border border-slate-200/90 bg-slate-50/50 p-4 sm:p-5 space-y-4 dark:border-slate-800 dark:bg-slate-900/40">
-        {/* City first: it fills in the state. City and locality take a full row on phones (long names). */}
+        {/* Country first: the state and city lists depend on it. City and locality take a full row on phones (long names). */}
         <div className="grid grid-cols-2 gap-x-3 gap-y-4 sm:gap-4">
+          {/* Follows the site's country; changing it resets the address. */}
+          <Field label="Country" required>
+            <SearchableSelect
+              value={country.code}
+              onChange={(val) => handleCountryChange(val || "IN")}
+              options={countryOptions}
+              placeholder="Select Country"
+              searchPlaceholder="Search Country..."
+              emptyMessage="No matching country found"
+            />
+          </Field>
+
+          <Field label={place.formRegionShort}>
+            <SearchableSelect
+              value={selectedState}
+              onChange={handleStateChange}
+              options={statesList}
+              placeholder={`Select ${place.formRegionShort}`}
+              searchPlaceholder={`Search ${place.formRegionLabel}...`}
+              emptyMessage={`No matching ${place.regionLabel.toLowerCase()} found`}
+            />
+          </Field>
+
           <Field label="City" required error={cityError} className="col-span-2 sm:col-span-1">
             <PropertyListingCitySelector
               value={selectedCity}
@@ -770,29 +793,6 @@ export function LocationStep() {
               onChange={handleLocalitySelect}
               hasError={Boolean(localityError)}
               menuAlignEnd
-            />
-          </Field>
-
-          <Field label={place.formRegionShort}>
-            <SearchableSelect
-              value={selectedState}
-              onChange={handleStateChange}
-              options={statesList}
-              placeholder={`Select ${place.formRegionShort}`}
-              searchPlaceholder={`Search ${place.formRegionLabel}...`}
-              emptyMessage={`No matching ${place.regionLabel.toLowerCase()} found`}
-            />
-          </Field>
-
-          {/* Follows the site's country; changing it resets the address. */}
-          <Field label="Country" required>
-            <SearchableSelect
-              value={country.code}
-              onChange={(val) => handleCountryChange(val || "IN")}
-              options={countryOptions}
-              placeholder="Select Country"
-              searchPlaceholder="Search Country..."
-              emptyMessage="No matching country found"
             />
           </Field>
         </div>
