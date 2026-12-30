@@ -147,7 +147,8 @@ export function BuyCreditsModal() {
 
   return (
     <>
-      <Dialog open={open} onOpenChange={(o) => !o && finish(false)}>
+      {/* Hidden while paying: an open dialog switches off taps on the payment screens above it. */}
+      <Dialog open={open && !payOpen} onOpenChange={(o) => !o && finish(false)}>
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-4xl">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
@@ -177,6 +178,7 @@ export function BuyCreditsModal() {
               purchaseEnabled
               onSelectedPlanChange={setSelectedPlanId}
               onPurchasePlan={() => void buy()}
+              payLabel="continue"
             />
           ) : (
             <p className="py-4 text-center text-sm text-slate-500">
@@ -194,11 +196,12 @@ export function BuyCreditsModal() {
         plan={currentPlan ? { name: currentPlan.name, price: currentPlan.priceValue, currency: currentPlan.currency, contactCredits: currentPlan.credits } : null}
         errorMessage={payError}
         successData={paySuccess}
+        inPlace
         onRetry={() => void buy()}
         onClose={() => {
           setPayOpen(false);
           if (payStatus === "SUCCESS") {
-            toast.success("Credits added. You can continue now.");
+            toast.success("Credits added.");
             finish(true);
           }
         }}

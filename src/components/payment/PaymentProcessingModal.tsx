@@ -67,6 +67,8 @@ export interface PaymentProcessingModalProps {
   onClose: () => void;
   onRetry?: () => void;
   onExploreProperties?: () => void;
+  /** Paid in the middle of something (posting a listing): success shows only a Continue button back to it. */
+  inPlace?: boolean;
 }
 
 export function PaymentProcessingModal({
@@ -78,6 +80,7 @@ export function PaymentProcessingModal({
   onClose,
   onRetry,
   onExploreProperties,
+  inPlace = false,
 }: PaymentProcessingModalProps) {
   const [mounted, setMounted] = useState(false);
   const [copiedOrderId, setCopiedOrderId] = useState(false);
@@ -137,9 +140,11 @@ export function PaymentProcessingModal({
   const orderId = successData?.orderId;
 
   // Below the signup / verify popup (KeyboardSafeSheet, z-[130]): paying can ask for it first.
+  // pointer-events-auto: an open Radix dialog switches off taps on the rest of the page, this screen included.
+  // Callers also hide their own dialog while this is open (its focus trap and outside-tap closing).
   return createPortal(
     <div
-      className="fixed inset-0 z-[120] flex min-h-[100dvh] items-center justify-center p-3 sm:p-4 overflow-y-auto"
+      className="pointer-events-auto fixed inset-0 z-[120] flex min-h-[100dvh] items-center justify-center p-3 sm:p-4 overflow-y-auto"
       aria-labelledby="payment-modal-title"
       role="dialog"
       aria-modal="true"
@@ -337,7 +342,7 @@ export function PaymentProcessingModal({
             </h3>
 
             <p className="mt-1.5 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
-              Your contact pack has been activated. Instant unlock is now enabled for all verified owner contacts.
+              {inPlace ? "Your credits are ready. Continue where you left off." : "Your contact pack has been activated. Instant unlock is now enabled for all verified owner contacts."}
             </p>
 
             {/* Prominent Credits Added Badge */}
@@ -403,7 +408,16 @@ export function PaymentProcessingModal({
 
             {/* Action Buttons */}
             <div className="mt-6 flex w-full flex-col gap-2.5">
-              {onExploreProperties ? (
+              {inPlace ? (
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="flex w-full items-center justify-center gap-2 rounded-2xl bg-slate-950 px-5 py-3 text-sm font-bold text-white shadow-lg hover:bg-slate-900 dark:bg-emerald-600 dark:hover:bg-emerald-500 transition cursor-pointer"
+                >
+                  <span>Continue</span>
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+              ) : onExploreProperties ? (
                 <button
                   type="button"
                   onClick={() => {
@@ -426,13 +440,15 @@ export function PaymentProcessingModal({
                 </Link>
               )}
 
-              <button
-                type="button"
-                onClick={onClose}
-                className="w-full rounded-2xl border border-slate-200 bg-white py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 transition cursor-pointer"
-              >
-                Close &amp; Continue
-              </button>
+              {!inPlace && (
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="w-full rounded-2xl border border-slate-200 bg-white py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 transition cursor-pointer"
+                >
+                  Close &amp; Continue
+                </button>
+              )}
             </div>
           </div>
         )}

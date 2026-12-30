@@ -424,6 +424,8 @@ export function PlanSelectionStep(props: {
   onSelectedPlanChange: (value: string) => void;
   onPurchasePlan: () => void;
   purchaseEnabled?: boolean;
+  /** Pay button text; the default is for viewing a contact. */
+  payLabel?: string;
   onOpenWallet?: () => void;
 }) {
   const {
@@ -436,6 +438,7 @@ export function PlanSelectionStep(props: {
     contactCost = 5,
     onSelectedPlanChange,
     onPurchasePlan,
+    payLabel,
     purchaseEnabled = false,
     onOpenWallet,
   } = props;
@@ -559,7 +562,7 @@ export function PlanSelectionStep(props: {
           {loading
             ? "Processing purchase..."
             : purchaseEnabled
-              ? `Pay ${currentPlan?.price ?? ""} & Connect with Owner`
+              ? `Pay ${currentPlan?.price ?? ""} & ${payLabel ?? "Connect with Owner"}`
               : "Credit purchases opening soon"}
         </button>
 

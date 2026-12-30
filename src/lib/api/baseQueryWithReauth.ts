@@ -1,4 +1,5 @@
-import { handleVerifyRequired, parseVerifyRequired, requestListingSignup, requestQuickSignup, requestVerifyAccount } from "@/lib/quickSignup";
+import { handleVerifyRequired, parseInsufficientCredits, parseVerifyRequired, requestListingSignup, requestQuickSignup, requestVerifyAccount } from "@/lib/quickSignup";
+import { requestBuyCredits } from "@/lib/buyCredits";
 import { hasStagedUploads, uploadStagedInBody } from "@/lib/deferredUpload";
 import { isListingFormPath } from "@/lib/listingFormPath";
 import { fetchBaseQuery, type BaseQueryFn, type FetchArgs, type FetchBaseQueryError } from "@reduxjs/toolkit/query/react";
@@ -162,6 +163,19 @@ export const baseQueryWithReauth: BaseQueryFn<string | FetchArgs, unknown, Fetch
     if (req?.reason === "ACTION" && method !== "GET") {
       if (await requestVerifyAccount(req)) return rawBaseQuery(args, api, extraOptions);
       return result;
+    }
+  }
+
+  // Posting a listing without enough credits: buy them in the popup, then send the same request again, so the
+  // listing is posted without a second tap.
+  if (result?.error && result.error.status === 402 && typeof window !== "undefined" && isListingFormPath(window.location.pathname)) {
+    const low = parseInsufficientCredits(result.error.data);
+    const method = (typeof args === "string" ? "GET" : args.method || "GET").toUpperCase();
+    if (low && method !== "GET") {
+      if (!(await requestBuyCredits({ needed: low.needed, credits: low.credits, message: low.message, what: "post your listing" }))) return result;
+      const retried = await rawBaseQuery(args, api, extraOptions);
+      if (retried.error) toast.error(getApiErrorMessage(retried.error, "Your credits are added. Please press Post again."));
+      return retried;
     }
   }
 

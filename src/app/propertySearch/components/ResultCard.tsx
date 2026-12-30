@@ -663,7 +663,7 @@ export function ResultCard({
           }}
         />
       )}
-      {contactOpen && (
+      {contactOpen && !paymentModalOpen && (
         <ContactUnlockDialog
           open={contactOpen}
           onOpenChange={setContactOpen}

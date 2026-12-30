@@ -335,7 +335,7 @@ export function ContactAccessFlow({
       </div>
 
       <Dialog
-        open={open}
+        open={open && !paymentModalOpen}
         onOpenChange={(value) => {
           if (!busy) setOpen(value);
         }}
