@@ -618,7 +618,8 @@ export type ListingFunnelParams = { days?: number; from?: string; to?: string; f
 type FunnelBucket = { key: string; sessions: number; published: number };
 export type ListingFunnelResponse = {
   window: { from: string; to: string };
-  totals: { sessions: number; published: number; loginWall: number };
+  /** `automated`: visits by scrapers, left out of every other number. */
+  totals: { sessions: number; published: number; loginWall: number; automated?: number };
   funnel: Array<{ stepIndex: number; step: string; sessions: number; pct: number }>;
   leftAt: Array<{ form: string; step: string | null; stepIndex: number | null; sessions: number }>;
   blockers: Array<{ form: string; step: string | null; reason: string; event: string; times: number; sessions: number }>;

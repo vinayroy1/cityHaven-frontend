@@ -397,7 +397,7 @@ export default function ListingFunnelPage() {
         <div className={`space-y-5 transition-opacity ${loading ? "opacity-60" : ""}`}>
           {/* KPIs */}
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <Stat label="Form attempts" value={n(t.sessions)} icon={Layers} tone="bg-indigo-50 text-indigo-600 dark:bg-indigo-950/50 dark:text-indigo-300" sub="People who opened a form" />
+            <Stat label="Form attempts" value={n(t.sessions)} icon={Layers} tone="bg-indigo-50 text-indigo-600 dark:bg-indigo-950/50 dark:text-indigo-300" sub={t.automated ? `People who opened a form. ${n(t.automated)} bot visits not counted` : "People who opened a form"} />
             <Stat
               label="Published"
               value={n(t.published)}
