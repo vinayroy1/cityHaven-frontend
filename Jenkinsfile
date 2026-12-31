@@ -92,14 +92,14 @@ pipeline {
 
                     # Per-server sizing (optional /opt/awasio/frontend.conf, shell KEY=value). Without it: one
                     # replica at 1.5 CPU / 2 GB, as before. Replica 1 is ${APP_NAME} on :3000; replica N>1 is
-                    # ${APP_NAME}-N on :300N (N=2..9, so :3001 stays the standby's). nginx lists the same ports.
+                    # ${APP_NAME}-N on port 3000+N (N=2..10, so :3001 stays the standby's). nginx lists the same ports.
                     FRONTEND_REPLICAS=1
                     FRONTEND_CPUS=1.5
                     FRONTEND_MEMORY=2g
                     FRONTEND_NODE_HEAP_MB=""
                     FRONTEND_ROUTE_CACHE=768m
                     if [ -f /opt/awasio/frontend.conf ]; then . /opt/awasio/frontend.conf; fi
-                    [ "$FRONTEND_REPLICAS" -ge 1 ] && [ "$FRONTEND_REPLICAS" -le 8 ] || { echo "FRONTEND_REPLICAS must be 1-8"; exit 1; }
+                    [ "$FRONTEND_REPLICAS" -ge 1 ] && [ "$FRONTEND_REPLICAS" -le 10 ] || { echo "FRONTEND_REPLICAS must be 1-10"; exit 1; }
 
                     replica_name() { if [ "$1" -eq 1 ]; then echo "${APP_NAME}"; else echo "${APP_NAME}-$1"; fi; }
                     replica_port() { if [ "$1" -eq 1 ]; then echo 3000; else echo $((3000 + $1)); fi; }
@@ -190,7 +190,7 @@ pipeline {
                     done
 
                     # 3. Drop replicas beyond FRONTEND_REPLICAS (after scaling down), then the standby.
-                    for n in $(seq $((FRONTEND_REPLICAS + 1)) 9); do
+                    for n in $(seq $((FRONTEND_REPLICAS + 1)) 10); do
                         docker rm -f "$(replica_name "$n")" > /dev/null 2>&1 || true
                     done
                     sleep 3   # let nginx route back to the replicas before the standby goes away
