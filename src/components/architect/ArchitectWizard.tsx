@@ -27,6 +27,7 @@ import {
   UNIT_OPTIONS,
 } from "@/features/architect/options";
 import type { ArchitectPackage, ArchitectSave, MyArchitect } from "@/features/architect/types";
+import { packagesError, savablePackages } from "@/features/architect/packages";
 import { ChipMulti, Field, PhotoUploader, TagInput, inputCls, primaryBtn, secondaryBtn, textareaCls, toInt } from "./ui";
 import { isCreditGateError, needsAccountToPost } from "@/lib/quickSignup";
 import { listingPosted, signUpToPost, useWaitingListing } from "@/lib/waitingListing";
@@ -42,7 +43,7 @@ const STEPS: Step[] = [
   { id: "basics", label: "About you", title: "Tell us about yourself", sub: "This is what people planning a home see first." },
   { id: "location", label: "Location", title: "Where do you work?", sub: "People search by city. Drawings delivered online reach every city." },
   { id: "services", label: "Services", title: "What do you design?", sub: "Pick everything you offer." },
-  { id: "pricing", label: "Pricing", title: "How do you charge?", sub: "A price per sq.ft or a fixed price per package. You can also choose 'price on request'." },
+  { id: "pricing", label: "Pricing", title: "How do you charge?", sub: "A price per sq.ft or a fixed price per package. No price yet? Leave it empty and your listing shows 'Price on request'." },
   { id: "photos", label: "Portfolio", title: "Show your plans & elevations", sub: "Optional, but naksha and 3D images get far more enquiries." },
   { id: "contact", label: "Contact", title: "How should people reach you?", sub: "People call or WhatsApp you on this number." },
 ];
@@ -97,11 +98,6 @@ function initialForm(d: MyArchitect | undefined): ArchitectSave {
   };
 }
 
-/** Only packages with a price are saved; empty preset rows are dropped. */
-const validPrice = (x: ArchitectPackage) => (x.unit === "FIXED" ? x.price >= 500 : x.price >= 1 && x.price <= 5000);
-const savablePackages = (pk: ArchitectPackage[] = []) =>
-  pk.filter((x) => x.name.trim() && validPrice(x)).map((x) => ({ ...x, includes: x.includes.filter((i) => i.trim()) }));
-
 function stepErrors(step: StepId, f: ArchitectSave): Record<string, string> {
   const e: Record<string, string> = {};
   const india = isDefaultCountry(countryFromName((f as { country?: string }).country).code);
@@ -113,8 +109,8 @@ function stepErrors(step: StepId, f: ArchitectSave): Record<string, string> {
   }
   if (step === "location" && !f.city?.trim()) e.city = "Choose your city";
   if (step === "services" && !(f.services ?? []).length) e.services = "Pick at least one service";
-  if (step === "pricing" && !f.quoteOnly && !savablePackages(f.packages).length)
-    e.packages = "Add a price to at least one package (1–5,000 per sq.ft, or a fixed price from 500), or choose 'price on request'";
+  const priceError = step === "pricing" && !f.quoteOnly ? packagesError(f.packages) : undefined;
+  if (priceError) e.packages = priceError;
   if (step === "contact" && !phoneOk(cleanPhone(f.phone ?? ""), f as { country?: string })) e.phone = "Enter a valid mobile number";
   if (step === "contact" && f.whatsapp && !phoneOk(cleanPhone(f.whatsapp), f as { country?: string })) e.whatsapp = "Enter a valid WhatsApp number or leave it empty";
   return e;
@@ -184,6 +180,8 @@ function ArchitectWizardInner({ data, onDone, onCreated, mode = "setup" }: Wizar
     phone: f.phone ? cleanPhone(f.phone) : f.phone,
     whatsapp: f.whatsapp ? cleanPhone(f.whatsapp) : "",
     packages: savablePackages(f.packages),
+    // No price given: the listing shows "Price on request".
+    quoteOnly: f.quoteOnly || !savablePackages(f.packages).length,
     coaNumber: f.providerType === "ARCHITECT" ? f.coaNumber?.trim() || "" : f.coaNumber || undefined,
     businessName: f.businessName?.trim() || undefined,
     city: f.city?.trim() || undefined,
@@ -635,9 +633,9 @@ function ArchitectWizardInner({ data, onDone, onCreated, mode = "setup" }: Wizar
                       <Plus className="h-4 w-4" /> Add package
                     </button>
                   )}
-                  {errors.packages && <p className="text-sm font-semibold text-rose-600" role="alert">{errors.packages}</p>}
+                  {errors.packages && <p data-field-error="true" className="text-sm font-semibold text-rose-600" role="alert">{errors.packages}</p>}
                   <p className="text-xs text-slate-500">
-                    Packages without a price are not shown.
+                    Packages without a price are not shown. With no price at all, your listing shows &quot;Price on request&quot;.
                     {/* Market guidance is for India only. */}
                     {isDefaultCountry(cur.code) && " Typical rates: 2D naksha ₹3–15 per sq.ft, naksha with 3D ₹10–30, complete drawing sets ₹25–60."}
                   </p>

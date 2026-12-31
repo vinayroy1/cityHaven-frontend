@@ -41,6 +41,7 @@ import {
   projectValueUnits,
 } from "@/features/construction/options";
 import type { ConstructionPackage, ConstructionSave, ConstructionSegment, ContractorRegistration, MyConstruction, TurnoverBand } from "@/features/construction/types";
+import { packagesError, savablePackages } from "@/features/construction/packages";
 import { ChipMulti, Field, PhotoUploader, TagInput, inputCls, primaryBtn, secondaryBtn, textareaCls, toInt } from "./ui";
 import { isCreditGateError } from "@/lib/quickSignup";
 import { isValidAnyPhone } from "@/lib/money";
@@ -53,7 +54,7 @@ const STEPS: Step[] = [
   { id: "basics", label: "Business", title: "Tell us about your business", sub: "This is what customers see first." },
   { id: "location", label: "Location", title: "Where do you work?", sub: "Customers search by city." },
   { id: "services", label: "Services", title: "What do you build?", sub: "Pick everything you take on." },
-  { id: "pricing", label: "Pricing", title: "How do you charge?", sub: "Per sq.ft package rates help customers compare. You can also choose 'price on request'." },
+  { id: "pricing", label: "Pricing", title: "How do you charge?", sub: "Per sq.ft package rates help customers compare. No rate yet? Leave it empty and your listing shows 'Price on request'." },
   { id: "photos", label: "Photos & publish", title: "Show your work", sub: "Optional, but listings with photos get far more enquiries." },
   { id: "contact", label: "Contact", title: "How should customers reach you?", sub: "Customers call or WhatsApp you on this number." },
 ];
@@ -119,10 +120,6 @@ function initialForm(d: MyConstruction | undefined): ConstructionSave {
   };
 }
 
-/** Only packages with a rate are saved; empty preset rows are dropped. */
-const savablePackages = (pk: ConstructionPackage[] = []) =>
-  pk.filter((x) => x.name.trim() && x.ratePerSqft >= 100).map((x) => ({ ...x, includes: x.includes.filter((i) => i.trim()) }));
-
 function stepErrors(step: StepId, f: ConstructionSave): Record<string, string> {
   const e: Record<string, string> = {};
   if (f.segment === "INFRA") {
@@ -137,7 +134,8 @@ function stepErrors(step: StepId, f: ConstructionSave): Record<string, string> {
   if (step === "basics" && !f.businessName?.trim()) e.businessName = "Enter your business name";
   if (step === "location" && !f.city?.trim()) e.city = "Choose your city";
   if (step === "services" && !(f.services ?? []).length) e.services = "Pick at least one service";
-  if (step === "pricing" && !f.quoteOnly && !savablePackages(f.packages).length) e.packages = "Add a rate (100 or more per sq.ft) to at least one package, or choose 'price on request'";
+  const priceError = step === "pricing" && !f.quoteOnly ? packagesError(f.packages) : undefined;
+  if (priceError) e.packages = priceError;
   if (step === "contact" && !phoneOk(cleanPhone(f.phone ?? ""), f as { country?: string })) e.phone = "Enter a valid mobile number";
   if (step === "contact" && f.whatsapp && !phoneOk(cleanPhone(f.whatsapp), f as { country?: string })) e.whatsapp = "Enter a valid WhatsApp number or leave it empty";
   if (step === "contact" && (f.ownerName ?? "").trim().length < 2) e.ownerName = "Enter your name";
@@ -209,6 +207,8 @@ function ConstructionWizardInner({ data, onDone, onCreated, mode = "setup" }: Wi
     phone: f.phone ? cleanPhone(f.phone) : f.phone,
     whatsapp: f.whatsapp ? cleanPhone(f.whatsapp) : "",
     packages: savablePackages(f.packages),
+    // No rate given: the listing shows "Price on request".
+    quoteOnly: f.quoteOnly || (!savablePackages(f.packages).length && f.segment !== "INFRA"),
     registrations: (f.registrations ?? []).filter((r) => r.authority.trim()),
     businessName: f.businessName?.trim() || undefined,
     city: f.city?.trim() || undefined,
@@ -683,9 +683,9 @@ function ConstructionWizardInner({ data, onDone, onCreated, mode = "setup" }: Wi
                       <Plus className="h-4 w-4" /> Add package
                     </button>
                   )}
-                  {errors.packages && <p className="text-sm font-semibold text-rose-600" role="alert">{errors.packages}</p>}
+                  {errors.packages && <p data-field-error="true" className="text-sm font-semibold text-rose-600" role="alert">{errors.packages}</p>}
                   <p className="text-xs text-slate-500">
-                    Packages without a rate are not shown.
+                    Packages without a rate are not shown. With no rate at all, your listing shows &quot;Price on request&quot;.
                     {/* Market guidance is for India only. */}
                     {isDefaultCountry(cur.code) && " Typical turnkey rates: ₹1,500–₹2,800 per sq.ft depending on city and finish."}
                   </p>
