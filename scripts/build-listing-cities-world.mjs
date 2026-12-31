@@ -39,6 +39,14 @@ const knownGuide = new Set([...src.matchAll(new RegExp(`guideKey: "(${cc}/[^"]+)
 const nameCount = new Map();
 for (const r of rows) nameCount.set(slugify(r.name), (nameCount.get(slugify(r.name)) ?? 0) + 1);
 
+// States the API names differently from the form's state list (country registry `regions`).
+const STATE_NAMES = { IE: { C: "County Cork", D: "County Dublin", G: "County Galway" }, MY: { Malacca: "Melaka" } }[CC] ?? {};
+// Second copies of the same city in our database; next.config redirects them to the first.
+const DUPLICATE_CITIES = new Set([
+  "birmingham-west-midlands", "bristol-south-west-england", "edinburgh-midlothian-scotland", "leeds-west-yorkshire",
+  "london-greater-london", "manchester-greater-manchester",
+]);
+
 const out = [];
 const skipped = [];
 for (const r of [...rows].sort((a, b) => a.name.localeCompare(b.name))) {
@@ -53,10 +61,11 @@ for (const r of [...rows].sort((a, b) => a.name.localeCompare(b.name))) {
   }
   if (!shared) knownGuide.add(guideKey);
   let slug = shared && r.state ? `${slugify(r.name)}-${slugify(r.state)}` : slugify(r.name);
+  if (DUPLICATE_CITIES.has(slug) || /duplicate of/i.test(r.name)) continue;
   if (taken.has(slug)) slug = `${slug}-${SUFFIX}`;
   if (taken.has(slug)) slug = `${slug}-${r.id}`;
   taken.add(slug);
-  out.push([slug, r.name.trim(), (r.state ?? "").trim(), shared ? "" : guideKey]);
+  out.push([slug, r.name.trim(), STATE_NAMES[r.state] ?? (r.state ?? "").trim(), shared ? "" : guideKey]);
 }
 
 const file = new URL(`../src/data/listing-cities-${cc}-extra.json`, import.meta.url);

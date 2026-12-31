@@ -1,3 +1,4 @@
+import { hasPlaceTitles } from "@/lib/seo/listingTitles";
 import { SITE_URL } from "@/constants/seo";
 import { PROPERTY_CATEGORY_ORDER, PROPERTY_CATEGORY_PAGES } from "@/constants/propertyListingPages";
 import {
@@ -53,6 +54,9 @@ export const LISTING_SITEMAP_FILE = "listing-pages.xml";
  * cities, new copy): Google trusts lastmod only while it stays accurate.
  */
 export const LISTING_PAGES_UPDATED = "2026-12-13";
+/** Same, for places outside India: their titles got the state or country. */
+const WORLD_PAGES_UPDATED = "2026-12-31";
+const updatedFor = (c: ListingCity) => (hasPlaceTitles(c) ? WORLD_PAGES_UPDATED : LISTING_PAGES_UPDATED);
 
 /** Countries with listing pages, as used in sitemap file names. */
 export const LISTING_SITEMAP_COUNTRIES: ReadonlyArray<{ cc: string; country: ListingCity["country"] }> = [
@@ -128,7 +132,7 @@ export const LISTING_SITEMAP_FILES: readonly string[] = [
   ),
 ];
 
-type SitemapUrl = { path: string; priority: number };
+type SitemapUrl = { path: string; priority: number; updated?: string };
 
 /** The city's country offers this page type (country registry `features`); India offers all, so its files are unchanged. */
 const offeredIn = (path: string, c: ListingCity) => isPathInSitemap(path, countryCodeFromName(c.country));
@@ -141,7 +145,7 @@ const urlset = (urls: SitemapUrl[]) =>
     .slice(0, 50000)
     .map(
       (u) =>
-        `<url><loc>${esc(`${SITE_URL}${u.path}`)}</loc><lastmod>${LISTING_PAGES_UPDATED}</lastmod><changefreq>weekly</changefreq><priority>${u.priority.toFixed(2)}</priority></url>`,
+        `<url><loc>${esc(`${SITE_URL}${u.path}`)}</loc><lastmod>${u.updated ?? LISTING_PAGES_UPDATED}</lastmod><changefreq>weekly</changefreq><priority>${u.priority.toFixed(2)}</priority></url>`,
     )
     .join("\n") +
   `\n</urlset>\n`;
@@ -150,14 +154,14 @@ const urlset = (urls: SitemapUrl[]) =>
 function landingAndCityUrls(): SitemapUrl[] {
   const seen = new Set<string>();
   const out: SitemapUrl[] = [];
-  const add = (path: string, priority: number) => {
+  const add = (path: string, priority: number, updated?: string) => {
     if (seen.has(path)) return;
     seen.add(path);
-    out.push({ path, priority });
+    out.push({ path, priority, updated });
   };
   for (const p of LISTING_LANDING_PAGES) add(p, p === "/post-property-free" ? 0.95 : 0.85);
   for (const k of PROPERTY_CATEGORY_ORDER) add(PROPERTY_CATEGORY_PAGES[k].path, 0.85);
-  for (const path of TOP_LISTING_CITY_PATHS) for (const c of LISTING_CITIES) if (offeredIn(path, c)) add(`${path}/${c.slug}`, 0.8);
+  for (const path of TOP_LISTING_CITY_PATHS) for (const c of LISTING_CITIES) if (offeredIn(path, c)) add(`${path}/${c.slug}`, 0.8, updatedFor(c));
   return out;
 }
 
@@ -169,7 +173,7 @@ function extraCityUrls(part: number): SitemapUrl[] {
 
 /** City pages of one country's extra cities, every page type. */
 const worldCityUrls = (cities: readonly ListingCity[]): SitemapUrl[] =>
-  TOP_LISTING_CITY_PATHS.flatMap((path) => cities.filter((c) => offeredIn(path, c)).map((c) => ({ path: `${path}/${c.slug}`, priority: 0.6 })));
+  TOP_LISTING_CITY_PATHS.flatMap((path) => cities.filter((c) => offeredIn(path, c)).map((c) => ({ path: `${path}/${c.slug}`, priority: 0.6, updated: updatedFor(c) })));
 
 /** One part of a country's locality pages: its slice of cities, every page type. */
 async function localityUrls(country: ListingCity["country"], part: number): Promise<SitemapUrl[]> {
@@ -180,7 +184,7 @@ async function localityUrls(country: ListingCity["country"], part: number): Prom
     lists.push(...(await Promise.all(cities.slice(i, i + 8).map((c) => getListingLocalities(c)))));
   }
   return LOCALITY_PAGE_PATHS.flatMap((path) =>
-    cities.flatMap((c, j) => (offeredIn(path, c) ? lists[j].map((l) => ({ path: `${path}/${c.slug}/${l.key}`, priority: 0.7 })) : [])),
+    cities.flatMap((c, j) => (offeredIn(path, c) ? lists[j].map((l) => ({ path: `${path}/${c.slug}/${l.key}`, priority: 0.7, updated: updatedFor(c) })) : [])),
   );
 }
 

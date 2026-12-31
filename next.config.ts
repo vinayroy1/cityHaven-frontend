@@ -47,6 +47,11 @@ const nextConfig: NextConfig = {
         bangalore: "bengaluru", banglore: "bengaluru", gurgaon: "gurugram", bombay: "mumbai", calcutta: "kolkata", madras: "chennai",
         vizag: "visakhapatnam", mysore: "mysuru", trivandrum: "thiruvananthapuram",
         baroda: "vadodara", cochin: "kochi",
+        // Second copies of the same city, removed from the lists.
+        "birmingham-west-midlands": "birmingham-england", "bristol-south-west-england": "bristol-england",
+        "edinburgh-midlothian-scotland": "edinburgh-scotland", "leeds-west-yorkshire": "leeds-england",
+        "london-greater-london": "london-england", "manchester-greater-manchester": "manchester-england",
+        "redford-duplicate-of-https-www-geonames-org-5006917-redford-html-mi": "redford-mi",
       }).flatMap(([from, to]) => [{
         source: `/flatmates/post/${from}/:rest*`,
         destination: `/flatmates/post/${to}/:rest*`,

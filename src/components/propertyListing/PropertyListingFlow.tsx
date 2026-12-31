@@ -1,12 +1,12 @@
 "use client";
 
 import { CountryClosedNotice, closedIn } from "@/components/country/CountryClosedNotice";
-import { countryCodeFromName } from "@/lib/listingPlacePrefill";
 import { isPhotoUploadMessage, saveErrorMessage, takeFormCrash, useListingFunnel } from "@/lib/listingFunnel";
 import { listingPosted, signUpToPost, useWaitingListing } from "@/lib/waitingListing";
 import { needsAccountToPost, isCreditGateError } from "@/lib/quickSignup";
 import type { CountryCode } from "@/config/countries";
 import type { ListingPreset } from "@/constants/listingSeo";
+import { placeLocation } from "@/features/propertyListing/placeLocation";
 import type { ListingCity } from "@/constants/listingCities";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -103,36 +103,6 @@ const STAFF_KEY = "awasio_admin_current_staff";
  * (Same JSON the saved draft uses; structuredClone is missing on older iPhones.)
  */
 const copyOf = (v: PropertyListingFormValues) => JSON.parse(JSON.stringify(v)) as PropertyListingFormValues;
-
-
-/**
- * Location pre-filled from a city / locality landing page. A locality page sets the locality, pincode and map
- * point too; a city page only the city, and clears a locality from another city left in a saved draft.
- */
-function placeLocation(
-  location: PropertyLocationBlock,
-  city: ListingCity,
-  locality?: { name: string; pincode?: string; lat?: number; lng?: number },
-): PropertyLocationBlock & { state?: string; country?: string } {
-  const sameCity = String(location?.cityName ?? "").toLowerCase() === city.city.toLowerCase();
-  return {
-    ...location,
-    cityName: city.city,
-    state: city.state,
-    country: city.country,
-    countryCode: countryCodeFromName(city.country),
-    ...(locality
-      ? {
-          locality: locality.name,
-          localityId: undefined,
-          ...(locality.pincode ? { pincode: locality.pincode } : {}),
-          ...(locality.lat != null && locality.lng != null ? { latitude: locality.lat, longitude: locality.lng } : {}),
-        }
-      : sameCity
-        ? {}
-        : { locality: "", localityId: undefined, pincode: "", latitude: null, longitude: null }),
-  };
-}
 
 
 /** Photos are optional; this only tells the funnel whether one was added (not a failed upload). */
