@@ -40,6 +40,8 @@ ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV PORT=3000
 ENV HOSTNAME="0.0.0.0"
+# Longer than nginx keeps idle connections (60 s). With Node's default of 5 s, requests hit closed connections.
+ENV KEEP_ALIVE_TIMEOUT=70000
 ENV NEXT_PUBLIC_API_URL="https://awasio.com/api"
 ENV INTERNAL_API_URL="http://awasio-backend:4000/api"
 
