@@ -264,6 +264,116 @@ function DailyChart({ days }: { days: ListingFunnelResponse["daily"] }) {
   );
 }
 
+const SCREEN: Record<string, string> = { signup: "Signup screen", login: "Login screen", verify: "Email code screen" };
+const LAST_ACTION: Record<string, string> = {
+  shown: "looked, did nothing",
+  typing: "was filling it in",
+  submit: "pressed the button, no answer came back",
+  error: "saw an error and stopped",
+  closed: "closed the popup",
+  left_page: "left the website",
+  skipped: "skipped the code",
+  forgot_password: "went to reset the password",
+  opened_terms: "opened the Terms page",
+  account_exists: "was told the account already exists",
+  account_created: "account created",
+  logged_in: "logged in",
+  code_sent: "asked for a code",
+  verified: "verified, but didn't post",
+};
+
+function Rows({ rows, max, tone }: { rows: { label: string; value: number; note?: string }[]; max: number; tone?: string }) {
+  return (
+    <ul className="space-y-3">
+      {rows.map((r) => (
+        <li key={r.label}>
+          <div className="mb-1 flex justify-between gap-3 text-sm">
+            <span className="min-w-0 text-slate-700 dark:text-slate-200">{r.label}</span>
+            <span className="shrink-0 text-xs tabular-nums text-slate-500">
+              <b className="text-sm text-slate-900 dark:text-white">{n(r.value)}</b> {r.note}
+            </span>
+          </div>
+          <Bar value={r.value} max={max} tone={tone} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Inside the signup popup of the listing forms: how far people get, which box stops them, what they saw. */
+function SignupPopupCard({ s }: { s: NonNullable<ListingFunnelResponse["signup"]> }) {
+  const sub = "mb-3 text-xs font-bold text-slate-500";
+  return (
+    <Card title="Inside the signup popup" hint="Logged-out people who reached the popup. We never record what they typed." icon={LogIn}>
+      {!s.shown ? (
+        <Empty>Nobody reached the signup popup in this period, or it was before this tracking started.</Empty>
+      ) : (
+        <div className="grid gap-6 lg:grid-cols-2">
+          <div>
+            <h3 className={sub}>How far they got</h3>
+            <Rows
+              max={s.shown}
+              rows={[
+                { label: "Saw the popup", value: s.shown },
+                { label: "Started typing", value: s.typed },
+                { label: "Pressed the button", value: s.pressed },
+                { label: "Got an account or logged in", value: s.account },
+                { label: "Saw the email code screen", value: s.code },
+                { label: "Entered the right code", value: s.verified },
+              ].map((r) => ({ ...r, note: `· ${pct(r.value, s.shown)}` }))}
+            />
+          </div>
+          <div>
+            <h3 className={sub}>Boxes filled on the signup screen</h3>
+            {s.signup ? (
+              <Rows
+                max={s.signup}
+                tone="bg-emerald-500"
+                rows={[
+                  { label: "Full name", value: s.name },
+                  { label: "WhatsApp number", value: s.mobile },
+                  { label: "Email", value: s.email },
+                  { label: "Password", value: s.password },
+                ].map((r) => ({ ...r, note: `· ${pct(r.value, s.signup)}` }))}
+              />
+            ) : (
+              <Empty>Nobody saw the signup screen.</Empty>
+            )}
+          </div>
+          <div>
+            <h3 className={sub}>Last thing done by people who didn&apos;t post</h3>
+            {s.stops.length ? (
+              <Rows
+                max={s.stops[0].sessions}
+                tone="bg-rose-400"
+                rows={s.stops.map((r) => ({
+                  label: `${SCREEN[r.screen] ?? r.screen}: ${LAST_ACTION[r.action] ?? r.action}`,
+                  value: r.sessions,
+                  note: r.medianSeconds == null ? undefined : `· after ${secs(r.medianSeconds)}`,
+                }))}
+              />
+            ) : (
+              <Empty>Everyone who saw the popup posted.</Empty>
+            )}
+          </div>
+          <div>
+            <h3 className={sub}>Errors they saw</h3>
+            {s.errors.length ? (
+              <Rows
+                max={s.errors[0].sessions}
+                tone="bg-amber-400"
+                rows={s.errors.map((r) => ({ label: `${SCREEN[r.screen] ?? r.screen}: ${r.message}`, value: r.sessions, note: `people · ${n(r.times)}× total` }))}
+              />
+            ) : (
+              <Empty>No errors recorded.</Empty>
+            )}
+          </div>
+        </div>
+      )}
+    </Card>
+  );
+}
+
 function Skeleton() {
   return (
     <div className="animate-pulse space-y-5">
@@ -543,6 +653,8 @@ export default function ListingFunnelPage() {
                   )}
                 </Card>
               </div>
+
+              {data.signup && <SignupPopupCard s={data.signup} />}
 
               <Card title="Left their contact, didn't publish" hint="Mobile and email typed on step 1 by people who stopped. Worth a call or WhatsApp." icon={Phone}>
             {data.contacts?.length ? (

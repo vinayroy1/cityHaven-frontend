@@ -29,6 +29,7 @@ import {
   type QuickSignupRequest,
   type VerifyRequest,
 } from "@/lib/quickSignup";
+import { signupPopup, type PopupField } from "@/lib/signupPopupTracker";
 import { claimForAccount, ownWaitingListing } from "@/lib/waitingListing/store";
 import { useActionPrice } from "@/features/billing/useActionPrice";
 import { useQuickSignupCredits } from "@/features/billing/useQuickSignupCredits";
@@ -189,16 +190,50 @@ export function QuickSignupModal() {
     };
   }, []);
 
+  // ---- tracking on listing forms (names of boxes only, never their contents) ----
+  const filled = (): PopupField[] => {
+    const boxes: [PopupField, string][] =
+      mode === "signup"
+        ? [["name", name], ["mobile", mobile], ["email", email], ["password", password]]
+        : mode === "login"
+          ? [["mobile", mobile], ["password", loginPassword]]
+          : [["email", email], ["code", otp]];
+    return boxes.filter(([, value]) => value.trim()).map(([field]) => field);
+  };
+  const filledRef = useRef(filled);
+  useEffect(() => {
+    filledRef.current = filled;
+  });
+  useEffect(() => {
+    if (open) signupPopup.shown(mode, filledRef.current());
+    else signupPopup.reset();
+  }, [open, mode]);
+  useEffect(() => {
+    if (!open) return;
+    const left = () => signupPopup.ended("left_page", filledRef.current());
+    window.addEventListener("pagehide", left);
+    return () => window.removeEventListener("pagehide", left);
+  }, [open]);
+  /** Ended by the person, not by signing in. */
+  const endedBy = (how: Parameters<typeof signupPopup.ended>[0], ok = false) => {
+    signupPopup.ended(how, filled());
+    finish(ok);
+  };
+  const fail = (message: string) => {
+    signupPopup.error(message);
+    setError(message);
+  };
+
   // ---- signup ----
   const submitSignup = async () => {
     setError(null);
     const m = normaliseMobile(mobile, country);
-    if (name.trim().length < 2) return setError("Enter your full name.");
-    if (!m) return setError(`Enter a valid ${getCountry(country).name} WhatsApp number (e.g. ${getCountry(country).phoneExample}).`);
-    if (password.length < 6) return setError("Choose a password of at least 6 characters.");
-    if (forListing && !email.trim()) return setError("Enter your email. We'll send a code to confirm it.");
+    if (name.trim().length < 2) return fail("Enter your full name.");
+    if (!m) return fail(`Enter a valid ${getCountry(country).name} WhatsApp number (e.g. ${getCountry(country).phoneExample}).`);
+    if (password.length < 6) return fail("Choose a password of at least 6 characters.");
+    if (forListing && !email.trim()) return fail("Enter your email. We'll send a code to confirm it.");
     if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))
-      return setError(forListing ? "Enter a valid email." : "Enter a valid email, or leave it empty.");
+      return fail(forListing ? "Enter a valid email." : "Enter a valid email, or leave it empty.");
     setBusy(true);
     const r = await post<Session & { isNewUser: boolean; verifyCodeSentTo?: string | null }>(API_ENDPOINTS.auth.quickSignup, {
       name: name.trim(),
@@ -208,6 +243,7 @@ export function QuickSignupModal() {
     });
     setBusy(false);
     if (r.ok && r.data) {
+      signupPopup.success("account_created");
       saveSession(r.data);
       const first = r.data.user.name.split(" ")[0];
       if (r.data.verifyCodeSentTo) {
@@ -229,24 +265,26 @@ export function QuickSignupModal() {
       return finish(true);
     }
     if (r.code === "ACCOUNT_EXISTS" || r.code === "EMAIL_EXISTS") {
+      signupPopup.success("account_exists");
       setMode("login");
       setLoginPassword("");
       setError(null);
       if (r.code === "EMAIL_EXISTS") setMobile(email.trim());
       return;
     }
-    setError(r.message || "Couldn't create your account. Please try again.");
+    fail(r.message || "Couldn't create your account. Please try again.");
   };
 
   // ---- login (number / email already registered) ----
   const submitLogin = async () => {
     setError(null);
     const loginId = mobile.includes("@") ? mobile.trim() : normaliseMobile(mobile, country) || mobile.trim();
-    if (!loginPassword) return setError("Enter your password.");
+    if (!loginPassword) return fail("Enter your password.");
     setBusy(true);
     const r = await post<Session>(API_ENDPOINTS.auth.login, { loginId, password: loginPassword });
     setBusy(false);
     if (r.ok && r.data) {
+      signupPopup.success("logged_in");
       saveSession(r.data);
       if (mustVerify() && r.data.user.pendingVerification) {
         // An account that never entered its code: still needed before the listing can be posted.
@@ -260,12 +298,13 @@ export function QuickSignupModal() {
       return finish(true);
     }
     setNoPassword(r.code === "PASSWORD_NOT_SET");
-    setError(r.message || "Wrong password. Try again or reset it.");
+    fail(r.message || "Wrong password. Try again or reset it.");
   };
 
   // ---- verify ----
   /** Verified away from the form (reminder card, profile, a contact): on to the listing that waited for it. */
   const verified = () => {
+    signupPopup.success("verified");
     finish(true);
     const waiting = ownWaitingListing();
     if (!waiting || waiting.path.split("?")[0] === window.location.pathname) return; // the form itself posts it
@@ -295,23 +334,24 @@ export function QuickSignupModal() {
   const sendCode = async () => {
     setError(null);
     const e = email.trim().toLowerCase();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) return setError("Enter a valid email.");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) return fail("Enter a valid email.");
     setBusy(true);
     const r = await post<{ email: string }>(API_ENDPOINTS.auth.verifyAccountSendCode, { email: e });
     setBusy(false);
     if (r.ok) {
+      signupPopup.success("code_sent");
       setCodeSentTo(e);
       rememberVerifyCodeSent(e);
       setOtp("");
       return;
     }
     if (r.code === "ALREADY_VERIFIED") return alreadyVerified();
-    setError(r.message || "Couldn't send the code. Please try again.");
+    fail(r.message || "Couldn't send the code. Please try again.");
   };
 
   const confirmVerify = async () => {
     setError(null);
-    if (!/^\d{6}$/.test(otp.trim())) return setError("Enter the 6-digit code from your email.");
+    if (!/^\d{6}$/.test(otp.trim())) return fail("Enter the 6-digit code from your email.");
     setBusy(true);
     const r = await post<{ creditsAdded: number; user: SessionUser }>(API_ENDPOINTS.auth.verifyAccountConfirm, {
       email: codeSentTo,
@@ -328,12 +368,13 @@ export function QuickSignupModal() {
     if (r.code === "ALREADY_VERIFIED") return alreadyVerified();
     // A wrong code is cancelled on the server: ask for a new one.
     if (/new (one|code)/i.test(r.message || "")) setCodeSentTo(null);
-    setError(r.message || "Couldn't verify. Please try again.");
+    fail(r.message || "Couldn't verify. Please try again.");
   };
 
   const onSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (busy) return;
+    signupPopup.submit();
     if (mode === "signup") void submitSignup();
     else if (mode === "login") void submitLogin();
     else if (codeSentTo) void confirmVerify();
@@ -359,8 +400,8 @@ export function QuickSignupModal() {
           : "Send code";
 
   return (
-    <KeyboardSafeSheet open={open} onClose={() => finish(justSignedUp && !mustVerify())} label={mode === "verify" ? "Verify your account" : forListing ? "Sign up to post your listing" : "Sign up to view contact"}>
-      <form onSubmit={onSubmit} noValidate className="space-y-4">
+    <KeyboardSafeSheet open={open} onClose={() => endedBy("closed", justSignedUp && !mustVerify())} label={mode === "verify" ? "Verify your account" : forListing ? "Sign up to post your listing" : "Sign up to view contact"}>
+      <form onSubmit={onSubmit} onInput={(e) => signupPopup.typing((e.target as HTMLElement).dataset?.field)} noValidate className="space-y-4">
         {/* Header */}
         <div className="flex items-start gap-3 pr-8">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-rose-50 text-rose-600 dark:bg-rose-950/50 dark:text-rose-400">
@@ -393,7 +434,7 @@ export function QuickSignupModal() {
           <>
             <label className="block space-y-1.5">
               <span className={fieldLabel}>Full name</span>
-              <input className={input} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" enterKeyHint="next" placeholder="e.g. Rahul Sharma" />
+              <input data-field="name" className={input} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" enterKeyHint="next" placeholder="e.g. Rahul Sharma" />
             </label>
             <label className="block space-y-1.5">
               <span className={fieldLabel}>WhatsApp number</span>
@@ -414,6 +455,7 @@ export function QuickSignupModal() {
                   </SelectContent>
                 </Select>
                 <input
+                  data-field="mobile"
                   className={input}
                   value={mobile}
                   onChange={(e) => setMobile(e.target.value)}
@@ -438,11 +480,12 @@ export function QuickSignupModal() {
               <span className={fieldLabel}>
                 Email {!forListing && <span className="font-normal text-slate-400">(optional)</span>}
               </span>
-              <input className={input} value={email} onChange={(e) => setEmail(e.target.value)} inputMode="email" autoComplete="email" enterKeyHint="next" placeholder="you@example.com" />
+              <input data-field="email" className={input} value={email} onChange={(e) => setEmail(e.target.value)} inputMode="email" autoComplete="email" enterKeyHint="next" placeholder="you@example.com" />
             </label>
             <label className="block space-y-1.5">
               <span className={fieldLabel}>Create password</span>
               <input
+                data-field="password"
                 className={input}
                 type="password"
                 value={password}
@@ -469,14 +512,14 @@ export function QuickSignupModal() {
           <>
             <label className="block space-y-1.5">
               <span className={fieldLabel}>Mobile or email</span>
-              <input className={input} value={mobile} onChange={(e) => setMobile(e.target.value)} autoComplete="username" />
+              <input data-field="mobile" className={input} value={mobile} onChange={(e) => setMobile(e.target.value)} autoComplete="username" />
             </label>
             <label className="block space-y-1.5">
               <span className={fieldLabel}>Password</span>
-              <input className={input} type="password" value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)} autoComplete="current-password" enterKeyHint="go" autoFocus />
+              <input data-field="password" className={input} type="password" value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)} autoComplete="current-password" enterKeyHint="go" autoFocus />
             </label>
             <div className="flex items-center justify-between text-xs">
-              <Link href={`/login?mode=forgot&redirect=${returnTo}`} className="font-semibold text-rose-600 hover:underline dark:text-rose-400" onClick={() => finish(false)}>
+              <Link href={`/login?mode=forgot&redirect=${returnTo}`} className="font-semibold text-rose-600 hover:underline dark:text-rose-400" onClick={() => endedBy("forgot_password")}>
                 Forgot password?
               </Link>
               <button type="button" className="font-semibold text-slate-500 hover:underline" onClick={() => { setMode("signup"); setError(null); setNoPassword(false); if (mobile.includes("@")) setMobile(""); }}>
@@ -496,6 +539,7 @@ export function QuickSignupModal() {
             <label className="block space-y-1.5">
               <span className={fieldLabel}>Email</span>
               <input
+                data-field="email"
                 className={input}
                 value={email}
                 onChange={(e) => { setEmail(e.target.value); if (codeSentTo) setCodeSentTo(null); }}
@@ -509,6 +553,7 @@ export function QuickSignupModal() {
                 <label className="block space-y-1.5">
                   <span className={fieldLabel}>6-digit code</span>
                   <input
+                    data-field="code"
                     className={cn(input, "tracking-[0.4em]")}
                     value={otp}
                     onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
@@ -533,7 +578,7 @@ export function QuickSignupModal() {
         {mode === "login" && noPassword && (
           <Link
             href={`/login?mode=forgot&redirect=${returnTo}`}
-            onClick={() => finish(false)}
+            onClick={() => endedBy("forgot_password")}
             className="flex h-11 w-full items-center justify-center rounded-xl border border-rose-200 bg-rose-50 text-sm font-bold text-rose-700 hover:bg-rose-100 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300"
           >
             Set a password with your email
@@ -553,7 +598,7 @@ export function QuickSignupModal() {
             </button>
             <br />
             By continuing you agree to the{" "}
-            <Link href="/terms" className="underline" onClick={() => finish(false)}>Terms</Link>
+            <Link href="/terms" className="underline" onClick={() => endedBy("opened_terms")}>Terms</Link>
             {forListing ? "." : " and to be contacted about listings you view."}
           </p>
         )}
@@ -570,13 +615,13 @@ export function QuickSignupModal() {
                     ? "Account created. Verify your email before publishing; the code is in your inbox."
                     : `${starter} free credits added. Verify any time from the reminder to get the rest.`,
                 );
-                finish(true);
+                endedBy("skipped", true);
               }}
             >
               {forListing ? "Skip for now, verify before publishing" : `Skip, continue with ${starter} credits`}
             </Button>
           ) : (
-            <button type="button" className="block w-full text-center text-xs font-semibold text-slate-500 hover:underline" onClick={() => finish(false)}>
+            <button type="button" className="block w-full text-center text-xs font-semibold text-slate-500 hover:underline" onClick={() => endedBy("closed")}>
               Later
             </button>
           ))}

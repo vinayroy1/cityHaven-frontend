@@ -628,6 +628,12 @@ export type ListingFunnelResponse = {
   byDevice: FunnelBucket[];
   bySource: FunnelBucket[];
   daily: Array<{ day: string; sessions: number; published: number }>;
+  /** People per step inside the signup popup of a listing form; name…password = had something in that box. */
+  signup?: Record<"shown" | "typed" | "pressed" | "account" | "code" | "verified" | "signup" | "name" | "mobile" | "email" | "password", number> & {
+    errors: Array<{ screen: string; message: string; times: number; sessions: number }>;
+    /** Last thing done in the popup by people who didn't publish. */
+    stops: Array<{ screen: string; action: string; sessions: number; medianSeconds: number | null }>;
+  };
   /** Logged-out posters who gave a mobile / email but didn't publish (newest first). */
   contacts?: Array<{ sessionId: string; form: string; device: string | null; source: string | null; name: string | null; mobile: string | null; email: string | null; lastStep: string | null; path: string | null; givenAt: string; lastAt: string | null }>;
 };

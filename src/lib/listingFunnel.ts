@@ -134,6 +134,19 @@ const topForm = () => active[active.length - 1];
 /** Signup was asked for while a listing form is open (called by the shared signup popup opener). */
 export const reportLoginWall = () => topForm()?.send("login_wall");
 
+/** A step inside the signup popup while a listing form is open. Call through lib/signupPopupTracker, which keeps personal details out. */
+export function reportSignupPopup(data: Record<string, unknown> & { action: string }, now = false) {
+  try {
+    const form = topForm();
+    if (!form) return;
+    form.send("signup_popup", data, now);
+    // Marks the visit's Clarity recording, so the ones where someone gave up can be found there.
+    if (data.action === "closed" || data.action === "error") (window as unknown as { clarity?: (...args: unknown[]) => void }).clarity?.("event", `signup_popup_${data.action}`);
+  } catch {
+    // tracking never gets in the way of the form
+  }
+}
+
 /** A photo couldn't be read or uploaded. */
 export const reportPhotoError = (message: string) => sendFailure(topForm(), "photo_error", message);
 
