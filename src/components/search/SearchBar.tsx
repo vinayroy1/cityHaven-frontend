@@ -19,7 +19,7 @@ import dynamic from "next/dynamic";
 import { primaryButton } from "./theme";
 import Link from "next/link";
 import { projectSearchPath } from "@/app/new-projects/lib/projectUrls";
-import { getSelectedCountry } from "@/lib/country/countryStore";
+import { useSearchCountry } from "./searchCountry";
 
 import { resolveSearchQueryToState } from "@/lib/search/intentParser";
 const HotelHeroSearch = dynamic(
@@ -49,8 +49,10 @@ const tabOrder = (intent: (typeof INTENT_KEYS)[number]) => {
   return i * 2 + (i >= 4 ? 2 : 0);
 };
 const HOTELS_ORDER = 8;
-const projectsHref = (s: SearchState) =>
-  projectSearchPath(s.cityName || undefined, (s.localities ?? []).map((l) => l.label), getSelectedCountry());
+const useProjectsHref = (s: SearchState) => {
+  const country = useSearchCountry(s.cityName);
+  return projectSearchPath(s.cityName || undefined, (s.localities ?? []).map((l) => l.label), country);
+};
 
 /** Extra tab outside the property intents (home "Hotels" tab) that swaps in its own search form. */
 type ExtraTab = { label: string; active: boolean; onSelect: () => void; onLeave: () => void; content: React.ReactNode };
@@ -58,6 +60,7 @@ type ExtraTab = { label: string; active: boolean; onSelect: () => void; onLeave:
 export function SearchEditor({ variant, value, onSubmit, onContextChange, showSubmit = true, liveChanges = false, extraTab }: { variant?: "hero" | "results"; value: SearchState; onSubmit: (next: SearchState) => void; onContextChange?: (next: SearchState) => void; showSubmit?: boolean; liveChanges?: boolean; extraTab?: ExtraTab }) {
   const [draft, setDraft] = React.useState(value);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const projectsHref = useProjectsHref(draft);
   const draftRef = React.useRef(draft);
   const update = (next: SearchState) => { draftRef.current = next; setDraft(next); };
 
@@ -106,7 +109,7 @@ export function SearchEditor({ variant, value, onSubmit, onContextChange, showSu
           </button>
         ))}
         <Link
-          href={projectsHref(draft)}
+          href={projectsHref}
           prefetch={false}
           style={{ order: variant === "results" ? 99 : 1 }}
           className="shrink-0 border-b-2 border-transparent pb-3 text-sm font-bold text-zinc-500 transition hover:text-zinc-900 dark:text-slate-400 dark:hover:text-white"
@@ -216,6 +219,7 @@ export function SearchBar({
   onChange,
   onSubmit,
 }: Props) {
+  const projectsHref = useProjectsHref(value);
   const [mobileSearchOpen, setMobileSearchOpen] = React.useState(false);
   const [isMobileSubmitting, setIsMobileSubmitting] = React.useState(false);
   // Home "Hotels" tab: its own search that opens /stays (not a property intent).
@@ -281,7 +285,7 @@ export function SearchBar({
               </button>
             ))}
             <Link
-              href={projectsHref(value)}
+              href={projectsHref}
               prefetch={false}
               style={{ order: 1 }}
               className="shrink-0 border-b-2 border-transparent px-1 pb-2 text-xs font-bold text-slate-400 transition dark:text-slate-500"

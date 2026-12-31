@@ -16,6 +16,7 @@ import {
 } from "./searchQuery";
 import { subTypeSlugToId } from "./searchConfig";
 import { useCountryCode } from "@/lib/country/countryStore";
+import { DEFAULT_COUNTRY } from "@/config/countries";
 import { pagingLimitOf, type PagingLimit } from "@/components/common/PagingLimitNote";
 
 const BASE_PAGE_SIZE = 12;
@@ -42,13 +43,21 @@ export type SearchResults = {
 
 export function useSearchResults(
   state: SearchState,
-  initialItems?: (PropertySearchItem | FlatmateListing)[],
-  initialTotal?: number,
+  serverItems?: (PropertySearchItem | FlatmateListing)[],
+  serverTotal?: number,
+  /** Country the server searched in (the URL's, else India). */
+  serverCountry?: string | null,
 ): SearchResults {
   const isFlatmate = state.intent === "FLATMATE";
   const refining = hasClientRefinements(state);
 
   const portalCountry = useCountryCode();
+  // Without a city the list is the visitor's country's, but the server only knows the URL's: a visitor from
+  // another country sees the loading cards, not that country's listings.
+  const serverFits =
+    !!state.cityName || state.localities.length > 0 || (serverCountry || DEFAULT_COUNTRY).toUpperCase() === portalCountry;
+  const initialItems = serverFits ? serverItems : undefined;
+  const initialTotal = serverFits ? serverTotal : undefined;
   const propertyApiParams = React.useMemo(() => {
     const params = toApiParams(state, refining ? REFINE_PAGE_SIZE : BASE_PAGE_SIZE) as Record<string, any>;
     // No city/locality chosen: stay inside the portal country. A named city decides on its own

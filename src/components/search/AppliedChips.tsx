@@ -1,7 +1,7 @@
 "use client";
 
 import { displayWord } from "@/lib/countryWords";
-import { getSelectedCountry } from "@/lib/country/countryStore";
+import { useSearchCountry } from "./searchCountry";
 import React from "react";
 import { X } from "lucide-react";
 import {
@@ -25,12 +25,13 @@ export function AppliedChips({
   state: SearchState;
   onChange: (next: SearchState) => void;
 }) {
+  const country = useSearchCountry(state.cityName);
   const chips = describeFilters(state, {
     subType: subTypeLabel,
     furnishing: furnishingLabel,
     postedAs: postedAsLabel,
     food: foodLabel,
-    money: (value) => `${budgetConfig(state).format(value)}${budgetConfig(state).monthly ? " / month" : ""}`,
+    money: (value) => `${budgetConfig(state, country).format(value)}${budgetConfig(state, country).monthly ? " / month" : ""}`,
   });
 
   if (!chips.length) return null;
@@ -41,11 +42,11 @@ export function AppliedChips({
         <button
           key={chip.id}
           type="button"
-          aria-label={`Remove ${displayWord(chip.label, getSelectedCountry())}`}
+          aria-label={`Remove ${displayWord(chip.label, country)}`}
           onClick={() => onChange(chip.remove(state))}
           className="group inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white py-1 pl-3 pr-2 text-[13px] font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-slate-600 dark:hover:bg-slate-700"
         >
-          {displayWord(chip.label, getSelectedCountry())}
+          {displayWord(chip.label, country)}
           <X className="h-3.5 w-3.5 text-slate-400 transition group-hover:text-slate-700 dark:group-hover:text-slate-200" />
         </button>
       ))}

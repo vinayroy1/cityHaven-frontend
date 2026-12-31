@@ -1,7 +1,7 @@
 "use client";
 
 import { displayWord } from "@/lib/countryWords";
-import { getSelectedCountry } from "@/lib/country/countryStore";
+import { useSearchCountry } from "./searchCountry";
 import React from "react";
 import { SlidersHorizontal, ChevronDown } from "lucide-react";
 import { Chip } from "./Chip";
@@ -13,11 +13,11 @@ type Props = {
   onOpenFilters: (focusKey?: string) => void;
 };
 
-function summarise(state: SearchState, key: string): string | null {
+function summarise(state: SearchState, key: string, country: string): string | null {
   switch (key) {
     case "budget": {
       if (state.priceMin == null && state.priceMax == null) return null;
-      const config = budgetConfig(state);
+      const config = budgetConfig(state, country);
       const lo = state.priceMin != null ? config.format(state.priceMin) : "Any";
       const hi = state.priceMax != null ? config.format(state.priceMax) : "Any";
       return `${lo}–${hi}${config.monthly ? " / month" : ""}`;
@@ -96,7 +96,8 @@ const DEFAULT_LABELS: Record<string, string> = {
 };
 
 export function QuickFilterChips({ state, onOpenFilters }: Props) {
-  const sections = filterSectionsFor(state.intent, state.refine);
+  const country = useSearchCountry(state.cityName);
+  const sections = filterSectionsFor(state.intent, state.refine, country);
   const count = countActiveFilters(state);
 
   return (
@@ -107,7 +108,7 @@ export function QuickFilterChips({ state, onOpenFilters }: Props) {
       </Chip>
 
       {sections.map((section) => {
-        const active = summarise(state, section.key);
+        const active = summarise(state, section.key, country);
         return (
           <Chip
             key={section.key}
@@ -116,7 +117,7 @@ export function QuickFilterChips({ state, onOpenFilters }: Props) {
             selected={!!active}
             onClick={() => onOpenFilters(section.key)}
           >
-            {displayWord(active ?? DEFAULT_LABELS[section.key] ?? section.title, getSelectedCountry())}
+            {displayWord(active ?? DEFAULT_LABELS[section.key] ?? section.title, country)}
             <ChevronDown className="h-3.5 w-3.5 opacity-50" />
           </Chip>
         );

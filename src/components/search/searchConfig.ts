@@ -148,26 +148,27 @@ export const BUDGET_PRESETS: Record<IntentKey, number[]> = {
 export const AREA_PRESETS = [200, 500, 1_000, 1_500, 2_000, 3_000, 5_000, 10_000, 20_000];
 
 /** Budget chips/labels in the portal country's currency (India output unchanged). */
-function portalCountry() {
-  return getCountry(typeof document !== "undefined" ? getSelectedCountry() : DEFAULT_COUNTRY);
+function portalCountry(country?: string) {
+  return getCountry(country ? country : typeof document !== "undefined" ? getSelectedCountry() : DEFAULT_COUNTRY);
 }
 
-export function formatMoney(v: number): string {
-  const c = portalCountry();
+export function formatMoney(v: number, country?: string): string {
+  const c = portalCountry(country);
   // India: ₹1.2 Cr / ₹45 L / ₹45.5k / ₹500 (as before); other countries in their own currency and units.
   if (v >= 1_000 && v < (c.bigNumbers === "lakh" ? L : 1_000_000)) return `${moneyPrefix(c.code)}${Number((v / 1_000).toFixed(1))}k`;
   return formatMoneyShort(v, c.code, { decimals: "trim" });
 }
 
-export function budgetConfig(state: Pick<SearchState, "intent" | "transaction">) {
+/** `country`: whose currency to show (see useSearchCountry); the site's when left out. */
+export function budgetConfig(state: Pick<SearchState, "intent" | "transaction">, country?: string) {
   const monthly = state.intent === "RENT" || state.intent === "PG" || state.intent === "FLATMATE" || (state.intent === "COMMERCIAL" && state.transaction === "RENT");
   const presets = state.intent === "COMMERCIAL" && monthly
     ? [5_000, 10_000, 20_000, 30_000, 50_000, 75_000, 100_000, 150_000, 200_000, 300_000, 500_000, 1_000_000]
     : BUDGET_PRESETS[state.intent];
   const label = state.intent === "PG" ? "PG budget / month" : state.intent === "FLATMATE" ? "Flatmate budget / month" : monthly ? "Monthly rent" : state.intent === "COMMERCIAL" ? (state.transaction === "SELL" ? "Commercial purchase budget" : "Budget")  : state.intent === "PLOT" ? "Plot purchase budget" : "Purchase budget";
-  const c = portalCountry();
+  const c = portalCountry(country);
   const format = (value: number) =>
-    monthly ? fullMoney(value, c.code) : formatMoney(value);
+    monthly ? fullMoney(value, c.code) : formatMoney(value, c.code);
   return { monthly, presets, label, format };
 }
 
@@ -270,7 +271,7 @@ export type FilterSection =
       options: { value: string; label: string }[];
     };
 
-export function filterSectionsFor(intent: IntentKey, refine?: Pick<RefineState, "subType">): FilterSection[] {
+export function filterSectionsFor(intent: IntentKey, refine?: Pick<RefineState, "subType">, country?: string): FilterSection[] {
   const coworking = intent === "COMMERCIAL" && Boolean(refine?.subType.includes(COWORKING_SUBCATEGORY_SLUG));
   // Flatmate has specialized roommate & shared living filters
   if (intent === "FLATMATE") {
@@ -434,7 +435,7 @@ export function filterSectionsFor(intent: IntentKey, refine?: Pick<RefineState, 
   }
 
   // Shown words in the portal country's terms ("Bed", "Studio" outside India); values stay as they are.
-  const cc = portalCountry().code;
+  const cc = portalCountry(country).code;
   // Filters and options the country leaves out ("search=<key>", "search=<key>=<value>" in its listing settings).
   const hidden = new Set(getCountryProfile(cc).listing.hidden.filter((h) => h.startsWith("search=")).map((h) => h.slice(7)));
   return sections.filter((s) => !hidden.has(s.key)).map((s) => {

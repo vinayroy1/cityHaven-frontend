@@ -21,7 +21,7 @@ import {
 import { primaryButton, ghostButton, linkButton } from "./theme";
 import { useModalBackHandler } from "@/lib/navigation/useModalBackHandler";
 import { formatNumber } from "@/lib/money";
-import { getSelectedCountry } from "@/lib/country/countryStore";
+import { useSearchCountry } from "./searchCountry";
 
 // --- pure helpers -----------------------------------------------------
 
@@ -160,12 +160,13 @@ function SectionBody({
   singleSelectKeys?: ReadonlySet<string>;
 }) {
   const refine = draft.refine || ({} as any);
+  const country = useSearchCountry(draft.cityName);
 
   if (section.kind === "range") {
     const budget = section.key === "budget";
-    const cfg = budgetConfig(draft);
+    const cfg = budgetConfig(draft, country);
     const presets = budget ? cfg.presets : AREA_PRESETS;
-    const format = budget ? cfg.format : (v: number) => `${formatNumber(v, getSelectedCountry())} sq.ft`;
+    const format = budget ? cfg.format : (v: number) => `${formatNumber(v, country)} sq.ft`;
     const label = budget ? cfg.label : section.title;
     const [lo, hi] = readRange(draft, budget);
     return (
@@ -297,7 +298,8 @@ export function FilterSectionsEditor({
   /** Sections to leave out here (e.g. Buy / Rent on the home search: commercial starts with both). */
   hideKeys?: readonly string[];
 }) {
-  const sections = filterSectionsFor(draft.intent, draft.refine).filter((s) => !hideKeys?.includes(s.key));
+  const country = useSearchCountry(draft.cityName);
+  const sections = filterSectionsFor(draft.intent, draft.refine, country).filter((s) => !hideKeys?.includes(s.key));
   return (
     <div>
       {sections.map((section) => (

@@ -40,6 +40,7 @@ import type { PropertySearchItem } from "@/types/propertySearch.types";
 import type { FlatmateListing } from "@/types/flatmate.types";
 import { setSelectedCountry, useCountry } from "@/lib/country/countryStore";
 import { displayWord } from "@/lib/countryWords";
+import { SearchCountryProvider, cityPageCountry } from "@/components/search/searchCountry";
 import { ResultsArea } from "@/components/common/ResultsArea";
 import { CountryResultsBanner, useUrlCountry } from "@/components/country/CountryResultsBanner";
 import { getCountry } from "@/config/countries";
@@ -219,15 +220,18 @@ function SearchPageView({
     [router, routeCity, routeCountry],
   );
 
-  const results = useSearchResults(state, initialItems, initialTotal);
+  const results = useSearchResults(state, initialItems, initialTotal, routeCountry);
   const portalCountry = useCountry();
-  // In the site country's words ("Homes for Sale" in the US); the server renders India's, as before.
-  const h1Label = displayWord(verticalOf(state)?.label ?? H1_LABEL[state.intent as string] ?? "Properties for Sale", portalCountry.code);
   const resultsCountry = React.useMemo(() => {
     if (!state.cityName) return null;
     const first = (results.visible as Array<{ countryCode?: string | null }> | undefined)?.find((i) => i?.countryCode);
     return first?.countryCode ? getCountry(first.countryCode) : null;
   }, [state.cityName, results.visible]);
+  // A city's page keeps that city's currency, words and links, whichever country the visitor picked.
+  // Only the page's own city has a URL country; legacy links (?city=) go by their listings.
+  const pageCountry = routeCity ? cityPageCountry(state.cityName, routeCountry, resultsCountry?.code) : resultsCountry?.code ?? null;
+  // In that country's words ("Homes for Sale" in the US).
+  const h1Label = displayWord(verticalOf(state)?.label ?? H1_LABEL[state.intent as string] ?? "Properties for Sale", pageCountry ?? portalCountry.code);
   const resultCount = results.refining
     ? results.visible.length
     : results.total ?? results.visible.length;
@@ -296,6 +300,7 @@ function SearchPageView({
   }, [state.intent, state.cityName, state.localities, portalCountry.name]);
 
   return (
+    <SearchCountryProvider city={state.cityName} country={pageCountry}>
     <main className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-150">
       <HeaderNav isMobileHidden={isScrolledDown} hideOnPhone />
 
@@ -431,5 +436,6 @@ function SearchPageView({
 
       <FooterLinks />
     </main>
+    </SearchCountryProvider>
   );
 }
