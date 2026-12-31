@@ -157,7 +157,7 @@ function SplitOtpInput({
 }
 
 /** Inline, persistent form error (toasts vanish after a few seconds and were easy to miss). */
-function AuthFormError({ message, onSignInInstead }: { message: string | null; onSignInInstead?: () => void }) {
+function AuthFormError({ message }: { message: string | null }) {
   if (!message) return null;
   return (
     <div
@@ -166,11 +166,6 @@ function AuthFormError({ message, onSignInInstead }: { message: string | null; o
       className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300"
     >
       <span className="min-w-0 flex-1">{message}</span>
-      {onSignInInstead && (
-        <button type="button" onClick={onSignInInstead} className="shrink-0 font-semibold underline underline-offset-2">
-          Sign in instead
-        </button>
-      )}
     </div>
   );
 }
@@ -516,8 +511,24 @@ function LoginContent() {
       setSignupOtp("");
       setSignupResendCountdown(60);
     } catch (err: unknown) {
-      setErrorMessage(getApiErrorMessage(err, "Could not send the verification code. Please try again."));
+      if (!moveToSignIn(err)) setErrorMessage(getApiErrorMessage(err, "Could not send the verification code. Please try again."));
     }
+  }
+
+  /** Signing up with an email or mobile that has an account: over to sign in, with it filled in. */
+  function moveToSignIn(err: unknown): boolean {
+    const code = (err as { data?: { code?: string } } | null)?.data?.code;
+    if (code !== "EMAIL_EXISTS" && code !== "MOBILE_EXISTS") return false;
+    toast.dismiss(getApiErrorMessage(err, "")); // shown by the request itself; the note below says it better
+    const byEmail = code === "EMAIL_EXISTS";
+    setLoginId(byEmail ? email.trim() : mobile);
+    setPassword(""); // the one just chosen is rarely the account's
+    setSignupOtp("");
+    setSignupStep("details");
+    setIsSignup(false);
+    setSuccessMessage(`You already have an account with this ${byEmail ? "email" : "mobile number"}. Enter its password, or tap "Forgot password?" to set a new one.`);
+    setTimeout(() => document.getElementById("password")?.focus(), 50);
+    return true;
   }
 
   async function handleCompleteSignup(e: React.FormEvent) {
@@ -548,7 +559,7 @@ function LoginContent() {
       } catch {}
       handleAuthSuccess(tokens);
     } catch (err: unknown) {
-      setErrorMessage(getApiErrorMessage(err, "Could not create your account. Please try again."));
+      if (!moveToSignIn(err)) setErrorMessage(getApiErrorMessage(err, "Could not create your account. Please try again."));
     }
   }
 
@@ -912,19 +923,7 @@ function LoginContent() {
                   </p>
 
                   <form onSubmit={handleCompleteSignup} className="space-y-4">
-                    <AuthFormError
-                      message={errorMessage}
-                      onSignInInstead={
-                        isSignup && errorMessage && /already exists/i.test(errorMessage)
-                          ? () => {
-                              setIsSignup(false);
-                              setSignupStep("details");
-                              setLoginId(email.trim());
-                              setErrorMessage(null);
-                            }
-                          : undefined
-                      }
-                    />
+                    <AuthFormError message={errorMessage} />
                     <div>
                       <div className="flex items-center justify-between mb-1.5">
                         <label className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
@@ -1028,19 +1027,7 @@ function LoginContent() {
                   )}
 
                   <form onSubmit={handlePasswordSubmit} className="space-y-4">
-                      <AuthFormError
-                        message={errorMessage}
-                        onSignInInstead={
-                          isSignup && errorMessage && /already exists/i.test(errorMessage)
-                            ? () => {
-                                setIsSignup(false);
-                                setSignupStep("details");
-                                setLoginId(email.trim());
-                                setErrorMessage(null);
-                              }
-                            : undefined
-                        }
-                      />
+                      <AuthFormError message={errorMessage} />
                       {isSignup && (
                         <div>
                           <label htmlFor="fullName" className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
