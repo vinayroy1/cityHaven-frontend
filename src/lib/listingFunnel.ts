@@ -14,6 +14,7 @@ import React from "react";
 import { toast } from "sonner";
 import { API_ENDPOINTS } from "@/constants/api-endpoints";
 import { APP_CONFIG } from "@/constants/app-config";
+import { postingFailed } from "@/lib/waitingListing/store";
 
 export type ListingFormKind = "property" | "flatmate" | "project" | "stay" | "interior" | "construction" | "architect" | "pandit" | "advisor";
 
@@ -106,7 +107,7 @@ function sessionFor(form: ListingFormKind, fresh = false) {
   }
 }
 
-type Active = { sessionId: () => string; send: (event: string, data?: Record<string, unknown>, now?: boolean) => void };
+type Active = { form: ListingFormKind; sessionId: () => string; send: (event: string, data?: Record<string, unknown>, now?: boolean) => void };
 const active: Active[] = [];
 /** The form that was on screen last: a crash is reported after React has already removed the form. */
 let lastClosed: { form: Active; at: number } | null = null;
@@ -120,16 +121,19 @@ const remember = (text: string) => {
 };
 
 /** Record a failure under its real name, replacing the plain step_error its toast may have queued just before. */
-function sendFailure(form: Active | undefined, event: "publish_error" | "photo_error", message: string) {
+function sendFailure(form: Pick<Active, "sessionId" | "send"> | undefined, event: "publish_error" | "photo_error", message: string, extra?: Record<string, unknown>) {
   if (!form) return;
   const id = form.sessionId();
   const dup = queue.findIndex((e) => e.sessionId === id && e.event === "step_error" && e.data?.message === message);
   if (dup >= 0) queue.splice(dup, 1);
   remember(message);
-  form.send(event, { message });
+  form.send(event, { ...extra, message });
 }
 
 const topForm = () => active[active.length - 1];
+
+/** The new-listing form on screen; undefined for edits and staff. */
+export const openListingForm = () => topForm()?.form;
 
 /** Signup was asked for while a listing form is open (called by the shared signup popup opener). */
 export const reportLoginWall = () => topForm()?.send("login_wall");
@@ -147,8 +151,8 @@ export function reportSignupPopup(data: Record<string, unknown> & { action: stri
   }
 }
 
-/** A photo couldn't be read or uploaded. */
-export const reportPhotoError = (message: string) => sendFailure(topForm(), "photo_error", message);
+/** A photo couldn't be read or uploaded. `extra`: the technical reason, for the admin report. */
+export const reportPhotoError = (message: string, extra?: Record<string, unknown>) => sendFailure(topForm(), "photo_error", message, extra);
 
 /**
  * Someone got stuck in one box of the open form without an error message being shown (e.g. choosing a locality).
@@ -303,7 +307,7 @@ export function useListingFunnel(
     s.stepAt = Date.now();
     send("form_open");
     patchToast();
-    const me: Active = { sessionId: () => state.current.id, send: (event, data, now) => send(event, { data }, now) };
+    const me: Active = { form, sessionId: () => state.current.id, send: (event, data, now) => send(event, { data }, now) };
     active.push(me);
     const leave = () => {
       if (!state.current.published) send("form_leave", { data: { seconds: Math.round((Date.now() - state.current.stepAt) / 1000) } }, true);
@@ -342,6 +346,7 @@ export function useListingFunnel(
         sessionFor(form, true); // the next listing is a new attempt
       },
       publishError: (message) => {
+        void postingFailed(); // a kept listing can be opened and posted again
         // Closing the signup popup is a login_wall and a failed photo a photo_error: both already recorded.
         if (/^Sign up to /.test(message) || isPhotoUploadMessage(message)) return;
         if (disabledRef.current) return;

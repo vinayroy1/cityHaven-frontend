@@ -11,15 +11,19 @@ import { toast } from "sonner";
 import { API_ENDPOINTS } from "@/constants/api-endpoints";
 import { clearListingDrafts } from "@/lib/auth/listingDrafts";
 import { dropDeadStagedUrls, restageUpload, stagedPhotosIn, walk, withUploadedUrls, type StagedPhoto } from "@/lib/deferredUpload";
-import type { ListingFormKind } from "@/lib/listingFunnel";
+import { reportFieldProblem, type ListingFormKind } from "@/lib/listingFunnel";
 import { needsAccountToPost, requestListingSignup, type QuickSignupRequest } from "@/lib/quickSignup";
-import { forgetWaitingListing, isStillWaiting, keepListing, readListing, takeToPost, waitingListing } from "./store";
+import { forgetWaitingListing, isStillWaiting, keepListing, postingFailed, readListing, takeToPost, waitingListing } from "./store";
 
 /** The kept listing this page's form is showing. */
 let current: string | null = null;
 let saving: Promise<boolean> = Promise.resolve(false);
 
-const OTHER_TAB = "Your listing is already being posted from your other tab.";
+function sayOtherTab() {
+  const message = "Your listing is already being posted from your other tab.";
+  toast.info(message);
+  reportFieldProblem("listing_other_tab", message);
+}
 
 function keep(id: string, form: ListingFormKind, values: unknown) {
   // Plain data only, and photos that are uploaded already by their public address.
@@ -39,7 +43,7 @@ export async function signUpToPost(
   const kept = keep(id, form, values); // not awaited: the popup opens at once
   if (!(await requestListingSignup(opts.what ?? "your listing", opts.fallbackHref, opts.prefill, true))) return false;
   if (!(await kept) || (await takeToPost(id))) return true;
-  toast.info(OTHER_TAB);
+  sayOtherTab();
   return false;
 }
 
@@ -98,6 +102,7 @@ export function useWaitingListing<T>(
     return () => {
       mounted.current = false;
       current = null;
+      void postingFailed(); // nothing to do once it is posted
     };
   }, []);
 
@@ -112,14 +117,14 @@ export function useWaitingListing<T>(
       if (!mounted.current || current) return;
       let auto = Boolean(mark.userId) && kept.state === "free";
       // No code needed any more: signUpToPost won't run, so take it here.
-      const lost = auto && !needsAccountToPost() && !(await takeToPost(mark.id));
-      if (lost || kept.state === "posting") return void toast.info(OTHER_TAB);
+      const lost = auto && !needsAccountToPost() && !(await takeToPost(mark.id, true));
+      if (lost || kept.state === "posting") return sayOtherTab();
       if (!mounted.current) return;
       auto = auto && isStillWaiting(mark.id);
       current = mark.id;
       latest.current.restore(revive(kept.values, kept.photos) as T);
       toast.success("We kept your listing.", {
-        description: auto && needsAccountToPost() ? "Enter the code from your email and it is posted." : undefined,
+        description: auto && needsAccountToPost() ? "Enter the code from your email and it is posted." : kept.state === "tried" ? "It may not have been posted. Check it and post it again." : undefined,
         action: { label: "Start over", onClick: () => void startOver() },
         duration: 8000,
       });

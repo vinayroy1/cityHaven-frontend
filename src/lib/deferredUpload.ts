@@ -6,7 +6,7 @@
 // leaves without saving leaves nothing behind in storage.
 
 import { toast } from "sonner";
-import { reportPhotoAdded, reportPhotoError } from "@/lib/listingFunnel";
+import { openListingForm, reportPhotoAdded, reportPhotoError, type ListingFormKind } from "@/lib/listingFunnel";
 
 type StagedUpload = () => Promise<string>;
 /** Where a photo goes, so it can still be uploaded after a reload (lib/waitingListing keeps the file). */
@@ -96,6 +96,56 @@ export function stagedPhotosIn(value: unknown): StagedPhoto[] {
 /** `value` with the public URL of every photo that has been uploaded already. */
 export const withUploadedUrls = <T,>(value: T): T => walk(value, (s) => done.get(s) ?? s) as T;
 
+const UPLOAD_FAILED = "Some photos couldn't upload. Check your connection and try again.";
+const UPLOAD_FAILED_ASK = "Some photos couldn't upload.";
+/** Waits before the 2nd and 3rd try: a phone's connection often drops for a moment. */
+const RETRY_MS = [1000, 3000];
+/** Forms whose listing can go live without photos. */
+const PHOTOS_OPTIONAL: ListingFormKind[] = ["property", "stay"];
+
+async function uploadWithRetry(url: string): Promise<string> {
+  for (let i = 0; ; i++) {
+    try {
+      return await staged.get(url)!();
+    } catch (e) {
+      if (i >= RETRY_MS.length) throw e;
+      await new Promise((r) => setTimeout(r, RETRY_MS[i]));
+    }
+  }
+}
+
+async function reportFailedUpload(message: string, url: string, error: unknown, failed: number, total: number) {
+  const file = files.get(url)?.file;
+  // Phones can take a picked file away again (e.g. after switching apps).
+  const readable = file ? await file.slice(0, 1).arrayBuffer().then(() => true, () => false) : undefined;
+  reportPhotoError(message, {
+    reason: (error instanceof Error ? `${error.name}: ${error.message}` : String(error)).slice(0, 150),
+    failed,
+    total,
+    online: navigator.onLine,
+    hidden: document.visibilityState === "hidden",
+    ...(readable === undefined ? {} : { readable }),
+  });
+}
+
+const ASK_BUTTON = { height: 40, flex: "1 1 130px", justifyContent: "center", fontSize: 14 };
+
+/** The photos failed on every try: what now? null when the message was closed. */
+const askAboutPhotos = (id: string) =>
+  new Promise<"retry" | "skip" | null>((resolve) => {
+    toast.error(UPLOAD_FAILED_ASK, {
+      id,
+      description: "Try again, or post now and add photos later.",
+      duration: Infinity,
+      action: { label: "Try again", onClick: () => resolve("retry") },
+      cancel: { label: "Post without them", onClick: () => resolve("skip") },
+      onDismiss: () => resolve(null),
+      style: { flexWrap: "wrap" }, // on a phone the buttons go below the text
+      actionButtonStyle: { ...ASK_BUTTON, background: "#0f172a", color: "#fff" },
+      cancelButtonStyle: { ...ASK_BUTTON, background: "#fff", color: "#0f172a", marginLeft: 0 },
+    });
+  });
+
 /** Upload every staged photo in `body` (3 at a time, with a progress toast) and return the body with public URLs. */
 export async function uploadStagedInBody<T>(body: T): Promise<T> {
   const urls = new Set<string>();
@@ -103,32 +153,45 @@ export async function uploadStagedInBody<T>(body: T): Promise<T> {
     if (isStagedUrl(s) && staged.has(s) && !done.has(s)) urls.add(s);
     return s;
   });
-  const list = [...urls];
-  if (list.length) {
-    const id = "staged-upload-progress";
+  const id = "staged-upload-progress";
+  let left = [...urls];
+  while (left.length) {
+    const total = left.length;
+    const failed = new Map<string, unknown>();
     let n = 0;
-    const show = () =>
-      toast.loading(`Uploading photos ${n}/${list.length}…`, { id });
+    const show = () => toast.loading(`Uploading photos ${n}/${total}…`, { id, description: undefined, action: undefined, cancel: undefined, onDismiss: undefined, style: undefined });
     show();
-    try {
-      for (let i = 0; i < list.length; i += 3) {
-        await Promise.all(
-          list.slice(i, i + 3).map(async (u) => {
-            done.set(u, await staged.get(u)!());
+    for (let i = 0; i < total && !failed.size; i += 3) {
+      await Promise.all(
+        left.slice(i, i + 3).map(async (u) => {
+          try {
+            done.set(u, await uploadWithRetry(u));
             n += 1;
             show();
-          }),
-        );
-      }
-      toast.dismiss(id);
-    } catch (e) {
-      reportPhotoError("Some photos couldn't upload. Check your connection and try again.");
-      toast.error(
-        "Some photos couldn't upload. Check your connection and try again.",
-        { id },
+          } catch (e) {
+            failed.set(u, e);
+          }
+        }),
       );
-      throw e;
     }
+    left = left.filter((u) => !done.has(u));
+    if (!left.length) {
+      toast.dismiss(id);
+      break;
+    }
+    const [url, error] = [...failed][0];
+    const form = openListingForm();
+    const canSkip = !!form && PHOTOS_OPTIONAL.includes(form);
+    await reportFailedUpload(canSkip ? UPLOAD_FAILED_ASK : UPLOAD_FAILED, url, error, left.length, urls.size);
+    const choice = canSkip ? await askAboutPhotos(id) : undefined;
+    if (choice === "retry") continue;
+    if (choice === "skip") {
+      const skipped = new Set(left);
+      body = withoutUrls(body, (s) => skipped.has(s));
+      break;
+    }
+    if (choice === undefined) toast.error(UPLOAD_FAILED, { id });
+    throw error;
   }
   return walk(body, (s) => (isStagedUrl(s) ? (done.get(s) ?? s) : s)) as T;
 }
@@ -137,8 +200,11 @@ export async function uploadStagedInBody<T>(body: T): Promise<T> {
  * Drop preview URLs that no longer point anywhere (a restored draft after a reload): removed from
  * lists, blanked in single fields.
  */
-export function dropDeadStagedUrls<T>(value: T): T {
-  const dead = (s: unknown) => isStagedUrl(s) && !staged.has(s) && !done.has(s);
+export const dropDeadStagedUrls = <T,>(value: T): T => withoutUrls(value, (s) => !staged.has(s) && !done.has(s));
+
+/** `value` without the preview URLs `gone` picks. */
+function withoutUrls<T>(value: T, gone: (url: string) => boolean): T {
+  const dead = (s: unknown) => isStagedUrl(s) && gone(s);
   const clean = (v: unknown): unknown => {
     if (Array.isArray(v)) {
       return v

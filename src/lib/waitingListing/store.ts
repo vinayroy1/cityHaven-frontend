@@ -11,7 +11,7 @@ import type { StagedPhoto } from "@/lib/deferredUpload";
 
 export const WAITING_MARK = "awasio.waitingListing";
 const KEEP_MS = 3 * 24 * 60 * 60_000;
-/** A tab that took the listing to post it is given this long before another tab may show it again. */
+/** Browsers without Web Locks only: a tab that took the listing to post it is given this long before another may show it. */
 const POSTING_MS = 2 * 60_000;
 
 export type WaitingMark = {
@@ -23,7 +23,8 @@ export type WaitingMark = {
   /** Account it belongs to; null until its owner has signed up. */
   userId: number | null;
 };
-type Meta = { id: string; postingAt?: number };
+/** `postingAt`: a post was started. `failed`: and it didn't go through. */
+type Meta = { id: string; postingAt?: number; failed?: boolean };
 
 const DB = "awasio-waiting-listing";
 const STORE = "kv";
@@ -153,6 +154,7 @@ export type KeptListing = {
 
 export async function readListing(id: string): Promise<KeptListing | null> {
   try {
+    const posting = await postingElsewhere(id);
     return await tx<KeptListing | null>("readonly", (store, done) => {
       done(null);
       const all = store.getAll();
@@ -164,7 +166,7 @@ export async function readListing(id: string): Promise<KeptListing | null> {
         done({
           values: byKey.get("values"),
           photos: [...byKey].filter(([k]) => k.startsWith("photo:")).map(([, v]) => v as StagedPhoto),
-          state: !meta.postingAt ? "free" : Date.now() - meta.postingAt < POSTING_MS ? "posting" : "tried",
+          state: !meta.postingAt ? "free" : posting(meta) ? "posting" : "tried",
         });
       };
     });
@@ -173,21 +175,90 @@ export async function readListing(id: string): Promise<KeptListing | null> {
   }
 }
 
-/** Take the listing to post it. False when another tab already did: the same form can be open twice. */
-export async function takeToPost(id: string): Promise<boolean> {
+// The tab that is posting holds a Web Lock. The browser drops it when that tab closes, reloads or crashes, so a
+// post that never finished can't keep the listing from its owner.
+let taken: string | null = null;
+let unlock: (() => void) | null = null;
+const lockName = (id: string) => `awasio.posting.${id}`;
+const webLocks = () => (typeof navigator !== "undefined" ? (navigator.locks as LockManager | undefined) : undefined);
+const recent = (meta: Meta) => !meta.failed && Date.now() - (meta.postingAt ?? 0) < POSTING_MS;
+
+/** Says, for a listing whose post was started, whether a tab is still at it. */
+async function postingElsewhere(id: string): Promise<(meta: Meta) => boolean> {
+  const locks = webLocks();
+  if (!locks) return recent;
+  const held = (await locks.query()).held?.some((l) => l.name === lockName(id)) ?? false;
+  return () => held;
+}
+
+/** False when another tab holds it. */
+function lock(id: string): Promise<boolean> {
+  const locks = webLocks();
+  if (!locks) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    locks
+      .request(lockName(id), { ifAvailable: true }, (got) => {
+        if (!got) return resolve(false);
+        return new Promise<void>((release) => {
+          unlock = release;
+          resolve(true);
+        });
+      })
+      .catch(() => resolve(true));
+  });
+}
+
+function letGo() {
+  taken = null;
+  unlock?.();
+  unlock = null;
+}
+
+/**
+ * Take the listing to post it. False when another tab is posting it or has posted it: the same form can be open twice.
+ * `first`: only if no post was ever started. One that didn't finish may have reached the server, so its owner decides.
+ */
+export async function takeToPost(id: string, first = false): Promise<boolean> {
+  if (taken === id) return true;
   try {
-    return await tx<boolean>("readwrite", (store, done) => {
+    if (!(await lock(id))) return false;
+    taken = id;
+    const ok = await tx<boolean>("readwrite", (store, done) => {
       done(false);
       const req = store.get("meta");
       req.onsuccess = () => {
         const meta = req.result as Meta | undefined;
-        if (meta?.id !== id || meta.postingAt) return;
-        store.put({ ...meta, postingAt: Date.now() } satisfies Meta, "meta");
+        if (meta?.id !== id || (first && meta.postingAt) || (!webLocks() && recent(meta))) return;
+        store.put({ id, postingAt: Date.now() } satisfies Meta, "meta");
         done(true);
       };
     });
+    if (!ok) letGo();
+    return ok;
   } catch {
     return true; // storage failed: posting matters more than the check
+  }
+}
+
+/** The post this tab started didn't go through (or its form was closed): the listing can be opened and posted again. */
+export async function postingFailed(): Promise<void> {
+  const id = taken;
+  if (!id) return;
+  taken = null;
+  const release = unlock;
+  unlock = null;
+  try {
+    await tx<void>("readwrite", (store) => {
+      const req = store.get("meta");
+      req.onsuccess = () => {
+        const meta = req.result as Meta | undefined;
+        if (meta?.id === id) store.put({ ...meta, failed: true } satisfies Meta, "meta");
+      };
+    });
+  } catch {
+    /* storage unavailable */
+  } finally {
+    release?.();
   }
 }
 
@@ -199,5 +270,7 @@ export async function forgetWaitingListing(): Promise<void> {
     await tx<void>("readwrite", (store) => void store.clear());
   } catch {
     /* storage unavailable */
+  } finally {
+    letGo();
   }
 }
