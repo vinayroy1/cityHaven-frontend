@@ -12,6 +12,7 @@ import { LISTING_SEO, LISTING_SEO_ORDER, listingCities, type ListingSeo, type Li
 import { listingPlaceName, type ListingCity } from "@/constants/listingCities";
 import { PROPERTY_CATEGORY_ORDER } from "@/constants/propertyListingPages";
 import { listingAction } from "./ListingCityInsights";
+import { listingCopy } from "@/lib/seo/listingCopy";
 import { fitListingTitle, listingPlaceTitle } from "@/lib/seo/listingTitles";
 
 const cityHeading = (base: string, template: string | undefined, city: string) =>
@@ -48,7 +49,7 @@ export function listingMetadata(
   cityContext?: ListingCity,
   locality?: { name: string; key: string },
 ): Metadata {
-  const s = LISTING_SEO[key];
+  const s = listingCopy(key, cityContext?.country);
   const place = cityContext ? (locality ? `${locality.name}, ${listingPlaceName(cityContext)}` : listingPlaceName(cityContext)) : "";
   const fullTitle = cityContext
     ? listingPlaceTitle(s, cityContext, locality)
@@ -121,7 +122,7 @@ export function ListingPostSeo({
         <p className="mt-3 max-w-3xl text-sm leading-relaxed text-slate-600 dark:text-slate-300">{s.intro}</p>
       </div>
       {children}
-      <ListingSeoDetails seoKey={seoKey} divider={false} showCta={false} city={cityContext && listingPlaceName(cityContext)} extraFaqs={extraFaqs} parentCity={parentCity} />
+      <ListingSeoDetails seoKey={seoKey} divider={false} showCta={false} city={cityContext && listingPlaceName(cityContext)} country={cityContext?.country} extraFaqs={extraFaqs} parentCity={parentCity} />
     </div>
   );
 }
@@ -194,6 +195,7 @@ export function ListingSeoDetails({
   divider = true,
   extraFaqs = [],
   city,
+  country,
   parentCity,
 }: {
   seoKey: ListingSeoKey;
@@ -202,6 +204,8 @@ export function ListingSeoDetails({
   divider?: boolean;
   /** City name on city pages: puts the city into the section headings. */
   city?: string;
+  /** Country of that city (none = the main page, which is India's): Hindi copy is for India only. */
+  country: ListingCity["country"] | undefined;
   /**
    * Locality pages: the city page this one belongs to. The long guides and the all-cities links (the same on
    * every page of the city) are left to that page and replaced by one link to it, so the locality page stays
@@ -211,7 +215,7 @@ export function ListingSeoDetails({
   /** City-specific FAQs (city pages), shown first and included in the FAQPage JSON-LD. */
   extraFaqs?: ListingSeo["faqs"];
 }) {
-  const s = LISTING_SEO[seoKey];
+  const s = listingCopy(seoKey, country);
   const faqs = [...extraFaqs, ...s.faqs];
   const action = listingAction(seoKey);
   const Action = action.charAt(0).toUpperCase() + action.slice(1);

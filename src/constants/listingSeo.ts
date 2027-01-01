@@ -57,7 +57,8 @@ export interface ListingSeo {
   steps: { title: string; text: string }[];
   benefits: { title: string; text: string }[];
   audience: string;
-  faqs: { q: string; a: string }[];
+  /** `lang: "hi-Latn"`: Hindi typed in English letters. Hindi questions show on India pages only (lib/seo/listingCopy). */
+  faqs: { q: string; a: string; lang?: "hi-Latn" }[];
   /** Extra long-form sections (real visible copy for search terms; `lang: "hi"` for Hindi). */
   guides?: { heading: string; lang?: string; paragraphs: string[] }[];
   /** City links: label + URL of that city's public listings for this category. */
@@ -240,7 +241,7 @@ export const LISTING_SEO: Record<ListingSeoKey, ListingSeo> = {
       { q: "Who receives the buyer enquiries?", a: "Enquiries go directly to the contact you add on the project, usually your sales team." },
       { q: "Can I list a plotted development or township?", a: "Yes. Residential and commercial projects, plotted developments, townships and villa projects can all be listed. Choose Plots or Homes and plots, then add each plot size in sq.yd, sq.ft or sq.m with its price." },
       { q: "How do builders get home buyer leads?", a: "List the project with prices, floor plans, RERA number and photos. Buyers searching new projects in your city send enquiries to your sales team directly." },
-      { q: "Naye project ki free listing kaise kare?", a: "Awasio par project ka naam, location, RERA number, BHK, price aur brochure daalein. Buyer seedhe aapki sales team ko enquiry bhejte hain." },
+      { lang: "hi-Latn", q: "Naye project ki free listing kaise kare?", a: "Awasio par project ka naam, location, RERA number, BHK, price aur brochure daalein. Buyer seedhe aapki sales team ko enquiry bhejte hain." },
     ],
     guides: [
       {
@@ -307,7 +308,7 @@ export const LISTING_SEO: Record<ListingSeoKey, ListingSeo> = {
       { q: "Can I list a single room in my flat?", a: "Yes. You can list one room or a bed in a shared room with the rent share and move-in date." },
       { q: "How do I find a replacement flatmate?", a: "Post your room free with the rent share, deposit, move-in date and preferences. People looking for a room in your area contact you directly." },
       { q: "Can I look for female-only or male-only flatmates?", a: "Yes. Set a gender preference on your post, and filter flatmate listings by gender when you search." },
-      { q: "Room partner kaise dhundhe?", a: "Awasio par free post karein: room hai ya room chahiye, budget, area aur move-in date daalein. Flatmate seedhe aapko contact karte hain, koi brokerage nahi." },
+      { lang: "hi-Latn", q: "Room partner kaise dhundhe?", a: "Awasio par free post karein: room hai ya room chahiye, budget, area aur move-in date daalein. Flatmate seedhe aapko contact karte hain, koi brokerage nahi." },
     ],
     guides: [
       {
@@ -448,7 +449,7 @@ export const LISTING_SEO: Record<ListingSeoKey, ListingSeo> = {
       { q: "Where can I get a free hotel listing?", a: "On Awasio. Hotels, homestays, guest houses, lodges, resorts, dharamshalas, hostels and service apartments get a free listing with rooms, prices and photos." },
       { q: "My room price is not fixed. Can I still list?", a: "Yes. Set a room to 'Price on request' and guests ask you for a quote instead of seeing a fixed rate." },
       { q: "Is guest house and homestay listing free?", a: "Yes. Free guest house listing and free homestay listing are open to every host, with no listing fee and no booking commission." },
-      { q: "Hotel ko online free me kaise list kare?", a: "Awasio par free account banayein, hotel ki details, rooms, rate aur photos daalein aur submit karein. Guest seedhe aapko call ya WhatsApp karte hain, koi commission nahi." },
+      { lang: "hi-Latn", q: "Hotel ko online free me kaise list kare?", a: "Awasio par free account banayein, hotel ki details, rooms, rate aur photos daalein aur submit karein. Guest seedhe aapko call ya WhatsApp karte hain, koi commission nahi." },
       { q: "होटल या होमस्टे फ्री में कैसे लिस्ट करें?", a: "Awasio पर प्रॉपर्टी की जानकारी, कमरे, किराया और फोटो डालें। लिस्टिंग फ्री है और मेहमान सीधे आपसे संपर्क करते हैं, कोई कमीशन नहीं।" },
     ],
     guides: [
@@ -527,7 +528,7 @@ export const LISTING_SEO: Record<ListingSeoKey, ListingSeo> = {
       { q: "Where can I get a free construction company listing?", a: "On Awasio. Construction companies, builders, civil contractors, labour contractors (thekedar) and turnkey firms get a free listing with rates, completed homes and city pages." },
       { q: "How do contractors get house construction leads?", a: "List free with your rate per sq.ft, the cities you serve and photos of homes you've built. Plot owners planning to build send quote requests directly." },
       { q: "Is contractor registration free?", a: "Yes. Contractor registration and listing on Awasio are free, with 1,000 free credits to boost your profile." },
-      { q: "Thekedar ko ghar banane ka kaam kaise milega?", a: "Awasio par free listing banayein, per sq.ft rate, sheher aur banaye hue gharon ki photos daalein. Plot owner seedhe quote ke liye contact karte hain." },
+      { lang: "hi-Latn", q: "Thekedar ko ghar banane ka kaam kaise milega?", a: "Awasio par free listing banayein, per sq.ft rate, sheher aur banaye hue gharon ki photos daalein. Plot owner seedhe quote ke liye contact karte hain." },
       { q: "ठेकेदार को मकान बनाने का काम कैसे मिलेगा?", a: "Awasio पर फ्री लिस्टिंग बनाएं, प्रति वर्ग फुट रेट, शहर और बनाए हुए घरों की फोटो डालें। प्लॉट मालिक सीधे आपसे कोटेशन मांगते हैं।" },
     ],
     guides: [
@@ -623,7 +624,7 @@ export const LISTING_SEO: Record<ListingSeoKey, ListingSeo> = {
       { q: "Is naksha designer listing free?", a: "Yes. Free naksha listing is open to naksha designers, draftsmen and home planners. There is no fee to list or publish." },
       { q: "Can civil engineers get a free listing?", a: "Yes. Civil engineer listing is free. Add your qualification, services such as structural drawings or estimates, and whether you can sign drawings for map approval." },
       { q: "How do architects get leads for house plans?", a: "List free, add your naksha and 3D elevation prices and designs with plot size and facing. Plot owners searching your city, or any city if you work online, send enquiries directly." },
-      { q: "Naksha designer free listing kaise kare?", a: "Awasio par free profile banayein, services (2D naksha, 3D elevation, naksha pass) aur rate daalein, plot size ke hisaab se designs jodein. Grahak seedhe call ya enquiry karte hain." },
+      { lang: "hi-Latn", q: "Naksha designer free listing kaise kare?", a: "Awasio par free profile banayein, services (2D naksha, 3D elevation, naksha pass) aur rate daalein, plot size ke hisaab se designs jodein. Grahak seedhe call ya enquiry karte hain." },
     ],
     guides: [
       {
@@ -700,7 +701,7 @@ export const LISTING_SEO: Record<ListingSeoKey, ListingSeo> = {
       { q: "How do families contact me?", a: "They call, WhatsApp or send an enquiry from your profile, and it reaches you directly." },
       { q: "Where can I get a free pandit listing?", a: "On Awasio. Pandits, purohits, priests and vastu consultants get a free listing with their pujas, dakshina, languages and the cities they serve." },
       { q: "Is pandit registration free?", a: "Yes. Pandit registration and vastu consultant registration on Awasio are free, with no commission on bookings." },
-      { q: "Pandit ji online booking kaise paayein?", a: "Awasio par free profile banayein, pujaon ki list, dakshina, bhasha aur sheher daalein. Pariwar seedhe call ya WhatsApp karke booking karte hain." },
+      { lang: "hi-Latn", q: "Pandit ji online booking kaise paayein?", a: "Awasio par free profile banayein, pujaon ki list, dakshina, bhasha aur sheher daalein. Pariwar seedhe call ya WhatsApp karke booking karte hain." },
       { q: "पंडित जी फ्री रजिस्ट्रेशन कैसे करें?", a: "Awasio पर प्रोफ़ाइल बनाएं, गृह प्रवेश, भूमि पूजन, सत्यनारायण कथा जैसी पूजाएं, दक्षिणा और शहर जोड़ें। रजिस्ट्रेशन फ्री है और परिवार सीधे बुकिंग करते हैं।" },
     ],
     guides: [
@@ -766,7 +767,7 @@ export const LISTING_SEO: Record<ListingSeoKey, ListingSeo> = {
       { q: "Can I list properties as an agent?", a: "Yes. Agents can post properties for rent or sale and manage them from one dashboard." },
       { q: "Do I need RERA registration?", a: "Adding your RERA agent number is recommended and builds trust with clients." },
       { q: "Where can property dealers register free?", a: "On Awasio. Real estate agents, brokers, property dealers and channel partners create a free profile and list properties at no cost." },
-      { q: "Property dealer ko leads kaise milegi?", a: "Awasio par free profile banayein, apne area aur properties daalein. Us area mein dhundhne wale buyer aur tenant seedhe aapko contact karte hain." },
+      { lang: "hi-Latn", q: "Property dealer ko leads kaise milegi?", a: "Awasio par free profile banayein, apne area aur properties daalein. Us area mein dhundhne wale buyer aur tenant seedhe aapko contact karte hain." },
       { q: "प्रॉपर्टी डीलर फ्री रजिस्ट्रेशन कैसे करें?", a: "Awasio पर फ्री प्रोफ़ाइल बनाएं, अपने इलाके, अनुभव और प्रॉपर्टी जोड़ें। खरीदार और किरायेदार सीधे आपसे संपर्क करते हैं।" },
     ],
     guides: [

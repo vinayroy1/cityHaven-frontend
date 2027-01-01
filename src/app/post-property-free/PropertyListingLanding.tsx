@@ -139,6 +139,7 @@ export async function PropertyListingLanding({
             />
           )}
           <ListingSeoDetails
+            country={cityContext?.country}
             seoKey={seoKey}
             showCta={false}
             divider={false}
