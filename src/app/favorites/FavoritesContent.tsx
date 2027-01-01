@@ -1,6 +1,7 @@
 "use client";
 
 import { FRESHEN } from "@/lib/api/dashboardCache";
+import { withYearlyRent } from "@/lib/rentPeriod";
 import { formatMoney } from "@/lib/money";
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
@@ -204,7 +205,7 @@ export function FavoritesContent() {
                       id={item.id}
                       title={item.title}
                       subtitle={[item.locality, item.subLocality, item.cityName].filter(Boolean).join(" · ")}
-                      price={item.price ? formatMoney(item.price, (item as { currencyCode?: string | null; countryCode?: string | null }).currencyCode ?? (item as { currencyCode?: string | null; countryCode?: string | null }).countryCode) : "Price on request"}
+                      price={item.price ? withYearlyRent(formatMoney(item.price, (item as { currencyCode?: string | null; countryCode?: string | null }).currencyCode ?? (item as { currencyCode?: string | null; countryCode?: string | null }).countryCode), item) : "Price on request"}
                       area={
                         item.builtUpArea
                           ? `${item.builtUpArea} ${item.builtUpAreaUnit || "sq.ft"}`

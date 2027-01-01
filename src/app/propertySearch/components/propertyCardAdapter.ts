@@ -1,4 +1,5 @@
 import { cdnImageUrl } from "@/config/cdn";
+import { isYearlyRent, withYearlyRent } from "@/lib/rentPeriod";
 import { bedLabel, countryOfCurrency, displayWord } from "@/lib/countryWords";
 import { isCoworkingListing, summarizePlans, unitLabel } from "@/features/coworking/model";
 import type { PropertySearchItem } from "@/types/propertySearch.types";
@@ -7,10 +8,11 @@ import { formatMoney, formatMoneyShort } from "@/lib/money";
 import { DISPLAY_LOCALE } from "@/lib/locale";
 
 /** Sale prices in lakh/crore (₹28.2 L, ₹3.8 Cr) like project cards; rents in full (₹20,000/month). */
-const money = (value?: number | null, listingType?: string | null, currency?: string | null, priceUnit?: string | null) => {
+const money = (value?: number | null, listingType?: string | null, currency?: string | null, priceUnit?: string | null, priceType?: string | null) => {
   if (value == null) return "Price on request";
   // Per-unit prices (co-working seat, day pass) read "From ₹9,000/seat/mo", never as a whole rent.
   if (priceUnit) return `From ${formatMoney(value, currency || "INR")}${unitLabel(priceUnit, true)}`;
+  if (isYearlyRent({ listingType, priceType })) return withYearlyRent(formatMoney(value, currency || "INR"), { listingType, priceType });
   if (listingType === "RENT" || listingType === "PG") return `${formatMoney(value, currency || "INR")}/month`;
   return shortMoney(value, currency) || formatMoney(value, currency || "INR");
 };
@@ -120,7 +122,7 @@ export function toResultCardProps(item: PropertySearchItem): ResultCardProps {
     slug: item.slug,
     title: item.title,
     subtitle: [item.locality, item.subLocality, item.cityName].filter(Boolean).join(" · "),
-    price: money(item.price, item.listingType, item.currencyCode, item.priceUnit),
+    price: money(item.price, item.listingType, item.currencyCode, item.priceUnit, item.priceType),
     area: area(item),
     owner: postedAsLabel(item.postedAs),
     bedrooms: item.bedrooms,

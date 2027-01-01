@@ -177,6 +177,7 @@ export const initialPropertyListingFormValues: PropertyListingFormValues = {
   pricing: {
     price: null,
     priceType: "MONTHLY",
+    rentPeriod: "",
     pricePerSqFt: null,
     priceNegotiable: true,
     priceInWords: "",

@@ -178,6 +178,18 @@ const pricingAmenitiesBase: StepConfig = {
         },
         { id: "pricing.priceNegotiable", label: "Price negotiable", shortLabel: "Negotiable", type: "checkbox" },
         {
+          id: "pricing.rentPeriod",
+          label: "This rent is for",
+          type: "chip-radio",
+          required: true,
+          options: [
+            { value: "ANNUALLY", label: "1 year" },
+            { value: "MONTHLY", label: "1 month" },
+          ],
+          visibleWhen: preset("asksRentPeriod"),
+          fullRow: true,
+        },
+        {
           id: "pricing.taxAndGovtExcluded",
           label: "Tax & govt charges excluded (e.g. GST added on top)",
           type: "checkbox",

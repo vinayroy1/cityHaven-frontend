@@ -50,6 +50,9 @@ export interface ApiPropertyVisit {
     cityName?: string | null;
     locality?: string | null;
     price?: number | string | null;
+    priceType?: string | null;
+    currencyCode?: string | null;
+    listingType?: string | null;
     media?: Array<{ url: string; order?: number }>;
     owner?: { id: number; name?: string | null; mobileNumber?: string | null };
   };

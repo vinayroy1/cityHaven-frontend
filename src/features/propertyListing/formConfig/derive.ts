@@ -2,6 +2,7 @@
 // and a suggested listing title.
 
 import { PROPERTY_SUBTYPES } from "@/constants/backend-schema";
+import { YEARLY_RENT } from "@/lib/rentPeriod";
 import { COWORKING_SUBCATEGORY_SLUG, hoursLine, inclusionLabel, monthlySeatPrice, summarizePlans } from "@/features/coworking/model";
 import type { PropertyListingFormValues } from "@/types/propertyListing.types";
 import { getCountry } from "@/config/countries";
@@ -255,7 +256,8 @@ export function suggestDescription(v: PropertyListingFormValues): string {
             ? `${country.currencySymbol} ${(p / 100000).toFixed(2)} Lakh`
             : `${country.currencySymbol} ${num(p)}`;
     const nego = v.pricing.priceNegotiable ? " (price negotiable)" : "";
-    parts.push(`Offered at an attractive price of ${formattedP}${nego}.`);
+    const per = v.pricing.rentPeriod === YEARLY_RENT && v.context.listingType === "RENT" ? " per year" : "";
+    parts.push(`Offered at an attractive price of ${formattedP}${per}${nego}.`);
   }
 
   // 5. Closing Location Advantages

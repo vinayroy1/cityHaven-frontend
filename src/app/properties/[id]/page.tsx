@@ -1,4 +1,5 @@
 import { GALLERY_HERO_WIDTH, sizedImageUrl } from "@/app/homePage/lib/homeImage";
+import { isYearlyRent, withYearlyRent } from "@/lib/rentPeriod";
 import React, { cache } from "react";
 import { bedLabel, displayWord } from "@/lib/countryWords";
 import { CoworkingPlansCard } from "./components/CoworkingPlansCard";
@@ -642,7 +643,7 @@ function buildDetailGroups(property: PropertyDetails): DetailGroup[] {
     {
       title: "Pricing",
       items: [
-        { label: "Price", value: property.price ? formatMoney(property.price, property.currencyCode) : null },
+        { label: "Price", value: property.price ? withYearlyRent(formatMoney(property.price, property.currencyCode), property) : null },
         { label: "Deposit", value: property.deposit ? formatMoney(property.deposit, property.currencyCode) : null },
         { label: "Price per sq.ft", value: (() => { const per = pricePerSqFt(property); return per ? formatMoney(per, property.currencyCode) : null; })() },
         { label: "Maintenance", value: property.maintenance ? formatMoney(property.maintenance, property.currencyCode) : null },
@@ -852,7 +853,9 @@ export default async function PropertyDetailPage({ params }: { params: Promise<{
       // Per-unit prices (seat / day) say so, so search engines don't read a seat price as the rent.
       ...(property.priceUnit
         ? { priceSpecification: { "@type": "UnitPriceSpecification", price: property.price, priceCurrency: property.currencyCode || "INR", unitText: unitLabel(property.priceUnit) } }
-        : {}),
+        : isYearlyRent(property) && property.price
+          ? { priceSpecification: { "@type": "UnitPriceSpecification", price: property.price, priceCurrency: property.currencyCode || "INR", unitCode: "ANN", unitText: "per year" } }
+          : {}),
       availability: "https://schema.org/InStock",
       businessFunction: property.listingType?.toLowerCase().includes("rent") || isPg ? "https://schema.org/LeaseOut" : "https://schema.org/Sell",
       url: listingUrl,
@@ -951,7 +954,7 @@ export default async function PropertyDetailPage({ params }: { params: Promise<{
                 ? unitLabel(property.priceUnit)
                 : isPg
                 ? (roomWise ? "per room / month" : "per bed / month")
-                : (property.priceType && property.listingType?.toUpperCase() === "RENT" ? formatEnum(property.priceType) : area.value !== "Ask owner" ? area.value : "")
+                : (property.priceType && property.listingType?.toUpperCase() === "RENT" && !isYearlyRent(property) ? formatEnum(property.priceType) : area.value !== "Ask owner" ? area.value : "")
             }
             category={property.propertySubCategory?.name ?? property.propertySubType?.name ?? property.propertyType?.name ?? "Property details"}
             tags={tags}
@@ -1073,5 +1076,6 @@ export default async function PropertyDetailPage({ params }: { params: Promise<{
 /** "₹20,000", or "From ₹9,000" for a co-working centre whose price is its cheapest plan. */
 function headlinePrice(property: PropertyDetails) {
   const amount = formatMoney(property.price, property.currencyCode);
-  return property.priceUnit && property.price ? `From ${amount}` : amount;
+  if (!property.price) return amount;
+  return property.priceUnit ? `From ${amount}` : withYearlyRent(amount, property);
 }

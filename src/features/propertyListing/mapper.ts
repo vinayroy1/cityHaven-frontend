@@ -51,6 +51,10 @@ const advertiserPayload = (v: PropertyListingFormValues) => {
   };
 };
 
+/** Per year or per month where the form asks it (the UAE); monthly everywhere else. */
+const rentPeriodOf = (pricing: PropertyListingFormValues["pricing"], countryCode?: string) =>
+  (getCountryProfile(countryCode).money.yearlyRent && pricing.rentPeriod) || pricing.priceType || undefined;
+
 /**
  * possessionStatus and constructionDone have no question of their own (they start at "ready"), but the property page
  * and search read them. They follow the construction status, so an unfinished property never shows as ready.
@@ -265,7 +269,7 @@ export const mapFormToApiPayload = (form: PropertyListingFormValues) => {
     // pricing
     price: pricing.price ?? undefined,
     // "Monthly" etc. only applies to rent; the form defaults it, so don't send it with a sale.
-    priceType: context.listingType === "RENT" ? pricing.priceType || undefined : undefined,
+    priceType: context.listingType === "RENT" ? rentPeriodOf(pricing, location?.countryCode) : undefined,
     pricePerSqFt: pricing.pricePerSqFt ?? undefined,
     pricePerUnitArea: pricing.pricePerUnitArea ?? undefined,
     pricePerUnitAreaUnit: pricing.pricePerUnitAreaUnit || undefined,

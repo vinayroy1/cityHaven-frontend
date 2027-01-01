@@ -219,6 +219,8 @@ export type BrokerageType =
 export interface PricingFinancialsBlock {
   price?: number | null;
   priceType?: string;
+  /** "MONTHLY" | "ANNUALLY": asked where homes are let by the year (the UAE); saved as priceType. */
+  rentPeriod?: string;
   pricePerSqFt?: number | null;
   pricePerUnitArea?: number | null;
   pricePerUnitAreaUnit?: string;

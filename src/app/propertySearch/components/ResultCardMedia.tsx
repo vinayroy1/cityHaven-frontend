@@ -319,7 +319,7 @@ export function ResultCardMedia({
           )}
           <p className="truncate text-lg font-black leading-tight tracking-tight text-white drop-shadow-md">
             {price}
-            {isMonthly(listingType) && !/\/\s*(mo|month)/i.test(price) && <span className="ml-0.5 text-xs font-semibold text-white/85">/month</span>}
+            {isMonthly(listingType) && !/\/\s*(mo|month|year)/i.test(price) && <span className="ml-0.5 text-xs font-semibold text-white/85">/month</span>}
           </p>
         </div>
       )}

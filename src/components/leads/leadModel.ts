@@ -4,6 +4,7 @@
  * onto three shared buckets (New / In progress / Closed) so the owner works one list.
  */
 import type { ApiLead, ApiPropertyVisit } from "@/features/leads/api";
+import { withYearlyRent } from "@/lib/rentPeriod";
 import type { FlatmateInterest } from "@/types/flatmate.types";
 import type { InteriorInquiry } from "@/types/interior.types";
 import { intlMobile } from "@/lib/money";
@@ -142,7 +143,7 @@ export function fromPropertyLead(l: ApiLead): InboxLead {
     details: [
       ...parsed.chips,
       l.property?.listingType === "RENT" ? "Rent" : l.property?.listingType ? "Sale" : null,
-      inr(l.property?.price, l.property?.currencyCode),
+      withYearlyRent(inr(l.property?.price, l.property?.currencyCode) ?? "", l.property),
     ].filter(Boolean) as string[],
     createdAt: l.createdAt || l.updatedAt || new Date(0).toISOString(),
     phone: l.buyer?.mobileNumber || l.guestContact || undefined,
@@ -180,7 +181,7 @@ export function fromVisit(v: ApiPropertyVisit): InboxLead {
     listingHref: v.property?.id ? `/properties/${v.property.id}` : undefined,
     place: place(v.property?.locality, v.property?.cityName),
     message: parseLeadMessage(v.notes).text,
-    details: [inr(v.property?.price)].filter(Boolean) as string[],
+    details: [withYearlyRent(inr(v.property?.price, v.property?.currencyCode) ?? "", v.property)].filter(Boolean) as string[],
     createdAt: v.createdAt || v.scheduledAt,
     scheduledAt: v.scheduledAt,
     phone: v.buyer?.mobileNumber || undefined,

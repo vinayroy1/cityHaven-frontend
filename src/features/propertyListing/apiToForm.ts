@@ -295,6 +295,7 @@ export function mapApiToForm(flat: Flat): PropertyListingFormValues {
     },
     pricing: {
       price: n(flat.price),
+      rentPeriod: s(flat.priceType),
       pricePerSqFt: n(flat.pricePerSqFt),
       priceNegotiable: b(flat.priceNegotiable),
       priceInWords: s(flat.priceInWords),

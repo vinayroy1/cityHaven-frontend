@@ -1,6 +1,6 @@
 // GENERATED from awasio-backend/src/config/countryRegistry.ts. Do not edit by hand:
 // change the backend file, then run `npm run countries:sync` in awasio-backend.
-// registry-sha256: dc5e9383008afabc112482e64aaa2109dac909d1a9e42c2b0e9c11f36ee47faa
+// registry-sha256: 09e6e5c341fff580c5de83249f62535f42beced4a0b0092941400083eea3ace5
 
 /**
  * Country registry: the MASTER copy. Everything that differs by country (money, phone,
@@ -50,6 +50,8 @@ export interface CountryProfile {
     locale: string;
     /** "lakh" = short prices as L / Cr, "million" = K / M. */
     bigNumbers: "lakh" | "million";
+    /** Homes are usually let by the year there: the rent form asks whether the rent is per year or per month. */
+    yearlyRent?: boolean;
   };
   phone: {
     code: string; // "+91"
@@ -503,7 +505,7 @@ const ENTRIES: Record<CountryCode, CountryEntry> = {
     name: "United Arab Emirates",
     flag: "🇦🇪",
     timeZone: "Asia/Dubai",
-    money: { currency: "AED", symbol: "AED", locale: "en-AE", bigNumbers: "million" },
+    money: { currency: "AED", symbol: "AED", locale: "en-AE", bigNumbers: "million", yearlyRent: true },
     phone: { code: "+971", pattern: /^5[024568]\d{7}$/, example: "50 123 4567", digits: 9 },
     address: {
       regionLabel: "Emirate",
@@ -512,6 +514,7 @@ const ENTRIES: Record<CountryCode, CountryEntry> = {
       postalPattern: /^\d{0,6}$/,
     },
     legal: { rera: false, rentalAgreement: true, advertiserProof: true },
+    listing: { text: { "Monthly rent ({currency})": "Rent ({currency})", "Monthly rent (e.g. 25,000)": "Rent (e.g. 60,000)" } },
     features: FEATURE_SETS.world,
     seo: { urlPrefix: "ae", hreflang: "en-AE", defaultCity: "Dubai", popularCities: ["Dubai","Abu Dhabi","Sharjah","Ajman","Al Ain","Ras al-Khaimah","Fujairah"] },
     payments: { taxLabel: "VAT", gateways: ["razorpay"], planPricing: { whenNotSet: "convert", markup: 3 } },

@@ -1,6 +1,7 @@
 "use client";
 
 import { FRESHEN } from "@/lib/api/dashboardCache";
+import { withYearlyRent } from "@/lib/rentPeriod";
 import { DEFAULT_COUNTRY, isDefaultCountry } from "@/config/countries";
 import { useCountryCode } from "@/lib/country/useCountry";
 import { useActionPrice } from "@/features/billing/useActionPrice";
@@ -679,7 +680,7 @@ function PropertiesContent() {
                         </p>
                       )}
 
-                      <p className="mt-1.5 text-base font-extrabold text-slate-900 dark:text-white">{formatPrice(item.price, (item as { currencyCode?: string | null }).currencyCode)}</p>
+                      <p className="mt-1.5 text-base font-extrabold text-slate-900 dark:text-white">{withYearlyRent(formatPrice(item.price, (item as { currencyCode?: string | null }).currencyCode), item)}</p>
 
                       {/* Key Specs */}
                       <div className="mt-2 flex items-center gap-2 overflow-hidden rounded-lg bg-slate-50 px-2 py-1.5 text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
@@ -854,7 +855,7 @@ function PropertiesContent() {
                           <td className="px-4 py-3.5 text-xs text-slate-600 dark:text-slate-400">
                             {[item.locality, item.cityName].filter(Boolean).join(", ") || "—"}
                           </td>
-                          <td className="px-4 py-3.5 font-bold text-slate-900 dark:text-white">{formatPrice(item.price, (item as { currencyCode?: string | null }).currencyCode)}</td>
+                          <td className="px-4 py-3.5 font-bold text-slate-900 dark:text-white">{withYearlyRent(formatPrice(item.price, (item as { currencyCode?: string | null }).currencyCode), item)}</td>
                           <td className="px-4 py-3.5">
                             <span
                               className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-bold ${cfg.bg} ${cfg.text} ${cfg.border}`}

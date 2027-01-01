@@ -1,6 +1,7 @@
 "use client";
 
 import { NumberInput } from "@/components/ui/number-input";
+import { YEARLY_RENT } from "@/lib/rentPeriod";
 import React, { useEffect, useRef, useState } from "react";
 import { Controller, useFormContext, useWatch } from "react-hook-form";
 import { Check, Info, ShieldCheck, Sparkles, X } from "lucide-react";
@@ -83,6 +84,7 @@ export function BrokerageField({ disabled }: BrokerageFieldProps) {
 
   const listingType = useWatch({ control: form.control, name: "context.listingType" });
   const priceRaw = useWatch({ control: form.control, name: "pricing.price" });
+  const rentPeriod = useWatch({ control: form.control, name: "pricing.rentPeriod" });
   const brokerageType = useWatch({ control: form.control, name: "pricing.brokerageType" });
   const brokerageVal = useWatch({ control: form.control, name: "pricing.brokerage" });
   const countryCode = useWatch({ control: form.control, name: "location.countryCode" }) as string | undefined;
@@ -94,7 +96,9 @@ export function BrokerageField({ disabled }: BrokerageFieldProps) {
 
   const isRent = listingType === "RENT" || listingType === "PG";
   const options = isRent ? RENT_OPTIONS : SELL_OPTIONS;
-  const currentPrice = priceRaw ? Number(priceRaw) : 0;
+  // "Half / one month's rent" of a yearly rent is worked out from a twelfth of it.
+  const perMonth = (v: unknown) => (listingType === "RENT" && rentPeriod === YEARLY_RENT ? Math.round(Number(v || 0) / 12) : Number(v || 0));
+  const currentPrice = perMonth(priceRaw);
   const activeType = brokerageType || (isRent ? "HALF_MONTH_RENT" : "ONE_PERCENT");
 
   // Mount only: initialize default brokerage type and computed amount if absent
@@ -104,7 +108,7 @@ export function BrokerageField({ disabled }: BrokerageFieldProps) {
       const defaultType = isRent ? "HALF_MONTH_RENT" : "ONE_PERCENT";
       form.setValue("pricing.brokerageType", defaultType, { shouldDirty: false });
 
-      const p = Number(form.getValues("pricing.price") || 0);
+      const p = perMonth(form.getValues("pricing.price"));
       let calc = 0;
       if (defaultType === "HALF_MONTH_RENT") calc = p > 0 ? Math.round(p / 2) : 0;
       else if (defaultType === "ONE_PERCENT") calc = p > 0 ? Math.round(p * 0.01) : 0;

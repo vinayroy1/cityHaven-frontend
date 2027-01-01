@@ -182,6 +182,8 @@ export const predicates: Record<string, Predicate> = {
   priceIsSell: isSell,
   // Co-working rent lives on its plans (per seat / day / hour), so the single rent field is hidden.
   priceIsRent: (v) => isRent(v) && !isCoworking(v),
+  // Homes there are usually let by the year (the UAE): the rent must say which it is.
+  asksRentPeriod: (v) => isRent(v) && !isCoworking(v) && Boolean(getCountryProfile(str(getValue(v, "location.countryCode"))).money.yearlyRent),
   priceIsPg: isPG,
   priceIsPgBed: (v) => isPG(v) && str(getValue(v, "details.pricingBasis")) !== "PER_ROOM",
   priceIsPgRoom: (v) => isPG(v) && str(getValue(v, "details.pricingBasis")) === "PER_ROOM",
