@@ -10,6 +10,7 @@ import type { IntentKey, RefineState, SearchState } from "./searchQuery";
 import { COWORKING_SUBCATEGORY_SLUG, PLAN_TYPES } from "@/features/coworking/model";
 import { PLOT_SUBTYPE_SLUGS } from "./searchQuery";
 import { getCountry, getCountryProfile, DEFAULT_COUNTRY } from "@/config/countries";
+import { budgetSteps } from "./budgetSteps";
 import { getSelectedCountry } from "@/lib/country/countryStore";
 import { formatMoney as fullMoney, formatMoneyShort, moneyPrefix } from "@/lib/money";
 
@@ -134,16 +135,6 @@ export const FLATMATE_FURNISHING_OPTIONS = [
 ];
 
 const L = 100_000;
-const CR = 10_000_000;
-
-export const BUDGET_PRESETS: Record<IntentKey, number[]> = {
-  BUY: [10 * L, 20 * L, 30 * L, 50 * L, 75 * L, 1 * CR, 1.5 * CR, 2 * CR, 3 * CR, 5 * CR, 10 * CR],
-  RENT: [5_000, 10_000, 15_000, 20_000, 25_000, 30_000, 40_000, 50_000, 75_000, 1 * L],
-  PG: [3_000, 5_000, 7_000, 10_000, 12_000, 15_000, 20_000, 25_000],
-  FLATMATE: [3_000, 5_000, 7_000, 10_000, 15_000, 20_000, 25_000, 35_000, 50_000, 75_000, 100_000],
-  COMMERCIAL: [25 * L, 50 * L, 1 * CR, 2 * CR, 5 * CR, 10 * CR, 25 * CR, 50 * CR],
-  PLOT: [10 * L, 25 * L, 50 * L, 1 * CR, 2 * CR, 5 * CR, 10 * CR, 20 * CR],
-};
 
 export const AREA_PRESETS = [200, 500, 1_000, 1_500, 2_000, 3_000, 5_000, 10_000, 20_000];
 
@@ -162,11 +153,9 @@ export function formatMoney(v: number, country?: string): string {
 /** `country`: whose currency to show (see useSearchCountry); the site's when left out. */
 export function budgetConfig(state: Pick<SearchState, "intent" | "transaction">, country?: string) {
   const monthly = state.intent === "RENT" || state.intent === "PG" || state.intent === "FLATMATE" || (state.intent === "COMMERCIAL" && state.transaction === "RENT");
-  const presets = state.intent === "COMMERCIAL" && monthly
-    ? [5_000, 10_000, 20_000, 30_000, 50_000, 75_000, 100_000, 150_000, 200_000, 300_000, 500_000, 1_000_000]
-    : BUDGET_PRESETS[state.intent];
   const label = state.intent === "PG" ? "PG budget / month" : state.intent === "FLATMATE" ? "Flatmate budget / month" : monthly ? "Monthly rent" : state.intent === "COMMERCIAL" ? (state.transaction === "SELL" ? "Commercial purchase budget" : "Budget")  : state.intent === "PLOT" ? "Plot purchase budget" : "Purchase budget";
   const c = portalCountry(country);
+  const presets = budgetSteps(state.intent === "COMMERCIAL" && monthly ? "COMMERCIAL_RENT" : state.intent, c.code);
   const format = (value: number) =>
     monthly ? fullMoney(value, c.code) : formatMoney(value, c.code);
   return { monthly, presets, label, format };

@@ -81,8 +81,10 @@ function RangePicker({
   const valueOf = (raw: string) => (raw === "" ? undefined : Number(raw));
   const rangeText = `${lo == null ? "No min" : format(lo)} - ${hi == null ? "No max" : format(hi)}`;
   const domainText = `${format(presets[0])} to ${format(presets[presets.length - 1])}`;
-  const minOptions = presets.filter((value) => hi == null || value < hi);
-  const maxOptions = presets.filter((value) => lo == null || value > lo);
+  // A limit that came with the link stays selectable even when it isn't one of the steps.
+  const withCurrent = (v: number | undefined) => (v == null || presets.includes(v) ? presets : [...presets, v].sort((a, b) => a - b));
+  const minOptions = withCurrent(lo).filter((value) => hi == null || value < hi);
+  const maxOptions = withCurrent(hi).filter((value) => lo == null || value > lo);
 
   const setMin = (raw: string) => {
     const nextLo = valueOf(raw);

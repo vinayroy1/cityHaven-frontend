@@ -19,6 +19,7 @@ import { useRouter } from "next/navigation";
 import { ArrowRight, BadgeCheck, Building2, Calendar, Camera, CheckCircle2, ChevronLeft, ChevronRight, Home, Loader2, MapPin, Phone, PhoneCall, RotateCcw, ShieldCheck, Sparkles, Star, Users } from "lucide-react";
 import { formatPossession } from "@/lib/projects/possession";
 import { SearchBar } from "@/components/search/SearchBar";
+import { affordableLimit } from "@/components/search/budgetSteps";
 import { buildSearchHref, initialSearchState, type SearchState } from "@/components/search/searchQuery";
 import { usePropertySearchInfinite } from "@/features/propertyListing/useQueries";
 import { ResultCard } from "@/app/propertySearch/components/ResultCard";
@@ -242,7 +243,7 @@ export function HomeExperience({
   // 3. Dedicated query for budget homes / rentals (strictly separated)
   const isRentSearch = searchState.intent === "RENT";
   const budgetListingType = isRentSearch ? "RENT" : "SELL";
-  const budgetMax = isRentSearch ? 50000 : 10000000;
+  const budgetMax = affordableLimit(isRentSearch ? "RENT" : "BUY", country.code);
 
   // Helpers to ensure "Homes" sections show only actual residential homes, not plots or commercial land
   const isPlotOrLand = (item: PropertySearchItem): boolean => {
