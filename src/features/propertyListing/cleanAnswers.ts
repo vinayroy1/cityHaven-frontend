@@ -27,8 +27,10 @@ function pathsOf(f: FieldConfig): string[] {
       : f.type === "brokerage"
         ? ["pricing.brokerage", "pricing.brokerageType", "pricing.brokerageNegotiable"]
         : [f.id];
-  return [...own, f.unitField, f.perUnitField, f.anyFlagPath]// What kind of property it is (context.*) is chosen in the type picker, not in these questions: never touched.
-    .filter((p): p is string => Boolean(p) && !p!.startsWith("context."));
+  return [...own, f.unitField, f.perUnitField, f.anyFlagPath]
+    // What kind of property it is (context.*) is chosen in the type picker, not in these questions: never touched.
+    // Resale / new booking is a normal question: not kept from a draft when it isn't asked.
+    .filter((p): p is string => Boolean(p) && (p === "context.saleType" || !p!.startsWith("context.")));
 }
 
 /** The values with every answer whose question isn't on the page put back to how a new form starts. */

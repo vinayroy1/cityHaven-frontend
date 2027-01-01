@@ -66,20 +66,6 @@ export const basicDetailsStep: StepConfig = {
             { value: "PG", label: "PG / Hostel / Lodge" },
           ],
         },
-        {
-          // Buyers filter on this first: it changes taxes (GST on new bookings) and
-          // charges (society transfer on resale), and what documents to check.
-          id: "context.saleType",
-          label: "Is this a resale or a new booking?",
-          type: "chip-radio",
-          visibleWhen: preset("isSell"),
-          requiredWhen: preset("isSell"),
-          helpText: "New booking = bought directly from the builder. Resale = owned before, sold by its current owner.",
-          options: [
-            { value: "RESALE", label: "Resale" },
-            { value: "NEW_BOOKING", label: "New booking" },
-          ],
-        },
       ],
     },
     {
@@ -158,6 +144,20 @@ export const basicDetailsStep: StepConfig = {
             { value: "BUILDER", label: "Builder / Developer", visibleWhen: preset("isNotPG") }, // PGs are run by owners or brokers
             // Co-working centres are usually listed by the operator who runs them, not the building owner.
             { value: "OPERATOR", label: "Co-working Operator", visibleWhen: preset("isCoworking") },
+          ],
+        },
+        {
+          // After the property type: plots aren't asked (few plot owners could tell which one theirs is).
+          // Buyers see it on the property page and filter on it; it changes taxes, charges and papers to check.
+          id: "context.saleType",
+          label: "Is this a first sale or a resale?",
+          type: "chip-radio",
+          visibleWhen: preset("asksSaleType"),
+          requiredWhen: preset("asksSaleType"),
+          helpText: "If the owner bought it from a builder or another person, it's a resale, even if nobody has lived in it.",
+          options: [
+            { value: "NEW_BOOKING", label: "First sale (new)" },
+            { value: "RESALE", label: "Resale" },
           ],
         },
       ],

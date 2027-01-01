@@ -116,6 +116,7 @@ export const predicates: Record<string, Predicate> = {
   isRent,
   isSellOrRent: (v) => isSell(v) || isRent(v),
   postedAsAgent,
+  asksSaleType: (v) => isSell(v) && !isPlot(v) && Boolean(subType(v)),
   asksAdvertiserProof: (v) => getCountryProfile(str(getValue(v, "location.countryCode"))).legal.advertiserProof,
   hasBhkConfig,
 
