@@ -64,7 +64,7 @@ export default function PrimaryLocationEditor({ values, form, props }: CustomSte
         )}
       </Field>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <Field label={isCompany ? "Head office city" : "City you work from"} required error={errAt(p.city)}>
+        <Field label={isCompany ? "Head office city" : "City you work from"} required path={p.city} error={errAt(p.city)}>
           {() => (
             <PropertyListingCitySelector
               countryCode={country.code}
@@ -83,7 +83,7 @@ export default function PrimaryLocationEditor({ values, form, props }: CustomSte
             />
           )}
         </Field>
-        <Field label="Locality" required error={errAt(p.locality)} hint={!city ? "Pick a city first" : undefined}>
+        <Field label="Locality" required path={p.locality} error={errAt(p.locality)} hint={!city ? "Pick a city first" : undefined}>
           {() => (
             <PropertyListingLocalitySelector
               forListing

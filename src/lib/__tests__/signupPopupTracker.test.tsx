@@ -27,6 +27,7 @@ function Form() {
 async function openPopup(withForm = true) {
   render(<>{withForm && <Form />}<QuickSignupModal /></>);
   await act(async () => void requestListingSignup("your listing", "/login", undefined, true));
+  await act(async () => void (await jest.advanceTimersByTimeAsync(500))); // taps in the first moment are ignored
 }
 
 beforeEach(() => {
@@ -57,7 +58,7 @@ test("typing, an error, then closing: each recorded, nothing typed is sent", asy
   await act(async () => void fireEvent.click(screen.getAllByRole("button", { name: "Close" })[1]));
   await flush();
   expect(actions()).toEqual(["signup:shown", "signup:typing:name", "signup:submit", "signup:error", "signup:closed"]);
-  expect(popup().at(-1)).toMatchObject({ filled: ["name"], seconds: 0 });
+  expect(popup().at(-1)).toMatchObject({ filled: ["name"], seconds: 1 });
   expect(raw).not.toMatch(/asha/i);
 });
 
@@ -99,4 +100,34 @@ test("no listing form on the page: nothing is recorded", async () => {
 test("messages lose emails and numbers", () => {
   expect(withoutPersonalDetails("Code sent to a.b@x.in or +91 98765-43210")).toBe("Code sent to … or …");
   expect(withoutPersonalDetails("Choose a password of at least 6 characters.")).toBe("Choose a password of at least 6 characters.");
+});
+
+test("every empty box is marked at once and the first one gets the cursor; a mark goes when its box is filled", async () => {
+  await openPopup();
+  type("name", "Asha Verma");
+  await press(/post my listing/i);
+  const marked = () => [...document.querySelectorAll('[aria-invalid="true"]')].map((el) => (el as HTMLElement).dataset.field);
+  expect(marked()).toEqual(["mobile", "email", "password"]);
+  expect(screen.getAllByRole("alert")).toHaveLength(3);
+  expect((document.activeElement as HTMLElement).dataset.field).toBe("mobile");
+  type("email", "a");
+  expect(marked()).toEqual(["mobile", "password"]);
+});
+
+test("the phone keyboard's Next goes to the next box instead of sending a half-filled form", async () => {
+  await openPopup();
+  const box = (f: string) => document.querySelector<HTMLInputElement>(`[data-field="${f}"]`)!;
+  box("name").focus();
+  fireEvent.keyDown(box("name"), { key: "Enter" });
+  expect(document.activeElement).toBe(box("mobile"));
+  fireEvent.keyDown(box("email"), { key: "Enter" });
+  expect(document.activeElement).toBe(box("password"));
+  expect(screen.queryAllByRole("alert")).toHaveLength(0);
+});
+
+test("a tap in the first moment after the popup opens does nothing", async () => {
+  render(<><Form /><QuickSignupModal /></>);
+  await act(async () => void requestListingSignup("your listing", "/login", undefined, true));
+  await press(/post my listing/i);
+  expect(screen.queryAllByRole("alert")).toHaveLength(0);
 });

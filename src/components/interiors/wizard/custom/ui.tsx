@@ -71,17 +71,20 @@ export function Field({
   required,
   children,
   className,
+  path,
 }: {
   label: string;
   hint?: React.ReactNode;
   error?: string;
   required?: boolean;
+  /** Form path of this field: a missing one is scrolled to and focused itself, not just its section. */
+  path?: string;
   children: (id: string) => React.ReactNode;
   className?: string;
 }) {
   const id = useId();
   return (
-    <div className={cn("space-y-1.5", className)}>
+    <div className={cn("space-y-1.5", className)} data-field-path={path}>
       <label htmlFor={id} className="text-sm font-medium text-slate-800 dark:text-slate-200">
         {label}
         {required && <span className="ml-0.5 text-rose-500">*</span>}

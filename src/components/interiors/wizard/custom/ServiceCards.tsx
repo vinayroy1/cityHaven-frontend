@@ -106,7 +106,7 @@ export default function ServiceCards({ values, form, props }: CustomStepProps<In
             </p>
             <p className="text-sm text-slate-500">These apply to all {selected.length} selected service{selected.length > 1 ? "s" : ""}.</p>
           </div>
-          <Field label="Which property types do you take on?" required error={err("services.propertyTypesHandled")}>
+          <Field label="Which property types do you take on?" required path="services.propertyTypesHandled" error={err("services.propertyTypesHandled")}>
             {() => (
               <ChipGroup
                 multiple

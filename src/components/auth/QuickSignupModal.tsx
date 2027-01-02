@@ -11,7 +11,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { BadgeCheck, Gift, Loader2, LockKeyhole, MessageCircle, Phone } from "lucide-react";
+import { AlertCircle, BadgeCheck, Gift, Loader2, LockKeyhole, MessageCircle, Phone } from "lucide-react";
 import { KeyboardSafeSheet } from "@/components/ui/keyboard-safe-sheet";
 import { Button } from "@/components/ui/button";
 import { inputBase, fieldLabel, errorText, helpText } from "@/components/propertyListing/theme";
@@ -41,6 +41,14 @@ type Session = { accessToken: string; refreshToken: string; user: SessionUser };
 
 // 16px text on phones: smaller inputs make iOS zoom the page when focused.
 const input = cn(inputBase, "text-base sm:text-sm");
+const inputMissing = "border-rose-500 bg-rose-50/60 ring-2 ring-rose-500/20 dark:border-rose-500 dark:bg-rose-950/20";
+
+/** Messages by box; shown under that box. */
+type BoxErrors = Partial<Record<PopupField, string>>;
+/** The signup boxes from top to bottom. */
+const SIGNUP_BOXES: PopupField[] = ["name", "mobile", "email", "password"];
+/** A second tap on the form's Post button must not land on the popup that just opened under the finger. */
+const IGNORE_TAPS_MS = 400;
 
 async function post<T>(url: string, body: unknown): Promise<ApiResult<T>> {
   const token = window.localStorage.getItem(APP_CONFIG.AUTH.TOKEN_KEY);
@@ -137,6 +145,9 @@ export function QuickSignupModal() {
   const [justSignedUp, setJustSignedUp] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [boxErrors, setBoxErrors] = useState<BoxErrors>({});
+  const formRef = useRef<HTMLFormElement>(null);
+  const openedAtRef = useRef(0);
   // Account made by OTP / Google: no password yet, so offer to set one by email.
   const [noPassword, setNoPassword] = useState(false);
 
@@ -146,6 +157,7 @@ export function QuickSignupModal() {
     setOpen(false);
     setBusy(false);
     setError(null);
+    setBoxErrors({});
     setPassword("");
     setLoginPassword("");
     setOtp("");
@@ -157,6 +169,8 @@ export function QuickSignupModal() {
       resolverRef.current?.(false); // a newer request replaces an open one
       resolverRef.current = e.pending.resolve;
       setError(null);
+      setBoxErrors({});
+      openedAtRef.current = Date.now();
       setOtp("");
       setPassword("");
       setLoginPassword("");
@@ -224,16 +238,47 @@ export function QuickSignupModal() {
     setError(message);
   };
 
+  /** Every box to fix at once, and the first one brought into view with the cursor in it. */
+  const failBoxes = (errors: BoxErrors, order: PopupField[]) => {
+    signupPopup.error(order.flatMap((f) => errors[f] ?? []).join(" "));
+    setBoxErrors(errors);
+    const first = order.find((f) => errors[f]);
+    const el = formRef.current?.querySelector<HTMLInputElement>(`[data-field="${first}"]`);
+    if (!el) return;
+    el.focus({ preventScroll: true });
+    // The label stays visible above the box. Repeated by the sheet once the phone keyboard is open.
+    (el.closest("label") ?? el).scrollIntoView({ block: "nearest" });
+  };
+  const clearBox = (field: string | undefined) => {
+    if (field && boxErrors[field as PopupField]) setBoxErrors((all) => ({ ...all, [field]: undefined }));
+  };
+  const boxProps = (field: PopupField) => ({
+    "data-field": field,
+    className: cn(input, boxErrors[field] && inputMissing),
+    "aria-invalid": boxErrors[field] ? true : undefined,
+    "aria-describedby": boxErrors[field] ? `signup-${field}-error` : undefined,
+  });
+  const boxError = (field: PopupField) =>
+    boxErrors[field] ? (
+      <span id={`signup-${field}-error`} role="alert" className={cn(errorText, "flex items-start gap-1.5 text-sm font-semibold")}>
+        <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden /> {boxErrors[field]}
+      </span>
+    ) : null;
+
   // ---- signup ----
   const submitSignup = async () => {
     setError(null);
     const m = normaliseMobile(mobile, country);
-    if (name.trim().length < 2) return fail("Enter your full name.");
-    if (!m) return fail(`Enter a valid ${getCountry(country).name} WhatsApp number (e.g. ${getCountry(country).phoneExample}).`);
-    if (password.length < 6) return fail("Choose a password of at least 6 characters.");
-    if (forListing && !email.trim()) return fail("Enter your email. We'll send a code to confirm it.");
-    if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))
-      return fail(forListing ? "Enter a valid email." : "Enter a valid email, or leave it empty.");
+    const typedEmail = email.trim();
+    const errors: BoxErrors = {};
+    if (name.trim().length < 2) errors.name = "Enter your full name.";
+    if (!m) errors.mobile = `Enter a valid ${getCountry(country).name} WhatsApp number (e.g. ${getCountry(country).phoneExample}).`;
+    if (forListing && !typedEmail) errors.email = "Enter your email. We'll send a code to confirm it.";
+    else if (typedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(typedEmail))
+      errors.email = forListing ? "Enter a valid email." : "Enter a valid email, or leave it empty.";
+    if (password.length < 6) errors.password = "Choose a password of at least 6 characters.";
+    setBoxErrors({});
+    if (!m || Object.keys(errors).length) return failBoxes(errors, SIGNUP_BOXES);
     setBusy(true);
     const r = await post<Session & { isNewUser: boolean; verifyCodeSentTo?: string | null }>(API_ENDPOINTS.auth.quickSignup, {
       name: name.trim(),
@@ -373,12 +418,22 @@ export function QuickSignupModal() {
 
   const onSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (busy) return;
+    if (busy || Date.now() - openedAtRef.current < IGNORE_TAPS_MS) return;
     signupPopup.submit();
     if (mode === "signup") void submitSignup();
     else if (mode === "login") void submitLogin();
     else if (codeSentTo) void confirmVerify();
     else void sendCode();
+  };
+
+  /** "Next" on the phone keyboard goes to the next box; it used to press the button with boxes still empty. */
+  const onKeyDown = (e: React.KeyboardEvent<HTMLFormElement>) => {
+    const field = (e.target as HTMLElement).dataset?.field as PopupField | undefined;
+    if (e.key !== "Enter" || mode !== "signup" || !field) return;
+    const next = SIGNUP_BOXES[SIGNUP_BOXES.indexOf(field) + 1];
+    if (!next) return; // the last box: post
+    e.preventDefault();
+    formRef.current?.querySelector<HTMLInputElement>(`[data-field="${next}"]`)?.focus();
   };
 
   const returnTo = encodeURIComponent(pathname || "/");
@@ -401,7 +456,16 @@ export function QuickSignupModal() {
 
   return (
     <KeyboardSafeSheet open={open} onClose={() => endedBy("closed", justSignedUp && !mustVerify())} label={mode === "verify" ? "Verify your account" : forListing ? "Sign up to post your listing" : "Sign up to view contact"}>
-      <form onSubmit={onSubmit} onInput={(e) => signupPopup.typing((e.target as HTMLElement).dataset?.field)} noValidate className="space-y-4">
+      <form
+        ref={formRef}
+        onSubmit={onSubmit}
+        onKeyDown={onKeyDown}
+        onInput={(e) => {
+          const field = (e.target as HTMLElement).dataset?.field;
+          signupPopup.typing(field);
+          clearBox(field);
+        }}
+        noValidate className="space-y-4">
         {/* Header */}
         <div className="flex items-start gap-3 pr-8">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-rose-50 text-rose-600 dark:bg-rose-950/50 dark:text-rose-400">
@@ -434,12 +498,13 @@ export function QuickSignupModal() {
           <>
             <label className="block space-y-1.5">
               <span className={fieldLabel}>Full name</span>
-              <input data-field="name" className={input} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" enterKeyHint="next" placeholder="e.g. Rahul Sharma" />
+              <input {...boxProps("name")} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" enterKeyHint="next" placeholder="e.g. Rahul Sharma" />
+              {boxError("name")}
             </label>
             <label className="block space-y-1.5">
               <span className={fieldLabel}>WhatsApp number</span>
               <div className="flex gap-2">
-                <Select value={country} onValueChange={(v) => setCountry(v as CountryCode)}>
+                <Select value={country} onValueChange={(v) => { setCountry(v as CountryCode); clearBox("mobile"); }}>
                   <SelectTrigger aria-label="Country code" className="h-11 w-[6.5rem] shrink-0 rounded-xl text-base sm:text-sm">
                     <SelectValue>
                       {getCountry(country).flag} {getCountry(country).phoneCode}
@@ -455,8 +520,7 @@ export function QuickSignupModal() {
                   </SelectContent>
                 </Select>
                 <input
-                  data-field="mobile"
-                  className={input}
+                  {...boxProps("mobile")}
                   value={mobile}
                   onChange={(e) => setMobile(e.target.value)}
                   inputMode="tel"
@@ -466,6 +530,7 @@ export function QuickSignupModal() {
                   maxLength={16}
                 />
               </div>
+              {boxError("mobile")}
               {/* Ask for a real, reachable number: it goes to the owner / builder with the enquiry. */}
               <span className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300">
                 <MessageCircle className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden />
@@ -480,13 +545,13 @@ export function QuickSignupModal() {
               <span className={fieldLabel}>
                 Email {!forListing && <span className="font-normal text-slate-400">(optional)</span>}
               </span>
-              <input data-field="email" className={input} value={email} onChange={(e) => setEmail(e.target.value)} inputMode="email" autoComplete="email" enterKeyHint="next" placeholder="you@example.com" />
+              <input {...boxProps("email")} value={email} onChange={(e) => setEmail(e.target.value)} inputMode="email" autoComplete="email" enterKeyHint="next" placeholder="you@example.com" />
+              {boxError("email")}
             </label>
             <label className="block space-y-1.5">
               <span className={fieldLabel}>Create password</span>
               <input
-                data-field="password"
-                className={input}
+                {...boxProps("password")}
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -494,6 +559,7 @@ export function QuickSignupModal() {
                 enterKeyHint="done"
                 placeholder="At least 6 characters"
               />
+              {boxError("password")}
             </label>
             {!forListing && (
             <div className="rounded-2xl border border-amber-300 bg-gradient-to-r from-amber-50 to-rose-50 px-3 py-2.5 dark:border-amber-800/70 dark:from-amber-950/40 dark:to-rose-950/30">
@@ -593,7 +659,7 @@ export function QuickSignupModal() {
         {mode === "signup" && (
           <p className="text-center text-xs text-slate-500 dark:text-slate-400">
             Already have an account?{" "}
-            <button type="button" className="font-semibold text-rose-600 hover:underline dark:text-rose-400" onClick={() => { setMode("login"); setError(null); }}>
+            <button type="button" className="font-semibold text-rose-600 hover:underline dark:text-rose-400" onClick={() => { setMode("login"); setError(null); setBoxErrors({}); }}>
               Log in
             </button>
             <br />

@@ -44,6 +44,8 @@ interface Props {
    * offered first when nothing in the list is like it, and is sent to staff to add to the list.
    */
   forListing?: boolean;
+  /** The city's list loaded: does it have any areas at all? Small towns often have none, so a form can't insist on one. */
+  onAreasLoaded?: (city: string, hasAreas: boolean) => void;
 }
 
 const sameName = (a: string, b: string) => a.trim().toLowerCase().replace(/\s+/g, " ") === b.trim().toLowerCase().replace(/\s+/g, " ");
@@ -62,7 +64,12 @@ export function PropertyListingLocalitySelector({
   maxSelections = 5,
   menuAlignEnd = false,
   forListing = false,
+  onAreasLoaded,
 }: Props) {
+  const onAreasLoadedRef = useRef(onAreasLoaded);
+  useEffect(() => {
+    onAreasLoadedRef.current = onAreasLoaded;
+  });
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [localities, setLocalities] = useState<AwasioSuggestion[]>([]);
@@ -73,6 +80,9 @@ export function PropertyListingLocalitySelector({
   const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
+
+  /** The city has no areas in our list at all. */
+  const [noAreas, setNoAreas] = useState(false);
 
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -113,6 +123,7 @@ export function PropertyListingLocalitySelector({
     let cancelled = false;
     const reqId = ++activeReqRef.current;
     setLoading(true);
+    setNoAreas(false);
 
     const fetchInitial = async () => {
       try {
@@ -133,6 +144,8 @@ export function PropertyListingLocalitySelector({
         setPrefetchedLocalities(results);
         setPrefetchedHasMore(canLoadMore);
         setPrefetchedPage(2);
+        setNoAreas(results.length === 0);
+        onAreasLoadedRef.current?.(cleanCity, results.length > 0);
 
         if (!search.trim()) {
           setLocalities(results);
@@ -382,7 +395,8 @@ export function PropertyListingLocalitySelector({
   const typed = search.trim();
   // The list is always filled with something; when none of it is like the typed name, say so and offer the name first.
   const nothingLike = forListing && Boolean(typed) && !loading && !localities.some((l) => looksLike(typed, l.title));
-  const canKeepTyped = forListing && !multiple && !value && typed.length >= 3 && /\p{L}/u.test(typed);
+  // Several areas: only while none is chosen, so a half-typed search is never added to the ones they picked.
+  const canKeepTyped = forListing && (multiple ? selectedList.length === 0 : !value) && typed.length >= 3 && /\p{L}/u.test(typed);
   useEffect(() => {
     keepTypedRef.current = canKeepTyped ? () => handleCustomLocality(typed) : null;
   });
@@ -523,7 +537,11 @@ export function PropertyListingLocalitySelector({
 
           {!loading && localities.length === 0 && (
             <div className="px-4 py-4 text-center text-xs text-slate-500 dark:text-slate-400">
-              <p>No matching locality found in {cityName}</p>
+              <p>
+                {forListing && noAreas
+                  ? `We have no area names for ${cityName} yet.${typed ? "" : " Type yours to use it."}`
+                  : `No matching locality found in ${cityName}`}
+              </p>
               {search.trim() && (
                 <button
                   type="button"

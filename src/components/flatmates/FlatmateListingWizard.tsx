@@ -4,7 +4,7 @@ import { isPhotoUploadMessage, reportPhotoError, saveErrorMessage, useListingFun
 import { stageUpload } from "@/lib/deferredUpload";
 import { imagesOnly } from "@/lib/media/imageOnly";
 import { listingPosted, signUpToPost, useWaitingListing } from "@/lib/waitingListing";
-import { needsAccountToPost, isCreditGateError } from "@/lib/quickSignup";
+import { needsAccountToPost, isCreditGateError, normaliseMobile } from "@/lib/quickSignup";
 import { flatmatePath } from "@/features/flatmates/paths";
 
 import { getAuthToken, isAssistedActive } from "@/lib/auth/assistedSession";
@@ -59,7 +59,7 @@ import { getStoredUserContact } from "@/lib/auth/storedUser";
 import type { FlatmateListingMode, FlatmateListingInput } from "@/types/flatmate.types";
 import { useLocalityLandmarks } from "@/components/nearby/NearbyLandmarksCompact";
 import { registerBackHandler } from "@/lib/navigation/backNavigation";
-import { COUNTRY_LIST, getCountry, type CountryCode, isDefaultCountry, getCountryProfile } from "@/config/countries";
+import { COUNTRY_LIST, DEFAULT_COUNTRY, getCountry, type CountryCode, isDefaultCountry, getCountryProfile } from "@/config/countries";
 import { bedLabel } from "@/lib/countryWords";
 import { getSelectedCountry } from "@/lib/country/countryStore";
 import { SearchableSelect } from "@/components/propertyListing/SearchableSelect";
@@ -140,6 +140,12 @@ const FLATMATE_DRAFT_KEY = "awasio.flatmateDraft.v1";
 /** Intent -> Location & budget -> Room & lifestyle -> Preview & publish. */
 // One page: listing type, location, price, room details and about you, then Publish.
 const LAST_STEP = 1;
+/** Amounts the form starts with. They are rupees: empty in every other country. */
+const amountsFor = (countryCode: string) =>
+  isDefaultCountry(countryCode)
+    ? { rent: "15000", deposit: "30000", budgetMin: "10000", budgetMax: "20000", maintenance: "1500" }
+    : { rent: "", deposit: "", budgetMin: "", budgetMax: "", maintenance: "" };
+
 const FLATMATE_FUNNEL_STEPS = ["Listing & Location", "Details & Publish"];
 
 export function FlatmateListingWizard({
@@ -188,6 +194,9 @@ export function FlatmateListingWizard({
   const [countryCode, setCountryCode] = useState(prefill ? prefillCountryCode(prefill) : "IN");
   const country = getCountry(countryCode);
   const sym = country.currencySymbol;
+  // The labels already name the currency; only the rupee has a matching icon.
+  const rupees = isDefaultCountry(country.code);
+  const moneyIcon = rupees ? <IndianRupee className="w-4 h-4 absolute left-3 top-3 text-slate-400" /> : null;
   const changeCountry = (code: string) => {
     const next = getCountry(code || "IN");
     if (next.code === countryCode) return;
@@ -198,6 +207,13 @@ export function FlatmateListingWizard({
     setStateName(home ? "Karnataka" : "");
     setLocality("");
     setPreferredLocalities([]);
+    // Another currency: amounts in the old one would be wrong.
+    const amounts = amountsFor(next.code);
+    setRent(amounts.rent);
+    setDeposit(amounts.deposit);
+    setBudgetMin(amounts.budgetMin);
+    setBudgetMax(amounts.budgetMax);
+    setMaintenance(amounts.maintenance);
   };
   React.useEffect(() => {
     if (prefill) return; // the page's place decides the country
@@ -207,19 +223,21 @@ export function FlatmateListingWizard({
   }, []);
   const [locality, setLocality] = useState(prefill?.locality ?? "");
   const [preferredLocalities, setPreferredLocalities] = useState<string[]>([]);
+  const [cityWithoutAreas, setCityWithoutAreas] = useState("");
   // Owners offering a room get nearby landmarks for their flat's locality (saved server-side on submit).
   // Not shown in the form (it distracted posters); the lookup still runs so the landmarks get synced.
   useLocalityLandmarks(preferredLocalities[0] || locality, cityName, mode === "HAVE_ROOM");
 
   // Room details
+  const startAmounts = amountsFor(countryCode);
   const [bhk, setBhk] = useState<number>(2);
   const [roomType, setRoomType] = useState<string>("Private Room");
   const [furnishing, setFurnishing] = useState<string>("Fully Furnished");
-  const [rent, setRent] = useState<string>("15000");
-  const [deposit, setDeposit] = useState<string>("30000");
-  const [budgetMin, setBudgetMin] = useState<string>("10000");
-  const [budgetMax, setBudgetMax] = useState<string>("20000");
-  const [maintenance, setMaintenance] = useState<string>("1500");
+  const [rent, setRent] = useState<string>(startAmounts.rent);
+  const [deposit, setDeposit] = useState<string>(startAmounts.deposit);
+  const [budgetMin, setBudgetMin] = useState<string>(startAmounts.budgetMin);
+  const [budgetMax, setBudgetMax] = useState<string>(startAmounts.budgetMax);
+  const [maintenance, setMaintenance] = useState<string>(startAmounts.maintenance);
   const [availableFrom, setAvailableFrom] = useState<string>(
     new Date(Date.now() + 86400000 * 3).toISOString().split("T")[0]
   );
@@ -433,13 +451,15 @@ export function FlatmateListingWizard({
     if (mode === "HAVE_ROOM") {
       return `${roomType} in ${bedLabel(bhk, country.code)} at ${loc} for rent`;
     }
-    return `Looking for ${roomType || "Room"} near ${loc} (Budget: ${sym}${budgetMax || "20k"})`;
+    return `Looking for ${roomType || "Room"} near ${loc} ${budgetMax ? `(Budget: ${sym}${budgetMax})` : ""}`.trim();
   };
 
+  // A town with no areas in our list ("Brainerd, MN"): the city is enough.
+  const areaOptional = Boolean(cityName) && cityWithoutAreas === cityName;
   const step1Gaps = () => {
     const g: Array<{ id: string; label: string; msg: string }> = [];
     if (!cityName) g.push({ id: "city", label: "City", msg: "Please select a city" });
-    if (preferredLocalities.length === 0 && !locality) g.push({ id: "localities", label: "Localities", msg: "Please select at least one preferred locality" });
+    if (!areaOptional && preferredLocalities.length === 0 && !locality) g.push({ id: "localities", label: "Locality", msg: "Please choose or type a locality" });
     if (mode === "HAVE_ROOM" && !rent) g.push({ id: "rent", label: "Monthly rent", msg: "Please specify the monthly rent" });
     if (mode !== "HAVE_ROOM" && !budgetMax) g.push({ id: "budgetMax", label: "Max budget", msg: "Please specify your maximum budget" });
     if (mode === "HAVE_ROOM" && photos.length === 0) g.push({ id: "photos", label: "Room photo", msg: "Please add at least 1 photo of the room or flat" });
@@ -483,9 +503,13 @@ export function FlatmateListingWizard({
     // Logged out: an old draft may still hold a number or email; the account's own is used instead.
     const typedPhone = contactFromAccount ? "" : phone;
     const typedEmail = contactFromAccount ? "" : email.trim();
-    const cleanPhone = typedPhone.replace(/\D/g, "").slice(-10);
-    if (typedPhone && cleanPhone.length !== 10) {
-      toast.error("Please enter a valid 10-digit mobile number");
+    // The account's own number is left as it is; a changed one is stored the way sign-up stores it.
+    const ownNumber = !onSaved && Boolean(typedPhone) && typedPhone === meData?.mobileNumber;
+    const cleanPhone = typedPhone && !ownNumber
+      ? normaliseMobile(typedPhone, country.code as CountryCode) ?? (typedPhone.startsWith("+") ? normaliseMobile(typedPhone, DEFAULT_COUNTRY) : null)
+      : "";
+    if (cleanPhone === null) {
+      toast.error(`Please enter a valid ${country.name} mobile number (e.g. ${country.phoneExample})`);
       return;
     }
     if (typedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(typedEmail)) {
@@ -762,7 +786,8 @@ export function FlatmateListingWizard({
 
             <div {...fieldBox("localities", "min-w-0 space-y-1.5 sm:col-span-2 lg:col-span-1")}>
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                Preferred Localities / Areas <span className="text-rose-500">*</span>
+                {mode === "HAVE_ROOM" ? "Locality / Area" : "Preferred Localities / Areas"}{" "}
+                {areaOptional ? <span className="font-normal text-slate-400">(optional)</span> : <span className="text-rose-500">*</span>}
               </label>
               <PropertyListingLocalitySelector
                 forListing
@@ -772,6 +797,7 @@ export function FlatmateListingWizard({
                 multiple={true}
                 values={preferredLocalities}
                 maxSelections={5}
+                onAreasLoaded={(city, hasAreas) => setCityWithoutAreas(hasAreas ? "" : city)}
                 onValuesChange={(locs) => {
                   setPreferredLocalities(locs);
                   setLocality(locs[0] || "");
@@ -781,6 +807,10 @@ export function FlatmateListingWizard({
                     ? "Maximum 5 localities selected"
                     : preferredLocalities.length > 0
                     ? "Add another preferred locality..."
+                    : areaOptional
+                    ? "Type an area, or leave empty"
+                    : mode === "HAVE_ROOM"
+                    ? "Search or type your locality"
                     : "Search & select up to 5 preferred localities"
                 }
                 hasError={missing1.has("localities")}
@@ -803,13 +833,13 @@ export function FlatmateListingWizard({
                     Monthly Rent ({sym}) <span className="text-rose-500">*</span>
                   </label>
                   <div className="relative">
-                    <IndianRupee className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
+                    {moneyIcon}
                     <Input
                       type="number"
                       value={rent}
                       onChange={(e) => setRent(e.target.value)}
-                      placeholder="15000"
-                      className="pl-9 rounded-2xl"
+                      placeholder={rupees ? "15000" : "Amount"}
+                      className={rupees ? "pl-9 rounded-2xl" : "rounded-2xl"}
                     />
                   </div>
                   {missingNote("rent")}
@@ -820,13 +850,13 @@ export function FlatmateListingWizard({
                     Security Deposit ({sym})
                   </label>
                   <div className="relative">
-                    <IndianRupee className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
+                    {moneyIcon}
                     <Input
                       type="number"
                       value={deposit}
                       onChange={(e) => setDeposit(e.target.value)}
-                      placeholder="30000"
-                      className="pl-9 rounded-2xl"
+                      placeholder={rupees ? "30000" : "Amount"}
+                      className={rupees ? "pl-9 rounded-2xl" : "rounded-2xl"}
                     />
                   </div>
                 </div>
@@ -836,13 +866,13 @@ export function FlatmateListingWizard({
                     Maintenance / Bills ({sym}/mo)
                   </label>
                   <div className="relative">
-                    <IndianRupee className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
+                    {moneyIcon}
                     <Input
                       type="number"
                       value={maintenance}
                       onChange={(e) => setMaintenance(e.target.value)}
-                      placeholder="1500"
-                      className="pl-9 rounded-2xl"
+                      placeholder={rupees ? "1500" : "Amount"}
+                      className={rupees ? "pl-9 rounded-2xl" : "rounded-2xl"}
                     />
                   </div>
                 </div>
@@ -854,13 +884,13 @@ export function FlatmateListingWizard({
                     Min Budget ({sym})
                   </label>
                   <div className="relative">
-                    <IndianRupee className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
+                    {moneyIcon}
                     <Input
                       type="number"
                       value={budgetMin}
                       onChange={(e) => setBudgetMin(e.target.value)}
-                      placeholder="8000"
-                      className="pl-9 rounded-2xl"
+                      placeholder={rupees ? "8000" : "Amount"}
+                      className={rupees ? "pl-9 rounded-2xl" : "rounded-2xl"}
                     />
                   </div>
                 </div>
@@ -870,13 +900,13 @@ export function FlatmateListingWizard({
                     Max Budget ({sym}) <span className="text-rose-500">*</span>
                   </label>
                   <div className="relative">
-                    <IndianRupee className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
+                    {moneyIcon}
                     <Input
                       type="number"
                       value={budgetMax}
                       onChange={(e) => setBudgetMax(e.target.value)}
-                      placeholder="20000"
-                      className="pl-9 rounded-2xl"
+                      placeholder={rupees ? "20000" : "Amount"}
+                      className={rupees ? "pl-9 rounded-2xl" : "rounded-2xl"}
                     />
                   </div>
                   {missingNote("budgetMax")}
@@ -1297,15 +1327,15 @@ export function FlatmateListingWizard({
                   </label>
                   <div className="relative">
                     <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
-                      <span className="text-xs font-bold text-slate-400 dark:text-slate-500">{country.phoneCode}</span>
+                      {!phone.startsWith("+") && <span className="text-xs font-bold text-slate-400 dark:text-slate-500">{country.phoneCode}</span>}
                     </div>
                     <Input
                       type="tel"
                       value={phone}
-                      onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))}
-                      placeholder="9876543210"
-                      className="rounded-2xl pl-12 text-sm font-medium"
-                      maxLength={10}
+                      onChange={(e) => setPhone(e.target.value.replace(/(?!^\+)\D/g, "").slice(0, 16))}
+                      placeholder={country.phoneExample}
+                      className={cn("rounded-2xl text-sm font-medium", !phone.startsWith("+") && "pl-12")}
+                      maxLength={16}
                     />
                   </div>
                   <p className="text-xs text-slate-500">Room seekers will call or WhatsApp on this number once unlocked.</p>

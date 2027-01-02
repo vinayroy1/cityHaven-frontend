@@ -135,3 +135,42 @@ test("search filters work as before", async () => {
   expect(chosen()).toBe("");
   expect(requests).toEqual([]);
 });
+
+function Areas({ start = [] as string[], onAreasLoaded }: { start?: string[]; onAreasLoaded?: (city: string, has: boolean) => void }) {
+  const [values, setValues] = React.useState(start);
+  return (
+    <>
+      <PropertyListingLocalitySelector forListing multiple values={values} onValuesChange={setValues} onAreasLoaded={onAreasLoaded} cityName="Brainerd" countryCode="US" />
+      <button>Post</button>
+      <output>{values.join(",")}</output>
+    </>
+  );
+}
+
+test("several areas: the first typed name is kept on tapping away, a half-typed extra one is not added", async () => {
+  const name = fresh();
+  const { unmount } = render(<Areas />);
+  await wait(100);
+  await type(name);
+  tap(screen.getByText("Post"));
+  await wait(500);
+  expect(chosen()).toBe(name);
+  unmount();
+  render(<Areas start={["Baner"]} />);
+  await wait(100);
+  await type("Qwx half");
+  tap(screen.getByText("Post"));
+  await wait(500);
+  expect(chosen()).toBe("Baner");
+});
+
+test("a town with no areas in our list says so, and tells the form", async () => {
+  (fetchAwasioSuggestions as jest.Mock).mockResolvedValue({ data: [], pagination: { hasNextPage: false } });
+  const loaded = jest.fn();
+  render(<Areas onAreasLoaded={loaded} />);
+  await wait(100);
+  expect(loaded).toHaveBeenLastCalledWith("Brainerd", false);
+  fireEvent.focus(screen.getByRole("textbox"));
+  await wait(300);
+  expect(screen.getByText(/no area names for Brainerd yet\. Type yours/)).toBeTruthy();
+});
